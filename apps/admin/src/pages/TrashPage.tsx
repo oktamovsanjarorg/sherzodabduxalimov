@@ -1,5 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, ClipboardList, FileQuestion, FileSpreadsheet, FileText, FolderOpen, GraduationCap, Layers, RotateCcw, Trash2, Users } from "lucide-react";
+import {
+  BookOpen,
+  ClipboardList,
+  FileQuestion,
+  FileSpreadsheet,
+  FileText,
+  FolderOpen,
+  GraduationCap,
+  Layers,
+  PenLine,
+  RotateCcw,
+  Trash2,
+  UserRound,
+  Users,
+  Wallet,
+} from "lucide-react";
 import { ConfirmButton, Empty, PageHeader, Spinner } from "../components/ui";
 import { api, errMsg, type TrashRow } from "../lib/api";
 import { fmtShortDateTime } from "../lib/format";
@@ -15,6 +30,9 @@ const KIND: Record<string, { label: string; Icon: typeof Users; open?: (id: stri
   GROUP: { label: "Guruh", Icon: Users },
   PASSAGE: { label: "Matn", Icon: FileText },
   EXTERNAL_TEST: { label: "Offline test", Icon: FileSpreadsheet },
+  OFFLINE_PAYMENT: { label: "Offline to'lov belgisi", Icon: Wallet },
+  PARENT_LINK: { label: "Ota-ona ulanishi", Icon: UserRound },
+  GOLD_ESSAY: { label: "Sinov to'plami essesi", Icon: PenLine },
 };
 const daysLeft = (iso: string) => Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000));
 
@@ -45,7 +63,7 @@ export function TrashPage() {
     <>
       <PageHeader
         title="Korzinka"
-        subtitle="O'chirilgan o'quvchilar, darslar, savollar, testlar (offline ham) va guruhlar 30 kun shu yerda turadi. «Tiklash» — barcha ma'lumotlari bilan (natijalar, esse baholari, davomat, to'lovlar, video) joyiga qaytadi. 30 kundan keyin o'zi butunlay o'chadi."
+        subtitle="O'chirilgan o'quvchilar, darslar, savollar, testlar (offline ham), guruhlar, to'lov belgilari, ota-ona ulanishlari va sinov esselari 30 kun shu yerda turadi. «Tiklash» — barcha ma'lumotlari bilan (natijalar, esse baholari, davomat, to'lovlar, video) joyiga qaytadi. 30 kundan keyin o'zi butunlay o'chadi."
       />
       {list.isPending && <Spinner className="text-ink-4" />}
       {list.isError && <p className="text-sm text-red-600">{errMsg(list.error)}</p>}

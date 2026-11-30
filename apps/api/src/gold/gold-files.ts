@@ -48,8 +48,4 @@ export class GoldFiles {
   remove(rel: string) {
     return rm(this.abs(rel), { force: true });
   }
-
-  removeAll(id: string) {
-    return rm(join(this.root, "gold", id), { recursive: true, force: true });
-  }
 }

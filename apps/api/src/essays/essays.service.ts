@@ -371,7 +371,12 @@ export class EssaysService implements OnModuleDestroy {
     const r = rubricScore(d.special, d.criteria);
     const criteria = r.criteria.map((c) => ({ ...c, comment: d.criteria.find((x) => x.key === c.key)?.comment || null }));
     const total = r.total;
-    const first = aiMode ? !(await this.prisma.essayReview.count({ where: { essayId: id, source: "TEACHER" } })) : e.status === "SUBMITTED";
+    // Qayta baholashda eski ustoz bahosi audit jurnalida qoladi (qaysi ball qo'yilgan edi, kim qo'ygan)
+    const prev = await this.prisma.essayReview.findFirst({
+      where: { essayId: id, source: "TEACHER" },
+      select: { totalScore: true, special: true, criteria: true, feedback: true, reviewerId: true, createdAt: true },
+    });
+    const first = aiMode ? !prev : e.status === "SUBMITTED";
     await this.prisma.$transaction([
       // Qayta baholansa: eski ustoz bahosi almashtiriladi
       this.prisma.essayReview.deleteMany({ where: { essayId: id, source: "TEACHER" } }),
@@ -380,7 +385,9 @@ export class EssaysService implements OnModuleDestroy {
       }),
       ...(aiMode ? [] : [this.prisma.essay.update({ where: { id }, data: { status: "REVIEWED" as const } })]),
     ]);
-    await this.prisma.auditLog.create({ data: { actorId, action: "essay.review", entity: "Essay", entityId: id, meta: { total } } });
+    await this.prisma.auditLog.create({
+      data: { actorId, action: "essay.review", entity: "Essay", entityId: id, meta: { total, prev: prev ? JSON.parse(JSON.stringify(prev)) : null } },
+    });
     await this.notify.sendWithButton(
       e.user.telegramId,
       `📝 <b>Essengiz${aiMode && first ? "ni ustoz ham tekshirdi" : first ? " tekshirildi" : " qayta baholandi"}</b>\n«${esc(e.prompt.slice(0, 80))}»\nBall: <b>${formatScore(total)} / ${ESSAY_MAX_SCORE}</b>`,

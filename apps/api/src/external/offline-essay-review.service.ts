@@ -30,7 +30,13 @@ export class OfflineEssayReviewService {
   async confirm(actorId: string, resultId: string, d: OfflineEssayConfirmInput) {
     const r = await this.prisma.externalResult.findUnique({
       where: { id: resultId },
-      select: { id: true, testId: true, testScore: true, essay: { select: { id: true, status: true, ai: true, text: true } } },
+      select: {
+        id: true,
+        testId: true,
+        testScore: true,
+        essayScore: true,
+        essay: { select: { id: true, status: true, ai: true, text: true, review: true, reviewedById: true } },
+      },
     });
     if (!r) throw new NotFoundException("Natija topilmadi");
     if (r.testScore == null) throw new BadRequestException("Bu test Milliy sertifikat shkalasida emas: esse qo'shib bo'lmaydi");
@@ -64,7 +70,13 @@ export class OfflineEssayReviewService {
         action: "external.essay.confirm",
         entity: "ExternalTest",
         entityId: r.testId,
-        meta: { resultId, score: rubric.total, ai: ai?.total ?? null },
+        // Qayta baholansa: eski ball va bandlar shu yerda qoladi
+        meta: {
+          resultId,
+          score: rubric.total,
+          ai: ai?.total ?? null,
+          prev: r.essayScore != null || r.essay?.review ? { score: r.essayScore, review: r.essay?.review ?? null, by: r.essay?.reviewedById ?? null } : null,
+        } as unknown as Prisma.InputJsonValue,
       },
     });
     return this.offline.detail(resultId);

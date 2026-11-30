@@ -354,6 +354,9 @@ describe("Esse: AI (bepul) va ustoz (pullik, qo'lyozma) (e2e)", () => {
       totalScore: 24,
     });
     expect(await prisma.essayReview.count({ where: { essayId: e.id, source: "TEACHER" } })).toBe(1);
+    // Eski baho izsiz yo'qolmaydi: audit jurnalida
+    const log = await prisma.auditLog.findFirst({ where: { action: "essay.review", entityId: e.id }, orderBy: { createdAt: "desc" } });
+    expect(log?.meta).toMatchObject({ total: 24, prev: { totalScore: 18 } });
     expect((await notifyQ.getJobs(["waiting", "delayed"])).some((j) => j.data.text.includes("qayta baholandi"))).toBe(true);
     expect((await voice()).statusCode).toBe(201);
     await prisma.essay.deleteMany({ where: { id: { in: [e.id, busy.id] } } });
