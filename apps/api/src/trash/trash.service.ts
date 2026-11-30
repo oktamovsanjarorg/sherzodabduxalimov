@@ -6,7 +6,7 @@ import { ENV, type Env } from "../config/env";
 import { PrismaService } from "../prisma/prisma.service";
 
 export const TRASH_DAYS = 30;
-export type TrashKind = "STUDENT" | "LESSON" | "QUESTION" | "TEST" | "TOPIC" | "COURSE" | "GROUP" | "PASSAGE";
+export type TrashKind = "STUDENT" | "LESSON" | "QUESTION" | "TEST" | "TOPIC" | "COURSE" | "GROUP" | "PASSAGE" | "EXTERNAL_TEST";
 /** Prisma modeli -> jadval nomi (Prisma jadvallarni model nomi bilan yaratadi) */
 const TABLE: Record<TrashKind, string> = {
   STUDENT: "User",
@@ -17,6 +17,7 @@ const TABLE: Record<TrashKind, string> = {
   COURSE: "Course",
   GROUP: "Group",
   PASSAGE: "Passage",
+  EXTERNAL_TEST: "ExternalTest",
 };
 
 type Tx = Prisma.TransactionClient | PrismaClient;
@@ -130,7 +131,9 @@ export class TrashService {
         throw new ConflictException(
           item.kind === "STUDENT"
             ? "Tiklab bo'lmadi: bu o'quvchi botga qayta kirib, yangi hisob ochgan. Avval yangi hisobni o'chiring, keyin tiklang."
-            : "Tiklab bo'lmadi: xuddi shunday yozuv allaqachon mavjud.",
+            : item.kind === "EXTERNAL_TEST"
+              ? "Tiklab bo'lmadi: shu test fayli qayta import qilingan. Avval yangi import qilinganini o'chiring, keyin tiklang."
+              : "Tiklab bo'lmadi: xuddi shunday yozuv allaqachon mavjud.",
         );
       if (code === "23503" || /23503|foreign key/i.test(msg))
         throw new ConflictException("Tiklab bo'lmadi: unga bog'liq ma'lumot (masalan, test, guruh yoki mavzu) o'chib ketgan. Avval o'shani tiklang.");
@@ -239,10 +242,10 @@ function topoOrder(tables: string[], fks: Fk[]) {
   return out;
 }
 
-/** Diskdagi fayllar: esse rasmlari, to'lov cheklari, ovozli izohlar */
+/** Diskdagi fayllar: esse rasmlari (bot va offline test varoqlari), to'lov cheklari, ovozli izohlar */
 function filesOf(payload: Record<string, Row[]>) {
   const files: string[] = [];
-  for (const e of payload.Essay ?? []) files.push(...((e.imageUrls as string[] | null) ?? []));
+  for (const e of [...(payload.Essay ?? []), ...(payload.ExternalEssay ?? [])]) files.push(...((e.imageUrls as string[] | null) ?? []));
   for (const p of payload.Payment ?? []) if (p.receiptUrl) files.push(String(p.receiptUrl));
   for (const v of payload.VoiceNote ?? []) for (const k of ["originalPath", "oggPath", "m4aPath"]) if (v[k]) files.push(String(v[k]));
   return files;

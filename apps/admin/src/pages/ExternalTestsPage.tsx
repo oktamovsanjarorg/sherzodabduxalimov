@@ -10,6 +10,7 @@ import { fmtDate } from "../lib/format";
 import { useToast } from "../lib/toast";
 import { EssayModal } from "./ExternalEssayModal";
 import { RaschCard, ResultCardModal, questionsLabel } from "./ExternalMilliy";
+import { StudentFind } from "./ExternalFind";
 import { CardImageButton, ResultsShareModal } from "./ExternalShare";
 
 const tone = (p: number) => (p >= 80 ? "green" : p >= 60 ? "blue" : p >= 40 ? "amber" : "red");
@@ -57,8 +58,7 @@ export function ExternalTestsPage() {
               hint="«Import qilish» tugmasini bosing: skaner eksporti yoki matrix.csv fayli bilan."
             />
           )}
-          {!!q.data?.tests.length && <SearchBox className="mb-3" value={find} onChange={setFind} placeholder="Test nomi, kodi yoki sanasi" />}
-          {!!q.data?.tests.length && !tests.length && <NoMatch q={find} onClear={() => setFind("")} />}
+          {!!q.data?.tests.length && <SearchBox className="mb-3" value={find} onChange={setFind} placeholder="Test nomi, sanasi yoki o'quvchi ismi" />}
           <div className="space-y-2">
             {tests.map((t) => (
               <button
@@ -77,6 +77,7 @@ export function ExternalTestsPage() {
               </button>
             ))}
           </div>
+          {!!q.data?.tests.length && <StudentFind q={find} noTests={!tests.length} onClear={() => setFind("")} />}
         </>
       )}
       {importing && <ImportModal onClose={() => setImporting(false)} onDone={(id) => navigate(`/external/${id}`)} />}
@@ -268,7 +269,11 @@ export function ExternalTestPage() {
     ),
     onError: (e) => toast(errMsg(e), "error"),
   });
-  const remove = useMutation({ mutationFn: () => api.externalDelete(id), onSuccess: () => (refresh(), navigate("/external")) });
+  const remove = useMutation({
+    mutationFn: () => api.externalDelete(id),
+    onSuccess: () => (toast("Korzinkaga o'tdi: natijalar va esse baholari bilan 30 kun saqlanadi, ega tiklay oladi"), refresh(), navigate("/external")),
+    onError: (e) => toast(errMsg(e), "error"),
+  });
   const [essayOpen, setEssayOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   if (q.isPending) return <Spinner className="text-ink-4" />;
@@ -309,7 +314,7 @@ export function ExternalTestPage() {
             >
               <Send size={15} /> Xabar yuborish{waiting ? ` (${waiting})` : ""}
             </button>
-            <ConfirmButton label="O'chirilsinmi?" onConfirm={() => remove.mutate()}>
+            <ConfirmButton label="Korzinkaga o'tkazilsinmi? 30 kun ichida tiklash mumkin" onConfirm={() => remove.mutate()}>
               <Trash2 size={14} />
             </ConfirmButton>
           </>

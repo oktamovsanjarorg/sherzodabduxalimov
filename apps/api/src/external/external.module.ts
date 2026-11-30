@@ -4,6 +4,7 @@ import { z } from "zod";
 import { parse } from "../admin/zod";
 import { CurrentUser, type JwtUser, Perm } from "../auth/decorators";
 import { ExternalEssayService } from "./external-essay.service";
+import { ExternalFindService } from "./external-find.service";
 import { ExternalService } from "./external.service";
 import { OfflineEssayController } from "./offline-essay.controller";
 import { OfflineEssayReviewService } from "./offline-essay-review.service";
@@ -20,7 +21,7 @@ export class AdminExternalController {
   constructor(
     private readonly svc: ExternalService,
     private readonly essays: ExternalEssayService,
-    private readonly offline: OfflineEssayService,
+    private readonly finder: ExternalFindService,
   ) {}
 
   /** Esse fayli (Excel/CSV): moslab qaytaradi, saqlamaydi */
@@ -41,6 +42,11 @@ export class AdminExternalController {
   @Get("ranking") ranking(@Query("days") days?: string) {
     const n = Number(days);
     return this.svc.ranking([30, 90, 365].includes(n) ? n : 0);
+  }
+
+  /** Barcha testlardan o'quvchini ism yoki @username bo'yicha topish */
+  @Get("find") find(@Query("q") q?: string) {
+    return this.finder.find(String(q ?? "").slice(0, 100));
   }
 
   @Post("csv/preview") @HttpCode(200) csvPreview(@Body() b: unknown) {
@@ -73,11 +79,9 @@ export class AdminExternalController {
     return this.svc.sendNotices(u.sub, id);
   }
 
-  @Delete(":id") async remove(@CurrentUser() u: JwtUser, @Param("id") id: string) {
-    const r = await this.svc.remove(u.sub, id);
-    // Esse varoqlari rasmlari ham o'chadi (bazadagi yozuvlar kaskad bilan o'chgan)
-    await this.offline.removeFiles(id).catch(() => undefined);
-    return r;
+  /** Korzinkaga o'tkazadi: varoq rasmlari ham, baholar ham korzinkadan butunlay o'chirilguncha saqlanadi */
+  @Delete(":id") remove(@CurrentUser() u: JwtUser, @Param("id") id: string) {
+    return this.svc.remove(u.sub, id);
   }
 }
 
@@ -99,7 +103,7 @@ export class MyExternalController {
 @Global()
 @Module({
   controllers: [AdminExternalController, MyExternalController, OfflineEssayController],
-  providers: [ExternalService, ExternalEssayService, OfflineEssayService, OfflineEssayReviewService],
+  providers: [ExternalService, ExternalFindService, ExternalEssayService, OfflineEssayService, OfflineEssayReviewService],
   exports: [ExternalService],
 })
 export class ExternalModule {}

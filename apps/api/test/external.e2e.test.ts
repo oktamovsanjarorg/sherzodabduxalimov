@@ -21,7 +21,8 @@ describe("Offline test natijalari: CSV import (e2e)", () => {
   let app: NestFastifyApplication;
   let H: Record<string, string>;
   let A: Record<string, string>;
-  const req = (method: "GET" | "POST" | "PATCH", url: string, payload?: object, headers = H) => app.inject({ method, url: `/api${url}`, headers, payload });
+  const req = (method: "GET" | "POST" | "PATCH" | "DELETE", url: string, payload?: object, headers = H) =>
+    app.inject({ method, url: `/api${url}`, headers, payload });
 
   beforeAll(async () => {
     await cleanup();
@@ -141,5 +142,42 @@ describe("Offline test natijalari: CSV import (e2e)", () => {
     expect(sheet).toContain("<v>17.5</v>");
     // Umumiy ball bo'yicha: Aziza (esse bilan) birinchi qatorda
     expect(sheet.indexOf("<v>17.5</v>")).toBeLessThan(sheet.indexOf('<row r="3"'));
+  });
+
+  it("o'chirilgan test korzinkaga tushadi va natijalari bilan tiklanadi; o'quvchini barcha testlardan qidirish", async () => {
+    const content = "Ism;Username;Q1;Q2;Q3;Q4;Jami\nAziza;aziza;1;1;0;1;3\n";
+    const body = { fileName: "E2ECSV2.csv", title: "Mock #3", content };
+    const { id } = (await req("POST", "/admin/external-tests/csv/import", body)).json();
+    const found = async (q: string) =>
+      (await req("GET", `/admin/external-tests/find?q=${encodeURIComponent(q)}`)).json().map((r: { testId: string }) => r.testId);
+    const mine = async () => (await req("GET", "/me/external", undefined, A)).json().map((r: { title: string }) => r.title);
+    const trashItem = async () =>
+      (await req("GET", "/admin/trash")).json().find((x: { kind: string; title: string }) => x.kind === "EXTERNAL_TEST" && x.title === "Mock #3");
+
+    // Qidiruv: ism yoki @username, katta-kichik harfsiz; 1 harf — qidirmaydi; o'quvchiga yopiq
+    expect(await found("AZIZ")).toContain(id);
+    expect(await found("@aziza")).toContain(id);
+    expect(await found("a")).toEqual([]);
+    expect((await req("GET", "/admin/external-tests/find?q=aziza", undefined, A)).statusCode).toBe(403);
+
+    expect((await req("DELETE", `/admin/external-tests/${id}`)).statusCode).toBe(200);
+    expect((await req("GET", "/admin/external-tests")).json().tests.map((t: { id: string }) => t.id)).not.toContain(id);
+    expect(await mine()).not.toContain("Mock #3");
+    expect(await found("aziza")).not.toContain(id);
+    const item = await trashItem();
+    expect(item.rows).toBeGreaterThanOrEqual(2); // test + natija
+
+    expect((await req("POST", `/admin/trash/${item.id}/restore`)).statusCode).toBe(200);
+    expect((await req("GET", `/admin/external-tests/${id}`)).json()).toMatchObject({ participants: 1, matched: 1 });
+    expect(await mine()).toContain("Mock #3");
+
+    // O'chirib, shu faylni qayta import qilgan bo'lsa: eskisini tiklash tushunarli xato beradi
+    await req("DELETE", `/admin/external-tests/${id}`);
+    await req("POST", "/admin/external-tests/csv/import", body);
+    const again = await trashItem();
+    const r = await req("POST", `/admin/trash/${again.id}/restore`);
+    expect(r.statusCode).toBe(409);
+    expect(r.json().message).toMatch(/qayta import/);
+    await req("DELETE", `/admin/trash/${again.id}`);
   });
 });
