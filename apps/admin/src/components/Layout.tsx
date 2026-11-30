@@ -8,6 +8,7 @@ import { useDismissed, useReconcileDismissed } from "../lib/dismiss";
 import { COUNT_KEYS, todoCounts } from "../lib/todo";
 import { can, clearSession, isOwner, loadSession, saveSession } from "../lib/session";
 import { useTelegramBackButton } from "../lib/telegram";
+import { ThemeCycleButton } from "./ThemeSwitch";
 
 interface NavGroup {
   to: string;
@@ -199,6 +200,7 @@ export function Layout() {
             <p className="truncate font-bold text-white">{[s.user.firstName, s.user.lastName].filter(Boolean).join(" ")}</p>
             <p className="text-mist/70">{ROLE_LABELS[s.user.role]}</p>
           </div>
+          <ThemeCycleButton />
           <button className="btn btn-sm px-2 text-mist/80 hover:bg-navy-light hover:text-white" onClick={logout} title="Chiqish (qayta kirish: botga /admin)">
             <LogOut size={15} /> Chiqish
           </button>

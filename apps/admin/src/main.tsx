@@ -8,8 +8,11 @@ import { BrowserRouter } from "react-router-dom";
 import { App } from "./App";
 import { ToastProvider } from "./lib/toast";
 import { initTelegram } from "./lib/telegram";
+import { initTheme } from "./lib/theme";
 
+// Avval Telegram (rejim o'zgarishini tinglaydi), keyin rejim qo'llanadi
 initTelegram();
+initTheme();
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 10_000 } } });
 

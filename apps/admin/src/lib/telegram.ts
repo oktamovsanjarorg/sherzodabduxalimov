@@ -25,8 +25,7 @@ const tg = (): TgWebApp | undefined => {
 };
 const supports = (v: string) => tg()?.isVersionAtLeast(v) ?? false;
 
-const NAVY = "#0b3b36";
-const PAGE = "#f6f3ec";
+type ThemeColors = { navy: string; page: string; surface: string };
 
 export function initTelegram() {
   const t = tg();
@@ -38,12 +37,15 @@ export function initTelegram() {
   try {
     t.ready();
     t.expand();
-    if (supports("6.1")) {
-      // Tepadagi Telegram paneli admin sarlavhasi bilan bir rangda
-      t.setHeaderColor(NAVY);
-      t.setBackgroundColor(PAGE);
-    }
-    if (supports("7.10")) t.setBottomBarColor?.("#ffffff");
+    // Tepadagi Telegram paneli admin sarlavhasi bilan, fon sahifa bilan bir rangda (yorug'/qorong'i rejim o'zgarsa ham)
+    window.addEventListener("onatili-theme", (e) => {
+      const c = (e as CustomEvent<ThemeColors>).detail;
+      if (supports("6.1")) {
+        t.setHeaderColor(c.navy);
+        t.setBackgroundColor(c.page);
+      }
+      if (supports("7.10")) t.setBottomBarColor?.(c.surface);
+    });
     if (supports("8.0")) t.onEvent("fullscreenChanged", syncFullscreen);
   } catch {
     /* eski Telegram klienti */

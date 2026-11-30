@@ -2,6 +2,7 @@ import { ROLE_LABELS } from "@onatili/shared";
 import { Archive, BarChart3, Megaphone, ChevronRight, CreditCard, LogOut, Sparkles, Tags, Trash2, Users, UsersRound, type LucideIcon } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useNavGroups } from "../components/Layout";
+import { ThemeSwitch } from "../components/ThemeSwitch";
 import { can, clearSession, isOwner, loadSession } from "../lib/session";
 
 type Item = { to: string; label: string; hint: string; Icon: LucideIcon; badge?: number; ok: boolean };
@@ -36,6 +37,7 @@ export function MorePage() {
       </div>
       <List title="Pul va boshqaruv" items={money.filter((i) => i.ok)} />
       <List title="Foydali" items={work.filter((i) => i.ok)} />
+      <ThemeSwitch />
       <button
         className="btn-secondary w-full text-red-700"
         onClick={() => {
