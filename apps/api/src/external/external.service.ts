@@ -236,6 +236,7 @@ export class ExternalService {
       takenAt: t.takenAt?.toISOString() ?? null,
       importedAt: t.createdAt.toISOString(),
       notifiedAt: t.notifiedAt?.toISOString() ?? null,
+      publishedAt: t.publishedAt?.toISOString() ?? null,
     };
   }
 
@@ -333,8 +334,10 @@ export class ExternalService {
    * ko'rish uchun ilovani ochishga undaydi. Avval xabar olganlarga qayta yuborilmaydi.
    */
   async sendNotices(actorId: string, id: string) {
-    const t = await this.prisma.externalTest.findUnique({ where: { id }, select: { title: true } });
+    const t = await this.prisma.externalTest.findUnique({ where: { id }, select: { title: true, publishedAt: true } });
     if (!t) throw new NotFoundException("Test topilmadi");
+    // Natija xabardan OLDIN ochiladi: o'quvchi havolani bosganda natija tayyor turishi kerak
+    if (!t.publishedAt) await this.prisma.externalTest.update({ where: { id }, data: { publishedAt: new Date() } });
     const rows = await this.prisma.externalResult.findMany({
       where: { testId: id, studentId: { not: null }, notifiedAt: null },
       select: {
@@ -419,9 +422,10 @@ export class ExternalService {
     };
   }
 
-  async forStudent(studentId: string, take = 30): Promise<MyExternalResult[]> {
+  /** publishedOnly: o'quvchi va ota-ona uchun — xodim «Xabar yuborish»ni bosmaguncha natija ko'rinmaydi */
+  async forStudent(studentId: string, take = 30, opts: { publishedOnly?: boolean } = {}): Promise<MyExternalResult[]> {
     const rs = await this.prisma.externalResult.findMany({
-      where: { studentId },
+      where: { studentId, ...(opts.publishedOnly ? { test: { publishedAt: { not: null } } } : {}) },
       orderBy: { test: { takenAt: "desc" } },
       take,
       include: { test: { select: { title: true, subject: true, takenAt: true, questionCount: true } } },
@@ -458,7 +462,7 @@ export class ExternalService {
 
   async myDetail(userId: string, resultId: string): Promise<MyExternalResultDetail> {
     const r = await this.prisma.externalResult.findFirst({
-      where: { id: resultId, student: { userId } },
+      where: { id: resultId, student: { userId }, test: { publishedAt: { not: null } } },
       include: {
         test: { select: { title: true, subject: true, takenAt: true, questionCount: true, rasch: true, sections: true } },
         essay: { select: { review: true } },
@@ -510,6 +514,6 @@ export class ExternalService {
 
   async mine(userId: string) {
     const sp = await this.prisma.studentProfile.findUnique({ where: { userId }, select: { id: true } });
-    return sp ? this.forStudent(sp.id) : [];
+    return sp ? this.forStudent(sp.id, 30, { publishedOnly: true }) : [];
   }
 }

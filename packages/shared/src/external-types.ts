@@ -93,6 +93,8 @@ export interface ExternalTestSummary {
   takenAt: string | null;
   importedAt: string;
   notifiedAt: string | null;
+  /** Natijalar o'quvchi va ota-onaga ochilgan payt; null — hali faqat xodimlar ko'radi */
+  publishedAt: string | null;
 }
 
 /** Barcha offline testlardan o'quvchi ismi bo'yicha qidiruv natijasi */

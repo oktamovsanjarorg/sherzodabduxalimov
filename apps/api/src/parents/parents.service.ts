@@ -225,7 +225,7 @@ export class ParentsService {
           l.status === "APPROVED"
             ? l.student.attendance.map((a) => ({ date: a.date.toISOString().slice(0, 10), status: a.status, grade: a.grade, note: a.note }))
             : [],
-        tests: l.status === "APPROVED" ? await this.external.forStudent(l.studentId, 5) : [],
+        tests: l.status === "APPROVED" ? await this.external.forStudent(l.studentId, 5, { publishedOnly: true }) : [],
       })),
     );
   }
