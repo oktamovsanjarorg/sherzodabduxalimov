@@ -1,6 +1,6 @@
 import { MILLIY_LEVELS, RASCH_MIN_SAMPLE, type ExternalPreview, type ExternalTestDetail, formatScore } from "@onatili/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, Download, FileSpreadsheet, FileText, FileUp, Link2, PenLine, Send, Trash2, Trophy, Upload } from "lucide-react";
+import { ChevronRight, Download, FileSpreadsheet, FileText, FileUp, Link2, PenLine, Trash2, Trophy, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Badge, Chips, ConfirmButton, Empty, Field, Modal, NoMatch, PageHeader, SearchBox, Segmented, Spinner } from "../components/ui";
@@ -11,6 +11,7 @@ import { useToast } from "../lib/toast";
 import { EssayModal } from "./ExternalEssayModal";
 import { RaschCard, ResultCardModal, questionsLabel } from "./ExternalMilliy";
 import { StudentFind } from "./ExternalFind";
+import { PublishButton, UnpublishedNote } from "./ExternalPublish";
 import { CardImageButton, ResultsShareModal } from "./ExternalShare";
 
 const tone = (p: number) => (p >= 80 ? "green" : p >= 60 ? "blue" : p >= 40 ? "amber" : "red");
@@ -28,7 +29,7 @@ export function ExternalTestsPage() {
     <>
       <PageHeader
         title="Offline testlar"
-        subtitle="Qog'ozda o'tkazilgan test natijalarini CSV (matrix.csv) orqali import qiling: tahlil va reyting chiqadi, o'quvchi va ota-ona ilovada ko'radi."
+        subtitle="Qog'ozda o'tkazilgan test natijalarini CSV (matrix.csv) orqali import qiling: tahlil va reyting chiqadi. O'quvchi va ota-ona natijani «E'lon qilish»dan keyin ko'radi."
         actions={
           <button className="btn-primary" onClick={() => setImporting(true)}>
             <Upload size={16} /> Import qilish
@@ -71,6 +72,7 @@ export function ExternalTestsPage() {
                   <p className="truncate text-xs text-ink-3">
                     kod {t.code} · {t.questionCount} savol · {t.takenAt ? fmtDate(t.takenAt) : ""} · {t.matched}/{t.participants} o'quvchi topilgan
                   </p>
+                  {!t.publishedAt && <p className="text-xs font-semibold text-amber-700">E'lon qilinmagan: o'quvchilar hali ko'rmaydi</p>}
                 </div>
                 {t.avgPercent != null && <Badge tone={tone(t.avgPercent)}>o'rtacha {formatScore(t.avgPercent)}%</Badge>}
                 <ChevronRight size={16} className="text-ink-4" />
@@ -100,7 +102,7 @@ function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: (id: st
   const save = useMutation({
     mutationFn: () => api.externalCsvImport({ ...file!, title: title || null }),
     onSuccess: (r) => {
-      toast(`Import qilindi: ${r.matched} ta o'quvchi topildi`);
+      toast(`Import qilindi: ${r.matched} ta o'quvchi topildi. «E'lon qilish»gacha o'quvchilar ko'rmaydi`);
       qc.invalidateQueries({ queryKey: ["external"] });
       onClose();
       onDone(r.id);
@@ -261,14 +263,6 @@ export function ExternalTestPage() {
   const navigate = useNavigate();
   const q = useQuery({ queryKey: ["external", id], queryFn: () => api.externalTest(id) });
   const refresh = () => (qc.invalidateQueries({ queryKey: ["external"] }), qc.invalidateQueries({ queryKey: ["external", id] }));
-  const notify = useMutation({
-    mutationFn: () => api.externalNotify(id),
-    onSuccess: (r) => (
-      toast(r.students + r.parents ? `Xabar yuborildi: ${r.students} o'quvchi, ${r.parents} ota-ona` : "Hammaga allaqachon yuborilgan"),
-      refresh()
-    ),
-    onError: (e) => toast(errMsg(e), "error"),
-  });
   const remove = useMutation({
     mutationFn: () => api.externalDelete(id),
     onSuccess: () => (toast("Korzinkaga o'tdi: natijalar va esse baholari bilan 30 kun saqlanadi, ega tiklay oladi"), refresh(), navigate("/external")),
@@ -306,20 +300,14 @@ export function ExternalTestPage() {
             <button className="btn-secondary" disabled={!t.participants} onClick={() => setShareOpen(true)}>
               <Download size={15} /> Yuklab olish
             </button>
-            <button
-              className="btn-primary"
-              disabled={!waiting || notify.isPending}
-              onClick={() => notify.mutate()}
-              title="Natija matnda bo'lmaydi: ilovani ochishga chaqiradi"
-            >
-              <Send size={15} /> Xabar yuborish{waiting ? ` (${waiting})` : ""}
-            </button>
+            <PublishButton t={t} onDone={refresh} />
             <ConfirmButton label="Korzinkaga o'tkazilsinmi? 30 kun ichida tiklash mumkin" onConfirm={() => remove.mutate()}>
               <Trash2 size={14} />
             </ConfirmButton>
           </>
         }
       />
+      {!t.publishedAt && <UnpublishedNote />}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile label="Qatnashchi" value={t.participants} hint={`${t.matched} tasi platformada topilgan`} />
         <Tile
@@ -336,7 +324,11 @@ export function ExternalTestPage() {
         ) : (
           <Tile label="Eng yuqori" value={t.rows[0] ? `${formatScore(t.rows[0].percent)}%` : "—"} hint={t.rows[0]?.name} />
         )}
-        <Tile label="Xabar" value={t.notifiedAt ? fmtDate(t.notifiedAt) : "yuborilmagan"} hint={waiting ? `${waiting} ta o'quvchi kutmoqda` : undefined} />
+        <Tile
+          label="Xabar"
+          value={t.notifiedAt ? fmtDate(t.notifiedAt) : t.publishedAt ? "ochiq" : "e'lon qilinmagan"}
+          hint={waiting ? `${waiting} ta o'quvchi kutmoqda` : undefined}
+        />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="card p-4 sm:p-5">

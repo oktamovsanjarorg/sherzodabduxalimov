@@ -762,6 +762,8 @@ model ExternalTest {
   importedBy    User?            @relation("ExternalTestImporter", fields: [importedById], references: [id], onDelete: SetNull)
   /// O'quvchi va ota-onalarga "natija tayyor" xabari oxirgi marta yuborilgan payt
   notifiedAt    DateTime?
+  /// Natijalar o'quvchi va ota-onaga ochilgan payt («Xabar yuborish» bosilganda). null: faqat xodimlar ko'radi
+  publishedAt   DateTime?
   /// Yozma ish mavzusi (vaziyat matni): offline esseni AI tekshirishi uchun
   essayPrompt   String?
   results       ExternalResult[]

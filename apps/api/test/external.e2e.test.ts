@@ -58,7 +58,7 @@ describe("Offline test natijalari: CSV import (e2e)", () => {
     expect(rank.find((r: { studentId: string }) => r.studentId === bobur)).toMatchObject({ tests: 2 });
   });
 
-  it("tahlil, o'quvchi o'z natijasini ko'radi, xabarda natija yo'q", async () => {
+  it("tahlil; o'quvchi va ota-ona natijani faqat e'lon qilingach ko'radi, xabarda natija yo'q", async () => {
     const content = "Ism;Username;Q1;Q2;Q3;Q4;Jami\nAziza;aziza;1;1;0;1;3\n";
     const im = (await req("POST", "/admin/external-tests/csv/import", { fileName: "E2ECSV2.csv", title: "Mock #3", content })).json();
     expect(im).toMatchObject({ created: 1, matched: 1 });
@@ -68,14 +68,23 @@ describe("Offline test natijalari: CSV import (e2e)", () => {
     expect(d.stats.questions[2]).toMatchObject({ q: 3, correctPct: 0, blankPct: 0 });
     expect(d.rows.map((r: { rank: number }) => r.rank)).toEqual([1]);
 
+    // Import qilingan natija hali yopiq: xodim tekshirib, «E'lon qilish»ni bosmaguncha
+    const P = (await login(app, Number(parentTgId(TG.a)), "Ota")).headers;
+    const childTests = async () => (await req("GET", "/me/children", undefined, P)).json()[0].tests.map((t: { title: string }) => t.title);
+    expect(d.publishedAt).toBeNull();
+    expect((await req("GET", "/me/external", undefined, A)).json()).toEqual([]);
+    expect((await req("GET", `/me/external/${d.rows[0].id}`, undefined, A)).statusCode).toBe(404);
+    expect(await childTests()).not.toContain("Mock #3");
+
+    await queue.obliterate({ force: true });
+    expect((await req("POST", `/admin/external-tests/${im.id}/notify`)).json()).toEqual({ students: 1, parents: 1 });
+    expect((await req("GET", `/admin/external-tests/${im.id}`)).json().publishedAt).not.toBeNull();
     const mine = (await req("GET", "/me/external", undefined, A)).json();
     expect(mine).toHaveLength(1);
     expect(mine[0]).toMatchObject({ title: "Mock #3", percent: 75, rank: 1, participants: 1 });
     const one = (await req("GET", `/me/external/${mine[0].id}`, undefined, A)).json();
     expect(one).toMatchObject({ answers: "ccwc", avgPercent: 75 });
-
-    await queue.obliterate({ force: true });
-    expect((await req("POST", `/admin/external-tests/${im.id}/notify`)).json()).toEqual({ students: 1, parents: 1 });
+    expect(await childTests()).toContain("Mock #3");
     const texts = (await queue.getJobs(["waiting", "delayed"])).map((j) => j.data.text);
     expect(texts).toHaveLength(2);
     for (const t of texts) {
@@ -113,6 +122,7 @@ describe("Offline test natijalari: CSV import (e2e)", () => {
     expect((await req("POST", `/admin/external-tests/${im.id}/essays`, { items: [{ resultId: az.id, score: 25 }] })).statusCode).toBe(400);
     expect((await req("POST", `/admin/external-tests/${im.id}/essays`, { items: [{ resultId: az.id, score: 17.5 }] })).statusCode).toBe(200);
     const total = Math.round(((az.testScore + 62) / 2) * 100) / 100;
+    await prisma.externalTest.update({ where: { id: im.id }, data: { publishedAt: new Date() } });
     const mine = (await req("GET", `/me/external/${az.id}`, undefined, A)).json();
     expect(mine).toMatchObject({ essayScore: 17.5, testScore: az.testScore, scaledScore: total });
     expect(mine.questions).toHaveLength(49);
