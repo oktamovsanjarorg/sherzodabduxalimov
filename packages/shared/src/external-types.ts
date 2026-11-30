@@ -183,6 +183,10 @@ export interface MyExternalResultDetail extends MyExternalResult {
   /** Ustoz tasdiqlagan esse tahlili: 12 band (ball va izoh); maxsus holat bo'lsa uning nomi */
   essayBands: { label: string; score: number; max: number; comment: string | null }[];
   essaySpecial: string | null;
+  /** Esse varoqlari soni (rasmlar: GET /me/external/:id/essay-pages/:n) */
+  essayPages: number;
+  /** Ustoz varoq bilan solishtirib tekshirgan esse matni (AI o'qigani ko'rsatilmaydi) */
+  essayText: string | null;
   /** Milliy sertifikat: har savoldan olingan ball (test bali taqsimoti) va bo'lim nomi */
   questions: { points: number; section: string | null }[] | null;
   wrong: number;

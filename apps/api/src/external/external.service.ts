@@ -465,7 +465,7 @@ export class ExternalService {
       where: { id: resultId, student: { userId }, test: { publishedAt: { not: null } } },
       include: {
         test: { select: { title: true, subject: true, takenAt: true, questionCount: true, rasch: true, sections: true } },
-        essay: { select: { review: true } },
+        essay: { select: { review: true, imageUrls: true, transcript: true } },
       },
     });
     if (!r) throw new NotFoundException("Natija topilmadi");
@@ -493,6 +493,8 @@ export class ExternalService {
           ? ESSAY_RUBRIC.map((c) => ({ label: c.label, score: review.scores[c.key] ?? 0, max: c.max, comment: review.comments?.[c.key] ?? null }))
           : [],
       essaySpecial: review?.special ? ESSAY_SPECIAL[review.special].label : null,
+      essayPages: r.essay?.imageUrls.length ?? 0,
+      essayText: review ? (r.essay?.transcript ?? null) : null,
       questions: this.questionsOf(r.answers, r.testScore, r.test.rasch as unknown as ExternalRasch | null, r.test.sections as unknown as ExternalSection[]),
       wrong: r.wrong,
       blank: r.blank,

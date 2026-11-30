@@ -125,6 +125,12 @@ export const api = {
   myAttempts: () => request<MyAttempt[]>("/me/attempts"),
   myExternals: () => request<MyExternalResult[]>("/me/external"),
   myExternal: (id: string) => request<MyExternalResultDetail>(`/me/external/${id}`),
+  /** Offline test essesi varog'i: avtorizatsiya kerak, shuning uchun blob URL */
+  myExternalEssayPage: async (id: string, n: number) => {
+    const res = await authFetch(`/me/external/${id}/essay-pages/${n}`);
+    if (!res.ok) throw new ApiError(res.status, "Rasmni yuklab bo'lmadi");
+    return URL.createObjectURL(await res.blob());
+  },
   myAttendance: () => request<MyAttendance>("/me/attendance"),
 
   courses: () => request<CourseView[]>("/courses"),

@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Global, HttpCode, Module, Param, Patch, Post, Query, Res } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Global, HttpCode, Module, Param, ParseIntPipe, Patch, Post, Query, Res } from "@nestjs/common";
 import type { FastifyReply } from "fastify";
 import { z } from "zod";
 import { parse } from "../admin/zod";
@@ -88,7 +88,10 @@ export class AdminExternalController {
 /** O'quvchi: o'z offline test natijalari */
 @Controller("me/external")
 export class MyExternalController {
-  constructor(private readonly svc: ExternalService) {}
+  constructor(
+    private readonly svc: ExternalService,
+    private readonly essays: OfflineEssayService,
+  ) {}
 
   @Get() mine(@CurrentUser() u: JwtUser) {
     return this.svc.mine(u.sub);
@@ -96,6 +99,17 @@ export class MyExternalController {
 
   @Get(":id") one(@CurrentUser() u: JwtUser, @Param("id") id: string) {
     return this.svc.myDetail(u.sub, id);
+  }
+
+  /** O'z esse varog'i (rasm) */
+  @Get(":id/essay-pages/:n") async essayPage(
+    @CurrentUser() u: JwtUser,
+    @Param("id") id: string,
+    @Param("n", ParseIntPipe) n: number,
+    @Res() res: FastifyReply,
+  ) {
+    const r = await this.essays.myPage(u.sub, id, n);
+    return res.header("Content-Type", r.mime).header("Cache-Control", "private, no-store").send(r.data);
   }
 }
 
