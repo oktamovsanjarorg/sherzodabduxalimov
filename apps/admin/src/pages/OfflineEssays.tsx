@@ -2,10 +2,11 @@ import { OFFLINE_ESSAY_MAX_PAGES, OFFLINE_ESSAY_STATUS_LABELS, formatScore, type
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, ChevronRight, ClipboardList, Sparkles } from "lucide-react";
 import { useState } from "react";
-import { Badge, Empty, Spinner } from "../components/ui";
+import { Badge, Empty, NoMatch, SearchBox, Spinner } from "../components/ui";
 import { errMsg } from "../lib/api";
 import { fmtDate } from "../lib/format";
 import { offlineApi } from "../lib/offline-essay-api";
+import { matches } from "../lib/search";
 import { useToast } from "../lib/toast";
 import { OfflineAgreement } from "./OfflineAgreement";
 import { OfflineEssayReview } from "./OfflineEssayReview";
@@ -52,6 +53,7 @@ function TestEssays({ testId }: { testId: string }) {
   const toast = useToast();
   const qc = useQueryClient();
   const [open, setOpen] = useState<string | null>(null);
+  const [find, setFind] = useState("");
   const t = useQuery({
     queryKey: ["offline-essays", testId],
     queryFn: () => offlineApi.test(testId),
@@ -73,6 +75,7 @@ function TestEssays({ testId }: { testId: string }) {
   const d = t.data;
   const ready = d.rows.filter((r) => r.pages > 0 && (r.status === "DRAFT" || r.status === "FAILED")).length;
   const count = (f: (r: OfflineEssayRow) => boolean) => d.rows.filter(f).length;
+  const rows = d.rows.filter((r) => matches(find, r.name, r.student?.name));
   return (
     <>
       <PromptCard d={d} onSaved={refresh} />
@@ -94,8 +97,10 @@ function TestEssays({ testId }: { testId: string }) {
         Har o'quvchining varag'ini suratga oling (ko'pi bilan {OFFLINE_ESSAY_MAX_PAGES} ta), keyin «AI'ga yuborish»ni bosing. AI bahosi taxminiy: ball faqat siz
         tasdiqlaganingizda natijaga yoziladi.
       </p>
-      <div className="card divide-y divide-line overflow-hidden">
-        {d.rows.map((r) => (
+      <SearchBox value={find} onChange={setFind} placeholder="O'quvchi ismi" />
+      {!rows.length && find.trim() && <NoMatch q={find} onClear={() => setFind("")} />}
+      <div className="card divide-y divide-line overflow-hidden empty:hidden">
+        {rows.map((r) => (
           <Row key={r.resultId} r={r} onOpen={() => setOpen(r.resultId)} onChanged={refresh} />
         ))}
       </div>

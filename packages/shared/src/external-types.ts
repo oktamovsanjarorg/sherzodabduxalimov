@@ -95,6 +95,21 @@ export interface ExternalTestSummary {
   notifiedAt: string | null;
 }
 
+/** Barcha offline testlardan o'quvchi ismi bo'yicha qidiruv natijasi */
+export interface ExternalFindRow {
+  testId: string;
+  testTitle: string;
+  takenAt: string | null;
+  resultId: string;
+  /** Testdagi ism (skaner/CSV) */
+  name: string;
+  student: { id: string; name: string } | null;
+  percent: number;
+  scaledScore: number | null;
+  grade: string | null;
+  essayScore: number | null;
+}
+
 export interface ExternalTestDetail extends ExternalTestSummary {
   sections: ExternalSection[];
   rasch: ExternalRasch | null;

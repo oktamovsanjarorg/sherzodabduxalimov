@@ -28,6 +28,7 @@ import { ENV, type Env } from "../config/env";
 import { NotifyService } from "../notify/notify.service";
 import { esc } from "../notify/telegram";
 import { PrismaService } from "../prisma/prisma.service";
+import { TrashService } from "../trash/trash.service";
 import type { StoredReview } from "./offline-essay-runner";
 
 const rasch = (i: ExternalTestInput) => (i.rasch ?? Prisma.DbNull) as Prisma.InputJsonValue | typeof Prisma.DbNull;
@@ -46,6 +47,7 @@ export class ExternalService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notify: NotifyService,
+    private readonly trash: TrashService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -317,10 +319,11 @@ export class ExternalService {
     return { ok: true };
   }
 
+  /** Korzinkaga: natijalar, esse baholari va varoq rasmlari 30 kun saqlanadi, ega tiklay oladi */
   async remove(actorId: string, id: string) {
     const t = await this.prisma.externalTest.findUnique({ where: { id }, select: { title: true, code: true } });
     if (!t) throw new NotFoundException("Test topilmadi");
-    await this.prisma.externalTest.delete({ where: { id } });
+    await this.trash.remove({ kind: "EXTERNAL_TEST", id, title: t.title, actorId });
     await this.prisma.auditLog.create({ data: { actorId, action: "external.delete", entity: "ExternalTest", entityId: id, meta: t } });
     return { ok: true };
   }

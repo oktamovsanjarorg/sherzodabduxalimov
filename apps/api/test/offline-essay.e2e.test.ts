@@ -211,11 +211,30 @@ describe("Offline test essesi: rasm → AI taxminiy baho → ustoz tasdig'i (e2e
     expect(del.json()).toMatchObject({ pages: 1, status: "DRAFT" });
   });
 
-  it("test o'chirilganda varoq rasmlari ham o'chadi", async () => {
+  it("o'chirilgan test korzinkadan varoqlari va ustoz bahosi bilan tiklanadi; butunlay o'chirilsa rasmlar ham o'chadi", async () => {
     const dir = join(MEDIA, "essays", "external", testId);
-    expect(existsSync(dir)).toBe(true);
+    const pages = async () => (await essay()).imageUrls.map((p) => join(MEDIA, p));
+    const files = await pages();
+    expect(files.length).toBe(1);
+    expect(files.every(existsSync)).toBe(true);
+    const item = async () =>
+      (await req("GET", "/admin/trash")).json().find((x: { kind: string; title: string }) => x.kind === "EXTERNAL_TEST" && x.title === "E2E Milliy");
+    const reviewed = () => prisma.externalEssay.count({ where: { result: { testId }, reviewedAt: { not: null } } });
+    const before = { reviewed: await reviewed(), essays: await prisma.externalEssay.count({ where: { result: { testId } } }) };
+    expect(before.essays).toBeGreaterThan(0);
+
     expect((await req("DELETE", `/admin/external-tests/${testId}`)).statusCode).toBe(200);
-    expect(existsSync(dir)).toBe(false);
     expect(await prisma.externalEssay.count({ where: { resultId: r1 } })).toBe(0);
+    expect(files.every(existsSync)).toBe(true);
+
+    expect((await req("POST", `/admin/trash/${(await item()).id}/restore`)).statusCode).toBe(200);
+    expect(await pages()).toEqual(files);
+    expect({ reviewed: await reviewed(), essays: await prisma.externalEssay.count({ where: { result: { testId } } }) }).toEqual(before);
+    expect((await prisma.externalResult.findUniqueOrThrow({ where: { id: r1 } })).essayScore).toBe(18);
+
+    await req("DELETE", `/admin/external-tests/${testId}`);
+    expect((await req("DELETE", `/admin/trash/${(await item()).id}`)).statusCode).toBe(200);
+    expect(files.some(existsSync)).toBe(false);
+    expect(existsSync(dir)).toBe(true); // bo'sh papka qoladi, zarari yo'q
   });
 });

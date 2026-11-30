@@ -22,6 +22,7 @@ import type {
   AdminEssayStats,
   BackupList,
   ExternalPreview,
+  ExternalFindRow,
   ExternalTestSummary,
   ExternalTestDetail,
   ExternalRankingRow,
@@ -170,6 +171,7 @@ export const api = {
     ),
   externalNotify: (id: string) => request<{ students: number; parents: number }>(`/admin/external-tests/${id}/notify`, json("POST")),
   externalDelete: (id: string) => request(`/admin/external-tests/${id}`, { method: "DELETE" }),
+  externalFind: (q: string) => request<ExternalFindRow[]>(`/admin/external-tests/find?q=${encodeURIComponent(q)}`),
   /**
    * Zaxira faylini yuklab olish: server 10 daqiqalik imzolangan havola beradi, faylni brauzer o'zi yuklaydi
    * (o'z yuklab olish oynasi, foiz, davom ettirish). Avval JS xotirasiga yig'ilardi: GB'lik media va telefonda yiqilardi.
