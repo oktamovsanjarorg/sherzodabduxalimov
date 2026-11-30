@@ -1,12 +1,15 @@
 import { ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import type { Prisma, PrismaClient } from "@onatili/db";
-import { rm } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { ENV, type Env } from "../config/env";
 import { PrismaService } from "../prisma/prisma.service";
+import { filesOf, purgeFiles, trashAudit } from "./trash-purge";
+
+export { purgeExpiredTrash, purgeFiles } from "./trash-purge";
 
 export const TRASH_DAYS = 30;
-export type TrashKind = "STUDENT" | "LESSON" | "QUESTION" | "TEST" | "TOPIC" | "COURSE" | "GROUP" | "PASSAGE" | "EXTERNAL_TEST";
+export type TrashKind =
+  "STUDENT" | "LESSON" | "QUESTION" | "TEST" | "TOPIC" | "COURSE" | "GROUP" | "PASSAGE" | "EXTERNAL_TEST" | "OFFLINE_PAYMENT" | "PARENT_LINK" | "GOLD_ESSAY";
 /** Prisma modeli -> jadval nomi (Prisma jadvallarni model nomi bilan yaratadi) */
 const TABLE: Record<TrashKind, string> = {
   STUDENT: "User",
@@ -18,6 +21,18 @@ const TABLE: Record<TrashKind, string> = {
   GROUP: "Group",
   PASSAGE: "Passage",
   EXTERNAL_TEST: "ExternalTest",
+  OFFLINE_PAYMENT: "OfflinePayment",
+  PARENT_LINK: "ParentLink",
+  GOLD_ESSAY: "GoldEssay",
+};
+
+/** Tiklashda xuddi shunday yozuv allaqachon bo'lsa (unique): nima qilish kerakligini aytadi */
+const CONFLICT: Partial<Record<string, string>> = {
+  STUDENT: "Tiklab bo'lmadi: bu o'quvchi botga qayta kirib, yangi hisob ochgan. Avval yangi hisobni o'chiring, keyin tiklang.",
+  EXTERNAL_TEST: "Tiklab bo'lmadi: shu test fayli qayta import qilingan. Avval yangi import qilinganini o'chiring, keyin tiklang.",
+  OFFLINE_PAYMENT: "Tiklab bo'lmadi: shu oy uchun to'lov qayta belgilangan. Kerak bo'lsa, avval yangisini olib tashlang.",
+  PARENT_LINK: "Tiklab bo'lmadi: bu ota-ona qayta ulangan (yoki so'rov yuborgan).",
+  GOLD_ESSAY: "Tiklab bo'lmadi: shu esse sinov to'plamiga qayta qo'shilgan.",
 };
 
 type Tx = Prisma.TransactionClient | PrismaClient;
@@ -96,7 +111,7 @@ export class TrashService {
   }
 
   /** Aynan joyiga tiklaydi. To'qnashuv bo'lsa (masalan, o'quvchi botga qayta kirib yangi hisob ochgan) — tushunarli xato */
-  async restore(id: string) {
+  async restore(id: string, actorId: string | null = null) {
     const item = await this.prisma.trashItem.findUnique({ where: { id } });
     if (!item) throw new NotFoundException("Korzinkada topilmadi");
     const payload = item.payload as Record<string, Row[]>;
@@ -128,26 +143,22 @@ export class TrashService {
       const code = (e as { code?: string; meta?: { code?: string } }).meta?.code ?? (e as { code?: string }).code;
       const msg = String((e as Error).message ?? "");
       if (code === "23505" || /23505|unique/i.test(msg))
-        throw new ConflictException(
-          item.kind === "STUDENT"
-            ? "Tiklab bo'lmadi: bu o'quvchi botga qayta kirib, yangi hisob ochgan. Avval yangi hisobni o'chiring, keyin tiklang."
-            : item.kind === "EXTERNAL_TEST"
-              ? "Tiklab bo'lmadi: shu test fayli qayta import qilingan. Avval yangi import qilinganini o'chiring, keyin tiklang."
-              : "Tiklab bo'lmadi: xuddi shunday yozuv allaqachon mavjud.",
-        );
+        throw new ConflictException(CONFLICT[item.kind] ?? "Tiklab bo'lmadi: xuddi shunday yozuv allaqachon mavjud.");
       if (code === "23503" || /23503|foreign key/i.test(msg))
         throw new ConflictException("Tiklab bo'lmadi: unga bog'liq ma'lumot (masalan, test, guruh yoki mavzu) o'chib ketgan. Avval o'shani tiklang.");
       throw e;
     }
+    await trashAudit(this.prisma, actorId, "trash.restore", item);
     return { ok: true, kind: item.kind, entityId: item.entityId };
   }
 
   /** Butunlay o'chirish: korzinkadan va diskdan (fayllar, dars videosi) */
-  async purge(id: string) {
+  async purge(id: string, actorId: string | null = null) {
     const item = await this.prisma.trashItem.findUnique({ where: { id } });
     if (!item) throw new NotFoundException("Korzinkada topilmadi");
     await this.prisma.trashItem.delete({ where: { id } });
     await purgeFiles(this.prisma, this.mediaRoot, item);
+    await trashAudit(this.prisma, actorId, "trash.purge", item);
     return { ok: true };
   }
 
@@ -240,42 +251,4 @@ function topoOrder(tables: string[], fks: Fk[]) {
   };
   tables.forEach((t) => visit(t));
   return out;
-}
-
-/** Diskdagi fayllar: esse rasmlari (bot va offline test varoqlari), to'lov cheklari, ovozli izohlar */
-function filesOf(payload: Record<string, Row[]>) {
-  const files: string[] = [];
-  for (const e of [...(payload.Essay ?? []), ...(payload.ExternalEssay ?? [])]) files.push(...((e.imageUrls as string[] | null) ?? []));
-  for (const p of payload.Payment ?? []) if (p.receiptUrl) files.push(String(p.receiptUrl));
-  for (const v of payload.VoiceNote ?? []) for (const k of ["originalPath", "oggPath", "m4aPath"]) if (v[k]) files.push(String(v[k]));
-  return files;
-}
-
-/** Faqat MEDIA_DIR ichidagi fayllar o'chiriladi; dars videosi — boshqa darsga ulanmagan bo'lsa */
-export async function purgeFiles(prisma: Pick<PrismaClient, "video" | "lesson">, mediaRoot: string, item: { files: string[]; videoIds: string[] }) {
-  const inside = (rel: string) => {
-    const p = resolve(join(mediaRoot, rel));
-    return p.startsWith(mediaRoot + "/") ? p : null;
-  };
-  for (const f of item.files) {
-    const p = inside(f);
-    if (p) await rm(p, { force: true }).catch(() => {});
-  }
-  for (const v of item.videoIds) {
-    if (await prisma.lesson.count({ where: { videoId: v } })) continue;
-    await prisma.video.deleteMany({ where: { id: v } });
-    const p = inside(`videos/${v}`);
-    if (p) await rm(p, { recursive: true, force: true }).catch(() => {});
-  }
-}
-
-/** Worker (har soat): 30 kundan oshganlarini fayllari bilan butunlay o'chiradi */
-export async function purgeExpiredTrash(prisma: PrismaClient, mediaDir: string) {
-  const root = resolve(mediaDir);
-  const items = await prisma.trashItem.findMany({ where: { purgeAt: { lt: new Date() } }, select: { id: true, files: true, videoIds: true }, take: 50 });
-  for (const it of items) {
-    await prisma.trashItem.delete({ where: { id: it.id } });
-    await purgeFiles(prisma, root, it);
-  }
-  return items.length;
 }

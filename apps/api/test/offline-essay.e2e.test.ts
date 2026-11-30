@@ -190,6 +190,12 @@ describe("Offline test essesi: rasm → AI taxminiy baho → ustoz tasdig'i (e2e
     const c = await req("POST", `/admin/offline-essays/${r1}/confirm`, { scores: bands(1.5) }, A);
     expect(c.statusCode).toBe(200);
     expect(c.json().review).toMatchObject({ total: 18, reviewer: "Yordamchi" });
+    // Ustiga yozilgan eski baho (maxsus holat: mavzudan chetga chiqqan, 2 ball) audit jurnalida qoladi
+    const log = await prisma.auditLog.findFirst({
+      where: { action: "external.essay.confirm", meta: { path: ["resultId"], equals: r1 } },
+      orderBy: { createdAt: "desc" },
+    });
+    expect(log?.meta).toMatchObject({ score: 18, prev: { score: 2, review: { total: 2, special: "OFF_TOPIC" } } });
   });
 
   it("varoq qo'shilsa eski AI bahosi eskiradi; xato va «esse topilmadi» holatlari", async () => {

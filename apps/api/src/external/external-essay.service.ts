@@ -20,7 +20,7 @@ export class ExternalEssayService {
         throw new BadRequestException(`Esse bali 0 dan ${ESSAY_MAX_SCORE} gacha, 0,5 qadam bilan`);
     const rows = await this.prisma.externalResult.findMany({
       where: { testId, id: { in: items.map((i) => i.resultId) } },
-      select: { id: true, testScore: true },
+      select: { id: true, testScore: true, essayScore: true },
     });
     if (rows.length !== new Set(items.map((i) => i.resultId)).size) throw new NotFoundException("Natija topilmadi");
     if (rows.some((r) => r.testScore == null)) throw new BadRequestException("Bu test Milliy sertifikat shkalasida emas: esse qo'shib bo'lmaydi");
@@ -31,7 +31,14 @@ export class ExternalEssayService {
         return this.prisma.externalResult.update({ where: { id: it.resultId }, data: { essayScore: it.score, scaledScore: f.scaledScore, grade: f.grade } });
       }),
     );
-    await this.prisma.auditLog.create({ data: { actorId, action: "external.essay", entity: "ExternalTest", entityId: testId, meta: { count: items.length } } });
+    // O'zgargan ballar eski qiymati bilan: ustiga yozilgan ball izsiz yo'qolmasin
+    const before = new Map(rows.map((r) => [r.id, r.essayScore]));
+    const changes = items
+      .filter((it) => before.get(it.resultId) !== it.score)
+      .map((it) => ({ resultId: it.resultId, from: before.get(it.resultId), to: it.score }));
+    await this.prisma.auditLog.create({
+      data: { actorId, action: "external.essay", entity: "ExternalTest", entityId: testId, meta: { count: items.length, changes } },
+    });
     return { updated: items.length };
   }
 

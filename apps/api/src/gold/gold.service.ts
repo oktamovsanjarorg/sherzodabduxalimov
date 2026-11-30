@@ -15,6 +15,7 @@ import {
 } from "@onatili/shared";
 import { ENV, type Env } from "../config/env";
 import { PrismaService } from "../prisma/prisma.service";
+import { TrashService } from "../trash/trash.service";
 import { buildGoldZip } from "./gold-export";
 import { GOLD_MAX_PAGES, GoldFiles } from "./gold-files";
 
@@ -40,6 +41,7 @@ export class GoldService {
   private readonly files: GoldFiles;
   constructor(
     private readonly prisma: PrismaService,
+    private readonly trash: TrashService,
     @Inject(ENV) env: Env,
   ) {
     this.files = new GoldFiles(env.MEDIA_DIR);
@@ -177,8 +179,8 @@ export class GoldService {
   async remove(user: { sub: string; role: string }, id: string) {
     const e = await this.get(id);
     if (user.role !== "TEACHER" && e.createdById !== user.sub) throw new ForbiddenException("Faqat ustoz yoki qo'shgan xodim o'chira oladi");
-    await this.prisma.goldEssay.delete({ where: { id } });
-    await this.files.removeAll(id);
+    // Korzinkaga: ikki ustozning bahosi va rasmlar 30 kun saqlanadi (rasmlar butunlay o'chirilganda o'chadi)
+    await this.trash.remove({ kind: "GOLD_ESSAY", id, title: `Sinov to'plami: ${e.topic.slice(0, 80)}`, actorId: user.sub });
     return { ok: true };
   }
 

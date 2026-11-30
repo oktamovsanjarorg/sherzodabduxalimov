@@ -19,6 +19,7 @@ import {
 import { NotifyService } from "../notify/notify.service";
 import { esc } from "../notify/telegram";
 import { PrismaService } from "../prisma/prisma.service";
+import { TrashService } from "../trash/trash.service";
 import { coverage, dateCol, effective, pickPayment, referenceDate, ymdOf } from "./offline-period";
 
 const fullName = (u: { firstName: string; lastName: string | null }) => [u.firstName, u.lastName].filter(Boolean).join(" ");
@@ -38,6 +39,7 @@ export class OfflineBillingService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notify: NotifyService,
+    private readonly trash: TrashService,
   ) {}
 
   private checkMonth(month: string) {
@@ -201,11 +203,19 @@ export class OfflineBillingService {
     };
   }
 
+  /** «To'landi» belgisini olib tashlash: summa, izoh va kim belgilagani Korzinkada 30 kun saqlanadi */
   async unmark(actorId: string, studentId: string, month: string) {
     this.checkMonth(month);
-    const { count } = await this.prisma.offlinePayment.deleteMany({ where: { studentId, month } });
-    if (!count) throw new NotFoundException("To'lov belgisi topilmadi");
-    await this.prisma.auditLog.create({ data: { actorId, action: "offline.unpaid", entity: "StudentProfile", entityId: studentId, meta: { month } } });
+    const p = await this.prisma.offlinePayment.findUnique({
+      where: { studentId_month: { studentId, month } },
+      select: { id: true, amountUzs: true, student: { select: { user: { select: { firstName: true, lastName: true } } } } },
+    });
+    if (!p) throw new NotFoundException("To'lov belgisi topilmadi");
+    const title = `${fullName(p.student.user)} — ${month} to'lovi${p.amountUzs ? ` (${formatSum(p.amountUzs)} so'm)` : ""}`;
+    await this.trash.remove({ kind: "OFFLINE_PAYMENT", id: p.id, title, actorId });
+    await this.prisma.auditLog.create({
+      data: { actorId, action: "offline.unpaid", entity: "StudentProfile", entityId: studentId, meta: { month, amountUzs: p.amountUzs } },
+    });
     return { ok: true };
   }
 

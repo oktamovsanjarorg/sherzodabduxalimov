@@ -7,6 +7,7 @@ import { NotifyService, type Keyboard } from "../notify/notify.service";
 import { ExternalService } from "../external/external.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { StudentsService } from "../students/students.service";
+import { TrashService } from "../trash/trash.service";
 import { StaffService, type TelegramProfile } from "../staff/staff.service";
 import { PARENT_INVITE_TTL_MS } from "../users/users.service";
 
@@ -50,6 +51,7 @@ export class ParentsService {
     private readonly notify: NotifyService,
     private readonly students: StudentsService,
     private readonly external: ExternalService,
+    private readonly trash: TrashService,
   ) {}
 
   // ---------------- Bot (ichki) ----------------
@@ -296,11 +298,11 @@ export class ParentsService {
     return { ok: true };
   }
 
-  /** Ulanishni butunlay o'chirish (masalan, xato yoki begona odam). Ota-ona havolani qayta bosib so'rov yuborishi mumkin */
+  /** Ulanishni o'chirish (xato yoki begona odam): Korzinkaga, 30 kun tiklash mumkin. Ota-ona qayta so'rov yuborishi ham mumkin */
   async remove(actorId: string, id: string) {
     const l = await this.prisma.parentLink.findUnique({ where: { id }, include: linkInclude });
     if (!l) throw new NotFoundException("Ulanish topilmadi");
-    await this.prisma.parentLink.delete({ where: { id } });
+    await this.trash.remove({ kind: "PARENT_LINK", id, title: `${fullName(l.parent)} → ${fullName(l.student.user)}`, actorId });
     await this.prisma.auditLog.create({
       data: { actorId, action: "parent.delete", entity: "ParentLink", entityId: id, meta: { parent: fullName(l.parent), student: fullName(l.student.user) } },
     });
