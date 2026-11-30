@@ -8,6 +8,16 @@
     <title>Admin · Ona tili</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <script>
+      // Yorug'/qorong'i rejim birinchi chizishdan oldin (oq chaqnash bo'lmasin). Qoida: src/lib/theme.ts
+      (function () {
+        try {
+          var p = localStorage.getItem("onatili-admin-theme");
+          var dark = p === "dark" || (p !== "light" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.dataset.theme = dark ? "dark" : "light";
+        } catch (e) {}
+      })();
+    </script>
+    <script>
       // Telegram Mini App ichida ochilgan bo'lsa (ilova havolasi #tgWebApp... parametrlari bilan keladi), Telegram skriptini yuklaymiz.
       // Oddiy brauzerda yuklanmaydi. Belgi sessiya davomida saqlanadi (sahifa yangilansa ham)
       (function () {

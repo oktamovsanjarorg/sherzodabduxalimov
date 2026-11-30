@@ -3,9 +3,6 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
-    color-scheme: light;
-  }
   body {
     @apply bg-page font-sans text-ink antialiased;
     -webkit-tap-highlight-color: transparent;
@@ -109,5 +106,5 @@ html.tg-fullscreen {
  * Sakraganda ochiladigan fon: tepada sarlavha rangi, pastda sahifa rangi, shunda xunuk chiziq ko'rinmaydi.
  */
 html.in-telegram {
-  background: linear-gradient(to bottom, #0b3b36 50%, #f6f3ec 50%);
+  background: linear-gradient(to bottom, rgb(var(--c-navy)) 50%, rgb(var(--c-page)) 50%);
 }

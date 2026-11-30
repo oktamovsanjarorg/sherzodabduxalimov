@@ -13,7 +13,7 @@ import { OfflineEssayReview } from "./OfflineEssayReview";
 
 const TONE = { NONE: "gray", DRAFT: "blue", CHECKING: "amber", CHECKED: "brand", FAILED: "red" } as const;
 
-/** Esselar → Offline: qog'ozda o'tkazilgan testning yozma ishlari. AI taxminiy baho beradi, ballni ustoz tasdiqlaydi */
+/** Esselar → Offline esse: qog'ozda o'tkazilgan testning yozma ishlari. AI taxminiy baho beradi, ballni ustoz tasdiqlaydi */
 export function OfflineEssays() {
   const tests = useQuery({ queryKey: ["offline-essay-tests"], queryFn: offlineApi.tests });
   const [picked, setPicked] = useState<string | null>(null);

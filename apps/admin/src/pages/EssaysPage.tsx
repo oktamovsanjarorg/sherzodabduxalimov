@@ -19,7 +19,7 @@ import { OfflineEssays } from "./OfflineEssays";
 const SUBTITLES = {
   hw: "O'quvchi varoqqa yozib rasmini yuborgan va ustoz tekshiruvi uchun to'lagan esselar. Baho bot orqali o'quvchiga boradi.",
   offline: "Qog'ozda o'tkazilgan Milliy testning yozma ishlari: varoqni suratga oling, AI taxminiy baho beradi, ballni siz tasdiqlaysiz.",
-  mock: "Mock testlardagi esselar. Ball qo'yilgach, o'quvchiga umumiy natija va daraja bot orqali yuboriladi.",
+  mock: "Ilovadagi (online) mock testlarda yozilgan esselar. Ball qo'yilgach, o'quvchiga umumiy natija va daraja bot orqali yuboriladi.",
   log: "Botda yuborilgan barcha esselar: kim yubordi, AI va ustoz qancha ball qo'ydi. Bosing: har band bo'yicha baho, xatolar va tavsiyalar.",
   stats: "Esselar soni, o'rtacha ball va o'quvchilar qaysi bandlarda zaif.",
   gold: "AI tekshiruvi qanchalik to'g'riligini o'lchash uchun: aynan ko'chirilgan esselar va ikki ustozning mustaqil bahosi.",
@@ -47,8 +47,8 @@ export function EssaysPage() {
         options={
           [
             ["hw", <>Qo'lyozma{count(by?.hw)}</>],
-            ["mock", <>Mock{count(by?.mock)}</>],
-            ["offline", "Offline"],
+            ["mock", <>Online esse{count(by?.mock)}</>],
+            ["offline", "Offline esse"],
             ["log", "Barcha esselar"],
             ["stats", "Statistika"],
             ["gold", "Sinov to'plami"],
