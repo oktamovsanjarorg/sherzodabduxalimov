@@ -168,6 +168,17 @@ describe("Offline test essesi: rasm → AI taxminiy baho → ustoz tasdig'i (e2e
     expect(mine.essayBands).toHaveLength(12);
     expect(mine.essayBands[1]).toEqual({ label: "Qarashlar va shaxsiy fikr", score: 1, max: 2, comment: "Fikr aniq" });
     expect(mine.essayBands[2].comment).toBeNull();
+    // O'z varoqlari va ustoz tekshirgan matn ham ko'rinadi
+    expect(mine.essayPages).toBeGreaterThan(0);
+    expect(mine.essayText).toBe(fixed);
+    const sheet = await req("GET", `/me/external/${r1}/essay-pages/0`, undefined, S);
+    expect(sheet.statusCode).toBe(200);
+    expect(sheet.headers["content-type"]).toBe("image/jpeg");
+    // Begona odam va e'lon qilinmagan test: yopiq
+    expect((await req("GET", `/me/external/${r1}/essay-pages/0`, undefined, (await login(app, TG.helper, "Yordamchi")).headers)).statusCode).toBe(404);
+    await prisma.externalTest.update({ where: { id: testId }, data: { publishedAt: null } });
+    expect((await req("GET", `/me/external/${r1}/essay-pages/0`, undefined, S)).statusCode).toBe(404);
+    await prisma.externalTest.update({ where: { id: testId }, data: { publishedAt: new Date() } });
     // Keyin «Esse ballari»da qo'lda boshqa ball yozilsa eski tahlil o'quvchiga ko'rsatilmaydi
     await prisma.externalResult.update({ where: { id: r1 }, data: { essayScore: 20 } });
     expect((await req("GET", `/me/external/${r1}`, undefined, S)).json()).toMatchObject({ essayBands: [], essayComment: null, essaySpecial: null });

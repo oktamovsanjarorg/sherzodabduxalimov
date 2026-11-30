@@ -2,6 +2,7 @@ import { formatScore, milliyTotal, type MyExternalResultDetail } from "@onatili/
 import { useQuery } from "@tanstack/react-query";
 import { Award, Users } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
+import { ExternalEssaySheets } from "../components/ExternalEssaySheets";
 import { FullPage } from "../components/FullPage";
 import { api } from "../lib/api";
 import { formatDate, useBackButton } from "../lib/hooks";
@@ -143,6 +144,7 @@ function MilliyCard({ r }: { r: MyExternalResultDetail }) {
         </p>
       )}
       <EssayAnalysis r={r} />
+      <ExternalEssaySheets r={r} />
       {f.essay75 == null && <p className="mt-2 text-xs text-hint">Esse bahosi qo'shilgach umumiy ball (test + yozma) / 2 bo'ladi.</p>}
       {!f.grade && f.scaledScore != null && <p className="mt-2 text-xs text-hint">Sertifikat 46 balldan boshlab beriladi.</p>}
     </div>

@@ -194,6 +194,13 @@ export class OfflineEssayService implements OnModuleDestroy {
     return { mime: MIME[sniffImage(data) ?? "jpg"], data };
   }
 
+  /** O'quvchi o'z esse varog'ini: faqat o'zining va e'lon qilingan testdagi natija */
+  async myPage(userId: string, resultId: string, n: number) {
+    const own = await this.prisma.externalResult.count({ where: { id: resultId, student: { userId }, test: { publishedAt: { not: null } } } });
+    if (!own) throw new NotFoundException("Varoq topilmadi");
+    return this.page(resultId, n);
+  }
+
   async detail(resultId: string): Promise<OfflineEssayDetail> {
     const r = await this.result(resultId);
     const e = r.essay;
