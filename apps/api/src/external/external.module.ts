@@ -9,10 +9,22 @@ import { ExternalService } from "./external.service";
 import { OfflineEssayController } from "./offline-essay.controller";
 import { OfflineEssayReviewService } from "./offline-essay-review.service";
 import { OfflineEssayService } from "./offline-essay.service";
+import { importText } from "./import-text";
 import { resultsXlsx } from "./results-xlsx";
 
-// CSV: 300 o'quvchi x 200 savol ham 200 KB dan oshmaydi
-const csvBody = z.object({ fileName: z.string().max(200), title: z.string().max(200).nullish().default(null), content: z.string().min(1).max(2_000_000) });
+// CSV: 300 o'quvchi x 200 savol ham 200 KB dan oshmaydi. Excel (.xlsx) va CSV fayl baytlari base64 da keladi
+const csvBody = z
+  .object({
+    fileName: z.string().max(200),
+    title: z.string().max(200).nullish().default(null),
+    content: z.string().min(1).max(2_000_000).optional(),
+    base64: z.string().min(1).max(1_000_000).optional(),
+  })
+  .refine((d) => d.content || d.base64, { message: "Fayl bo'sh" });
+const importBody = (b: unknown) => {
+  const d = parse(csvBody, b);
+  return { fileName: d.fileName, title: d.title, content: importText(d) };
+};
 
 /** Offline test natijalarini import qilish va tahlil: ustoz va yordamchi */
 @Perm("EXTERNAL")
@@ -50,11 +62,11 @@ export class AdminExternalController {
   }
 
   @Post("csv/preview") @HttpCode(200) csvPreview(@Body() b: unknown) {
-    return this.svc.preview(this.svc.fromCsv(parse(csvBody, b)));
+    return this.svc.preview(this.svc.fromCsv(importBody(b)));
   }
 
   @Post("csv/import") @HttpCode(200) csvImport(@CurrentUser() u: JwtUser, @Body() b: unknown) {
-    return this.svc.save(u.sub, this.svc.fromCsv(parse(csvBody, b)));
+    return this.svc.save(u.sub, this.svc.fromCsv(importBody(b)));
   }
 
   @Get(":id") detail(@Param("id") id: string) {

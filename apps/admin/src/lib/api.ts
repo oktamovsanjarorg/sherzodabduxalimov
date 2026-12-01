@@ -156,9 +156,9 @@ export const api = {
   externalTests: () => request<{ tests: ExternalTestSummary[] }>("/admin/external-tests"),
   externalTest: (id: string) => request<ExternalTestDetail>(`/admin/external-tests/${id}`),
   externalRanking: (days: number) => request<ExternalRankingRow[]>(`/admin/external-tests/ranking?days=${days}`),
-  externalCsvPreview: (d: { fileName: string; content: string; title: string | null }) =>
+  externalCsvPreview: (d: { fileName: string; base64: string; title: string | null }) =>
     request<ExternalPreview>("/admin/external-tests/csv/preview", json("POST", d)),
-  externalCsvImport: (d: { fileName: string; content: string; title: string | null }) =>
+  externalCsvImport: (d: { fileName: string; base64: string; title: string | null }) =>
     request<{ id: string; created: number; updated: number; matched: number }>("/admin/external-tests/csv/import", json("POST", d)),
   externalLink: (testId: string, resultId: string, studentId: string | null) =>
     request(`/admin/external-tests/${testId}/results/${resultId}`, json("PATCH", { studentId })),

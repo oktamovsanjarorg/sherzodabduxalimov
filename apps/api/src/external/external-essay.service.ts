@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
-import { ESSAY_MAX_SCORE, NAME_MATCH_THRESHOLD, milliyTotal, nameMatchScore, parseEssayTable } from "@onatili/shared";
+import { ESSAY_MAX_SCORE, NAME_MATCH_THRESHOLD, importFileKind, importFileMismatch, milliyTotal, nameMatchScore, parseEssayTable } from "@onatili/shared";
 import { PrismaService } from "../prisma/prisma.service";
 import { readXlsx } from "./xlsx-read";
 
@@ -48,10 +48,14 @@ export class ExternalEssayService {
    * har fayl qatori bitta natijaga; platformadagi o'quvchi ismi ham tekshiriladi.
    */
   async fromFile(testId: string, d: { fileName: string; base64: string }) {
+    const kind = importFileKind(d.fileName);
+    if ("error" in kind) throw new BadRequestException(kind.error);
     const buf = Buffer.from(d.base64, "base64");
+    const bad = importFileMismatch(buf, kind.kind);
+    if (bad) throw new BadRequestException(bad);
     let table: string[][];
     try {
-      table = /\.xlsx$/i.test(d.fileName) ? readXlsx(buf) : csvRows(buf.toString("utf8"));
+      table = kind.kind === "xlsx" ? readXlsx(buf) : csvRows(buf.toString("utf8"));
     } catch (e) {
       throw new BadRequestException(e instanceof Error ? e.message : "Faylni o'qib bo'lmadi");
     }
