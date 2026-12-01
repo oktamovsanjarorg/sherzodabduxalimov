@@ -91,9 +91,6 @@
     }
   },
   "apps/admin/src/pages/ExternalTestsPage.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 2
-    },
     "max-lines": {
       "count": 1
     }

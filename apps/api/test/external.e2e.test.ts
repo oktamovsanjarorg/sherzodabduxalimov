@@ -3,6 +3,7 @@ import { PrismaClient } from "@onatili/db";
 import { Queue } from "bullmq";
 import { strFromU8, unzipSync } from "fflate";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { buildXlsx } from "../src/export/xlsx";
 import { redisConnection } from "../src/media/queue";
 import { NOTIFY_QUEUE, type NotifyJob } from "../src/notify/notify.service";
 import { OWNER, createApp, login, parentTgId } from "./helpers";
@@ -93,6 +94,40 @@ describe("Offline test natijalari: CSV import (e2e)", () => {
     }
     // Ikkinchi marta: hech kimga qayta yuborilmaydi
     expect((await req("POST", `/admin/external-tests/${im.id}/notify`)).json()).toEqual({ students: 0, parents: 0 });
+  });
+
+  it("Excel (.xlsx) CSV bilan bir xil o'qiladi; PDF, eski Excel va ichi mos kelmagan fayl tushunarli sabab bilan rad", async () => {
+    const head = ["Экзамен", "Имя", "Sertifikat -1-32"];
+    for (let q = 1; q <= 49; q++) head.push(`Q ${q} Options`, `Q ${q} Key`, `Q ${q} Marks`);
+    const line = (name: string, k: number) => ["E2E", name, "0", ...Array.from({ length: 49 }, (_, q) => ["A", "A", q < k ? "1" : "0"]).flat()];
+    const table = [head, line("Aziza", 30), line("Bobur, Karimov", 10)];
+    const content = table.map((r) => r.map((c) => (c.includes(",") ? `"${c}"` : c)).join(",")).join("\n");
+    // Excel'da raqamlar son bo'lib saqlanadi
+    const xlsx = buildXlsx([
+      { name: "Natija", columns: head.map((header) => ({ header })), rows: table.slice(1).map((r) => r.map((c) => (/^\d+$/.test(c) ? Number(c) : c))) },
+    ]);
+    const preview = async (b: object) => (await req("POST", "/admin/external-tests/csv/preview", { title: null, ...b })).json();
+    const fromCsv = await preview({ fileName: "E2EXLSX_2026-09-01.csv", content });
+    const fromXlsx = await preview({ fileName: "E2EXLSX_2026-09-01.xlsx", base64: xlsx.toString("base64") });
+    expect(fromXlsx.test).toMatchObject({ code: "E2EXLSX_2026-09-01", questionCount: fromCsv.test.questionCount });
+    expect(fromXlsx.rows).toEqual(fromCsv.rows);
+    expect(fromXlsx.rows.map((r: { name: string }) => r.name)).toEqual(["Aziza", "Bobur, Karimov"]);
+    // CSV ham base64 bo'lib kelishi mumkin (BOM bilan)
+    const bom = Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(content)]);
+    expect((await preview({ fileName: "E2EXLSX_2026-09-01.csv", base64: bom.toString("base64") })).rows).toEqual(fromCsv.rows);
+
+    const reject = async (fileName: string, bytes: Buffer) => {
+      const r = await req("POST", "/admin/external-tests/csv/preview", { fileName, title: null, base64: bytes.toString("base64") });
+      expect(r.statusCode).toBe(400);
+      return r.json().message as string;
+    };
+    const pdf = Buffer.from("%PDF-1.7 natijalar");
+    expect(await reject("natija.pdf", pdf)).toMatch(/eksport qiling/);
+    expect(await reject("natija.csv", pdf)).toMatch(/PDF/);
+    expect(await reject("natija.xls", Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 1, 2]))).toMatch(/\.xlsx/);
+    expect(await reject("natija.xlsx", Buffer.from(content))).toMatch(/Excel emas/);
+    expect(await reject("natija.docx", xlsx)).toMatch(/Word/);
+    expect(await prisma.externalTest.count({ where: { code: "E2EXLSX_2026-09-01" } })).toBe(0);
   });
 
   it("ruxsat: o'quvchi admin endpointini ocholmaydi, boshqaning natijasini ko'rmaydi", async () => {

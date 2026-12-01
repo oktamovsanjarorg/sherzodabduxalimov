@@ -1,21 +1,21 @@
-import { MILLIY_LEVELS, RASCH_MIN_SAMPLE, type ExternalPreview, type ExternalTestDetail, formatScore } from "@onatili/shared";
+import { MILLIY_LEVELS, type ExternalTestDetail, formatScore } from "@onatili/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, Download, FileSpreadsheet, FileText, FileUp, Link2, PenLine, Trash2, Trophy, Upload } from "lucide-react";
-import { useRef, useState } from "react";
+import { ChevronRight, Download, FileSpreadsheet, FileText, Link2, PenLine, Trash2, Trophy, Upload } from "lucide-react";
+import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Badge, Chips, ConfirmButton, Empty, Field, Modal, NoMatch, PageHeader, SearchBox, Segmented, Spinner } from "../components/ui";
+import { Badge, Chips, ConfirmButton, Empty, Modal, NoMatch, PageHeader, SearchBox, Segmented, Spinner } from "../components/ui";
 import { matches } from "../lib/search";
 import { api, errMsg } from "../lib/api";
 import { fmtDate } from "../lib/format";
 import { useToast } from "../lib/toast";
 import { EssayModal } from "./ExternalEssayModal";
+import { ImportModal } from "./ExternalImport";
 import { RaschCard, ResultCardModal, questionsLabel } from "./ExternalMilliy";
 import { StudentFind } from "./ExternalFind";
 import { PublishButton, UnpublishedNote } from "./ExternalPublish";
 import { CardImageButton, ResultsShareModal } from "./ExternalShare";
 
 const tone = (p: number) => (p >= 80 ? "green" : p >= 60 ? "blue" : p >= 40 ? "amber" : "red");
-const HOW = { username: "username", name: "ism bo'yicha" } as const;
 
 /** Offline testlar: import, tahlil, reyting */
 export function ExternalTestsPage() {
@@ -84,125 +84,6 @@ export function ExternalTestsPage() {
       )}
       {importing && <ImportModal onClose={() => setImporting(false)} onDone={(id) => navigate(`/external/${id}`)} />}
     </>
-  );
-}
-
-function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: (id: string) => void }) {
-  const toast = useToast();
-  const qc = useQueryClient();
-  const [file, setFile] = useState<{ fileName: string; content: string } | null>(null);
-  const [title, setTitle] = useState("");
-  const [preview, setPreview] = useState<ExternalPreview | null>(null);
-  const input = useRef<HTMLInputElement>(null);
-  const check = useMutation({
-    mutationFn: () => api.externalCsvPreview({ ...file!, title: title || null }),
-    onSuccess: setPreview,
-    onError: (e) => toast(errMsg(e), "error"),
-  });
-  const save = useMutation({
-    mutationFn: () => api.externalCsvImport({ ...file!, title: title || null }),
-    onSuccess: (r) => {
-      toast(`Import qilindi: ${r.matched} ta o'quvchi topildi. «E'lon qilish»gacha o'quvchilar ko'rmaydi`);
-      qc.invalidateQueries({ queryKey: ["external"] });
-      onClose();
-      onDone(r.id);
-    },
-    onError: (e) => toast(errMsg(e), "error"),
-  });
-  const found = preview?.rows.filter((r) => r.match).length ?? 0;
-  return (
-    <Modal
-      wide
-      title="Test natijalarini import qilish"
-      onClose={onClose}
-      footer={
-        <>
-          <button className="btn-secondary" onClick={onClose}>
-            Bekor qilish
-          </button>
-          {preview ? (
-            <button className="btn-primary" disabled={save.isPending} onClick={() => save.mutate()}>
-              {preview.test.alreadyImported ? "Yangilash" : "Import qilish"} ({preview.rows.length})
-            </button>
-          ) : (
-            <button className="btn-primary" disabled={check.isPending || !file} onClick={() => check.mutate()}>
-              {check.isPending ? <Spinner /> : null} Tekshirish
-            </button>
-          )}
-        </>
-      }
-    >
-      <div className="space-y-3">
-        <input
-          ref={input}
-          type="file"
-          accept=".csv,text/csv"
-          className="hidden"
-          onChange={async (e) => {
-            const f = e.target.files?.[0];
-            if (!f) return;
-            setFile({ fileName: f.name, content: await f.text() });
-            setPreview(null);
-          }}
-        />
-        <button className="btn-secondary w-full" onClick={() => input.current?.click()}>
-          <FileUp size={16} /> {file ? file.fileName : "CSV faylni tanlang"}
-        </button>
-        <Field
-          label="Test nomi"
-          hint="Ikki xil fayl qabul qilinadi: skaner eksporti (Q 1 Marks… va «Sertifikat» bo'limlari bilan: Milliy sertifikat bali va darajasi hisoblanadi) yoki natijalar saytidagi «Matritsa (CSV)» (faqat to'g'ri/xato). Bo'sh qoldirsangiz, nom fayldan olinadi."
-        >
-          <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Masalan: Mock #3, 15-noyabr" />
-        </Field>
-      </div>
-      {preview && (
-        <div className="mt-4 space-y-3">
-          <div className="rounded-lg bg-surface-2 p-3 text-sm">
-            <p className="font-bold">{preview.test.title}</p>
-            <p className="text-ink-3">
-              {preview.test.questionCount} savol · {preview.test.participants} qatnashchi · <b className="text-emerald-700">{found} tasi topildi</b>
-              {preview.rows.length - found > 0 && <b className="text-amber-700"> · {preview.rows.length - found} tasi topilmadi</b>}
-            </p>
-            {preview.test.sections.length > 0 && (
-              <p className="mt-1 text-ink-3">
-                Bo'limlar: {preview.test.sections.map((s) => `${s.title} (${s.toQ - s.fromQ + 1} katak)`).join(", ")}. Ball Milliy sertifikat shkalasida (Rasch,
-                75 dan)
-                {preview.test.participants < RASCH_MIN_SAMPLE
-                  ? `: qatnashchi ${RASCH_MIN_SAMPLE} tadan kam, shuning uchun savollar qiyinligi hisobga olinmaydi`
-                  : ""}
-                ; esse bu faylda yo'q, daraja faqat test qismidan.
-              </p>
-            )}
-            {preview.test.alreadyImported && (
-              <p className="mt-1 text-ink-3">Bu test oldin import qilingan: natijalar yangilanadi, qo'lda bog'laganlaringiz saqlanadi.</p>
-            )}
-          </div>
-          <ul className="max-h-72 divide-y divide-line overflow-y-auto rounded-lg border border-line text-sm">
-            {preview.rows.map((r) => (
-              <li key={r.key} className="flex items-center gap-3 px-3 py-2">
-                <span className="min-w-0 flex-1 truncate">
-                  {r.name}
-                  {r.username && <span className="text-ink-4"> @{r.username}</span>}
-                </span>
-                {r.match ? (
-                  <span className="truncate text-xs text-emerald-700">
-                    → {r.match.name} ({HOW[r.match.how]})
-                  </span>
-                ) : (
-                  <span className="text-xs text-amber-700">topilmadi</span>
-                )}
-                {r.scaledScore != null && (
-                  <span className="w-20 shrink-0 text-right text-xs text-ink-3">
-                    {formatScore(r.scaledScore)} ball{r.grade ? ` · ${r.grade}` : ""}
-                  </span>
-                )}
-                <b className="w-12 text-right">{formatScore(r.percent)}%</b>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </Modal>
   );
 }
 
