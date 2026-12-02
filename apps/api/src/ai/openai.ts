@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import { AiAccountError, isAccountFailure } from "./account";
 import { type AiImage, type AskModel, dataUrl, parseFirstJson } from "./ask";
 import { locatePrompt, OCR_PROMPT, parseLocated } from "./handwriting";
 import { postJson, RETRY_STATUS, sleep } from "./http";
@@ -65,9 +66,12 @@ async function respond<T>(opts: OpenAiOpts, q: Ask<T>): Promise<T> {
       const r = await postJson("api.openai.com", "/v1/responses", opts.apiKey, body, TIMEOUT_MS);
       if (r.status === 200) return q.parse(responseText(r.json));
       const err = (r.json as ResponsesJson | null)?.error;
-      last = new Error(hideKey(`OpenAI ${r.status}: ${err?.message ?? "javob yo'q"}`));
-      if (!RETRY_STATUS.has(r.status) || err?.code === "insufficient_quota") break;
+      const msg = hideKey(`OpenAI ${r.status}: ${err?.code === "insufficient_quota" ? "insufficient_quota " : ""}${err?.message ?? "javob yo'q"}`);
+      if (isAccountFailure(r.status, err?.code)) throw new AiAccountError("gpt", r.status, msg);
+      last = new Error(msg);
+      if (!RETRY_STATUS.has(r.status)) break;
     } catch (e) {
+      if (e instanceof AiAccountError) throw e;
       last = e as Error;
     }
   }

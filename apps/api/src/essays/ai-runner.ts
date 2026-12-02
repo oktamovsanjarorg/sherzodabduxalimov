@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@onatili/db";
 import {
+  ESSAY_AI_PAUSED,
   ESSAY_MAX_SCORE,
   ESSAY_SPECIAL,
   NO_ESSAY_ERROR,
@@ -15,6 +16,7 @@ import {
 import type { AiEssayResult } from "../ai/deepseek";
 import type { SendFn } from "../billing/reminders";
 import { esc } from "../notify/telegram";
+import { isPaused } from "./ai-pause";
 
 export type GradeFn = (topic: string, text: string, handwritten: boolean) => Promise<AiEssayResult>;
 /** Varoq rasmlarini matnga aylantiradi (nisbiy yo'llar: essays/<id>/<n>.jpg) */
@@ -216,8 +218,14 @@ export async function gradeEssayJob(
   return total;
 }
 
-/** Barcha urinishlar tugadi: o'quvchi qayta urinishi mumkin (bugungi limitga hisoblanmaydi) */
+/**
+ * Barcha urinishlar tugadi: o'quvchi qayta urinishi mumkin (bugungi limitga hisoblanmaydi).
+ * AI hisobi to'xtagan bo'lsa o'quvchi sababini ko'radi; esse hisob tiklangach o'zi qayta tekshiriladi (ai-pause.ts).
+ */
 export async function markEssayFailed(prisma: PrismaClient, essayId: string, message: string) {
   console.error(`[essay-ai] ${essayId}: ${message}`);
-  await prisma.essay.updateMany({ where: { id: essayId, status: "AI_CHECKING" }, data: { status: "AI_FAILED", error: null, aiError: message.slice(0, 500) } });
+  await prisma.essay.updateMany({
+    where: { id: essayId, status: "AI_CHECKING" },
+    data: { status: "AI_FAILED", error: isPaused(message) ? ESSAY_AI_PAUSED : null, aiError: message.slice(0, 500) },
+  });
 }

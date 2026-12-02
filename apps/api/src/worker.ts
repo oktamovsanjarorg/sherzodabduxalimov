@@ -5,8 +5,9 @@
 import { PrismaClient } from "@onatili/db";
 import { Queue, Worker } from "bullmq";
 import { essayAi as essayAiSetup } from "./ai/essay/setup";
-import { ESSAY_AI_QUEUE, type AnyEssayAiJob } from "./ai/queue";
+import { ESSAY_AI_QUEUE, type AnyEssayAiJob, createEssayAiQueue } from "./ai/queue";
 import { runSubscriptionReminders } from "./billing/reminders";
+import { isPaused, ownerAlert, pauseOnAccountError, watchEssayAi } from "./essays/ai-pause";
 import { gradeEssayJob, markEssayFailed } from "./essays/ai-runner";
 import { gradeOfflineEssayJob, markOfflineEssayFailed } from "./external/offline-essay-runner";
 import { VOICE_QUEUE, type VoiceJob } from "./voice/queue";
@@ -107,6 +108,10 @@ notifier.on("failed", (job, err) => {
 /** Obuna eslatmalari: har soatda (to'lov jadvali) */
 const CRON_QUEUE = "billing-cron";
 const notifyQueue = createNotifyQueue(env.REDIS_URL, env.QUEUE_PREFIX);
+/** Egalarga AI hisobi haqida xabar (mablag' tugadi, kam qoldi) */
+const alert = ownerAlert(prisma, (chatId, text) => notifyQueue.add("send", { chatId, text }));
+/** Hisob tiklangach to'xtagan esselarni qayta navbatga qo'yish uchun */
+const essayQueue = createEssayAiQueue(env.REDIS_URL, env.QUEUE_PREFIX);
 
 /** E'lonlar: rejalashtirilgan vaqtda (yoki darhol) auditoriyani aniqlab, Telegram navbatiga tarqatadi */
 const announcer = new Worker<AnnounceJob>(
@@ -130,6 +135,11 @@ const cron = new Worker(
     if (r.sent) console.log(`[cron] obuna eslatmalari: ${r.sent} ta yuborildi`);
     const purged = await purgeExpiredTrash(prisma, env.MEDIA_DIR);
     if (purged) console.log(`[cron] korzinka: ${purged} ta yozuv muddati o'tib butunlay o'chirildi`);
+    const ai = await watchEssayAi({ apiKey: essayAiSetup(env) ? env.DEEPSEEK_API_KEY : undefined, prisma, queue: essayQueue, alert }).catch((e: Error) => {
+      console.error("[cron] AI hisobini tekshirib bo'lmadi:", e.message);
+      return null;
+    });
+    if (ai?.requeued) console.log(`[cron] AI hisobi tiklandi ($${ai.balance}): ${ai.requeued} ta to'xtagan esse qayta tekshiruvga`);
   },
   { connection: redisConnection(env.REDIS_URL), prefix: env.QUEUE_PREFIX, concurrency: 1 },
 );
@@ -152,39 +162,44 @@ async function essayImages(paths: string[]) {
  * AI esse tekshiruvi (GPT + DeepSeek, 4 bosqich: tahlil + savodxonlik → qayta tekshiruv → taqriz). Bir vaqtda 3 ta: API limitlari va xarajat nazorati uchun.
  * Bot essesi ({essayId}) va offline test essesi ({externalEssayId}) bitta navbatda.
  */
+async function gradeAnyEssay(data: AnyEssayAiJob) {
+  const ai = essayAiSetup(env);
+  if (!ai) throw new Error("AI o'chirilgan");
+  const { read, locate } = ai;
+  const deps = {
+    grade: ai.grade,
+    read: read && (async (paths: string[]) => read(await essayImages(paths))),
+    locate: locate && (async (paths: string[], phrases: string[]) => locate(await essayImages(paths), phrases)),
+  };
+  if ("externalEssayId" in data) {
+    const total = await gradeOfflineEssayJob(prisma, data.externalEssayId, deps);
+    if (total !== null) console.log(`[essay-ai] offline ${data.externalEssayId}: ${total} ball (taxminiy)`);
+    return;
+  }
+  const total = await gradeEssayJob(
+    prisma,
+    data.essayId,
+    deps.grade,
+    (chatId, text, button) => notifyQueue.add("send", { chatId: String(chatId), text, button }),
+    env.MINIAPP_URL,
+    deps.read,
+    deps.locate,
+  );
+  if (total !== null) console.log(`[essay-ai] ${data.essayId}: ${total} ball`);
+}
 const essayAi = new Worker<AnyEssayAiJob>(
   ESSAY_AI_QUEUE,
-  async (job) => {
-    const ai = essayAiSetup(env);
-    if (!ai) throw new Error("AI o'chirilgan");
-    const { read, locate } = ai;
-    const deps = {
-      grade: ai.grade,
-      read: read && (async (paths: string[]) => read(await essayImages(paths))),
-      locate: locate && (async (paths: string[], phrases: string[]) => locate(await essayImages(paths), phrases)),
-    };
-    if ("externalEssayId" in job.data) {
-      const total = await gradeOfflineEssayJob(prisma, job.data.externalEssayId, deps);
-      if (total !== null) console.log(`[essay-ai] offline ${job.data.externalEssayId}: ${total} ball (taxminiy)`);
-      return;
-    }
-    const total = await gradeEssayJob(
-      prisma,
-      job.data.essayId,
-      deps.grade,
-      (chatId, text, button) => notifyQueue.add("send", { chatId: String(chatId), text, button }),
-      env.MINIAPP_URL,
-      deps.read,
-      deps.locate,
-    );
-    if (total !== null) console.log(`[essay-ai] ${job.data.essayId}: ${total} ball`);
-  },
+  // AI hisobi to'xtagan bo'lsa (mablag' tugagan) esse chala saqlanmaydi: vazifa qayta urinilmay to'xtatiladi, egalarga xabar boradi
+  (job) =>
+    gradeAnyEssay(job.data).catch((e: unknown) => {
+      throw pauseOnAccountError(e, alert);
+    }),
   // Qo'lyozma o'qish band modellarda bir necha daqiqa olishi mumkin
   { connection: redisConnection(env.REDIS_URL), prefix: env.QUEUE_PREFIX, concurrency: 3, lockDuration: 600_000 },
 );
 essayAi.on("failed", async (job, err) => {
   if (!job) return;
-  const last = job.attemptsMade >= (job.opts.attempts ?? 1);
+  const last = isPaused(err.message) || job.attemptsMade >= (job.opts.attempts ?? 1);
   if ("externalEssayId" in job.data) {
     console.error(`[essay-ai] offline ${job.data.externalEssayId} xato (${job.attemptsMade}-urinish):`, err.message);
     if (last) await markOfflineEssayFailed(prisma, job.data.externalEssayId, err.message).catch(() => {});
@@ -212,6 +227,7 @@ const shutdown = async () => {
   await voice.close();
   await announcer.close();
   await essayAi.close();
+  await essayQueue.close();
   await cron.close();
   await cronQueue.close();
   await notifyQueue.close();

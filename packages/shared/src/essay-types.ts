@@ -198,6 +198,8 @@ export const MAX_ESSAY_PAGES = 4;
 /** AI varoq rasmida esse matnini topmadi (boshqa narsaning rasmi, xira yoki bo'sh varoq). Limitga hisoblanmaydi */
 /** O'quvchi AI tekshiruvini o'zi bekor qilganda yoziladi */
 export const ESSAY_CANCELLED = "Qayta yuborishingiz yoki esseni o'chirishingiz mumkin.";
+/** AI hisobi to'xtagan (mablag' tugagan va h.k.): esse chala baholanmaydi, hisob tiklangach o'zi qayta tekshiriladi */
+export const ESSAY_AI_PAUSED = "AI tekshiruvi vaqtincha to'xtadi. Ustozga xabar berildi: tiklangach essengiz o'zi qayta tekshiriladi.";
 export const NO_ESSAY_ERROR = "Rasmda esse matni topilmadi. Varoqni yorug' joyda, tekis va aniq qilib suratga oling.";
 export const AI_ESSAY_DAILY_LIMIT = 2;
 export const ESSAY_STATUS_LABELS: Record<EssayStatusName, string> = {

@@ -12,11 +12,10 @@ import { Queue } from "bullmq";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { essayAi } from "../ai/essay/setup";
-import { ESSAY_AI_QUEUE, type AnyEssayAiJob } from "../ai/queue";
+import { type AnyEssayAiJob, createEssayAiQueue } from "../ai/queue";
 import { sniffImage } from "../billing/billing.service";
 import { ENV, type Env } from "../config/env";
 import { PrismaService } from "../prisma/prisma.service";
-import { redisConnection } from "../media/queue";
 import { offlineAiView, teacherReviewView } from "./offline-essay-runner";
 
 const MIME = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" } as const;
@@ -37,11 +36,7 @@ export class OfflineEssayService implements OnModuleDestroy {
     @Inject(ENV) private readonly env: Env,
   ) {
     this.media = resolve(env.MEDIA_DIR);
-    this.queue = new Queue<AnyEssayAiJob>(ESSAY_AI_QUEUE, {
-      prefix: env.QUEUE_PREFIX,
-      connection: redisConnection(env.REDIS_URL),
-      defaultJobOptions: { attempts: 3, backoff: { type: "exponential", delay: 10_000 }, removeOnComplete: 500, removeOnFail: 500 },
-    });
+    this.queue = createEssayAiQueue(env.REDIS_URL, env.QUEUE_PREFIX);
   }
   async onModuleDestroy() {
     await this.queue.close();
