@@ -141,7 +141,8 @@ export class EssayStatsService {
     const q = d.q?.trim().replace(/^@/, "");
     const rows = await this.prisma.essay.findMany({
       where: {
-        status: { not: "DRAFT" },
+        // Ustoz kiritgan, varog'i bor qoralama ham ko'rinadi: AI'siz baholash uchun
+        AND: [{ OR: [{ status: { not: "DRAFT" } }, { enteredById: { not: null }, imageUrls: { isEmpty: false } }] }],
         ...(since ? { createdAt: { gte: since } } : {}),
         ...(d.mode ? { mode: d.mode } : {}),
         ...(d.studentId ? { userId: d.studentId } : {}),

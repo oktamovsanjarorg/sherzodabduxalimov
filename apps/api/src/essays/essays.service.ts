@@ -326,7 +326,7 @@ export class EssaysService implements OnModuleDestroy {
       text: e.text,
       pages: e.imageUrls.length,
       priceUzs: e.priceUzs,
-      error: e.status === "AI_FAILED" ? (e.error ?? "AI hozir javob bermadi. Birozdan keyin qayta urinib ko'ring.") : null,
+      error: e.status === "AI_FAILED" && !e.enteredById ? (e.error ?? "AI hozir javob bermadi. Birozdan keyin qayta urinib ko'ring.") : null,
       payment: p
         ? { id: p.id, planName: "Esse tekshiruvi", amountUzs: p.amountUzs, status: p.status, reviewNote: p.reviewNote, createdAt: p.createdAt.toISOString() }
         : null,
@@ -362,16 +362,21 @@ export class EssaysService implements OnModuleDestroy {
   /** Istalgan esse (AI yoki ustoz) to'liq: matn, varoqlar, AI va ustoz baholari */
   async adminDetail(id: string): Promise<AdminHwEssay> {
     const e = await this.prisma.essay.findUnique({ where: { id }, include: adminInclude });
-    if (!e || e.status === "DRAFT") throw new NotFoundException("Esse topilmadi");
+    // Ustoz kiritgan qoralama ham ochiladi: uni ustoz AI'siz baholashi mumkin
+    if (!e || (e.status === "DRAFT" && !e.enteredById)) throw new NotFoundException("Esse topilmadi");
     return toAdminEssay(e);
   }
 
   async review(actorId: string, id: string, d: TeacherEssayReviewInput) {
     const e = await this.prisma.essay.findUnique({ where: { id }, include: { user: { select: { telegramId: true } } } });
-    if (!e || e.status === "DRAFT") throw new NotFoundException("Esse topilmadi");
+    if (!e || (e.status === "DRAFT" && !e.enteredById)) throw new NotFoundException("Esse topilmadi");
     // AI esse: AI baholagandan keyin ustoz ham baholay oladi (oxirgi so'z ustozda). Holati o'zgarmaydi
     const aiMode = e.mode === "AI";
-    if (aiMode && e.status !== "AI_CHECKED") throw new ConflictException("AI hali baholamagan: AI tekshiruvi tugagach baholang");
+    // Ustoz kiritgan esse: AI'siz ham baholanadi (AI tekshirayotgan payt bundan mustasno)
+    const entered = !!e.enteredById;
+    if (entered && !e.imageUrls.length) throw new ConflictException("Avval varoq rasmini yuklang");
+    if (entered && e.status === "AI_CHECKING") throw new ConflictException("AI tekshirmoqda: tugagach baholang");
+    if (aiMode && !entered && e.status !== "AI_CHECKED") throw new ConflictException("AI hali baholamagan: AI tekshiruvi tugagach baholang");
     if (!aiMode && e.status !== "SUBMITTED" && e.status !== "REVIEWED") throw new ConflictException("Esse hali to'lanmagan");
     // Rasmiy mezon: 12 band (har biri 0..2) yoki maxsus holat (2 yoki 0 ball)
     if (!d.special && !d.criteria.length) throw new BadRequestException("Mezonning 12 bandi bo'yicha ball qo'ying");
@@ -400,7 +405,8 @@ export class EssaysService implements OnModuleDestroy {
       this.prisma.essayReview.create({
         data: { essayId: id, source: "TEACHER", reviewerId: actorId, criteria, special: d.special, totalScore: total, feedback: d.feedback },
       }),
-      ...(aiMode ? [] : [this.prisma.essay.update({ where: { id }, data: { status: "REVIEWED" as const } })]),
+      // AI baholagan esse holatini saqlaydi; AI'siz baholangani «ustoz baholadi» bo'ladi
+      ...(e.status === "AI_CHECKED" ? [] : [this.prisma.essay.update({ where: { id }, data: { status: "REVIEWED" as const, error: null } })]),
     ]);
     await this.prisma.auditLog.create({
       data: { actorId, action: "essay.review", entity: "Essay", entityId: id, meta: { total, prev: prev ? JSON.parse(JSON.stringify(prev)) : null } },
@@ -434,7 +440,8 @@ export class EssaysService implements OnModuleDestroy {
       id: e.id,
       mode: e.mode,
       prompt: e.prompt,
-      status: e.status,
+      // Ustoz kiritgan esse o'quvchiga faqat baholangach ko'rinadi: keyingi AI jarayoni unga ko'rsatilmaydi
+      status: e.enteredById ? "REVIEWED" : e.status,
       score: r ? { total: r.totalScore, max: ESSAY_MAX_SCORE } : null,
       createdAt: e.createdAt.toISOString(),
     };

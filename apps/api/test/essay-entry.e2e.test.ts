@@ -28,7 +28,8 @@ describe("Esse kiritish: ustoz o'quvchining essesini offline testsiz kiritadi (e
   let H: Record<string, string>;
   let S: Record<string, string>;
   let studentId = "";
-  const req = (method: "GET" | "POST" | "DELETE", url: string, payload?: object, headers = H) => app.inject({ method, url: `/api${url}`, headers, payload });
+  const req = (method: "GET" | "POST" | "PUT" | "DELETE", url: string, payload?: object, headers = H) =>
+    app.inject({ method, url: `/api${url}`, headers, payload });
   const img = (id: string) =>
     app.inject({ method: "POST", url: `/api/admin/essay-entry/${id}/pages`, headers: { ...H, "content-type": "image/jpeg" }, payload: JPEG });
 
@@ -100,18 +101,53 @@ describe("Esse kiritish: ustoz o'quvchining essesini offline testsiz kiritadi (e
     expect((await req("DELETE", `/admin/essay-entry/${e.id}`)).statusCode).toBe(409);
   });
 
-  it("matn bilan; AI xato bersa qayta yuboriladi; bekor qilinsa o'chadi", async () => {
+  it("ustoz AI'siz baholaydi; keyin AI'ga yuborsa ham bahosi joyida; varoq o'chirish, bekor qilish", async () => {
     await aiQ.obliterate({ force: true });
-    expect((await req("POST", "/admin/essay-entry", { userId: studentId, prompt: PROMPT, text: "juda qisqa" })).statusCode).toBe(400);
+    // Matn endi qabul qilinmaydi: faqat varoq rasmlari
     const e = (await req("POST", "/admin/essay-entry", { userId: studentId, prompt: PROMPT, text: TEXT })).json();
-    // Matnli essega rasm qo'shilmaydi
+    expect(e).toMatchObject({ status: "DRAFT", pages: 0 });
+    expect((await prisma.essay.findUniqueOrThrow({ where: { id: e.id } })).text).toBeNull();
+    const criteria = ESSAY_RUBRIC.map((c) => ({ key: c.key, score: 1 }));
+    // Varoqsiz baholanmaydi
+    expect((await req("POST", `/admin/hw-essays/${e.id}/review`, { criteria })).statusCode).toBe(409);
+    await img(e.id);
+    await img(e.id);
+    expect((await req("DELETE", `/admin/essay-entry/${e.id}/pages/0`)).json()).toMatchObject({ pages: 1 });
+    // Qoralama «Barcha esselar»da ko'rinadi va ochiladi
+    expect((await req("GET", "/admin/essay-log?days=30")).json().some((r: { id: string }) => r.id === e.id)).toBe(true);
+    expect((await req("GET", `/admin/essay-log/${e.id}`)).json()).toMatchObject({ status: "DRAFT", pages: 1 });
+
+    expect((await req("POST", `/admin/hw-essays/${e.id}/review`, { criteria })).statusCode).toBe(200);
+    expect((await prisma.essay.findUniqueOrThrow({ where: { id: e.id } })).status).toBe("REVIEWED");
+    // Baholangan essega varoq qo'shilmaydi va o'chirilmaydi
     expect((await img(e.id)).statusCode).toBe(409);
+    expect((await req("DELETE", `/admin/essay-entry/${e.id}`)).statusCode).toBe(409);
+    // O'quvchi ko'radi
+    expect((await req("GET", `/essays/${e.id}`, undefined, S)).json()).toMatchObject({ status: "REVIEWED" });
+
+    // Keyin AI'ga yuborsa: ustoz bahosi qoladi, AI bahosi yonida
     expect((await req("POST", `/admin/essay-entry/${e.id}/check`)).json().status).toBe("AI_CHECKING");
-    await markEssayFailed(prisma, e.id, "timeout");
-    expect((await req("POST", `/admin/essay-entry/${e.id}/check`)).json().status).toBe("AI_CHECKING");
-    await markEssayFailed(prisma, e.id, "timeout");
-    expect((await req("DELETE", `/admin/essay-entry/${e.id}`)).json()).toEqual({ ok: true });
-    expect(await prisma.essay.findUnique({ where: { id: e.id } })).toBeNull();
+    // O'quvchiga AI jarayoni ko'rinmaydi
+    expect((await req("GET", `/essays/${e.id}`, undefined, S)).json()).toMatchObject({ status: "REVIEWED" });
+    await prisma.essay.update({ where: { id: e.id }, data: { text: TEXT } });
+    expect(await gradeEssayJob(prisma, e.id, grade, async () => {}, undefined)).toBe(1.5);
+    const d = (await req("GET", `/admin/essay-log/${e.id}`)).json();
+    expect(d.reviews.map((r: { source: string; totalScore: number }) => [r.source, r.totalScore]).sort()).toEqual([
+      ["AI", 1.5],
+      ["TEACHER", 12],
+    ]);
+    // AI bir marta: ikkinchi marta yuborilmaydi
+    expect((await req("POST", `/admin/essay-entry/${e.id}/check`)).statusCode).toBe(409);
+
+    // AI xato bersa qayta yuboriladi; bekor qilinsa o'chadi
+    const f = (await req("POST", "/admin/essay-entry", { userId: studentId, prompt: PROMPT })).json();
+    await img(f.id);
+    expect((await req("POST", `/admin/essay-entry/${f.id}/check`)).json().status).toBe("AI_CHECKING");
+    await markEssayFailed(prisma, f.id, "timeout");
+    expect((await req("POST", `/admin/essay-entry/${f.id}/check`)).json().status).toBe("AI_CHECKING");
+    await markEssayFailed(prisma, f.id, "timeout");
+    expect((await req("DELETE", `/admin/essay-entry/${f.id}`)).json()).toEqual({ ok: true });
+    expect(await prisma.essay.findUnique({ where: { id: f.id } })).toBeNull();
 
     // O'quvchining o'z essesi bu yo'l bilan o'zgartirilmaydi
     const own = await prisma.essay.create({ data: { userId: studentId, mode: "AI", prompt: PROMPT, text: TEXT, status: "DRAFT" } });
@@ -119,7 +155,73 @@ describe("Esse kiritish: ustoz o'quvchining essesini offline testsiz kiritadi (e
     expect((await req("DELETE", `/admin/essay-entry/${own.id}`)).statusCode).toBe(404);
     // O'quvchi bo'lmagan foydalanuvchiga kiritilmaydi
     const owner = await prisma.user.findUniqueOrThrow({ where: { telegramId: BigInt(TG.owner) } });
-    expect((await req("POST", "/admin/essay-entry", { userId: owner.id, prompt: PROMPT, text: TEXT })).statusCode).toBe(404);
+    expect((await req("POST", "/admin/essay-entry", { userId: owner.id, prompt: PROMPT })).statusCode).toBe(404);
     await aiQ.obliterate({ force: true });
+  });
+
+  it("guruh essesi: bitta mavzu, har o'quvchining varog'i, AI faqat bosilganda", async () => {
+    await aiQ.obliterate({ force: true });
+    const g = await prisma.group.create({ data: { name: "E2E A+" } });
+    await prisma.studentProfile.update({ where: { userId: studentId }, data: { groupId: g.id } });
+    await login(app, TG.helper, "Bobur");
+    const helperId = (await prisma.user.findUniqueOrThrow({ where: { telegramId: BigInt(TG.helper) } })).id;
+    await prisma.studentProfile.update({ where: { userId: helperId }, data: { groupId: g.id } });
+    try {
+      expect((await req("GET", "/admin/essay-batches/groups")).json()).toEqual(expect.arrayContaining([{ id: g.id, name: "E2E A+", students: 2 }]));
+      expect((await req("POST", "/admin/essay-batches", { groupId: g.id, prompt: "qisqa" })).statusCode).toBe(400);
+      const { id } = (await req("POST", "/admin/essay-batches", { groupId: g.id, prompt: PROMPT })).json();
+      let d = (await req("GET", `/admin/essay-batches/${id}`)).json();
+      expect(d).toMatchObject({ groupName: "E2E A+", prompt: PROMPT, withPages: 0, aiEnabled: true });
+      expect(d.rows.map((r: { name: string; essay: unknown }) => [r.name, r.essay])).toEqual([
+        ["Bobur", null],
+        ["Zuhra", null],
+      ]);
+
+      const page = (userId: string) =>
+        app.inject({
+          method: "POST",
+          url: `/api/admin/essay-batches/${id}/students/${userId}/pages`,
+          headers: { ...H, "content-type": "image/jpeg" },
+          payload: JPEG,
+        });
+      // Bir vaqtda ikki varoq: bitta esse
+      const [a, b] = await Promise.all([page(studentId), page(studentId)]);
+      expect([a.statusCode, b.statusCode]).toEqual([201, 201]);
+      expect(await prisma.essay.count({ where: { batchId: id } })).toBe(1);
+      expect((await page(helperId)).statusCode).toBe(201);
+      // Guruhda yo'q o'quvchi
+      const owner = await prisma.user.findUniqueOrThrow({ where: { telegramId: BigInt(TG.owner) } });
+      expect((await page(owner.id)).statusCode).toBe(404);
+      // Varoq yuklash AI'ni o'zi ishga tushirmaydi; varoqli guruhni o'chirib bo'lmaydi
+      expect((await aiQ.getJobs(["waiting", "delayed"])).length).toBe(0);
+      expect((await req("DELETE", `/admin/essay-batches/${id}`)).statusCode).toBe(409);
+
+      // Mavzu o'zgarsa tekshirilmagan esselar ham yangilanadi
+      const NEW = "Ona tilining jamiyatdagi o'rni haqida fikringiz";
+      expect((await req("PUT", `/admin/essay-batches/${id}/prompt`, { prompt: NEW })).statusCode).toBe(200);
+      expect((await prisma.essay.findMany({ where: { batchId: id } })).every((e) => e.prompt === NEW)).toBe(true);
+
+      // Bittasini ustoz o'zi baholaydi: «AI'ga yuborish» uni olmaydi
+      const bobur = await prisma.essay.findUniqueOrThrow({ where: { batchId_userId: { batchId: id, userId: helperId } } });
+      const criteria = ESSAY_RUBRIC.map((c) => ({ key: c.key, score: 2 }));
+      expect((await req("POST", `/admin/hw-essays/${bobur.id}/review`, { criteria })).statusCode).toBe(200);
+      expect((await req("POST", `/admin/essay-batches/${id}/check`)).json()).toEqual({ queued: 1 });
+      expect((await req("POST", `/admin/essay-batches/${id}/check`)).json()).toEqual({ queued: 0 });
+      d = (await req("GET", `/admin/essay-batches/${id}`)).json();
+      expect(d).toMatchObject({ withPages: 2, teacherGraded: 1 });
+      expect(d.rows.find((r: { name: string }) => r.name === "Zuhra").essay).toMatchObject({ status: "AI_CHECKING", pages: 2 });
+      // Ro'yxatda
+      expect((await req("GET", "/admin/essay-batches")).json().find((x: { id: string }) => x.id === id)).toMatchObject({ students: 2, withPages: 2 });
+      // Ruxsat: o'quvchi kira olmaydi
+      expect((await req("GET", "/admin/essay-batches", undefined, S)).statusCode).toBe(403);
+
+      // Bo'sh guruh essesini o'chirsa bo'ladi
+      const empty = (await req("POST", "/admin/essay-batches", { groupId: g.id, prompt: PROMPT })).json();
+      expect((await req("DELETE", `/admin/essay-batches/${empty.id}`)).json()).toEqual({ ok: true });
+    } finally {
+      await prisma.essayBatch.deleteMany({ where: { groupId: g.id } });
+      await prisma.group.delete({ where: { id: g.id } });
+      await aiQ.obliterate({ force: true });
+    }
   });
 });
