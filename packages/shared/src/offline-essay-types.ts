@@ -125,4 +125,6 @@ export interface OfflineEssayAgreement extends EssayAgreement {
   min: number;
   /** AI o'qigan matnni ustoz varoq bilan solishtirgan esselar: errors — AI noto'g'ri o'qigan so'zlar */
   transcripts: { count: number; words: number; errors: number };
+  /** Shulardan ustoz AI bahosini ko'rmasdan baholaganlari (AI keyin ishlagan): AI'ga qarab qolish ta'siri yo'q */
+  blind: number;
 }
