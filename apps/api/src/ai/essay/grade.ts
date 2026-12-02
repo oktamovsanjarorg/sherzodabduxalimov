@@ -1,5 +1,6 @@
 import { ESSAY_RUBRIC } from "@onatili/shared";
 import type { z } from "zod";
+import { AiAccountError } from "../account";
 import type { AskModel } from "../ask";
 import { type AiEssayResult, normalize } from "../deepseek";
 import { buildMistakes } from "./mistakes";
@@ -117,6 +118,8 @@ async function crossCheck(reviewer: AskModel, v0: Verified, seg: Segmented, sour
   try {
     checks = scrub(await reviewer.ask(vp.system, vp.user, verifySchema), source).value.checks;
   } catch (e) {
+    // Hisob xatosi (mablag' tugagan): tekshirilmagan xatolar bilan ball qo'yilmaydi, esse to'xtatiladi
+    if (e instanceof AiAccountError) throw e;
     return { v: v0, disputed: [], candidates: cands.length, status: "failed", error: (e as Error).message.slice(0, 300) };
   }
   const byI = new Map(checks.map((c) => [c.i, c]));
@@ -154,9 +157,16 @@ async function writeReview(
 ) {
   const wp = writerPrompt(opts.topic, seg, a, scored, mistakes);
   const ask = async () => scrub(await opts.reviewer.ask(wp.system, wp.user, writerSchema), opts.source);
-  let got = await ask().catch(() => null);
+  // Hisob xatosida taqrizsiz baho saqlanmaydi; boshqa xatoda — server dalillari bilan saqlanadi
+  const orKeep =
+    <T>(fallback: T) =>
+    (e: unknown) => {
+      if (e instanceof AiAccountError) throw e;
+      return fallback;
+    };
+  let got = await ask().catch(orKeep(null));
   // Taqrizga begona til aralashsa — yana bir urinish; bunda ham chiqsa, o'sha qismlar tashlanadi
-  if (got?.dropped) got = await ask().catch(() => got);
+  if (got?.dropped) got = await ask().catch(orKeep(got));
   const w = got?.value;
   const comments = new Map((w?.criteria ?? []).map((c) => [c.key, c.comment.trim()]));
   const criteria = ESSAY_RUBRIC.map((c) => ({

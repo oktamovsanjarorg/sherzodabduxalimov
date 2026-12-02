@@ -34,11 +34,10 @@ import { Queue } from "bullmq";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { essayAi } from "../ai/essay/setup";
-import { ESSAY_AI_QUEUE, type EssayAiJob } from "../ai/queue";
+import { type AnyEssayAiJob, createEssayAiQueue } from "../ai/queue";
 import { BillingService, sniffImage } from "../billing/billing.service";
 import { AccessService } from "../access/access.service";
 import { ENV, type Env } from "../config/env";
-import { redisConnection } from "../media/queue";
 import { NotifyService } from "../notify/notify.service";
 import { esc } from "../notify/telegram";
 import { PrismaService } from "../prisma/prisma.service";
@@ -100,7 +99,7 @@ function toAdminEssay(e: Prisma.EssayGetPayload<{ include: typeof adminInclude }
 @Injectable()
 export class EssaysService implements OnModuleDestroy {
   private readonly mediaRoot: string;
-  private readonly queue: Queue<EssayAiJob>;
+  private readonly queue: Queue<AnyEssayAiJob>;
   constructor(
     private readonly prisma: PrismaService,
     private readonly notify: NotifyService,
@@ -109,11 +108,7 @@ export class EssaysService implements OnModuleDestroy {
     @Inject(ENV) private readonly env: Env,
   ) {
     this.mediaRoot = resolve(env.MEDIA_DIR);
-    this.queue = new Queue<EssayAiJob>(ESSAY_AI_QUEUE, {
-      prefix: env.QUEUE_PREFIX,
-      connection: redisConnection(env.REDIS_URL),
-      defaultJobOptions: { attempts: 3, backoff: { type: "exponential", delay: 10_000 }, removeOnComplete: 500, removeOnFail: 500 },
-    });
+    this.queue = createEssayAiQueue(env.REDIS_URL, env.QUEUE_PREFIX);
   }
   async onModuleDestroy() {
     await this.queue.close();

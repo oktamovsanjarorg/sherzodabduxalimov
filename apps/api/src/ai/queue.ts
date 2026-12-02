@@ -1,3 +1,6 @@
+import { Queue } from "bullmq";
+import { redisConnection } from "../media/queue";
+
 export const ESSAY_AI_QUEUE = "essay-ai";
 /** Bot orqali yuborilgan esse */
 export interface EssayAiJob {
@@ -8,3 +11,12 @@ export interface OfflineEssayAiJob {
   externalEssayId: string;
 }
 export type AnyEssayAiJob = EssayAiJob | OfflineEssayAiJob;
+
+/** Navbatga qo'yuvchilar (API servislari va worker) bir xil urinish sozlamasi bilan */
+export function createEssayAiQueue(redisUrl: string, prefix: string) {
+  return new Queue<AnyEssayAiJob>(ESSAY_AI_QUEUE, {
+    prefix,
+    connection: redisConnection(redisUrl),
+    defaultJobOptions: { attempts: 3, backoff: { type: "exponential", delay: 10_000 }, removeOnComplete: 500, removeOnFail: 500 },
+  });
+}

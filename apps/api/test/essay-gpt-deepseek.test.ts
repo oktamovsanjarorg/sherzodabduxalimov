@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { AiAccountError } from "../src/ai/account";
 import type { AskModel } from "../src/ai/ask";
 import { gradeEssay } from "../src/ai/essay/grade";
 import { analysisSchema, foreignWords, literacySchema, verifySchema, writerSchema } from "../src/ai/essay";
@@ -61,11 +62,36 @@ describe("GPT + DeepSeek: bosqichlar taqsimoti", () => {
       disputed: [{ kind: "literacy", type: "spelling", wrong: "dustlar", right: "do'stlar", reason: "aslida to'g'ri" }],
     });
   });
-  it("DeepSeek javob bermasa: xatolar qoladi, lekin tekshirilmagani yoziladi", async () => {
-    const ds = fake("deepseek", new Map([[verifySchema, new Error("DeepSeek 402: balans")]]));
+  it("DeepSeek vaqtincha javob bermasa: xatolar qoladi, lekin tekshirilmagani yoziladi", async () => {
+    const ds = fake("deepseek", new Map([[verifySchema, new Error("AI timeout")]]));
     const r = await run(gpt().model, ds.model);
     expect(r.mistakes).toHaveLength(2);
-    expect(r.analysis).toMatchObject({ verifier: { status: "failed", error: "DeepSeek 402: balans" }, disputed: [] });
+    expect(r.analysis).toMatchObject({ verifier: { status: "failed", error: "AI timeout" }, disputed: [] });
+  });
+  it("DeepSeek hisobida mablag' tugagan: tekshirilmagan xatolar bilan ball qo'yilmaydi", async () => {
+    const ds = fake("deepseek", new Map([[verifySchema, new AiAccountError("deepseek", 402, "DeepSeek 402: Insufficient Balance")]]));
+    await expect(run(gpt().model, ds.model)).rejects.toBeInstanceOf(AiAccountError);
+    expect(ds.asked).toEqual([verifySchema]);
+  });
+  it("taqrizchining hisobi to'xtasa — taqrizsiz baho saqlanmaydi; boshqa xatoda saqlanadi", async () => {
+    const broke = fake(
+      "deepseek",
+      new Map<unknown, unknown>([
+        [verifySchema, { checks: [] }],
+        [writerSchema, new AiAccountError("deepseek", 402, "DeepSeek 402")],
+      ]),
+    );
+    await expect(run(gpt().model, broke.model)).rejects.toBeInstanceOf(AiAccountError);
+    const flaky = fake(
+      "deepseek",
+      new Map<unknown, unknown>([
+        [verifySchema, { checks: [] }],
+        [writerSchema, new Error("AI timeout")],
+      ]),
+    );
+    const r = await run(gpt().model, flaky.model);
+    expect(r.feedback).toBe("");
+    expect(r.analysis).toMatchObject({ writer: false, verifier: { status: "ok" } });
   });
   it("GPT xato bersa, boshqa modelga jim o'tilmaydi", async () => {
     const main = fake("gpt", new Map([[analysisSchema, new Error("OpenAI 429")]]));

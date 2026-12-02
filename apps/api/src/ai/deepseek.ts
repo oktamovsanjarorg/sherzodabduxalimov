@@ -1,7 +1,8 @@
 import { ERROR_TYPES, ESSAY_RUBRIC, type ErrorTypeKey } from "@onatili/shared";
 import { z } from "zod";
+import { AiAccountError, isAccountFailure } from "./account";
 import { type AskModel, parseFirstJson } from "./ask";
-import { postJson, RETRY_STATUS, sleep } from "./http";
+import { getJson, postJson, RETRY_STATUS, sleep } from "./http";
 
 export interface AiEssayResult {
   /** Esse tekshirilmaydigan holat (AI aniqlaydi): mavzuga mos emas, ko'chirilgan, faqat kirish qismi */
@@ -83,7 +84,9 @@ export async function deepseekJson<S extends z.ZodTypeAny>(
     }
     const j = r.json as { choices?: { message?: { content?: string } }[]; error?: { message?: string } } | null;
     if (r.status !== 200) {
-      last = new Error(`DeepSeek ${r.status}: ${j?.error?.message ?? "javob yo'q"}`);
+      const msg = `DeepSeek ${r.status}: ${j?.error?.message ?? "javob yo'q"}`;
+      if (isAccountFailure(r.status)) throw new AiAccountError("deepseek", r.status, msg);
+      last = new Error(msg);
       if (RETRY_STATUS.has(r.status)) continue;
       throw last;
     }
@@ -136,6 +139,15 @@ export function normalize(raw: z.input<typeof resultSchema>): AiEssayResult {
   };
 }
 
+/** Hisobdagi qoldiq (USD). Bilib bo'lmasa — null: kalit yaroqsiz bo'lsa ham shu yerda xato chiqmaydi, buni esse tekshiruvi aytadi */
+export async function deepseekBalance(apiKey: string): Promise<number | null> {
+  const r = await getJson("api.deepseek.com", "/user/balance", apiKey, 20_000);
+  if (r.status !== 200) return null;
+  const infos = (r.json as { balance_infos?: { currency?: string; total_balance?: string }[] } | null)?.balance_infos ?? [];
+  const usd = Number(infos.find((b) => b.currency === "USD")?.total_balance);
+  return Number.isFinite(usd) ? usd : null;
+}
+
 /** Oddiy matnli javob (hisobotlar uchun) */
 export async function deepseekText(opts: { apiKey: string; model: string; system: string; user: string; maxTokens?: number }): Promise<string> {
   const r = await postJson(
@@ -155,7 +167,10 @@ export async function deepseekText(opts: { apiKey: string; model: string; system
     90_000,
   );
   const j = r.json as { choices?: { message?: { content?: string } }[]; error?: { message?: string } } | null;
-  if (r.status !== 200) throw new Error(`DeepSeek ${r.status}: ${j?.error?.message ?? "javob yo'q"}`);
+  if (r.status !== 200) {
+    const msg = `DeepSeek ${r.status}: ${j?.error?.message ?? "javob yo'q"}`;
+    throw isAccountFailure(r.status) ? new AiAccountError("deepseek", r.status, msg) : new Error(msg);
+  }
   const content = j?.choices?.[0]?.message?.content?.trim();
   if (!content) throw new Error("DeepSeek bo'sh javob qaytardi");
   return content;
