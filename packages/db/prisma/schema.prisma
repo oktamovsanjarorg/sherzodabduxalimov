@@ -91,6 +91,7 @@ model User {
   goldRatings            GoldRating[]            @relation("GoldRater")
   externalEssaysReviewed ExternalEssay[]         @relation("ExternalEssayReviewer")
   essaysEntered          Essay[]                 @relation("EssayEnteredBy")
+  essayBatches           EssayBatch[]            @relation("EssayBatchCreator")
 }
 
 enum TrialKind {
@@ -188,6 +189,7 @@ model Group {
   students        StudentProfile[]
   attendance      Attendance[]
   offlinePayments OfflinePayment[]
+  essayBatches    EssayBatch[]
   createdAt       DateTime         @default(now())
 }
 
@@ -421,6 +423,9 @@ model Essay {
   /// Esseni o'quvchi o'rniga ustoz/yordamchi admin panelda kiritgan: o'quvchiga ustoz baholagandan keyingina ko'rinadi
   enteredById String?
   enteredBy   User?         @relation("EssayEnteredBy", fields: [enteredById], references: [id], onDelete: SetNull)
+  /// Guruh essesi (bitta mavzu, butun guruh): ustoz kiritgan esselar shu yerga bog'lanadi
+  batchId     String?
+  batch       EssayBatch?   @relation(fields: [batchId], references: [id], onDelete: Cascade)
   /// Ustozning belgilari: varoq rasmlari ustidagi chizgilar va xato yorliqlari, matndagi xatolar (vektor JSON)
   annotations Json?
   payment     Payment?
@@ -429,8 +434,27 @@ model Essay {
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
+  @@unique([batchId, userId])
   @@index([status, createdAt])
   @@index([userId, createdAt])
+}
+
+/// Guruh essesi: ustoz guruhga bitta mavzu beradi, har o'quvchining qog'oz varog'ini suratga olib kiritadi.
+/// Baholash: AI'ga yuborish (ustoz bosganda) yoki ustozning o'zi. Offline testga bog'liq emas
+model EssayBatch {
+  id          String   @id @default(cuid())
+  groupId     String?
+  group       Group?   @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  /// Guruh o'chirilsa ham ro'yxatda nomi qoladi
+  groupName   String
+  prompt      String
+  createdById String?
+  createdBy   User?    @relation("EssayBatchCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  essays      Essay[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([createdAt])
 }
 
 enum ReviewSource {

@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import type { EssayStatus } from "@onatili/db";
 import { ESSAY_AI_PAUSED, MAX_ESSAY_PAGES, type EssayEntryDraft, type EssayEntryInput, type EssayEntryStudent } from "@onatili/shared";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
@@ -11,11 +12,14 @@ import { awaitsRequeue } from "./ai-pause";
 import { EssaysService } from "./essays.service";
 
 const fullName = (u: { firstName: string; lastName: string | null }) => [u.firstName, u.lastName].filter(Boolean).join(" ");
+/** Varoq qo'shish/o'chirish mumkin bo'lgan holatlar (hali hech kim baholamagan) */
+const EDITABLE: EssayStatus[] = ["DRAFT", "AI_FAILED"];
+const teacherReviewed = { reviews: { some: { source: "TEACHER" as const } } };
 
 /**
- * Ustoz/yordamchi o'quvchining essesini admin panelda kiritadi (offline testsiz): varoq rasmlari yoki matn.
- * AI faqat «AI tekshirsin» bosilganda ishlaydi. O'quvchining kunlik limitiga kirmaydi, unga AI natijasi
- * yuborilmaydi: esse o'quvchiga ustoz baholagandan keyingina ko'rinadi (oxirgi so'z ustozda).
+ * Ustoz/yordamchi o'quvchining qog'ozdagi essesini admin panelda kiritadi (offline testsiz): varoq rasmlari.
+ * Baholashni ustoz tanlaydi: «AI tekshirsin» (faqat bosilganda) yoki o'zi baholaydi.
+ * O'quvchining kunlik limitiga kirmaydi, unga AI natijasi yuborilmaydi: esse o'quvchiga ustoz baholagandan keyingina ko'rinadi.
  */
 @Injectable()
 export class EssayEntryService {
@@ -26,6 +30,10 @@ export class EssayEntryService {
     @Inject(ENV) private readonly env: Env,
   ) {
     this.mediaRoot = resolve(env.MEDIA_DIR);
+  }
+
+  get aiEnabled() {
+    return !!essayAi(this.env)?.read;
   }
 
   async students(q: string): Promise<EssayEntryStudent[]> {
@@ -40,15 +48,13 @@ export class EssayEntryService {
     return rows.map((u) => ({ userId: u.id, name: fullName(u), username: u.username, group: u.student?.group?.name ?? null }));
   }
 
-  async create(actorId: string, d: EssayEntryInput): Promise<EssayEntryDraft> {
+  async create(actorId: string, d: EssayEntryInput & { batchId?: string }): Promise<EssayEntryDraft> {
     const u = await this.prisma.user.findUnique({ where: { id: d.userId }, select: { role: true } });
     if (u?.role !== "STUDENT") throw new NotFoundException("O'quvchi topilmadi");
     const e = await this.prisma.essay.create({
-      data: { userId: d.userId, mode: "AI", prompt: d.prompt, text: d.text, status: "DRAFT", enteredById: actorId },
+      data: { userId: d.userId, mode: "AI", prompt: d.prompt, status: "DRAFT", enteredById: actorId, batchId: d.batchId },
     });
-    await this.prisma.auditLog.create({
-      data: { actorId, action: "essay.enter", entity: "Essay", entityId: e.id, meta: { userId: d.userId, text: !!d.text } },
-    });
+    await this.prisma.auditLog.create({ data: { actorId, action: "essay.enter", entity: "Essay", entityId: e.id, meta: { userId: d.userId } } });
     return this.view(e);
   }
 
@@ -56,45 +62,68 @@ export class EssayEntryService {
     if (!Buffer.isBuffer(body) || !body.length) throw new BadRequestException("Rasm yuboring");
     const ext = sniffImage(body);
     if (!ext) throw new BadRequestException("Faqat rasm (JPG, PNG, WEBP) qabul qilinadi");
-    const e = await this.entered(id);
-    if (e.status !== "DRAFT" || e.text) throw new ConflictException("Bu essega rasm qo'shib bo'lmaydi");
+    const e = await this.editable(id);
     if (e.imageUrls.length >= MAX_ESSAY_PAGES) throw new ConflictException(`Ko'pi bilan ${MAX_ESSAY_PAGES} ta varoq`);
     const rel = `essays/${id}/${Date.now()}.${ext}`;
     await mkdir(dirname(this.abs(rel)), { recursive: true });
     await writeFile(this.abs(rel), body);
-    return this.view(await this.prisma.essay.update({ where: { id }, data: { imageUrls: { push: rel } } }));
+    // Varoq o'zgardi: eski AI xatosi endi tegishli emas
+    return this.view(await this.prisma.essay.update({ where: { id }, data: { imageUrls: { push: rel }, status: "DRAFT", error: null, text: null } }));
   }
 
-  /** «AI tekshirsin»: qoralama yoki AI xato bergan esse navbatga qo'yiladi */
-  async check(actorId: string, id: string): Promise<EssayEntryDraft> {
-    const e = await this.entered(id);
-    if (e.status !== "DRAFT" && e.status !== "AI_FAILED") throw new ConflictException("Bu esse allaqachon tekshirilgan yoki tekshirilmoqda");
+  async removePage(id: string, n: number): Promise<EssayEntryDraft> {
+    const e = await this.editable(id);
+    const rel = e.imageUrls[n];
+    if (!rel) throw new NotFoundException("Varoq topilmadi");
+    const { count } = await this.prisma.essay.updateMany({
+      where: { id, status: { in: EDITABLE }, imageUrls: { equals: e.imageUrls } },
+      data: { imageUrls: e.imageUrls.filter((_, i) => i !== n), status: "DRAFT", error: null, text: null },
+    });
+    if (!count) throw new ConflictException("Varoqlar o'zgardi, sahifani yangilang");
+    await rm(this.abs(rel), { force: true });
+    return { id, status: "DRAFT", pages: e.imageUrls.length - 1 };
+  }
+
+  /**
+   * «AI tekshirsin»: varoqli, hali AI ko'rmagan esse navbatga qo'yiladi. Ustoz o'zi baholagan bo'lsa ham mumkin:
+   * ustoz bahosi joyida qoladi, AI bahosi yonida chiqadi («ko'r» solishtiruv)
+   */
+  async check(actorId: string, id: string, audit = true): Promise<EssayEntryDraft> {
+    const e = await this.prisma.essay.findFirst({
+      where: { id, enteredById: { not: null } },
+      include: { reviews: { select: { source: true } } },
+    });
+    if (!e) throw new NotFoundException("Esse topilmadi");
+    const hasAi = e.reviews.some((r) => r.source === "AI");
+    if (!EDITABLE.includes(e.status) && !(e.status === "REVIEWED" && !hasAi))
+      throw new ConflictException("Bu esse allaqachon AI'da tekshirilgan yoki tekshirilmoqda");
     if (e.status === "AI_FAILED" && awaitsRequeue(e)) throw new ConflictException(ESSAY_AI_PAUSED);
-    if (!e.text && !e.imageUrls.length) throw new BadRequestException("Kamida bitta varoq rasmini yuklang yoki matnni yozing");
-    const ai = essayAi(this.env);
-    if (!ai || (!e.text && !ai.read)) throw new ConflictException("AI tekshiruvi hozircha o'chirilgan");
+    if (!e.imageUrls.length) throw new BadRequestException("Avval varoq rasmini yuklang");
+    if (!this.aiEnabled) throw new ConflictException("AI tekshiruvi hozircha o'chirilgan");
     const { count } = await this.prisma.essay.updateMany({
       where: { id, status: e.status },
-      data: { status: "AI_CHECKING", error: null, aiError: null, createdAt: new Date() },
+      data: { status: "AI_CHECKING", error: null, aiError: null },
     });
     if (!count) throw new ConflictException("Esse o'zgardi, sahifani yangilang");
     await this.essays.enqueue(id, `${id}-${Date.now()}`);
-    await this.prisma.auditLog.create({ data: { actorId, action: "essay.enter.check", entity: "Essay", entityId: id } });
+    if (audit) await this.prisma.auditLog.create({ data: { actorId, action: "essay.enter.check", entity: "Essay", entityId: id } });
     return { id, status: "AI_CHECKING", pages: e.imageUrls.length };
   }
 
-  /** Bekor qilish: faqat hali tekshirilmagan (qoralama yoki AI xato bergan) esse */
+  /** O'chirish: faqat hali hech kim baholamagan esse */
   async remove(id: string) {
-    const e = await this.entered(id);
-    if (e.status !== "DRAFT" && e.status !== "AI_FAILED") throw new ConflictException("Tekshirilgan esseni o'chirib bo'lmaydi");
-    await this.prisma.essay.delete({ where: { id } });
+    const e = await this.editable(id);
+    await this.prisma.essay.delete({ where: { id: e.id } });
     await rm(join(this.mediaRoot, "essays", id), { recursive: true, force: true });
     return { ok: true };
   }
 
-  private async entered(id: string) {
+  /** Ustoz kiritgan, hali baholanmagan (qoralama yoki AI xato bergan) esse */
+  private async editable(id: string) {
     const e = await this.prisma.essay.findFirst({ where: { id, enteredById: { not: null } } });
     if (!e) throw new NotFoundException("Esse topilmadi");
+    if (!EDITABLE.includes(e.status) || (await this.prisma.essay.count({ where: { id, ...teacherReviewed } })))
+      throw new ConflictException("Baholangan yoki tekshirilayotgan esseni o'zgartirib bo'lmaydi");
     return e;
   }
 

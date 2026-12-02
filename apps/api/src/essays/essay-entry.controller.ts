@@ -1,10 +1,11 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query } from "@nestjs/common";
-import { essayEntryInput } from "@onatili/shared";
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put, Query } from "@nestjs/common";
+import { essayBatchInput, essayBatchPromptInput, essayEntryInput } from "@onatili/shared";
 import { parse } from "../admin/zod";
 import { CurrentUser, type JwtUser, Perm } from "../auth/decorators";
+import { EssayBatchService } from "./essay-batch.service";
 import { EssayEntryService } from "./essay-entry.service";
 
-/** Ustoz va yordamchi: o'quvchining essesini offline testsiz kiritib, AI'ga tekshirtirish */
+/** Ustoz va yordamchi: o'quvchining qog'ozdagi essesini offline testsiz kiritish (varoq rasmlari) */
 @Perm("ESSAYS")
 @Controller("admin/essay-entry")
 export class AdminEssayEntryController {
@@ -23,11 +24,55 @@ export class AdminEssayEntryController {
     return this.svc.addPage(id, body);
   }
 
+  @Delete(":id/pages/:n") removePage(@Param("id") id: string, @Param("n", ParseIntPipe) n: number) {
+    return this.svc.removePage(id, n);
+  }
+
   @Post(":id/check") @HttpCode(200) check(@CurrentUser() u: JwtUser, @Param("id") id: string) {
     return this.svc.check(u.sub, id);
   }
 
   @Delete(":id") remove(@Param("id") id: string) {
     return this.svc.remove(id);
+  }
+}
+
+/** Guruh essesi: guruhga bitta mavzu, har o'quvchining varoqlari; AI faqat bosilganda */
+@Perm("ESSAYS")
+@Controller("admin/essay-batches")
+export class AdminEssayBatchController {
+  constructor(private readonly svc: EssayBatchService) {}
+
+  @Get("groups") groups() {
+    return this.svc.groups();
+  }
+
+  @Get() list() {
+    return this.svc.list();
+  }
+
+  @Post() create(@CurrentUser() u: JwtUser, @Body() b: unknown) {
+    return this.svc.create(u.sub, parse(essayBatchInput, b));
+  }
+
+  @Get(":id") detail(@Param("id") id: string) {
+    return this.svc.detail(id);
+  }
+
+  @Put(":id/prompt") prompt(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() b: unknown) {
+    return this.svc.setPrompt(u.sub, id, parse(essayBatchPromptInput, b).prompt);
+  }
+
+  /** Tana: xom rasm baytlari */
+  @Post(":id/students/:userId/pages") addPage(@CurrentUser() u: JwtUser, @Param("id") id: string, @Param("userId") userId: string, @Body() body: unknown) {
+    return this.svc.addPage(u.sub, id, userId, body);
+  }
+
+  @Post(":id/check") @HttpCode(200) check(@CurrentUser() u: JwtUser, @Param("id") id: string) {
+    return this.svc.check(u.sub, id);
+  }
+
+  @Delete(":id") remove(@CurrentUser() u: JwtUser, @Param("id") id: string) {
+    return this.svc.remove(u.sub, id);
   }
 }

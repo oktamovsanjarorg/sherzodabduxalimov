@@ -1,58 +1,56 @@
 import { MAX_ESSAY_PAGES, type EssayEntryStudent } from "@onatili/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Camera, Search, Sparkles, X } from "lucide-react";
+import { Camera, PenLine, Search, Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Chips, Field, Modal, Spinner } from "../components/ui";
+import { Field, Modal, Spinner } from "../components/ui";
 import { errMsg } from "../lib/api";
 import { entryApi } from "../lib/essay-entry-api";
 import { useToast } from "../lib/toast";
 
-const words = (t: string) => t.match(/\S+/g)?.length ?? 0;
-
 /**
- * O'quvchining essesini offline testsiz kiritish: o'quvchi, mavzu, varoq rasmlari yoki matn.
- * AI faqat «AI tekshirsin» bosilganda ishlaydi; natija «Barcha esselar»da, o'quvchiga ustoz baholagach boradi.
+ * O'quvchining qog'ozdagi essesini offline testsiz kiritish: o'quvchi, mavzu, varoq rasmlari.
+ * Ustoz tanlaydi: «AI tekshirsin» yoki «O'zim baholayman». O'quvchiga ustoz baholagach ko'rinadi.
  */
 export function EssayEntryModal({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
   const toast = useToast();
   const [student, setStudent] = useState<EssayEntryStudent | null>(null);
   const [prompt, setPrompt] = useState("");
-  const [kind, setKind] = useState<"photo" | "text">("photo");
   const [files, setFiles] = useState<File[]>([]);
-  const [text, setText] = useState("");
   const [step, setStep] = useState("");
-  const body = kind === "text" ? text.trim() : "";
-  const valid = !!student && prompt.trim().length >= 10 && (kind === "photo" ? files.length > 0 : words(body) >= 30);
+  const valid = !!student && prompt.trim().length >= 10 && files.length > 0;
 
+  // ai: true — AI'ga yuboriladi; false — saqlanadi, ustoz o'zi baholaydi
   const send = useMutation({
-    mutationFn: async () => {
-      if (!student) return;
+    mutationFn: async (ai: boolean) => {
+      if (!student) return ai;
       setStep("Saqlanmoqda…");
-      const e = await entryApi.create({ userId: student.userId, prompt: prompt.trim(), text: body || null });
+      const e = await entryApi.create({ userId: student.userId, prompt: prompt.trim() });
       try {
         for (const [i, f] of files.entries()) {
-          if (kind !== "photo") break;
           setStep(`Varoq yuklanmoqda: ${i + 1}/${files.length}`);
           await entryApi.addPage(e.id, f);
         }
-        setStep("AI'ga yuborilmoqda…");
-        await entryApi.check(e.id);
+        if (ai) {
+          setStep("AI'ga yuborilmoqda…");
+          await entryApi.check(e.id);
+        }
       } catch (err) {
-        // Chala qolgan qoralama ro'yxatda osilib qolmasin
+        // Chala qolgan esse ro'yxatda osilib qolmasin
         await entryApi.remove(e.id).catch(() => 0);
         throw err;
       }
+      return ai;
     },
-    onSuccess: () => (toast("AI'ga yuborildi. Natija «Barcha esselar»da chiqadi; siz baholaganingizdan keyin o'quvchiga boradi"), onDone(), onClose()),
+    onSuccess: (ai) => (toast(ai ? "AI'ga yuborildi. Natija «Barcha esselar»da chiqadi" : "Saqlandi. «Barcha esselar»da ochib baholang"), onDone(), onClose()),
     onError: (e) => (toast(errMsg(e), "error"), setStep("")),
   });
 
   const footer = (
     <>
-      <button className="btn-secondary" onClick={onClose} disabled={send.isPending}>
-        Bekor qilish
+      <button className="btn-secondary" disabled={!valid || send.isPending} onClick={() => send.mutate(false)}>
+        <PenLine size={16} /> O'zim baholayman
       </button>
-      <button className="btn-primary" disabled={!valid || send.isPending} onClick={() => send.mutate()}>
+      <button className="btn-primary" disabled={!valid || send.isPending} onClick={() => send.mutate(true)}>
         {send.isPending ? <Spinner /> : <Sparkles size={16} />} {send.isPending ? step : "AI tekshirsin"}
       </button>
     </>
@@ -61,30 +59,13 @@ export function EssayEntryModal({ onClose, onDone }: { onClose: () => void; onDo
     <Modal title="Esse kiritish" onClose={send.isPending ? () => {} : onClose} footer={footer}>
       <div className="space-y-4">
         <p className="text-sm text-ink-3">
-          O'quvchi qog'ozga yozgan yoki sizga yuborgan esse: AI taxminiy baho beradi, yakuniy ballni siz qo'yasiz. O'quvchi esseni siz baholaganingizdan keyin
-          ko'radi.
+          O'quvchining qog'ozdagi essesi. Butun guruh uchun «Guruh essesi» bo'limidan foydalaning. O'quvchi esseni siz baholaganingizdan keyin ko'radi.
         </p>
         <StudentPick value={student} onChange={setStudent} />
         <Field label="Esse mavzusi (vaziyat matni)" hint="Berilgan mavzuni aynan yozing: AI esse shu mavzuga mosligini tekshiradi.">
           <textarea className="textarea min-h-[90px]" value={prompt} onChange={(e) => setPrompt(e.target.value)} maxLength={1000} />
         </Field>
-        <Chips
-          value={kind}
-          onChange={setKind}
-          options={
-            [
-              ["photo", "Varoq rasmlari"],
-              ["text", "Matn"],
-            ] as const
-          }
-        />
-        {kind === "photo" ? (
-          <PhotoPick files={files} onChange={setFiles} />
-        ) : (
-          <Field label={`Esse matni · ${words(text)} so'z`} hint="Kamida 30 so'z.">
-            <textarea className="textarea min-h-[200px]" value={text} onChange={(e) => setText(e.target.value)} />
-          </Field>
-        )}
+        <PhotoPick files={files} onChange={setFiles} />
       </div>
     </Modal>
   );
@@ -128,7 +109,7 @@ function StudentPick({ value, onChange }: { value: EssayEntryStudent | null; onC
   );
 }
 
-function PhotoPick({ files, onChange }: { files: File[]; onChange: (f: File[]) => void }) {
+export function PhotoPick({ files, onChange }: { files: File[]; onChange: (f: File[]) => void }) {
   const [urls, setUrls] = useState<string[]>([]);
   useEffect(() => {
     const u = files.map((f) => URL.createObjectURL(f));

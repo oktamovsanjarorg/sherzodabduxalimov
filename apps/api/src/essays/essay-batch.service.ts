@@ -1,0 +1,175 @@
+import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { Prisma } from "@onatili/db";
+import type { EssayBatchDetail, EssayBatchGroup, EssayBatchInput, EssayBatchRow, EssayBatchSummary, EssayEntryDraft } from "@onatili/shared";
+import { PrismaService } from "../prisma/prisma.service";
+import { EssayEntryService } from "./essay-entry.service";
+
+const fullName = (u: { firstName: string; lastName: string | null }) => [u.firstName, u.lastName].filter(Boolean).join(" ");
+
+const essaySelect = {
+  id: true,
+  userId: true,
+  status: true,
+  imageUrls: true,
+  error: true,
+  reviews: { select: { source: true, totalScore: true } },
+} satisfies Prisma.EssaySelect;
+type BatchEssay = Prisma.EssayGetPayload<{ select: typeof essaySelect }>;
+
+const score = (e: BatchEssay, source: "AI" | "TEACHER") => e.reviews.find((r) => r.source === source)?.totalScore ?? null;
+
+/**
+ * Guruh essesi: guruhga bitta mavzu, har o'quvchining qog'oz varoqlari. Esse o'quvchiga birinchi varoq
+ * yuklanganda yaratiladi (ustoz kiritgan esse sifatida). AI faqat ustoz «AI'ga yuborish»ni bosganda ishlaydi.
+ */
+@Injectable()
+export class EssayBatchService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly entry: EssayEntryService,
+  ) {}
+
+  async groups(): Promise<EssayBatchGroup[]> {
+    const rows = await this.prisma.group.findMany({
+      where: { isActive: true },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, _count: { select: { students: { where: { user: { role: "STUDENT" } } } } } },
+    });
+    return rows.map((g) => ({ id: g.id, name: g.name, students: g._count.students }));
+  }
+
+  async list(): Promise<EssayBatchSummary[]> {
+    const rows = await this.prisma.essayBatch.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      include: {
+        createdBy: { select: { firstName: true, lastName: true } },
+        group: { select: { _count: { select: { students: { where: { user: { role: "STUDENT" } } } } } } },
+        essays: { select: essaySelect },
+      },
+    });
+    return rows.map((b) => ({ ...this.summary(b, b.essays), students: b.group?._count.students ?? 0 }));
+  }
+
+  async create(actorId: string, d: EssayBatchInput): Promise<{ id: string }> {
+    const g = await this.prisma.group.findUnique({ where: { id: d.groupId }, select: { name: true } });
+    if (!g) throw new NotFoundException("Guruh topilmadi");
+    const b = await this.prisma.essayBatch.create({ data: { groupId: d.groupId, groupName: g.name, prompt: d.prompt, createdById: actorId } });
+    await this.audit(actorId, "essay.batch.create", b.id, { groupId: d.groupId });
+    return { id: b.id };
+  }
+
+  async detail(id: string): Promise<EssayBatchDetail> {
+    const b = await this.prisma.essayBatch.findUnique({
+      where: { id },
+      include: { createdBy: { select: { firstName: true, lastName: true } }, essays: { select: essaySelect } },
+    });
+    if (!b) throw new NotFoundException("Guruh essesi topilmadi");
+    const members = b.groupId
+      ? await this.prisma.user.findMany({ where: { role: "STUDENT", student: { groupId: b.groupId } }, select: { id: true, firstName: true, lastName: true } })
+      : [];
+    const memberIds = new Set(members.map((m) => m.id));
+    // Guruhdan chiqib ketgan, lekin essesi kiritilganlar ham ro'yxatda qoladi
+    const others = await this.prisma.user.findMany({
+      where: { id: { in: b.essays.map((e) => e.userId).filter((u) => !memberIds.has(u)) } },
+      select: { id: true, firstName: true, lastName: true },
+    });
+    const byUser = new Map(b.essays.map((e) => [e.userId, e]));
+    const rows: EssayBatchRow[] = [...members.map((u) => ({ u, left: false })), ...others.map((u) => ({ u, left: true }))]
+      .map(({ u, left }) => {
+        const e = byUser.get(u.id);
+        return {
+          userId: u.id,
+          name: fullName(u),
+          left,
+          essay: e
+            ? {
+                id: e.id,
+                status: e.status,
+                pages: e.imageUrls.length,
+                ai: score(e, "AI"),
+                teacher: score(e, "TEACHER"),
+                error: e.status === "AI_FAILED" ? e.error : null,
+              }
+            : null,
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name, "uz"));
+    return { ...this.summary(b, b.essays), aiEnabled: this.entry.aiEnabled, rows };
+  }
+
+  /** Mavzu o'zgarsa, hali AI ham, ustoz ham ko'rmagan esselarning mavzusi ham yangilanadi */
+  async setPrompt(actorId: string, id: string, prompt: string) {
+    const { count } = await this.prisma.essayBatch.updateMany({ where: { id }, data: { prompt } });
+    if (!count) throw new NotFoundException("Guruh essesi topilmadi");
+    await this.prisma.essay.updateMany({ where: { batchId: id, status: { in: ["DRAFT", "AI_FAILED"] } }, data: { prompt } });
+    await this.audit(actorId, "essay.batch.prompt", id, {});
+    return { ok: true };
+  }
+
+  /** O'quvchining varog'i: esse hali bo'lmasa shu yerda yaratiladi */
+  async addPage(actorId: string, id: string, userId: string, body: unknown): Promise<EssayEntryDraft> {
+    const b = await this.prisma.essayBatch.findUnique({ where: { id }, select: { prompt: true, groupId: true } });
+    if (!b) throw new NotFoundException("Guruh essesi topilmadi");
+    let e = await this.prisma.essay.findUnique({ where: { batchId_userId: { batchId: id, userId } }, select: { id: true } });
+    if (!e) {
+      const inGroup = b.groupId && (await this.prisma.studentProfile.count({ where: { userId, groupId: b.groupId } }));
+      if (!inGroup) throw new NotFoundException("O'quvchi bu guruhda emas");
+      try {
+        e = await this.entry.create(actorId, { userId, prompt: b.prompt, batchId: id });
+      } catch (err) {
+        // Bir vaqtda ikki varoq yuklansa: ikkinchisi birinchisi yaratgan essega qo'shiladi
+        if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002")) throw err;
+        e = await this.prisma.essay.findUniqueOrThrow({ where: { batchId_userId: { batchId: id, userId } }, select: { id: true } });
+      }
+    }
+    return this.entry.addPage(e.id, body);
+  }
+
+  /** «AI'ga yuborish»: varog'i bor, hali hech kim baholamagan hamma esse. Ustoz baholaganini AI'ga esse ichidan alohida yuborsa bo'ladi */
+  async check(actorId: string, id: string) {
+    const essays = await this.prisma.essay.findMany({
+      where: { batchId: id, imageUrls: { isEmpty: false }, status: { in: ["DRAFT", "AI_FAILED"] }, reviews: { none: { source: "TEACHER" } } },
+      select: { id: true },
+    });
+    let queued = 0;
+    for (const e of essays) {
+      // AI hisobi to'xtagan esse va shu orada o'zgarganlari o'tkazib yuboriladi
+      const ok = await this.entry.check(actorId, e.id, false).catch((err: unknown) => (err instanceof ConflictException ? null : Promise.reject(err)));
+      if (ok) queued++;
+    }
+    if (queued) await this.audit(actorId, "essay.batch.check", id, { count: queued });
+    return { queued };
+  }
+
+  /** O'chirish: faqat hali varoq yuklanmagan bo'lsa (adashib ochilgani) */
+  async remove(actorId: string, id: string) {
+    if (await this.prisma.essay.count({ where: { batchId: id, imageUrls: { isEmpty: false } } }))
+      throw new ConflictException("Varoq yuklangan guruh essesini o'chirib bo'lmaydi");
+    const { count } = await this.prisma.essayBatch.deleteMany({ where: { id } });
+    if (!count) throw new NotFoundException("Guruh essesi topilmadi");
+    await this.audit(actorId, "essay.batch.delete", id, {});
+    return { ok: true };
+  }
+
+  private summary(
+    b: { id: string; groupName: string; prompt: string; createdAt: Date; createdBy: { firstName: string; lastName: string | null } | null },
+    essays: BatchEssay[],
+  ) {
+    const withPages = essays.filter((e) => e.imageUrls.length);
+    return {
+      id: b.id,
+      groupName: b.groupName,
+      prompt: b.prompt,
+      createdAt: b.createdAt.toISOString(),
+      createdBy: b.createdBy ? fullName(b.createdBy) : null,
+      withPages: withPages.length,
+      aiChecked: withPages.filter((e) => score(e, "AI") !== null).length,
+      teacherGraded: withPages.filter((e) => score(e, "TEACHER") !== null).length,
+    };
+  }
+
+  private audit(actorId: string, action: string, entityId: string, meta: object) {
+    return this.prisma.auditLog.create({ data: { actorId, action, entity: "EssayBatch", entityId, meta } });
+  }
+}

@@ -14,11 +14,13 @@ import { useToast } from "../lib/toast";
 import { EssayEntryModal } from "./EssayEntryModal";
 import { EssayLog, EssayStats } from "./EssayInsights";
 import { GoldSet } from "./GoldSet";
+import { GroupEssays } from "./GroupEssays";
 import { HwEssays } from "./HwEssays";
 import { OfflineEssays } from "./OfflineEssays";
 
 const SUBTITLES = {
   hw: "O'quvchi varoqqa yozib rasmini yuborgan va ustoz tekshiruvi uchun to'lagan esselar. Baho bot orqali o'quvchiga boradi.",
+  group: "Guruhga bitta mavzu: har o'quvchining qog'ozdagi varog'ini suratga oling. AI'ga yuborasiz yoki o'zingiz baholaysiz.",
   offline: "Qog'ozda o'tkazilgan Milliy testning yozma ishlari: varoqni suratga oling, AI taxminiy baho beradi, ballni siz tasdiqlaysiz.",
   mock: "Ilovadagi (online) mock testlarda yozilgan esselar. Ball qo'yilgach, o'quvchiga umumiy natija va daraja bot orqali yuboriladi.",
   log: "Botda yuborilgan va siz kiritgan barcha esselar: kim yubordi, AI va ustoz qancha ball qo'ydi. Bosing: har band bo'yicha baho, xatolar va tavsiyalar.",
@@ -60,6 +62,7 @@ export function EssaysPage() {
           [
             ["hw", <>Qo'lyozma{count(by?.hw)}</>],
             ["mock", <>Online esse{count(by?.mock)}</>],
+            ["group", "Guruh essesi"],
             ["offline", "Offline esse"],
             ["log", "Barcha esselar"],
             ["stats", "Statistika"],
@@ -71,6 +74,8 @@ export function EssaysPage() {
         <HwEssays />
       ) : source === "mock" ? (
         <MockEssays />
+      ) : source === "group" ? (
+        <GroupEssays />
       ) : source === "offline" ? (
         <OfflineEssays />
       ) : source === "log" ? (
