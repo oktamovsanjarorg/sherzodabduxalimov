@@ -1,7 +1,8 @@
-import { OFFLINE_ESSAY_MAX_PAGES, OFFLINE_ESSAY_STATUS_LABELS, formatScore, type OfflineEssayRow, type OfflineEssayTestDetail } from "@onatili/shared";
+import { OFFLINE_ESSAY_MAX_PAGES, OFFLINE_ESSAY_STATUS_LABELS, formatScore, type OfflineEssayRow } from "@onatili/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, ChevronRight, ClipboardList, Sparkles } from "lucide-react";
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Badge, Empty, NoMatch, SearchBox, Spinner } from "../components/ui";
 import { errMsg } from "../lib/api";
 import { fmtDate } from "../lib/format";
@@ -10,13 +11,16 @@ import { matches } from "../lib/search";
 import { useToast } from "../lib/toast";
 import { OfflineAgreement } from "./OfflineAgreement";
 import { OfflineEssayReview } from "./OfflineEssayReview";
+import { EssaySettings } from "./OfflineEssaySettings";
 
 const TONE = { NONE: "gray", DRAFT: "blue", CHECKING: "amber", CHECKED: "brand", FAILED: "red" } as const;
 
 /** Esselar → Offline esse: qog'ozda o'tkazilgan testning yozma ishlari. AI taxminiy baho beradi, ballni ustoz tasdiqlaydi */
 export function OfflineEssays() {
   const tests = useQuery({ queryKey: ["offline-essay-tests"], queryFn: offlineApi.tests });
-  const [picked, setPicked] = useState<string | null>(null);
+  // Offline test sahifasidagi «Varoqlar va baholash» shu testni ochadi
+  const [params] = useSearchParams();
+  const [picked, setPicked] = useState<string | null>(params.get("test"));
   if (tests.isPending) return <Spinner className="text-ink-4" />;
   if (tests.isError) return <p className="text-sm text-red-600">{errMsg(tests.error)}</p>;
   if (!tests.data.length)
@@ -27,7 +31,7 @@ export function OfflineEssays() {
         hint="Avval «Baholash → Offline testlar»da test natijalarini yuklang."
       />
     );
-  const id = picked ?? tests.data[0].id;
+  const id = picked && tests.data.some((t) => t.id === picked) ? picked : tests.data[0].id;
   return (
     <div className="space-y-4">
       <OfflineAgreement />
@@ -57,8 +61,12 @@ function TestEssays({ testId }: { testId: string }) {
   const t = useQuery({
     queryKey: ["offline-essays", testId],
     queryFn: () => offlineApi.test(testId),
-    // AI ishlayotgan bo'lsa holat o'zi yangilanib tursin
-    refetchInterval: (q) => (q.state.data?.rows.some((r) => r.status === "CHECKING") ? 5000 : false),
+    // AI ishlayotgan yoki varoq yuklangach o'zi boshlashi kutilayotgan bo'lsa holat o'zi yangilanib tursin
+    refetchInterval: (q) => {
+      const d = q.state.data;
+      const auto = d?.essayAi && d.essayPrompt && d.aiEnabled;
+      return d?.rows.some((r) => r.status === "CHECKING" || (auto && r.status === "DRAFT" && r.pages > 0)) ? 5000 : false;
+    },
   });
   const refresh = () => (
     qc.removeQueries({ queryKey: ["offline-essay-page"] }),
@@ -78,24 +86,28 @@ function TestEssays({ testId }: { testId: string }) {
   const rows = d.rows.filter((r) => matches(find, r.name, r.student?.name));
   return (
     <>
-      <PromptCard d={d} onSaved={refresh} />
+      <EssaySettings key={`${d.essayPrompt}-${d.essayAi}`} d={d} onSaved={refresh} />
       <div className="card flex flex-wrap items-center gap-3 p-4">
         <p className="min-w-0 flex-1 text-sm text-ink-2">
-          {d.rows.length} o'quvchi · varoqli {count((r) => r.pages > 0)} · AI baholagan {count((r) => r.status === "CHECKED")} · tasdiqlangan{" "}
-          {count((r) => r.essayScore != null)}
+          {d.rows.length} o'quvchi · varoqli {count((r) => r.pages > 0)}
+          {d.essayAi && ` · AI baholagan ${count((r) => r.status === "CHECKED")}`} · tasdiqlangan {count((r) => r.essayScore != null)}
         </p>
-        <button
-          className="btn-primary w-full sm:w-auto"
-          disabled={!ready || !d.essayPrompt || !d.aiEnabled || check.isPending}
-          onClick={() => check.mutate()}
-          title={!d.aiEnabled ? "AI tekshiruvi serverda o'chirilgan" : !d.essayPrompt ? "Avval mavzuni yozing" : undefined}
-        >
-          <Sparkles size={16} /> AI'ga yuborish{ready ? ` (${ready})` : ""}
-        </button>
+        {d.essayAi && (
+          <button
+            className="btn-primary w-full sm:w-auto"
+            disabled={!ready || !d.essayPrompt || !d.aiEnabled || check.isPending}
+            onClick={() => check.mutate()}
+            title={!d.aiEnabled ? "AI tekshiruvi serverda o'chirilgan" : !d.essayPrompt ? "Avval mavzuni yozing" : undefined}
+          >
+            <Sparkles size={16} /> AI'ga yuborish{ready ? ` (${ready})` : ""}
+          </button>
+        )}
       </div>
       <p className="text-xs text-ink-3">
-        Har o'quvchining varag'ini suratga oling (ko'pi bilan {OFFLINE_ESSAY_MAX_PAGES} ta), keyin «AI'ga yuborish»ni bosing. AI bahosi taxminiy: ball faqat siz
-        tasdiqlaganingizda natijaga yoziladi.
+        Har o'quvchining varag'ini suratga oling (ko'pi bilan {OFFLINE_ESSAY_MAX_PAGES} ta).{" "}
+        {d.essayAi
+          ? "AI bir daqiqadan keyin o'zi taxminiy baho beradi; xato bergani bo'lsa «AI'ga yuborish»ni bosing. Ball faqat siz tasdiqlaganingizda natijaga yoziladi."
+          : "AI baholashi o'chirilgan: esseni ochib, o'zingiz baholang."}
       </p>
       <SearchBox value={find} onChange={setFind} placeholder="O'quvchi ismi" />
       {!rows.length && find.trim() && <NoMatch q={find} onClear={() => setFind("")} />}
@@ -106,48 +118,6 @@ function TestEssays({ testId }: { testId: string }) {
       </div>
       {open && <OfflineEssayReview resultId={open} onClose={() => setOpen(null)} onChanged={refresh} />}
     </>
-  );
-}
-
-function PromptCard({ d, onSaved }: { d: OfflineEssayTestDetail; onSaved: () => void }) {
-  const toast = useToast();
-  const [edit, setEdit] = useState(!d.essayPrompt);
-  const [text, setText] = useState(d.essayPrompt ?? "");
-  const save = useMutation({
-    mutationFn: () => offlineApi.setPrompt(d.id, text),
-    onSuccess: () => (toast("Mavzu saqlandi"), setEdit(false), onSaved()),
-    onError: (e) => toast(errMsg(e), "error"),
-  });
-  if (!edit)
-    return (
-      <div className="card flex items-start gap-3 p-4">
-        <div className="min-w-0 flex-1">
-          <p className="label mb-1">Esse mavzusi</p>
-          <p className="line-clamp-3 whitespace-pre-line text-sm">{d.essayPrompt}</p>
-        </div>
-        <button className="btn-ghost btn-sm" onClick={() => setEdit(true)}>
-          O'zgartirish
-        </button>
-      </div>
-    );
-  return (
-    <div className="card space-y-2 p-4">
-      <label className="label" htmlFor="offline-prompt">
-        Esse mavzusi (vaziyat matni)
-      </label>
-      <textarea id="offline-prompt" className="input min-h-[110px] py-2" value={text} onChange={(e) => setText(e.target.value)} />
-      <p className="text-xs text-ink-3">AI esseni shu mavzuga mosligi va vaziyat matnidan ko'chirilmaganini tekshiradi.</p>
-      <div className="flex gap-2">
-        <button className="btn-primary btn-sm" disabled={text.trim().length < 10 || save.isPending} onClick={() => save.mutate()}>
-          Saqlash
-        </button>
-        {d.essayPrompt && (
-          <button className="btn-ghost btn-sm" onClick={() => (setText(d.essayPrompt ?? ""), setEdit(false))}>
-            Bekor qilish
-          </button>
-        )}
-      </div>
-    </div>
   );
 }
 

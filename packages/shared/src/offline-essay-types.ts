@@ -20,9 +20,18 @@ export const OFFLINE_ESSAY_STATUS_LABELS: Record<OfflineEssayStatus, string> = {
   FAILED: "AI tekshira olmadi",
 };
 
-export const offlineEssayPromptBody = z.object({
-  prompt: z.string().trim().min(10, "Mavzuni to'liq yozing").max(4000),
+/** Test essesi sozlamasi: mavzu (vaziyat matni) va «AI ham baholasin». Mavzusiz AI baholay olmaydi */
+export const offlineEssaySettingsBody = z.object({
+  prompt: z
+    .string()
+    .trim()
+    .max(4000)
+    .nullable()
+    .transform((s) => s || null)
+    .refine((s) => s === null || s.length >= 10, "Mavzuni to'liq yozing"),
+  ai: z.boolean(),
 });
+export type OfflineEssaySettingsInput = z.infer<typeof offlineEssaySettingsBody>;
 
 /**
  * Ustoz bahosi: 12 band (yoki maxsus holat). Yakuniy ball serverda shu bandlardan hisoblanadi.
@@ -73,6 +82,9 @@ export interface OfflineEssayTestDetail {
   id: string;
   title: string;
   essayPrompt: string | null;
+  /** Ustoz tanlovi: shu testda AI ham baholaydimi */
+  essayAi: boolean;
+  /** Serverda AI sozlanganmi (kalitlar bor) */
   aiEnabled: boolean;
   rows: OfflineEssayRow[];
 }

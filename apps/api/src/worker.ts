@@ -9,7 +9,7 @@ import { ESSAY_AI_QUEUE, type AnyEssayAiJob, createEssayAiQueue } from "./ai/que
 import { runSubscriptionReminders } from "./billing/reminders";
 import { isPaused, ownerAlert, PauseGate, pauseOnAccountError, watchEssayAi } from "./essays/ai-pause";
 import { gradeEssayJob, markEssayFailed } from "./essays/ai-runner";
-import { gradeOfflineEssayJob, markOfflineEssayFailed } from "./external/offline-essay-runner";
+import { claimAutoOfflineEssay, gradeOfflineEssayJob, markOfflineEssayFailed } from "./external/offline-essay-runner";
 import { VOICE_QUEUE, type VoiceJob } from "./voice/queue";
 import { markVoiceFailed, processVoice } from "./voice/voice-runner";
 import { purgeExpiredTrash } from "./trash/trash.service";
@@ -175,6 +175,8 @@ async function gradeAnyEssay(data: AnyEssayAiJob) {
     locate: locate && (async (paths: string[], phrases: string[]) => locate(await essayImages(paths), phrases)),
   };
   if ("externalEssayId" in data) {
+    // Varoq yuklangach o'zi qo'yilgan vazifa: esse hali kutayotgan bo'lsagina
+    if (data.auto && !(await claimAutoOfflineEssay(prisma, data.externalEssayId))) return;
     const total = await gradeOfflineEssayJob(prisma, data.externalEssayId, deps);
     if (total !== null) console.log(`[essay-ai] offline ${data.externalEssayId}: ${total} ball (taxminiy)`);
     return;
