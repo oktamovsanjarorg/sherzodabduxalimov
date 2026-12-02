@@ -1,6 +1,6 @@
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { PrismaClient } from "@onatili/db";
-import { ESSAY_RUBRIC } from "@onatili/shared";
+import { ESSAY_AI_PAUSED, ESSAY_RUBRIC } from "@onatili/shared";
 import { Queue } from "bullmq";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { normalize } from "../src/ai/deepseek";
@@ -122,6 +122,13 @@ describe("Esse: AI (bepul) va ustoz (pullik, qo'lyozma) (e2e)", () => {
     });
     expect((await req("POST", `/essays/${old.id}/retry`, undefined, S)).statusCode).toBe(409);
     await prisma.essay.delete({ where: { id: old.id } });
+    // AI hisobi to'xtagan esse: o'quvchi sababini ko'radi, qayta yubora olmaydi (hisob tiklangach o'zi tekshiriladi)
+    await prisma.essay.update({ where: { id: f.id }, data: { status: "AI_FAILED", error: ESSAY_AI_PAUSED, aiError: "[hisob] DeepSeek 402" } });
+    expect((await req("GET", `/essays/${f.id}`, undefined, S)).json()).toMatchObject({ status: "AI_FAILED", error: ESSAY_AI_PAUSED });
+    const blocked = await req("POST", `/essays/${f.id}/retry`, undefined, S);
+    expect(blocked.statusCode).toBe(409);
+    expect(blocked.json().message).toBe(ESSAY_AI_PAUSED);
+    await prisma.essay.update({ where: { id: f.id }, data: { status: "AI_CHECKING", error: null, aiError: null } });
     expect((await req("GET", "/essays", undefined, S)).json()).toHaveLength(2);
   });
 

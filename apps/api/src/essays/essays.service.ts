@@ -10,6 +10,7 @@ import {
 } from "@nestjs/common";
 import { Prisma } from "@onatili/db";
 import {
+  ESSAY_AI_PAUSED,
   ESSAY_CANCELLED,
   AI_ESSAY_DAILY_LIMIT,
   ESSAY_MAX_SCORE,
@@ -35,6 +36,7 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { essayAi } from "../ai/essay/setup";
 import { type AnyEssayAiJob, createEssayAiQueue } from "../ai/queue";
+import { awaitsRequeue } from "./ai-pause";
 import { BillingService, sniffImage } from "../billing/billing.service";
 import { AccessService } from "../access/access.service";
 import { ENV, type Env } from "../config/env";
@@ -261,6 +263,8 @@ export class EssaysService implements OnModuleDestroy {
     // AI_CHECKING'da 20 daqiqadan ko'p turib qolgan bo'lsa ham (vazifa yo'qolgan) qayta yuborish mumkin
     const stuck = e.status === "AI_CHECKING" && Date.now() - e.updatedAt.getTime() > 20 * 60_000;
     if (e.status !== "AI_FAILED" && !stuck) throw new ConflictException("Qayta tekshirish kerak emas");
+    // AI hisobi to'xtagan: hisob tiklangach o'zi tekshiriladi (ai-pause.ts)
+    if (e.status === "AI_FAILED" && awaitsRequeue(e)) throw new ConflictException(ESSAY_AI_PAUSED);
     if (!this.aiEnabled || (!e.text && !this.aiPhotoEnabled)) throw new ConflictException("AI tekshiruvi hozircha o'chirilgan");
     // Qayta urinish ham kunlik limitga kiradi: aks holda eski muvaffaqiyatsiz esselar orqali limit chetlab o'tiladi
     if (e.status === "AI_FAILED") await this.assertAiLimit(userId);
