@@ -28,6 +28,7 @@ export function OfflineAgreement() {
         <p className="text-ink-2">
           {a.count} ta esse: AI o'rtacha <b>{formatScore(a.meanAbs)} ball</b> farq qiladi, {pct(a.within2)} esseda farq 2 balldan oshmagan. AI yuqori qo'ygan{" "}
           {a.higher}, past {a.lower}, teng {a.equal}.
+          {a.blind > 0 && ` Shundan ${a.blind} tasini ustoz AI bahosini ko'rmasdan baholagan (eng ishonchli solishtiruv).`}
         </p>
       )}
       {a.transcripts.count > 0 && (

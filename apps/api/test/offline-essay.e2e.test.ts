@@ -209,6 +209,27 @@ describe("Offline test essesi: rasm → AI taxminiy baho → ustoz tasdig'i (e2e
     expect(log?.meta).toMatchObject({ score: 18, prev: { score: 2, review: { total: 2, special: "OFF_TOPIC" } } });
   });
 
+  it("ustoz AI'siz baholagan esse keyin AI'ga yuborilsa — «ko'r» solishtiruvga kiradi, ball o'zgarmaydi", async () => {
+    const agreement = async () => (await req("GET", "/admin/offline-essays/agreement")).json();
+    const before = await agreement();
+    expect((await img(r2)).statusCode).toBe(201);
+    expect((await req("POST", `/admin/offline-essays/${r2}/confirm`, { scores: bands(1) })).json()).toMatchObject({
+      essayScore: 12,
+      review: { aiTotal: null },
+    });
+    // AI hali ishlamagan: solishtirib bo'lmaydi
+    expect(await agreement()).toMatchObject({ count: before.count, blind: before.blind });
+
+    expect((await req("POST", `/admin/offline-essays/tests/${testId}/check`, {})).json()).toEqual({ queued: 1 });
+    const e2 = await prisma.externalEssay.findUniqueOrThrow({ where: { resultId: r2 } });
+    expect(await gradeOfflineEssayJob(prisma, e2.id, { grade, read, locate })).toBe(1.5);
+    const after = await agreement();
+    expect(after).toMatchObject({ count: before.count + 1, blind: before.blind + 1 });
+    // Ustoz bahosi joyida: AI natijaga yozmaydi, ustozning saqlangan bahosida AI ko'rinmagani qoladi
+    expect((await prisma.externalResult.findUniqueOrThrow({ where: { id: r2 } })).essayScore).toBe(12);
+    expect((await prisma.externalEssay.findUniqueOrThrow({ where: { resultId: r2 } })).review).toMatchObject({ total: 12, ai: null });
+  });
+
   it("varoq qo'shilsa eski AI bahosi eskiradi; xato va «esse topilmadi» holatlari", async () => {
     // Ustoz bahosi eski varoqlarga tegishli: solishtiruvdan chiqadi, natijadagi ball qoladi
     expect((await img(r1)).json()).toMatchObject({ status: "DRAFT", pages: 2, ai: null, text: null, review: null, transcript: null, essayScore: 18 });

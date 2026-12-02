@@ -84,16 +84,24 @@ export class OfflineEssayReviewService {
 
   /**
    * Ustoz baholagan barcha esselar (offline va botdagi): AI umumiy ball va bandlarda qanchalik adashadi,
-   * qo'lyozmani qanchalik to'g'ri o'qiydi (faqat offline: ustoz matnni tuzatgan bo'lsa)
+   * qo'lyozmani qanchalik to'g'ri o'qiydi (faqat offline: ustoz matnni tuzatgan bo'lsa).
+   * Ustoz AI'siz baholagan esse keyin AI'ga yuborilsa ham juftlik bo'ladi («ko'r» solishtiruv: blind).
    */
   async agreement(): Promise<OfflineEssayAgreement> {
     const rows = await this.prisma.externalEssay.findMany({
       where: { reviewedAt: { not: null } },
-      select: { review: true, text: true, transcript: true },
+      select: { review: true, text: true, transcript: true, status: true, ai: true },
     });
+    let blind = 0;
     const pairs: { ai: RubricSnapshot; teacher: RubricSnapshot }[] = rows.flatMap((e) => {
       const r = e.review as StoredReview | null;
-      return r?.ai ? [{ ai: r.ai, teacher: r }] : [];
+      if (!r) return [];
+      if (r.ai) return [{ ai: r.ai, teacher: r }];
+      // AI ustoz baholagandan keyin ishlagan: ustoz AI bahosini ko'rmagan — eng toza solishtiruv
+      const late = e.status === "CHECKED" ? aiSnapshot(offlineAiView(e.ai)) : null;
+      if (!late) return [];
+      blind++;
+      return [{ ai: late, teacher: r }];
     });
     pairs.push(...(await this.botPairs()));
     const transcripts = { count: 0, words: 0, errors: 0 };
@@ -104,7 +112,7 @@ export class OfflineEssayReviewService {
       transcripts.words += w.words;
       transcripts.errors += w.errors;
     }
-    return { ...essayAgreement(pairs), min: GOLD_MIN, transcripts };
+    return { ...essayAgreement(pairs), min: GOLD_MIN, transcripts, blind };
   }
 
   /** Botdagi esselar: AI bahosi ham, ustoz bahosi ham bor */
