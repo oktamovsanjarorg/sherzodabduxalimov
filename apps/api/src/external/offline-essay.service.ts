@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException, OnModuleDestroy, ServiceUnavailableException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import {
   OFFLINE_ESSAY_MAX_PAGES,
   type OfflineEssayDetail,
@@ -8,19 +8,15 @@ import {
   type OfflineEssayTestDetail,
 } from "@onatili/shared";
 import { Prisma } from "@onatili/db";
-import { Queue } from "bullmq";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { essayAi } from "../ai/essay/setup";
-import { type AnyEssayAiJob, createEssayAiQueue } from "../ai/queue";
 import { sniffImage } from "../billing/billing.service";
 import { ENV, type Env } from "../config/env";
 import { PrismaService } from "../prisma/prisma.service";
+import { OfflineEssayAiService } from "./offline-essay-ai.service";
 import { offlineAiView, teacherReviewView } from "./offline-essay-runner";
 
 const MIME = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" } as const;
-/** AI tekshirmoqda holatida shundan ko'p turib qolsa (vazifa yo'qolgan), qayta yuborish mumkin */
-const STUCK_MS = 20 * 60_000;
 const fullName = (u: { firstName: string; lastName: string | null }) => [u.firstName, u.lastName].filter(Boolean).join(" ");
 
 /**
@@ -28,23 +24,14 @@ const fullName = (u: { firstName: string; lastName: string | null }) => [u.first
  * Yakuniy ball faqat ustoz baholaganda natijaga yoziladi (OfflineEssayReviewService.confirm).
  */
 @Injectable()
-export class OfflineEssayService implements OnModuleDestroy {
+export class OfflineEssayService {
   private readonly media: string;
-  private readonly queue: Queue<AnyEssayAiJob>;
   constructor(
     private readonly prisma: PrismaService,
-    @Inject(ENV) private readonly env: Env,
+    private readonly ai: OfflineEssayAiService,
+    @Inject(ENV) env: Env,
   ) {
     this.media = resolve(env.MEDIA_DIR);
-    this.queue = createEssayAiQueue(env.REDIS_URL, env.QUEUE_PREFIX);
-  }
-  async onModuleDestroy() {
-    await this.queue.close();
-  }
-
-  /** Qo'lyozmani o'qiy oladigan AI sozlanganmi */
-  private get aiEnabled() {
-    return !!essayAi(this.env)?.read;
   }
 
   /** Faqat MEDIA_DIR/essays/external ichidagi yo'l */
@@ -84,6 +71,7 @@ export class OfflineEssayService implements OnModuleDestroy {
         id: true,
         title: true,
         essayPrompt: true,
+        essayAi: true,
         results: {
           where: { testScore: { not: null } },
           orderBy: { name: "asc" },
@@ -108,14 +96,7 @@ export class OfflineEssayService implements OnModuleDestroy {
       essayScore: r.essayScore,
       error: r.essay?.error ?? null,
     }));
-    return { id: t.id, title: t.title, essayPrompt: t.essayPrompt, aiEnabled: this.aiEnabled, rows };
-  }
-
-  async setPrompt(actorId: string, testId: string, prompt: string) {
-    const { count } = await this.prisma.externalTest.updateMany({ where: { id: testId }, data: { essayPrompt: prompt } });
-    if (!count) throw new NotFoundException("Test topilmadi");
-    await this.audit(actorId, "external.essay.prompt", testId, {});
-    return { ok: true };
+    return { id: t.id, title: t.title, essayPrompt: t.essayPrompt, essayAi: t.essayAi, aiEnabled: this.ai.aiEnabled, rows };
   }
 
   private async result(resultId: string) {
@@ -165,6 +146,7 @@ export class OfflineEssayService implements OnModuleDestroy {
       create: { resultId, imageUrls: [rel] },
       update: { ...OfflineEssayService.RESET, imageUrls: { push: rel } },
     });
+    await this.ai.scheduleAuto(resultId);
     return this.detail(resultId);
   }
 
@@ -178,6 +160,7 @@ export class OfflineEssayService implements OnModuleDestroy {
       data: { ...OfflineEssayService.RESET, imageUrls: r.essay.imageUrls.filter((_, i) => i !== n) },
     });
     await rm(this.abs(rel), { force: true });
+    await this.ai.scheduleAuto(resultId);
     return this.detail(resultId);
   }
 
@@ -215,51 +198,8 @@ export class OfflineEssayService implements OnModuleDestroy {
     };
   }
 
-  /**
-   * AI'ga yuborish. resultIds bo'sh: varog'i bor, hali tekshirilmagan (yoki xato bergan) hammasi.
-   * Tanlanganlar berilsa, avval tekshirilgani ham qayta tekshiriladi.
-   */
-  async check(actorId: string, testId: string, resultIds: string[]) {
-    if (!this.aiEnabled) throw new ConflictException("AI tekshiruvi hozircha o'chirilgan");
-    const t = await this.prisma.externalTest.findUnique({ where: { id: testId }, select: { essayPrompt: true } });
-    if (!t) throw new NotFoundException("Test topilmadi");
-    if (!t.essayPrompt) throw new BadRequestException("Avval esse mavzusini (vaziyat matnini) yozing");
-    const stuck = new Date(Date.now() - STUCK_MS);
-    const essays = await this.prisma.externalEssay.findMany({
-      where: {
-        result: { testId, testScore: { not: null } },
-        imageUrls: { isEmpty: false },
-        ...(resultIds.length
-          ? { resultId: { in: resultIds }, OR: [{ status: { not: "CHECKING" } }, { updatedAt: { lt: stuck } }] }
-          : { OR: [{ status: { in: ["DRAFT", "FAILED"] } }, { status: "CHECKING", updatedAt: { lt: stuck } }] }),
-      },
-      select: { id: true },
-    });
-    if (!essays.length) return { queued: 0 };
-    const ids = essays.map((e) => e.id);
-    await this.prisma.externalEssay.updateMany({
-      where: { id: { in: ids } },
-      data: { status: "CHECKING", prompt: t.essayPrompt, ai: Prisma.DbNull, error: null, aiError: null },
-    });
-    try {
-      await this.queue.addBulk(ids.map((id) => ({ name: "external", data: { externalEssayId: id }, opts: { jobId: `ext-${id}-${Date.now()}` } })));
-    } catch {
-      await this.prisma.externalEssay.updateMany({
-        where: { id: { in: ids }, status: "CHECKING" },
-        data: { status: "FAILED", error: "Hozir tekshiruvga yuborib bo'lmadi. Birozdan keyin qayta urinib ko'ring." },
-      });
-      throw new ServiceUnavailableException("Hozir AI tekshiruviga yuborib bo'lmadi, birozdan keyin qayta urinib ko'ring");
-    }
-    await this.audit(actorId, "external.essay.ai", testId, { count: ids.length });
-    return { queued: ids.length };
-  }
-
   /** Test o'chirilganda varoq rasmlari ham o'chadi */
   removeFiles(testId: string) {
     return rm(dirname(this.abs(`essays/external/${testId}/x`)), { recursive: true, force: true });
-  }
-
-  private audit(actorId: string, action: string, entityId: string, meta: object) {
-    return this.prisma.auditLog.create({ data: { actorId, action, entity: "ExternalTest", entityId, meta } });
   }
 }

@@ -766,6 +766,8 @@ model ExternalTest {
   publishedAt   DateTime?
   /// Yozma ish mavzusi (vaziyat matni): offline esseni AI tekshirishi uchun
   essayPrompt   String?
+  /// «AI ham baholasin»: varoq yuklangach AI o'zi taxminiy baho beradi (mavzu yozilgan bo'lsa). Yakuniy ball baribir ustozniki
+  essayAi       Boolean          @default(true)
   results       ExternalResult[]
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt

@@ -7,7 +7,8 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { normalize } from "../src/ai/deepseek";
 import { ESSAY_AI_QUEUE } from "../src/ai/queue";
-import { gradeOfflineEssayJob, markOfflineEssayFailed } from "../src/external/offline-essay-runner";
+import { AUTO_DELAY_MS } from "../src/external/offline-essay-ai.service";
+import { claimAutoOfflineEssay, gradeOfflineEssayJob, markOfflineEssayFailed } from "../src/external/offline-essay-runner";
 import { redisConnection } from "../src/media/queue";
 import { OWNER, createApp, login } from "./helpers";
 
@@ -20,6 +21,7 @@ const aiQ = new Queue(ESSAY_AI_QUEUE, { prefix: "onatili-e2e", connection: redis
 const ENV_KEYS = ["AI_PROVIDER", "DEEPSEEK_API_KEY", "GEMINI_API_KEY"] as const;
 const savedEnv = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
 
+const PROMPT = "Kitob o'qishning foydasi haqida fikringiz";
 const ESSAY = "Ona tilim mening faxrim. Men uni sevaman va asrayman. ".repeat(12);
 const bands = (v: number) => Object.fromEntries(ESSAY_RUBRIC.map((c) => [c.key, v]));
 const read = async () => ESSAY;
@@ -54,6 +56,7 @@ describe("Offline test essesi: rasm → AI taxminiy baho → ustoz tasdig'i (e2e
   const img = (resultId: string, body = JPEG) =>
     app.inject({ method: "POST", url: `/api/admin/offline-essays/${resultId}/pages`, headers: { ...H, "content-type": "image/jpeg" }, payload: body });
   const essay = () => prisma.externalEssay.findUniqueOrThrow({ where: { resultId: r1 } });
+  const settings = (body: object) => req("PUT", `/admin/offline-essays/tests/${testId}/settings`, body);
 
   beforeAll(async () => {
     await cleanup();
@@ -97,11 +100,23 @@ describe("Offline test essesi: rasm → AI taxminiy baho → ustoz tasdig'i (e2e
     expect(up.statusCode).toBe(201);
     expect(up.json()).toMatchObject({ status: "DRAFT", pages: 1 });
     expect((await req("POST", `/admin/offline-essays/tests/${testId}/check`, {})).statusCode).toBe(400);
-    expect((await req("PUT", `/admin/offline-essays/tests/${testId}/prompt`, { prompt: "Kitob o'qishning foydasi haqida fikringiz" })).statusCode).toBe(200);
+    // Mavzusiz yuklangan varoq o'zi navbatga qo'yilmaydi
+    expect((await aiQ.getJobs(["waiting", "delayed"])).length).toBe(0);
+    // Juda qisqa mavzu qabul qilinmaydi
+    expect((await settings({ prompt: "Kitob", ai: true })).statusCode).toBe(400);
+  });
+
+  it("«AI ham baholasin» o'chiq: mavzu saqlanadi, AI'ga yuborilmaydi", async () => {
+    const off = await settings({ prompt: PROMPT, ai: false });
+    expect(off.json()).toEqual({ queued: 0 });
+    expect((await req("GET", `/admin/offline-essays/tests/${testId}`)).json()).toMatchObject({ essayPrompt: PROMPT, essayAi: false });
+    expect((await req("POST", `/admin/offline-essays/tests/${testId}/check`, {})).statusCode).toBe(400);
+    expect((await essay()).status).toBe("DRAFT");
   });
 
   it("AI'ga yuboriladi, taxminiy baho saqlanadi, lekin natijaga yozilmaydi", async () => {
-    const res = await req("POST", `/admin/offline-essays/tests/${testId}/check`, {});
+    // Yoqilganda oldin yuklangan varoqlar darhol yuboriladi
+    const res = await settings({ prompt: PROMPT, ai: true });
     expect(res.json()).toEqual({ queued: 1 });
     expect((await essay()).status).toBe("CHECKING");
     expect((await aiQ.getJobs(["waiting", "delayed"])).some((j) => j.name === "external")).toBe(true);
@@ -111,7 +126,7 @@ describe("Offline test essesi: rasm → AI taxminiy baho → ustoz tasdig'i (e2e
     const e = await essay();
     expect(await gradeOfflineEssayJob(prisma, e.id, { grade, read, locate })).toBe(1.5);
     const d = (await req("GET", `/admin/offline-essays/${r1}`)).json();
-    expect(d).toMatchObject({ status: "CHECKED", text: ESSAY.trim(), prompt: "Kitob o'qishning foydasi haqida fikringiz", essayScore: null });
+    expect(d).toMatchObject({ status: "CHECKED", text: ESSAY.trim(), prompt: PROMPT, essayScore: null });
     expect(d.ai.total).toBe(1.5);
     expect(d.ai.mistakes[0].wrong).toBe("asrayman");
     // AI hech qachon yakuniy ball qo'ymaydi
@@ -228,6 +243,37 @@ describe("Offline test essesi: rasm → AI taxminiy baho → ustoz tasdig'i (e2e
     // Ustoz bahosi joyida: AI natijaga yozmaydi, ustozning saqlangan bahosida AI ko'rinmagani qoladi
     expect((await prisma.externalResult.findUniqueOrThrow({ where: { id: r2 } })).essayScore).toBe(12);
     expect((await prisma.externalEssay.findUniqueOrThrow({ where: { resultId: r2 } })).review).toMatchObject({ total: 12, ai: null });
+  });
+
+  it("varoq yuklangach AI bir daqiqadan keyin o'zi baholaydi; AI o'chirilsa — yo'q", async () => {
+    await aiQ.obliterate({ force: true });
+    const r4 = (await result(testId, "name:auto", 40)).id;
+    expect((await img(r4)).statusCode).toBe(201);
+    const jobs = await aiQ.getJobs(["delayed"]);
+    const e4 = await prisma.externalEssay.findUniqueOrThrow({ where: { resultId: r4 } });
+    expect(jobs.map((j) => j.data)).toEqual([{ externalEssayId: e4.id, auto: true }]);
+    expect(jobs[0].opts.delay).toBe(AUTO_DELAY_MS);
+    // Kutish paytida yana varoq qo'shsa bo'ladi (holat DRAFT)
+    expect(e4.status).toBe("DRAFT");
+    expect((await img(r4)).statusCode).toBe(201);
+
+    // Ishchi esseni o'zi band qiladi: bir marta
+    expect(await claimAutoOfflineEssay(prisma, e4.id)).toBe(true);
+    expect(await prisma.externalEssay.findUniqueOrThrow({ where: { id: e4.id } })).toMatchObject({ status: "CHECKING", prompt: PROMPT });
+    expect(await claimAutoOfflineEssay(prisma, e4.id)).toBe(false);
+    expect(await gradeOfflineEssayJob(prisma, e4.id, { grade, read, locate })).toBe(1.5);
+
+    // Ustoz AI'ni o'chirsa: yangi varoq navbatga qo'yilmaydi, kutib turgan vazifa ham esseni olmaydi
+    await aiQ.obliterate({ force: true });
+    expect((await img(r4)).statusCode).toBe(201);
+    expect((await aiQ.getJobs(["delayed"])).length).toBe(1);
+    await settings({ prompt: PROMPT, ai: false });
+    expect(await claimAutoOfflineEssay(prisma, e4.id)).toBe(false);
+    expect((await img(r4)).statusCode).toBe(201);
+    expect((await aiQ.getJobs(["delayed"])).length).toBe(1);
+    await settings({ prompt: PROMPT, ai: true });
+    await prisma.externalResult.delete({ where: { id: r4 } });
+    await aiQ.obliterate({ force: true });
   });
 
   it("varoq qo'shilsa eski AI bahosi eskiradi; xato va «esse topilmadi» holatlari", async () => {

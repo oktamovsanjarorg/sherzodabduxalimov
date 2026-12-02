@@ -1,4 +1,11 @@
-import type { OfflineEssayAgreement, OfflineEssayConfirmInput, OfflineEssayDetail, OfflineEssayTest, OfflineEssayTestDetail } from "@onatili/shared";
+import type {
+  OfflineEssayAgreement,
+  OfflineEssayConfirmInput,
+  OfflineEssayDetail,
+  OfflineEssaySettingsInput,
+  OfflineEssayTest,
+  OfflineEssayTestDetail,
+} from "@onatili/shared";
 import { ApiError, json, request } from "./api";
 import { compressImage } from "./image";
 import { loadSession } from "./session";
@@ -9,7 +16,8 @@ const base = "/admin/offline-essays";
 export const offlineApi = {
   tests: () => request<OfflineEssayTest[]>(`${base}/tests`),
   test: (id: string) => request<OfflineEssayTestDetail>(`${base}/tests/${id}`),
-  setPrompt: (id: string, prompt: string) => request(`${base}/tests/${id}/prompt`, json("PUT", { prompt })),
+  /** Mavzu va «AI ham baholasin»: yoqilsa, oldin yuklangan varoqlar ham AI'ga yuboriladi */
+  setSettings: (id: string, body: OfflineEssaySettingsInput) => request<{ queued: number }>(`${base}/tests/${id}/settings`, json("PUT", body)),
   check: (id: string, resultIds: string[] = []) => request<{ queued: number }>(`${base}/tests/${id}/check`, json("POST", { resultIds })),
   detail: (resultId: string) => request<OfflineEssayDetail>(`${base}/${resultId}`),
   /** Telefondagi katta rasm siqiladi (uzun tomoni 2400px: qo'lyozma o'qilishi uchun yetarli aniq) */

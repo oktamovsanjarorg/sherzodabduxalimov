@@ -14,6 +14,7 @@ import { RaschCard, ResultCardModal, questionsLabel } from "./ExternalMilliy";
 import { StudentFind } from "./ExternalFind";
 import { PublishButton, UnpublishedNote } from "./ExternalPublish";
 import { CardImageButton, ResultsShareModal } from "./ExternalShare";
+import { TestEssayCard } from "./OfflineEssaySettings";
 
 const tone = (p: number) => (p >= 80 ? "green" : p >= 60 ? "blue" : p >= 40 ? "amber" : "red");
 
@@ -267,6 +268,7 @@ export function ExternalTestPage() {
           ))}
         </div>
       </section>
+      {t.rasch && <TestEssayCard testId={t.id} />}
       <RaschCard t={t} />
       <Results t={t} onChanged={refresh} />
       {essayOpen && <EssayModal t={t} onClose={() => setEssayOpen(false)} onDone={refresh} />}

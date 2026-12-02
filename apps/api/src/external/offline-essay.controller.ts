@@ -1,8 +1,9 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put, Res } from "@nestjs/common";
-import { offlineEssayCheckBody, offlineEssayConfirmBody, offlineEssayPromptBody } from "@onatili/shared";
+import { offlineEssayCheckBody, offlineEssayConfirmBody, offlineEssaySettingsBody } from "@onatili/shared";
 import type { FastifyReply } from "fastify";
 import { parse } from "../admin/zod";
 import { CurrentUser, type JwtUser, Perm } from "../auth/decorators";
+import { OfflineEssayAiService } from "./offline-essay-ai.service";
 import { OfflineEssayReviewService } from "./offline-essay-review.service";
 import { OfflineEssayService } from "./offline-essay.service";
 
@@ -13,6 +14,7 @@ export class OfflineEssayController {
   constructor(
     private readonly svc: OfflineEssayService,
     private readonly reviews: OfflineEssayReviewService,
+    private readonly ai: OfflineEssayAiService,
   ) {}
 
   /** AI va ustoz: ustoz baholagan esselar bo'yicha AI qanchalik adashadi */
@@ -28,12 +30,13 @@ export class OfflineEssayController {
     return this.svc.testDetail(testId);
   }
 
-  @Put("tests/:testId/prompt") prompt(@CurrentUser() u: JwtUser, @Param("testId") testId: string, @Body() b: unknown) {
-    return this.svc.setPrompt(u.sub, testId, parse(offlineEssayPromptBody, b).prompt);
+  /** Esse mavzusi va «AI ham baholasin» */
+  @Put("tests/:testId/settings") settings(@CurrentUser() u: JwtUser, @Param("testId") testId: string, @Body() b: unknown) {
+    return this.ai.settings(u.sub, testId, parse(offlineEssaySettingsBody, b));
   }
 
   @Post("tests/:testId/check") @HttpCode(200) check(@CurrentUser() u: JwtUser, @Param("testId") testId: string, @Body() b: unknown) {
-    return this.svc.check(u.sub, testId, parse(offlineEssayCheckBody, b ?? {}).resultIds);
+    return this.ai.check(u.sub, testId, parse(offlineEssayCheckBody, b ?? {}).resultIds);
   }
 
   @Get(":resultId") detail(@Param("resultId") resultId: string) {

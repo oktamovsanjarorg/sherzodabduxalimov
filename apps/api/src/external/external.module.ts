@@ -6,6 +6,7 @@ import { CurrentUser, type JwtUser, Perm } from "../auth/decorators";
 import { ExternalEssayService } from "./external-essay.service";
 import { ExternalFindService } from "./external-find.service";
 import { ExternalService } from "./external.service";
+import { OfflineEssayAiService } from "./offline-essay-ai.service";
 import { OfflineEssayController } from "./offline-essay.controller";
 import { OfflineEssayReviewService } from "./offline-essay-review.service";
 import { OfflineEssayService } from "./offline-essay.service";
@@ -129,7 +130,7 @@ export class MyExternalController {
 @Global()
 @Module({
   controllers: [AdminExternalController, MyExternalController, OfflineEssayController],
-  providers: [ExternalService, ExternalFindService, ExternalEssayService, OfflineEssayService, OfflineEssayReviewService],
+  providers: [ExternalService, ExternalFindService, ExternalEssayService, OfflineEssayAiService, OfflineEssayService, OfflineEssayReviewService],
   exports: [ExternalService],
 })
 export class ExternalModule {}
