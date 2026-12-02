@@ -209,7 +209,8 @@ export async function gradeEssayJob(
     return true;
   });
   if (!saved) return null;
-  if (e.user.telegramId !== null)
+  // Ustoz kiritgan esse: o'quvchiga AI natijasi yuborilmaydi, ustoz baholagach xabar boradi
+  if (e.user.telegramId !== null && !e.enteredById)
     await send(
       e.user.telegramId,
       `🤖 <b>AI essengizni tekshirdi</b>\n«${esc(e.prompt.slice(0, 80))}»\nTaxminiy ball: <b>${formatScore(total)} / ${ESSAY_MAX_SCORE}</b>`,

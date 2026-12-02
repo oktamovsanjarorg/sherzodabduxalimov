@@ -7,8 +7,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { normalize } from "../src/ai/deepseek";
 import { ESSAY_AI_QUEUE } from "../src/ai/queue";
-import { AUTO_DELAY_MS } from "../src/external/offline-essay-ai.service";
-import { claimAutoOfflineEssay, gradeOfflineEssayJob, markOfflineEssayFailed } from "../src/external/offline-essay-runner";
+import { gradeOfflineEssayJob, markOfflineEssayFailed } from "../src/external/offline-essay-runner";
 import { redisConnection } from "../src/media/queue";
 import { OWNER, createApp, login } from "./helpers";
 
@@ -108,16 +107,18 @@ describe("Offline test essesi: rasm → AI taxminiy baho → ustoz tasdig'i (e2e
 
   it("«AI ham baholasin» o'chiq: mavzu saqlanadi, AI'ga yuborilmaydi", async () => {
     const off = await settings({ prompt: PROMPT, ai: false });
-    expect(off.json()).toEqual({ queued: 0 });
+    expect(off.json()).toEqual({ ok: true });
     expect((await req("GET", `/admin/offline-essays/tests/${testId}`)).json()).toMatchObject({ essayPrompt: PROMPT, essayAi: false });
     expect((await req("POST", `/admin/offline-essays/tests/${testId}/check`, {})).statusCode).toBe(400);
     expect((await essay()).status).toBe("DRAFT");
   });
 
   it("AI'ga yuboriladi, taxminiy baho saqlanadi, lekin natijaga yozilmaydi", async () => {
-    // Yoqilganda oldin yuklangan varoqlar darhol yuboriladi
-    const res = await settings({ prompt: PROMPT, ai: true });
-    expect(res.json()).toEqual({ queued: 1 });
+    // Yoqish AI'ga o'zi yubormaydi: ustoz «AI'ga yuborish»ni bosadi
+    expect((await settings({ prompt: PROMPT, ai: true })).json()).toEqual({ ok: true });
+    expect((await essay()).status).toBe("DRAFT");
+    expect((await aiQ.getJobs(["waiting", "delayed"])).length).toBe(0);
+    expect((await req("POST", `/admin/offline-essays/tests/${testId}/check`, {})).json()).toEqual({ queued: 1 });
     expect((await essay()).status).toBe("CHECKING");
     expect((await aiQ.getJobs(["waiting", "delayed"])).some((j) => j.name === "external")).toBe(true);
     // Tekshirilayotganda varoq o'zgarmaydi
@@ -245,33 +246,18 @@ describe("Offline test essesi: rasm → AI taxminiy baho → ustoz tasdig'i (e2e
     expect((await prisma.externalEssay.findUniqueOrThrow({ where: { resultId: r2 } })).review).toMatchObject({ total: 12, ai: null });
   });
 
-  it("varoq yuklangach AI bir daqiqadan keyin o'zi baholaydi; AI o'chirilsa — yo'q", async () => {
+  it("varoq yuklansa AI o'zidan tekshirmaydi: faqat ustoz bosganda (bitta esse ham)", async () => {
     await aiQ.obliterate({ force: true });
-    const r4 = (await result(testId, "name:auto", 40)).id;
+    const r4 = (await result(testId, "name:manual", 40)).id;
     expect((await img(r4)).statusCode).toBe(201);
-    const jobs = await aiQ.getJobs(["delayed"]);
+    expect((await img(r4)).statusCode).toBe(201);
+    expect((await aiQ.getJobs(["waiting", "delayed"])).length).toBe(0);
     const e4 = await prisma.externalEssay.findUniqueOrThrow({ where: { resultId: r4 } });
-    expect(jobs.map((j) => j.data)).toEqual([{ externalEssayId: e4.id, auto: true }]);
-    expect(jobs[0].opts.delay).toBe(AUTO_DELAY_MS);
-    // Kutish paytida yana varoq qo'shsa bo'ladi (holat DRAFT)
-    expect(e4.status).toBe("DRAFT");
-    expect((await img(r4)).statusCode).toBe(201);
-
-    // Ishchi esseni o'zi band qiladi: bir marta
-    expect(await claimAutoOfflineEssay(prisma, e4.id)).toBe(true);
-    expect(await prisma.externalEssay.findUniqueOrThrow({ where: { id: e4.id } })).toMatchObject({ status: "CHECKING", prompt: PROMPT });
-    expect(await claimAutoOfflineEssay(prisma, e4.id)).toBe(false);
+    expect(e4).toMatchObject({ status: "DRAFT" });
+    // Faqat shu o'quvchi essesi
+    expect((await req("POST", `/admin/offline-essays/tests/${testId}/check`, { resultIds: [r4] })).json()).toEqual({ queued: 1 });
+    expect((await aiQ.getJobs(["waiting"])).map((j) => j.data)).toEqual([{ externalEssayId: e4.id }]);
     expect(await gradeOfflineEssayJob(prisma, e4.id, { grade, read, locate })).toBe(1.5);
-
-    // Ustoz AI'ni o'chirsa: yangi varoq navbatga qo'yilmaydi, kutib turgan vazifa ham esseni olmaydi
-    await aiQ.obliterate({ force: true });
-    expect((await img(r4)).statusCode).toBe(201);
-    expect((await aiQ.getJobs(["delayed"])).length).toBe(1);
-    await settings({ prompt: PROMPT, ai: false });
-    expect(await claimAutoOfflineEssay(prisma, e4.id)).toBe(false);
-    expect((await img(r4)).statusCode).toBe(201);
-    expect((await aiQ.getJobs(["delayed"])).length).toBe(1);
-    await settings({ prompt: PROMPT, ai: true });
     await prisma.externalResult.delete({ where: { id: r4 } });
     await aiQ.obliterate({ force: true });
   });

@@ -3,7 +3,7 @@ import { MarkCounts, TextAnnotator } from "../components/Annotate";
 import { RubricForm, rubricComplete, rubricTotal, type RubricValue } from "../components/RubricForm";
 import { VoicePlayer, VoiceRecorder } from "../components/VoiceRecorder";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, PenLine } from "lucide-react";
+import { ChevronRight, PenLine, Plus } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Badge, Empty, Field, Modal, NoMatch, PageHeader, SearchBox, Spinner, Segmented, Chips } from "../components/ui";
@@ -11,6 +11,7 @@ import { matches } from "../lib/search";
 import { api, errMsg } from "../lib/api";
 import { fmtShortDateTime } from "../lib/format";
 import { useToast } from "../lib/toast";
+import { EssayEntryModal } from "./EssayEntryModal";
 import { EssayLog, EssayStats } from "./EssayInsights";
 import { GoldSet } from "./GoldSet";
 import { HwEssays } from "./HwEssays";
@@ -20,7 +21,7 @@ const SUBTITLES = {
   hw: "O'quvchi varoqqa yozib rasmini yuborgan va ustoz tekshiruvi uchun to'lagan esselar. Baho bot orqali o'quvchiga boradi.",
   offline: "Qog'ozda o'tkazilgan Milliy testning yozma ishlari: varoqni suratga oling, AI taxminiy baho beradi, ballni siz tasdiqlaysiz.",
   mock: "Ilovadagi (online) mock testlarda yozilgan esselar. Ball qo'yilgach, o'quvchiga umumiy natija va daraja bot orqali yuboriladi.",
-  log: "Botda yuborilgan barcha esselar: kim yubordi, AI va ustoz qancha ball qo'ydi. Bosing: har band bo'yicha baho, xatolar va tavsiyalar.",
+  log: "Botda yuborilgan va siz kiritgan barcha esselar: kim yubordi, AI va ustoz qancha ball qo'ydi. Bosing: har band bo'yicha baho, xatolar va tavsiyalar.",
   stats: "Esselar soni, o'rtacha ball va o'quvchilar qaysi bandlarda zaif.",
   gold: "AI tekshiruvi qanchalik to'g'riligini o'lchash uchun: aynan ko'chirilgan esselar va ikki ustozning mustaqil bahosi.",
 } as const;
@@ -36,10 +37,21 @@ export function EssaysPage() {
   const fromUrl = params.get("tab") as Source | null;
   const source: Source = fromUrl && SOURCES.includes(fromUrl) ? fromUrl : by && !by.hw && by.mock ? "mock" : "hw";
   const setSource = (s: Source) => setParams({ tab: s }, { replace: true });
+  const [entry, setEntry] = useState(false);
+  const qc = useQueryClient();
   const count = (n?: number) => (n ? <span className="ml-1.5 rounded-full bg-red-600 px-1.5 text-[11px] text-white">{n}</span> : null);
   return (
     <>
-      <PageHeader title="Esselar" subtitle={SUBTITLES[source]} />
+      <PageHeader
+        title="Esselar"
+        subtitle={SUBTITLES[source]}
+        actions={
+          <button className="btn-primary" onClick={() => setEntry(true)}>
+            <Plus size={16} /> Esse kiritish
+          </button>
+        }
+      />
+      {entry && <EssayEntryModal onClose={() => setEntry(false)} onDone={() => (qc.invalidateQueries({ queryKey: ["essay-log"] }), setSource("log"))} />}
       <Segmented
         className="mb-4"
         value={source}

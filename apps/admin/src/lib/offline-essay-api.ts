@@ -16,8 +16,8 @@ const base = "/admin/offline-essays";
 export const offlineApi = {
   tests: () => request<OfflineEssayTest[]>(`${base}/tests`),
   test: (id: string) => request<OfflineEssayTestDetail>(`${base}/tests/${id}`),
-  /** Mavzu va «AI ham baholasin»: yoqilsa, oldin yuklangan varoqlar ham AI'ga yuboriladi */
-  setSettings: (id: string, body: OfflineEssaySettingsInput) => request<{ queued: number }>(`${base}/tests/${id}/settings`, json("PUT", body)),
+  /** Mavzu va «AI ham baholasin». AI'ga o'zi yubormaydi: buni ustoz «AI'ga yuborish» bilan qiladi */
+  setSettings: (id: string, body: OfflineEssaySettingsInput) => request<{ ok: true }>(`${base}/tests/${id}/settings`, json("PUT", body)),
   check: (id: string, resultIds: string[] = []) => request<{ queued: number }>(`${base}/tests/${id}/check`, json("POST", { resultIds })),
   detail: (resultId: string) => request<OfflineEssayDetail>(`${base}/${resultId}`),
   /** Telefondagi katta rasm siqiladi (uzun tomoni 2400px: qo'lyozma o'qilishi uchun yetarli aniq) */

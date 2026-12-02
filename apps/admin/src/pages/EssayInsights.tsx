@@ -8,11 +8,13 @@ import {
   type EssayStatsPeriod,
   formatScore,
 } from "@onatili/shared";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bot, ChevronRight, ImageOff, PenLine, Search, UserCheck } from "lucide-react";
 import { useState } from "react";
 import { Badge, Chips, Empty, Modal, Spinner } from "../components/ui";
-import { api } from "../lib/api";
+import { api, errMsg } from "../lib/api";
+import { entryApi } from "../lib/essay-entry-api";
+import { useToast } from "../lib/toast";
 import { GoldAddButton } from "./GoldAdd";
 import { ReviewModal } from "./HwEssays";
 import { OfflineAgreement } from "./OfflineAgreement";
@@ -308,7 +310,13 @@ export function EssayLog() {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const server = mode === "UNGRADED" ? "AI" : mode;
-  const list = useQuery({ queryKey: ["essay-log", days, server, q.trim()], queryFn: () => api.essayLog(days, server, q.trim()), placeholderData: (p) => p });
+  const list = useQuery({
+    queryKey: ["essay-log", days, server, q.trim()],
+    queryFn: () => api.essayLog(days, server, q.trim()),
+    placeholderData: (p) => p,
+    // AI tekshirayotgan esse bo'lsa ro'yxat o'zi yangilanib tursin
+    refetchInterval: (x) => (x.state.data?.some((r) => r.status === "AI_CHECKING") ? 10_000 : false),
+  });
   // «Ustoz baholamagan»: AI baholagan, ustoz hali ko'rmagan esselar
   const rows = mode === "UNGRADED" ? list.data?.filter((r) => r.ai && !r.teacher) : list.data;
   return (
@@ -371,6 +379,7 @@ function LogList({ rows, onOpen, hideStudent }: { rows: AdminEssayLogRow[]; onOp
               {fmtShortDateTime(r.createdAt)} · {r.words != null ? `${r.words} so'z` : `${r.pages} varoq`}
               {r.ai?.provider ? ` · ${r.ai.provider}` : ""}
               {r.teacher?.reviewer ? ` · tekshirdi: ${r.teacher.reviewer}` : ""}
+              {r.enteredBy ? ` · kiritdi: ${r.enteredBy}` : ""}
             </p>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
@@ -397,7 +406,11 @@ function LogList({ rows, onOpen, hideStudent }: { rows: AdminEssayLogRow[]; onOp
 // ===================== Bitta esse: to'liq tafsilot =====================
 
 function EssayDetailModal({ id, onClose }: { id: string; onClose: () => void }) {
-  const q = useQuery({ queryKey: ["essay-detail", id], queryFn: () => api.essayDetail(id) });
+  const q = useQuery({
+    queryKey: ["essay-detail", id],
+    queryFn: () => api.essayDetail(id),
+    refetchInterval: (x) => (x.state.data?.status === "AI_CHECKING" ? 5000 : false),
+  });
   const [grading, setGrading] = useState(false);
   const e = q.data;
   const ai = e?.reviews.find((r) => r.source === "AI");
@@ -408,6 +421,7 @@ function EssayDetailModal({ id, onClose }: { id: string; onClose: () => void }) 
   const footer = e && (
     <>
       {(e.pages > 0 || e.text) && <GoldAddButton essayId={e.id} />}
+      {e.enteredBy && e.status === "AI_FAILED" && <EntryRetry id={e.id} />}
       {canGrade && (
         <button className="btn-primary" onClick={() => setGrading(true)}>
           <PenLine size={15} /> {teacher ? "Qayta baholash" : "Baholash"}
@@ -426,6 +440,7 @@ function EssayDetailModal({ id, onClose }: { id: string; onClose: () => void }) 
               <Badge tone="gray">{ESSAY_STATUS_LABELS[e.status]}</Badge>
               <span>{fmtDateTime(e.createdAt)}</span>
               {e.student.username && <span>@{e.student.username}</span>}
+              {e.enteredBy && <span>kiritdi: {e.enteredBy}</span>}
             </div>
             <p className="text-sm">
               <span className="text-ink-3">Mavzu:</span> <b className="whitespace-pre-wrap">{e.prompt}</b>
@@ -450,6 +465,26 @@ function EssayDetailModal({ id, onClose }: { id: string; onClose: () => void }) 
         </div>
       )}
     </Modal>
+  );
+}
+
+/** Siz kiritgan esseni AI tekshira olmagan bo'lsa: qayta yuborish */
+function EntryRetry({ id }: { id: string }) {
+  const toast = useToast();
+  const qc = useQueryClient();
+  const m = useMutation({
+    mutationFn: () => entryApi.check(id),
+    onSuccess: () => (
+      toast("AI'ga qayta yuborildi"),
+      qc.invalidateQueries({ queryKey: ["essay-detail", id] }),
+      qc.invalidateQueries({ queryKey: ["essay-log"] })
+    ),
+    onError: (e) => toast(errMsg(e), "error"),
+  });
+  return (
+    <button className="btn-secondary" disabled={m.isPending} onClick={() => m.mutate()}>
+      {m.isPending && <Spinner />} AI qayta tekshirsin
+    </button>
   );
 }
 

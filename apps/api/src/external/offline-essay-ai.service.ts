@@ -9,12 +9,11 @@ import { PrismaService } from "../prisma/prisma.service";
 
 /** AI tekshirmoqda holatida shundan ko'p turib qolsa (vazifa yo'qolgan), qayta yuborish mumkin */
 const STUCK_MS = 20 * 60_000;
-/** Varoq yuklangach AI shuncha kutadi: ustoz shu o'quvchining keyingi varog'ini ham yuklab ulgursin */
-export const AUTO_DELAY_MS = 60_000;
 
 /**
- * Offline test essesini AI'ga yuborish: ustoz tanlovi («AI ham baholasin»), qo'lda yuborish va
- * varoq yuklangach o'zi yuborish. AI bahosi taxminiy: natijaga faqat ustoz bahosi yoziladi.
+ * Offline test essesini AI'ga yuborish: ustoz tanlovi («AI ham baholasin») va qo'lda yuborish.
+ * AI faqat ustoz «AI'ga yuborish»ni bosganda ishlaydi (varoq yuklash yoki mavzu saqlash o'zi yubormaydi).
+ * AI bahosi taxminiy: natijaga faqat ustoz bahosi yoziladi.
  */
 @Injectable()
 export class OfflineEssayAiService implements OnModuleDestroy {
@@ -34,13 +33,12 @@ export class OfflineEssayAiService implements OnModuleDestroy {
     return !!essayAi(this.env)?.read;
   }
 
-  /** Mavzu va «AI ham baholasin». Yoqilgan va mavzu bor bo'lsa, oldin yuklangan varoqlar ham darhol AI'ga ketadi */
+  /** Mavzu va «AI ham baholasin». Saqlash AI'ga hech narsa yubormaydi: buni ustoz o'zi bosadi */
   async settings(actorId: string, testId: string, d: OfflineEssaySettingsInput) {
     const { count } = await this.prisma.externalTest.updateMany({ where: { id: testId }, data: { essayPrompt: d.prompt, essayAi: d.ai } });
     if (!count) throw new NotFoundException("Test topilmadi");
     await this.audit(actorId, "external.essay.settings", testId, { ai: d.ai, prompt: !!d.prompt });
-    const queued = d.ai && d.prompt && this.aiEnabled ? await this.enqueue(actorId, testId, []) : 0;
-    return { queued };
+    return { ok: true };
   }
 
   /**
@@ -54,20 +52,6 @@ export class OfflineEssayAiService implements OnModuleDestroy {
     if (!t.essayAi) throw new BadRequestException("Bu testda AI baholashi o'chirilgan: «AI ham baholasin»ni yoqing");
     if (!t.essayPrompt) throw new BadRequestException("Avval esse mavzusini (vaziyat matnini) yozing");
     return { queued: await this.enqueue(actorId, testId, resultIds) };
-  }
-
-  /** Varoq qo'shildi yoki o'chirildi: AI yoqilgan bo'lsa, bir daqiqadan keyin o'zi tekshiriladi (ishchi esseni o'zi band qiladi) */
-  async scheduleAuto(resultId: string) {
-    if (!this.aiEnabled) return;
-    const e = await this.prisma.externalEssay.findUnique({
-      where: { resultId },
-      select: { id: true, imageUrls: true, result: { select: { test: { select: { essayAi: true, essayPrompt: true } } } } },
-    });
-    if (!e?.imageUrls.length || !e.result.test.essayAi || !e.result.test.essayPrompt) return;
-    // Navbat ishlamasa ham varoq saqlangan: ustoz «AI'ga yuborish» bilan yuboradi
-    await this.queue
-      .add("external", { externalEssayId: e.id, auto: true }, { jobId: `ext-auto-${e.id}-${Date.now()}`, delay: AUTO_DELAY_MS })
-      .catch((err: Error) => console.error(`[offline-essay] ${e.id} navbatga qo'yilmadi:`, err.message));
   }
 
   private async enqueue(actorId: string, testId: string, resultIds: string[]) {

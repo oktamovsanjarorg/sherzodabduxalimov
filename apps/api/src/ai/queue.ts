@@ -9,7 +9,7 @@ export interface EssayAiJob {
 /** Offline test essesi (ustoz suratga olgan qog'oz varoq). Shu navbatda: AI xarajati va parallellik bitta joyda nazorat qilinadi */
 export interface OfflineEssayAiJob {
   externalEssayId: string;
-  /** Varoq yuklangach o'zi qo'yilgan (kechiktirilgan) vazifa: ishga tushganda esse hali kutayotgan bo'lsagina tekshiriladi */
+  /** Eski: varoq yuklangach o'zi qo'yilgan vazifa. Endi qo'yilmaydi, navbatda qolgani e'tiborsiz qoldiriladi */
   auto?: boolean;
 }
 export type AnyEssayAiJob = EssayAiJob | OfflineEssayAiJob;

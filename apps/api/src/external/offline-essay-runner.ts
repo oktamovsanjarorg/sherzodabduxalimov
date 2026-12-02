@@ -72,24 +72,6 @@ export async function gradeOfflineEssayJob(prisma: PrismaClient, id: string, dep
   return count ? done.result.total : null;
 }
 
-/**
- * Varoq yuklangach o'zi qo'yilgan vazifa: esse hali kutayotgan (DRAFT) va testda «AI ham baholasin» yoniq bo'lsa,
- * AI tekshiruviga band qilinadi. Shu orada qo'lda yuborilgan, o'chirilgan yoki AI o'chirilgan bo'lsa — false.
- */
-export async function claimAutoOfflineEssay(prisma: PrismaClient, id: string): Promise<boolean> {
-  const e = await prisma.externalEssay.findUnique({
-    where: { id },
-    select: { status: true, imageUrls: true, result: { select: { test: { select: { essayAi: true, essayPrompt: true } } } } },
-  });
-  const t = e?.result.test;
-  if (!e || e.status !== "DRAFT" || !e.imageUrls.length || !t?.essayAi || !t.essayPrompt) return false;
-  const { count } = await prisma.externalEssay.updateMany({
-    where: { id, status: "DRAFT" },
-    data: { status: "CHECKING", prompt: t.essayPrompt, ai: Prisma.DbNull, error: null, aiError: null },
-  });
-  return count === 1;
-}
-
 /** Barcha urinishlar tugadi: ustoz qayta yuborishi mumkin */
 export async function markOfflineEssayFailed(prisma: PrismaClient, id: string, message: string) {
   console.error(`[essay-ai] offline ${id}: ${message}`);
