@@ -4,7 +4,7 @@ import { UnrecoverableError, Worker } from "bullmq";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AiAccountError } from "../src/ai/account";
 import { createEssayAiQueue } from "../src/ai/queue";
-import { PAUSE_MARK, isPaused, ownerAlert, pauseOnAccountError, watchEssayAi } from "../src/essays/ai-pause";
+import { PAUSE_MARK, PauseGate, awaitsRequeue, isPaused, ownerAlert, pauseOnAccountError, watchEssayAi } from "../src/essays/ai-pause";
 import { markEssayFailed } from "../src/essays/ai-runner";
 import { redisConnection } from "../src/media/queue";
 
@@ -128,6 +128,31 @@ describe("AI hisobi to'xtaganda esse chala baholanmaydi (e2e)", () => {
     expect(runs).toBe(1);
     expect(isPaused(f.message)).toBe(true);
     expect((await queue.getJobs(["delayed", "waiting"])).length).toBe(0);
+  });
+
+  it("hisob xatosidan keyin yangi esselar AI'ga yuborilmaydi; qoldiq tiklansa darhol ochiladi", async () => {
+    const gate = new PauseGate(60_000);
+    expect(() => gate.check()).not.toThrow();
+    pauseOnAccountError(new AiAccountError("deepseek", 401, "DeepSeek 401: invalid key"), recorder().alert, gate);
+    expect(() => gate.check()).toThrow(UnrecoverableError);
+    expect(() => gate.check()).toThrow(`${PAUSE_MARK}DeepSeek 401: invalid key`);
+    // Qoldiq kam — yopiq qoladi; yetarli — ochiladi
+    await watchEssayAi({ apiKey: "k", prisma, queue, alert: recorder().alert, gate, balance: async () => 0.5 });
+    expect(() => gate.check()).toThrow();
+    await watchEssayAi({ apiKey: "k", prisma, queue, alert: recorder().alert, gate, balance: async () => 5 });
+    expect(() => gate.check()).not.toThrow();
+    // Muddat o'tsa o'zi ochiladi
+    const short = new PauseGate(1);
+    pauseOnAccountError(new AiAccountError("gpt", 402, "x"), recorder().alert, short);
+    await new Promise((r) => setTimeout(r, 5));
+    expect(() => short.check()).not.toThrow();
+  });
+
+  it("o'quvchi to'xtagan esseni o'zi qayta yubormaydi (7 kun ichida avtomatik tekshiriladi)", async () => {
+    const recent = await essay("AI_FAILED", `${PAUSE_MARK}DeepSeek 402`);
+    expect(awaitsRequeue(recent)).toBe(true);
+    expect(awaitsRequeue({ aiError: "AI timeout", updatedAt: new Date() })).toBe(false);
+    expect(awaitsRequeue({ aiError: `${PAUSE_MARK}x`, updatedAt: new Date(Date.now() - 8 * 86_400_000) })).toBe(false);
   });
 
   it("egaga bir xil xabar ttl ichida bir marta", async () => {

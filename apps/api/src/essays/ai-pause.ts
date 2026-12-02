@@ -22,6 +22,31 @@ const REQUEUE_WINDOW_MS = 7 * 86400_000;
 
 export type Alert = (key: string, text: string, ttlMs?: number) => Promise<boolean>;
 
+/** To'xtagan esse hali avtomatik qayta navbatga qo'yiladi: o'quvchi o'zi qayta yubormaydi (har urinish GPT'ga pul sarflaydi) */
+export const awaitsRequeue = (e: { aiError: string | null; updatedAt: Date }) =>
+  !!e.aiError && isPaused(e.aiError) && Date.now() - e.updatedAt.getTime() < REQUEUE_WINDOW_MS;
+
+/**
+ * Hisob xatosidan keyin bir muddat yangi esselar AI'ga umuman yuborilmaydi: har biri GPT bosqichlariga (o'qish, tahlil)
+ * pul sarflab, baribir DeepSeek'da to'xtaydi. Muddat o'tsa navbatdagi esse hisobni o'zi sinab ko'radi; qoldiq tiklansa — darhol ochiladi.
+ */
+export class PauseGate {
+  private until = 0;
+  private reason = "";
+  constructor(private readonly ms = 10 * 60_000) {}
+  trip(e: AiAccountError) {
+    this.until = Date.now() + this.ms;
+    this.reason = e.message;
+  }
+  clear() {
+    this.until = 0;
+  }
+  /** Yopiq bo'lsa — AI chaqirilmay, vazifa shu sabab bilan to'xtatiladi */
+  check() {
+    if (Date.now() < this.until) throw new UnrecoverableError(PAUSE_MARK + this.reason);
+  }
+}
+
 /** Egalarga (TEACHER) Telegram xabari. Bir xil kalitli xabar ttl ichida qayta yuborilmaydi (worker jarayoni xotirasida) */
 export function ownerAlert(prisma: PrismaClient, send: (chatId: string, text: string) => Promise<unknown>): Alert {
   const last = new Map<string, number>();
@@ -40,8 +65,9 @@ export function ownerAlert(prisma: PrismaClient, send: (chatId: string, text: st
  * Worker vazifasining xatosi. Hisob xatosi qayta urinilmaydi (har urinish GPT bosqichlariga pul sarflaydi va baribir yiqiladi),
  * egalarga sababi bilan xabar boradi. Boshqa xatolar o'zgarmaydi: odatdagidek qayta uriniladi.
  */
-export function pauseOnAccountError(e: unknown, alert: Alert): unknown {
+export function pauseOnAccountError(e: unknown, alert: Alert, gate?: PauseGate): unknown {
   if (!(e instanceof AiAccountError)) return e;
+  gate?.trip(e);
   const text =
     `⚠️ <b>AI esse tekshiruvi to'xtadi</b>\n${esc(accountReason(e))}\n\n` +
     "O'quvchilar esselari chala baholanmaydi: kutib turadi va hisob tiklangach bir soat ichida o'zi qayta tekshiriladi. " +
@@ -51,7 +77,7 @@ export function pauseOnAccountError(e: unknown, alert: Alert): unknown {
   return new UnrecoverableError(PAUSE_MARK + e.message);
 }
 
-/** Bot esseri: to'xtaganlari (oxirgi 7 kun) qayta tekshiruvga. Sana o'zgarmaydi: o'quvchining bugungi limitiga kirmaydi */
+/** Bot esselari: to'xtaganlari (oxirgi 7 kun) qayta tekshiruvga. Sana o'zgarmaydi: o'quvchining bugungi limitiga kirmaydi */
 export async function requeuePaused(prisma: PrismaClient, queue: Queue<AnyEssayAiJob>, limit = REQUEUE_BATCH): Promise<number> {
   const paused = { status: "AI_FAILED" as const, aiError: { startsWith: PAUSE_MARK } };
   const rows = await prisma.essay.findMany({
@@ -90,12 +116,15 @@ export async function watchEssayAi(opts: {
   prisma: PrismaClient;
   queue: Queue<AnyEssayAiJob>;
   alert: Alert;
+  gate?: PauseGate;
   balance?: (apiKey: string) => Promise<number | null>;
 }): Promise<{ balance: number | null; requeued: number }> {
   if (!opts.apiKey) return { balance: null, requeued: 0 };
   const balance = await (opts.balance ?? deepseekBalance)(opts.apiKey).catch(() => null);
   if (balance === null) return { balance, requeued: 0 };
   if (balance < LOW_BALANCE_USD) await opts.alert("deepseek-balance", balanceText(balance), 24 * 3600_000);
-  const requeued = balance >= REQUEUE_MIN_USD ? await requeuePaused(opts.prisma, opts.queue) : 0;
+  if (balance < REQUEUE_MIN_USD) return { balance, requeued: 0 };
+  opts.gate?.clear();
+  const requeued = await requeuePaused(opts.prisma, opts.queue);
   return { balance, requeued };
 }

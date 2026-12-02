@@ -1,4 +1,5 @@
 import {
+  ESSAY_AI_PAUSED,
   ESSAY_CANCELLED,
   ESSAY_RUBRIC,
   ESSAY_STATUS_LABELS,
@@ -166,6 +167,15 @@ function Failed({ e, onChange }: { e: MyEssayDetail; onChange: (e: MyEssayDetail
   const retry = useMutation({ mutationFn: () => api.retryEssay(e.id), onSuccess: onChange });
   // Rasmda esse yo'q: xuddi shu rasmni qayta yuborish befoyda, yangi rasm kerak
   const noEssay = e.error === NO_ESSAY_ERROR;
+  // AI hisobi to'xtagan: esse tiklangach o'zi tekshiriladi, qayta bosish kerak emas
+  if (e.error === ESSAY_AI_PAUSED)
+    return (
+      <div className="card mt-4 text-center">
+        <Clock size={36} className="mx-auto text-hint" />
+        <p className="mt-2 font-bold">Tekshiruv kutib turibdi</p>
+        <p className="mt-1 text-sm text-hint">{e.error}</p>
+      </div>
+    );
   return (
     <div className="card mt-4 text-center">
       <XCircle size={36} className="mx-auto text-danger" />
