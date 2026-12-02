@@ -61,12 +61,8 @@ function TestEssays({ testId }: { testId: string }) {
   const t = useQuery({
     queryKey: ["offline-essays", testId],
     queryFn: () => offlineApi.test(testId),
-    // AI ishlayotgan yoki varoq yuklangach o'zi boshlashi kutilayotgan bo'lsa holat o'zi yangilanib tursin
-    refetchInterval: (q) => {
-      const d = q.state.data;
-      const auto = d?.essayAi && d.essayPrompt && d.aiEnabled;
-      return d?.rows.some((r) => r.status === "CHECKING" || (auto && r.status === "DRAFT" && r.pages > 0)) ? 5000 : false;
-    },
+    // AI ishlayotgan bo'lsa holat o'zi yangilanib tursin
+    refetchInterval: (q) => (q.state.data?.rows.some((r) => r.status === "CHECKING") ? 5000 : false),
   });
   const refresh = () => (
     qc.removeQueries({ queryKey: ["offline-essay-page"] }),
@@ -106,7 +102,7 @@ function TestEssays({ testId }: { testId: string }) {
       <p className="text-xs text-ink-3">
         Har o'quvchining varag'ini suratga oling (ko'pi bilan {OFFLINE_ESSAY_MAX_PAGES} ta).{" "}
         {d.essayAi
-          ? "AI bir daqiqadan keyin o'zi taxminiy baho beradi; xato bergani bo'lsa «AI'ga yuborish»ni bosing. Ball faqat siz tasdiqlaganingizda natijaga yoziladi."
+          ? "AI o'zidan tekshirmaydi: varoqlarni yuklab bo'lgach «AI'ga yuborish»ni bosing yoki esseni ochib «AI tekshirsin»ni bosing. Ball faqat siz tasdiqlaganingizda natijaga yoziladi."
           : "AI baholashi o'chirilgan: esseni ochib, o'zingiz baholang."}
       </p>
       <SearchBox value={find} onChange={setFind} placeholder="O'quvchi ismi" />

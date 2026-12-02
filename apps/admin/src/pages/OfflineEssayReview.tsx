@@ -88,9 +88,9 @@ function Body({ d, onChanged, onClose }: { d: OfflineEssayDetail; onChanged: () 
       </div>
       {d.ai && <AiSummary ai={d.ai} />}
       {d.text && <OfflineTranscript aiText={d.text} value={transcript} onChange={setTranscript} />}
-      {(d.status === "FAILED" || d.status === "CHECKED") && (
+      {(d.status === "FAILED" || d.status === "CHECKED" || (d.status === "DRAFT" && d.pages > 0)) && (
         <button className="btn-secondary btn-sm" disabled={recheck.isPending} onClick={() => recheck.mutate()}>
-          <RotateCcw size={14} /> AI qayta tekshirsin
+          <RotateCcw size={14} /> {d.status === "DRAFT" ? "AI tekshirsin" : "AI qayta tekshirsin"}
         </button>
       )}
       <section className="space-y-3 border-t border-line pt-4">

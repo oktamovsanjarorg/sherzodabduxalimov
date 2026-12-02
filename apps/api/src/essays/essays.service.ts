@@ -51,6 +51,9 @@ const fullName = (u: { firstName: string; lastName: string | null }) => [u.first
 /** Toshkent vaqti bo'yicha bugun boshlangan payt (UTC) */
 const tashkentDayStart = (now = new Date()) => new Date(new Date(now.getTime() + 5 * 3600_000).toISOString().slice(0, 10) + "T00:00:00+05:00");
 
+/** Ustoz kiritgan esse o'quvchiga ustoz baholagandan keyingina ko'rinadi: AI bahosi yakuniy emas */
+const visibleToStudent = { OR: [{ enteredById: null }, { reviews: { some: { source: "TEACHER" } } }] } satisfies Prisma.EssayWhereInput;
+
 const reviewInclude = { reviews: { orderBy: { createdAt: "asc" as const }, include: { reviewer: { select: { firstName: true, lastName: true } } } } };
 type EssayWithReviews = Prisma.EssayGetPayload<{ include: typeof reviewInclude }>;
 
@@ -74,6 +77,7 @@ const adminInclude = {
   ...reviewInclude,
   voice: true,
   user: { select: { id: true, firstName: true, lastName: true, username: true, phone: true } },
+  enteredBy: { select: { firstName: true, lastName: true } },
 } satisfies Prisma.EssayInclude;
 
 function toAdminEssay(e: Prisma.EssayGetPayload<{ include: typeof adminInclude }>): AdminHwEssay {
@@ -91,6 +95,7 @@ function toAdminEssay(e: Prisma.EssayGetPayload<{ include: typeof adminInclude }
     reviews: e.reviews.map(toReviewView),
     voice: toVoiceView(e.voice),
     annotations: (e.annotations as EssayAnnotations | null) ?? null,
+    enteredBy: e.enteredBy ? fullName(e.enteredBy) : null,
   };
 }
 
@@ -142,7 +147,10 @@ export class EssaysService implements OnModuleDestroy {
 
   private aiUsedToday(userId: string) {
     // Qoralama va muvaffaqiyatsiz tekshiruvlar hisoblanmaydi
-    return this.prisma.essay.count({ where: { userId, mode: "AI", status: { notIn: ["AI_FAILED", "DRAFT"] }, createdAt: { gte: tashkentDayStart() } } });
+    // Ustoz kiritgan esselar o'quvchining limitiga kirmaydi
+    return this.prisma.essay.count({
+      where: { userId, mode: "AI", enteredById: null, status: { notIn: ["AI_FAILED", "DRAFT"] }, createdAt: { gte: tashkentDayStart() } },
+    });
   }
 
   async config(userId: string): Promise<EssayConfig> {
@@ -165,7 +173,7 @@ export class EssaysService implements OnModuleDestroy {
   }
 
   async list(userId: string): Promise<MyEssaySummary[]> {
-    const rows = await this.prisma.essay.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: 50, include: reviewInclude });
+    const rows = await this.prisma.essay.findMany({ where: { userId, ...visibleToStudent }, orderBy: { createdAt: "desc" }, take: 50, include: reviewInclude });
     return rows.map((e) => this.summary(e));
   }
 
@@ -286,7 +294,7 @@ export class EssaysService implements OnModuleDestroy {
   }
 
   /** Navbatga qo'yib bo'lmasa (Redis uzilgan), esse "AI tekshirmoqda"da qotib qolmasin: qayta urinish mumkin bo'lsin */
-  private async enqueue(essayId: string, jobId = essayId) {
+  async enqueue(essayId: string, jobId = essayId) {
     try {
       await this.queue.add("grade", { essayId }, { jobId });
     } catch {
@@ -310,7 +318,7 @@ export class EssaysService implements OnModuleDestroy {
   }
 
   async detail(userId: string, id: string): Promise<MyEssayDetail> {
-    const e = await this.prisma.essay.findFirst({ where: { id, userId }, include: { ...reviewInclude, payment: true, voice: true } });
+    const e = await this.prisma.essay.findFirst({ where: { id, userId, ...visibleToStudent }, include: { ...reviewInclude, payment: true, voice: true } });
     if (!e) throw new NotFoundException("Esse topilmadi");
     const p = e.payment;
     return {
@@ -376,6 +384,16 @@ export class EssaysService implements OnModuleDestroy {
       select: { totalScore: true, special: true, criteria: true, feedback: true, reviewerId: true, createdAt: true },
     });
     const first = aiMode ? !prev : e.status === "SUBMITTED";
+    // Ustoz kiritgan esse: o'quvchi AI natijasini ko'rmagan, bu birinchi xabar
+    const head = e.enteredById
+      ? first
+        ? " tekshirildi"
+        : " qayta baholandi"
+      : aiMode && first
+        ? "ni ustoz ham tekshirdi"
+        : first
+          ? " tekshirildi"
+          : " qayta baholandi";
     await this.prisma.$transaction([
       // Qayta baholansa: eski ustoz bahosi almashtiriladi
       this.prisma.essayReview.deleteMany({ where: { essayId: id, source: "TEACHER" } }),
@@ -389,7 +407,7 @@ export class EssaysService implements OnModuleDestroy {
     });
     await this.notify.sendWithButton(
       e.user.telegramId,
-      `📝 <b>Essengiz${aiMode && first ? "ni ustoz ham tekshirdi" : first ? " tekshirildi" : " qayta baholandi"}</b>\n«${esc(e.prompt.slice(0, 80))}»\nBall: <b>${formatScore(total)} / ${ESSAY_MAX_SCORE}</b>`,
+      `📝 <b>Essengiz${head}</b>\n«${esc(e.prompt.slice(0, 80))}»\nBall: <b>${formatScore(total)} / ${ESSAY_MAX_SCORE}</b>`,
       this.env.MINIAPP_URL ? { text: "Natijani ko'rish", webAppUrl: `${this.env.MINIAPP_URL.replace(/\/$/, "")}/essays/${id}` } : undefined,
     );
     return { totalScore: total };
@@ -423,7 +441,7 @@ export class EssaysService implements OnModuleDestroy {
   }
 
   private async own(userId: string, id: string) {
-    const e = await this.prisma.essay.findFirst({ where: { id, userId } });
+    const e = await this.prisma.essay.findFirst({ where: { id, userId, enteredById: null } });
     if (!e) throw new NotFoundException("Esse topilmadi");
     return e;
   }

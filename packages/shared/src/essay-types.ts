@@ -317,6 +317,8 @@ export interface AdminHwEssay {
   voice: VoiceView | null;
   /** Ustozning belgilari (varoqlar va matn ustida) */
   annotations: import("./annotation-types").EssayAnnotations | null;
+  /** Esseni admin panelda kiritgan xodim (o'quvchi o'zi yuborgan bo'lsa null) */
+  enteredBy: string | null;
 }
 
 /** Rubrika bo'yicha umumiy ball: maxsus holat bo'lsa uning bali, aks holda 12 band (har biri 0..2, 0,5 qadam) yig'indisi */
@@ -386,4 +388,6 @@ export interface AdminEssayLogRow {
   teacher: { score: number; special: string | null; reviewer: string | null } | null;
   error: string | null;
   createdAt: string;
+  /** Esseni admin panelda kiritgan xodim (o'quvchi o'zi yuborgan bo'lsa null) */
+  enteredBy: string | null;
 }

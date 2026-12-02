@@ -90,6 +90,7 @@ model User {
   goldTranscribed        GoldEssay[]             @relation("GoldTranscriber")
   goldRatings            GoldRating[]            @relation("GoldRater")
   externalEssaysReviewed ExternalEssay[]         @relation("ExternalEssayReviewer")
+  essaysEntered          Essay[]                 @relation("EssayEnteredBy")
 }
 
 enum TrialKind {
@@ -417,6 +418,9 @@ model Essay {
   /// AI tekshiruvi nega to'xtagani (texnik sabab, faqat xodimlarga ko'rinadi). Konteyner logi deploy'da o'chadi
   aiError     String?
   priceUzs    Int? // ustoz tekshiruvi narxi (yuborilgan paytdagi)
+  /// Esseni o'quvchi o'rniga ustoz/yordamchi admin panelda kiritgan: o'quvchiga ustoz baholagandan keyingina ko'rinadi
+  enteredById String?
+  enteredBy   User?         @relation("EssayEnteredBy", fields: [enteredById], references: [id], onDelete: SetNull)
   /// Ustozning belgilari: varoq rasmlari ustidagi chizgilar va xato yorliqlari, matndagi xatolar (vektor JSON)
   annotations Json?
   payment     Payment?

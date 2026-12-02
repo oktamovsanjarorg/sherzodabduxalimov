@@ -146,7 +146,6 @@ export class OfflineEssayService {
       create: { resultId, imageUrls: [rel] },
       update: { ...OfflineEssayService.RESET, imageUrls: { push: rel } },
     });
-    await this.ai.scheduleAuto(resultId);
     return this.detail(resultId);
   }
 
@@ -160,7 +159,6 @@ export class OfflineEssayService {
       data: { ...OfflineEssayService.RESET, imageUrls: r.essay.imageUrls.filter((_, i) => i !== n) },
     });
     await rm(this.abs(rel), { force: true });
-    await this.ai.scheduleAuto(resultId);
     return this.detail(resultId);
   }
 

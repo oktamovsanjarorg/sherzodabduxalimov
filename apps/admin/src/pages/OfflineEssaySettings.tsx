@@ -17,7 +17,7 @@ export function EssaySettings({ d, onSaved }: { d: OfflineEssayTestDetail; onSav
   const prompt = text.trim();
   const save = useMutation({
     mutationFn: () => offlineApi.setSettings(d.id, { prompt: prompt || null, ai }),
-    onSuccess: (r) => (toast(`Saqlandi${r.queued ? ` · ${r.queued} ta esse AI'ga yuborildi` : ""}`), setEdit(false), onSaved()),
+    onSuccess: () => (toast("Saqlandi"), setEdit(false), onSaved()),
     onError: (e) => toast(errMsg(e), "error"),
   });
   if (!edit)
@@ -31,7 +31,7 @@ export function EssaySettings({ d, onSaved }: { d: OfflineEssayTestDetail; onSav
             {!d.essayAi
               ? "AI baholamaydi: esselarni faqat siz baholaysiz"
               : d.essayPrompt
-                ? "AI ham baholaydi: varoq yuklangach taxminiy baho beradi, yakuniy ballni siz qo'yasiz"
+                ? "AI ham baholaydi, lekin faqat siz «AI'ga yuborish»ni bosganingizda. Yakuniy ballni siz qo'yasiz"
                 : "AI baholashi uchun mavzuni yozing"}
           </p>
         </div>
@@ -58,7 +58,7 @@ export function EssaySettings({ d, onSaved }: { d: OfflineEssayTestDetail; onSav
         label="AI ham baholasin"
         hint={
           d.aiEnabled
-            ? "Varoq yuklangach AI bir daqiqada taxminiy baho beradi. Natijaga faqat siz qo'ygan ball yoziladi."
+            ? "Varoqlarni yuklab «AI'ga yuborish»ni bosganingizda AI taxminiy baho beradi. Natijaga faqat siz qo'ygan ball yoziladi."
             : "AI tekshiruvi serverda hozircha o'chirilgan: yoqsangiz ham AI baholamaydi."
         }
       />

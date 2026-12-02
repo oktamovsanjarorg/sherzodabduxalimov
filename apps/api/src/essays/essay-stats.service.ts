@@ -164,6 +164,7 @@ export class EssayStatsService {
         aiError: true,
         createdAt: true,
         user: { select: { id: true, firstName: true, lastName: true, username: true } },
+        enteredBy: { select: { firstName: true, lastName: true } },
         reviews: {
           orderBy: { createdAt: "desc" },
           select: { source: true, totalScore: true, special: true, provider: true, reviewer: { select: { firstName: true, lastName: true } } },
@@ -180,6 +181,7 @@ export class EssayStatsService {
         prompt: e.prompt,
         status: e.status,
         words: e.text ? countWords(e.text) : null,
+        enteredBy: e.enteredBy ? fullName(e.enteredBy) : null,
         pages: e.imageUrls.length,
         ai: ai ? { score: ai.totalScore, special: ai.special ? specialLabel(ai.special) : null, provider: ai.provider } : null,
         teacher: t ? { score: t.totalScore, special: t.special ? specialLabel(t.special) : null, reviewer: t.reviewer ? fullName(t.reviewer) : null } : null,
