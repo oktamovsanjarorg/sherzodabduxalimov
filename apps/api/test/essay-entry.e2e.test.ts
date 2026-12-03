@@ -125,8 +125,11 @@ describe("Esse kiritish: ustoz o'quvchining essesini offline testsiz kiritadi (e
 
     expect((await req("POST", `/admin/hw-essays/${e.id}/review`, { criteria })).statusCode).toBe(200);
     expect((await prisma.essay.findUniqueOrThrow({ where: { id: e.id } })).status).toBe("REVIEWED");
-    // Baholangan essega varoq qo'shilmaydi va o'chirilmaydi
-    expect((await img(e.id)).statusCode).toBe(409);
+    // Baholangan esse: adashib olingan varoq almashtiriladi, baho va holat joyida qoladi; yagona varoq o'chirilmaydi
+    expect((await req("DELETE", `/admin/essay-entry/${e.id}/pages/0`)).statusCode).toBe(409);
+    expect((await img(e.id)).statusCode).toBe(201);
+    expect((await req("DELETE", `/admin/essay-entry/${e.id}/pages/0`)).json()).toMatchObject({ status: "REVIEWED", pages: 1 });
+    expect(await prisma.essayReview.count({ where: { essayId: e.id, source: "TEACHER" } })).toBe(1);
     // O'quvchi ko'radi
     expect((await req("GET", `/essays/${e.id}`, undefined, S)).json()).toMatchObject({ status: "REVIEWED" });
 
@@ -143,6 +146,14 @@ describe("Esse kiritish: ustoz o'quvchining essesini offline testsiz kiritadi (e
       ["AI", 1.5],
       ["TEACHER", 12],
     ]);
+    // O'quvchi faqat ustoz bahosini ko'radi: AI bahosi va AI o'qigan matn yo'q
+    const mine = (await req("GET", `/essays/${e.id}`, undefined, S)).json();
+    expect(mine.reviews.map((r: { source: string }) => r.source)).toEqual(["TEACHER"]);
+    expect(mine).toMatchObject({ text: null, score: { total: 12, max: 24 } });
+    // AI tekshirayotganda varoq o'zgartirilmaydi
+    await prisma.essay.update({ where: { id: e.id }, data: { status: "AI_CHECKING" } });
+    expect((await img(e.id)).statusCode).toBe(409);
+    await prisma.essay.update({ where: { id: e.id }, data: { status: "AI_CHECKED" } });
     // AI bir marta: ikkinchi marta yuborilmaydi
     expect((await req("POST", `/admin/essay-entry/${e.id}/check`)).statusCode).toBe(409);
 

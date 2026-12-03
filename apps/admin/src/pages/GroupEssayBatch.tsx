@@ -137,8 +137,8 @@ function Row({ batchId, r, onOpen, onChanged }: { batchId: string; r: EssayBatch
     onSuccess: onChanged,
     onError: (err) => (toast(errMsg(err), "error"), onChanged()),
   });
-  // Baholangan yoki AI tekshirayotgan essega varoq qo'shilmaydi
-  const locked = !!e && (e.teacher !== null || e.ai !== null || e.status === "AI_CHECKING");
+  // AI tekshirayotgan essega varoq qo'shilmaydi (baholanganiga qo'shsa bo'ladi: adashib olingan varoq o'rniga)
+  const locked = e?.status === "AI_CHECKING";
   const full = (e?.pages ?? 0) >= MAX_ESSAY_PAGES || locked;
   return (
     <div className="flex flex-wrap items-center gap-3 px-4 py-3">
