@@ -343,9 +343,11 @@ export class EssaysService implements OnModuleDestroy {
 
   /** Varoq rasmi: egasi yoki xodim */
   async page(user: { sub: string; role: RoleName }, id: string, n: number): Promise<{ mime: string; data: Buffer }> {
-    const e = await this.prisma.essay.findUnique({ where: { id }, select: { userId: true, imageUrls: true } });
+    const staff = STAFF_ROLES.includes(user.role);
+    // O'quvchi: faqat o'ziga ko'rinadigan esse (ustoz kiritgani — baholangandan keyin)
+    const e = await this.prisma.essay.findFirst({ where: { id, ...(staff ? {} : visibleToStudent) }, select: { userId: true, imageUrls: true } });
     if (!e) throw new NotFoundException("Esse topilmadi");
-    if (e.userId !== user.sub && !STAFF_ROLES.includes(user.role)) throw new ForbiddenException("Ruxsat yo'q");
+    if (e.userId !== user.sub && !staff) throw new ForbiddenException("Ruxsat yo'q");
     const rel = e.imageUrls[n];
     const data = rel ? await readFile(this.abs(rel)).catch(() => null) : null;
     if (!data) throw new NotFoundException("Varoq topilmadi");
@@ -443,7 +445,8 @@ export class EssaysService implements OnModuleDestroy {
     const r = [...e.reviews].sort((a, b) => Number(a.source === "TEACHER") - Number(b.source === "TEACHER")).pop();
     return {
       id: e.id,
-      mode: e.mode,
+      // Ustoz kiritgan esseni ustoz baholagan: o'quvchiga «Ustoz tekshiruvi» bo'lib ko'rinadi (ichida AI ishlagan bo'lsa ham)
+      mode: e.enteredById ? "TEACHER" : e.mode,
       prompt: e.prompt,
       // Ustoz kiritgan esse o'quvchiga faqat baholangach ko'rinadi: keyingi AI jarayoni unga ko'rsatilmaydi
       status: e.enteredById ? "REVIEWED" : e.status,
