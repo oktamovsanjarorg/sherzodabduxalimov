@@ -9,7 +9,6 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { StatsPage } from "./pages/StatsPage";
 import { TrashPage } from "./pages/TrashPage";
 import { EssaysPage } from "./pages/EssaysPage";
-import { GoldEssayPage } from "./pages/GoldEssayPage";
 import { ParentsPage } from "./pages/ParentsPage";
 import { LessonEditorPage } from "./pages/LessonEditorPage";
 import { LoginPage } from "./pages/LoginPage";
@@ -61,7 +60,6 @@ export function App() {
         <Route path="tests" element={gated("CONTENT", <TestsPage />)} />
         <Route path="tests/:id" element={gated("CONTENT", <TestEditorPage />)} />
         <Route path="essays" element={gated("ESSAYS", <EssaysPage />)} />
-        <Route path="essays/gold/:id" element={gated("ESSAYS", <GoldEssayPage />)} />
         <Route path="external" element={gated("EXTERNAL", <ExternalTestsPage />)} />
         <Route path="external/:id" element={gated("EXTERNAL", <ExternalTestPage />)} />
         <Route path="students" element={gated("STUDENTS", <StudentsPage />)} />
