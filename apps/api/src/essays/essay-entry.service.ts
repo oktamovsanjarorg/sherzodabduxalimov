@@ -93,6 +93,7 @@ export class EssayEntryService {
     const { count } = await this.prisma.essay.updateMany({ where: { id, status: e.status, imageUrls: { equals: e.imageUrls } }, data });
     if (!count) throw new ConflictException("Varoqlar o'zgardi, sahifani yangilang");
     await rm(this.abs(rel), { force: true });
+    if (e.graded) await this.shiftAiMarks(id, n);
     if (e.graded) await this.prisma.auditLog.create({ data: { actorId, action: "essay.enter.page.delete", entity: "Essay", entityId: id, meta: { n } } });
     return { id, status: e.graded ? e.status : "DRAFT", pages: imageUrls.length };
   }
@@ -151,6 +152,14 @@ export class EssayEntryService {
     await this.trash.remove({ kind: "ESSAY", id, title, actorId });
     await this.prisma.auditLog.create({ data: { actorId, action: "essay.enter.delete", entity: "Essay", entityId: id, meta: { pages: e.imageUrls.length } } });
     return { ok: true, trashed: true };
+  }
+
+  /** AI belgilari ham varoq tartibida: o'chgan varoqniki olib tashlanadi, keyingilari bittaga suriladi */
+  private async shiftAiMarks(id: string, n: number) {
+    const r = await this.prisma.essayReview.findFirst({ where: { essayId: id, source: "AI" }, select: { id: true, annotations: true } });
+    const a = r?.annotations as EssayAnnotations | null | undefined;
+    if (!r || !a?.pages?.length) return;
+    await this.prisma.essayReview.update({ where: { id: r.id }, data: { annotations: { ...a, pages: a.pages.filter((_, i) => i !== n) } } });
   }
 
   /** Ustoz kiritgan esse, AI tekshirayotgan paytdan tashqari. graded: AI yoki ustoz baholagan */

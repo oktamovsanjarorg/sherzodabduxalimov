@@ -87,6 +87,8 @@ describe("Esse kiritish: ustoz o'quvchining essesini offline testsiz kiritadi (e
     expect(sent).toEqual([]);
     expect((await req("GET", "/essays", undefined, S)).json()).toEqual([]);
     expect((await req("GET", `/essays/${e.id}`, undefined, S)).statusCode).toBe(404);
+    // Varoq rasmi ham ustoz baholaguncha o'quvchiga ochilmaydi
+    expect((await req("GET", `/essays/${e.id}/pages/0`, undefined, S)).statusCode).toBe(404);
 
     // Xodim «Barcha esselar»da ko'radi: kim kiritgani bilan
     const row = (await req("GET", "/admin/essay-log?days=30")).json().find((r: { id: string }) => r.id === e.id);
@@ -96,8 +98,17 @@ describe("Esse kiritish: ustoz o'quvchining essesini offline testsiz kiritadi (e
     // Ustoz baholaydi: shundan keyin o'quvchi ko'radi
     const criteria = ESSAY_RUBRIC.map((c) => ({ key: c.key, score: 1 }));
     expect((await req("POST", `/admin/hw-essays/${e.id}/review`, { criteria })).statusCode).toBe(200);
-    expect((await req("GET", "/essays", undefined, S)).json()).toEqual([expect.objectContaining({ id: e.id, score: { total: 12, max: 24 } })]);
-    expect((await req("GET", `/essays/${e.id}`, undefined, S)).statusCode).toBe(200);
+    // O'quvchiga «Ustoz tekshiruvi» bo'lib ko'rinadi
+    expect((await req("GET", "/essays", undefined, S)).json()).toEqual([expect.objectContaining({ id: e.id, mode: "TEACHER", score: { total: 12, max: 24 } })]);
+    expect((await req("GET", `/essays/${e.id}`, undefined, S)).json()).toMatchObject({ mode: "TEACHER", status: "REVIEWED" });
+    expect((await req("GET", `/essays/${e.id}/pages/0`, undefined, S)).statusCode).toBe(200);
+    // Baholangan esseden varoq o'chirilsa AI belgilari ham suriladi
+    const aiRev = await prisma.essayReview.findFirstOrThrow({ where: { essayId: e.id, source: "AI" } });
+    const pg = (tag: string) => ({ strokes: [], marks: [{ x: 0.1, y: 0.1, type: "spelling", note: tag }] });
+    await prisma.essayReview.update({ where: { id: aiRev.id }, data: { annotations: { pages: [pg("a"), pg("b")], text: [] } } });
+    expect((await req("DELETE", `/admin/essay-entry/${e.id}/pages/0`)).json()).toMatchObject({ pages: 1 });
+    const shifted = (await prisma.essayReview.findUniqueOrThrow({ where: { id: aiRev.id } })).annotations as { pages: unknown[] };
+    expect(shifted.pages).toEqual([pg("b")]);
     // Adashib kiritilgan bo'lsa baholangandan keyin ham o'chiriladi: korzinkaga, o'quvchi endi ko'rmaydi; tiklasa qaytadi
     expect((await req("DELETE", `/admin/essay-entry/${e.id}`)).json()).toEqual({ ok: true, trashed: true });
     expect((await req("GET", `/essays/${e.id}`, undefined, S)).statusCode).toBe(404);
@@ -196,6 +207,13 @@ describe("Esse kiritish: ustoz o'quvchining essesini offline testsiz kiritadi (e
         ["Zuhra", null],
       ]);
 
+      const page2 = (batchId: string, userId: string) =>
+        app.inject({
+          method: "POST",
+          url: `/api/admin/essay-batches/${batchId}/students/${userId}/pages`,
+          headers: { ...H, "content-type": "image/jpeg" },
+          payload: JPEG,
+        });
       const page = (userId: string) =>
         app.inject({
           method: "POST",
@@ -248,6 +266,15 @@ describe("Esse kiritish: ustoz o'quvchining essesini offline testsiz kiritadi (e
       expect((await req("GET", "/admin/essay-batches")).json().find((x: { id: string }) => x.id === id)).toMatchObject({ students: 2, withPages: 2 });
       // Ruxsat: o'quvchi kira olmaydi
       expect((await req("GET", "/admin/essay-batches", undefined, S)).statusCode).toBe(403);
+
+      // Esselari korzinkadagi guruh essesi o'chirilmaydi (aks holda esseni tiklab bo'lmay qoladi)
+      const trashedBatch = (await req("POST", "/admin/essay-batches", { groupId: g.id, prompt: PROMPT })).json();
+      expect((await page2(trashedBatch.id, studentId)).statusCode).toBe(201);
+      const te = await prisma.essay.findUniqueOrThrow({ where: { batchId_userId: { batchId: trashedBatch.id, userId: studentId } } });
+      expect((await req("POST", `/admin/hw-essays/${te.id}/review`, { criteria })).statusCode).toBe(200);
+      expect((await req("DELETE", `/admin/essay-entry/${te.id}`)).json()).toMatchObject({ trashed: true });
+      expect((await req("DELETE", `/admin/essay-batches/${trashedBatch.id}`)).statusCode).toBe(409);
+      await prisma.trashItem.deleteMany({ where: { kind: "ESSAY", entityId: te.id } });
 
       // Bo'sh guruh essesini o'chirsa bo'ladi
       const empty = (await req("POST", "/admin/essay-batches", { groupId: g.id, prompt: PROMPT })).json();

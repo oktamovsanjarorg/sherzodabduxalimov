@@ -170,6 +170,10 @@ export class EssayBatchService {
 
   /** O'chirish: faqat hali varoq yuklanmagan bo'lsa (adashib ochilgani) */
   async remove(actorId: string, id: string) {
+    // Korzinkadagi esse shu guruh essesiga bog'langan: o'chirilsa uni tiklab bo'lmay qoladi
+    const trashed = await this.prisma.$queryRaw<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM "TrashItem" WHERE kind = 'ESSAY' AND payload->'Essay'->0->>'batchId' = ${id}`;
+    if (trashed[0]?.n) throw new ConflictException("Bu guruh essesining esselari korzinkada: avval ularni tiklang yoki korzinkadan butunlay o'chiring");
     // Tekshiruv va o'chirish bitta so'rovda: shu orada yuklangan varoq esse bilan birga o'chib ketmasin
     const { count } = await this.prisma.essayBatch.deleteMany({ where: { id, essays: { none: { imageUrls: { isEmpty: false } } } } });
     if (!count) {
