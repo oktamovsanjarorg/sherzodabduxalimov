@@ -1,6 +1,6 @@
-import { ESSAY_STATUS_LABELS, type EssayReviewView, formatScore } from "@onatili/shared";
+import { ESSAY_STATUS_LABELS, MAX_ESSAY_PAGES, type EssayReviewView, formatScore } from "@onatili/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bot, ImageOff, PenLine, Sparkles, Trash2, UserCheck } from "lucide-react";
+import { Bot, Camera, ImageOff, PenLine, Sparkles, Trash2, UserCheck } from "lucide-react";
 import { useState } from "react";
 import { Badge, ConfirmButton, Modal, Spinner } from "../components/ui";
 import { api, errMsg } from "../lib/api";
@@ -30,8 +30,8 @@ export function EssayDetailModal({ id, onClose }: { id: string; onClose: () => v
   const entered = !!e?.enteredBy;
   const canGrade = (e?.mode === "AI" && e.status === "AI_CHECKED") || (entered && !!e?.pages && e.status !== "AI_CHECKING");
   const canAi = entered && (e?.status === "DRAFT" || e?.status === "AI_FAILED" || (e?.status === "REVIEWED" && !ai));
-  // Hali hech kim baholamagan kiritilgan esse: varoqni o'chirish mumkin
-  const editable = entered && (e?.status === "DRAFT" || e?.status === "AI_FAILED") && !teacher;
+  // Kiritilgan esse: varoqni o'chirish/qo'shish mumkin (baholangan bo'lsa ham), AI tekshirayotgan paytdan tashqari
+  const editable = entered && e?.status !== "AI_CHECKING";
   if (e && grading) return <ReviewModal essay={e} onClose={() => setGrading(false)} />;
   const footer = e && (
     <>
@@ -65,9 +65,10 @@ export function EssayDetailModal({ id, onClose }: { id: string; onClose: () => v
               <div key={n}>
                 <p className="mb-1 text-xs font-bold text-ink-4">{n + 1}-varoq</p>
                 <PageImage id={e.id} n={n} />
-                {editable && <RemovePage id={e.id} n={n} />}
+                {editable && (e.pages > 1 || (!ai && !teacher)) && <RemovePage id={e.id} n={n} graded={!!(ai || teacher)} />}
               </div>
             ))}
+            {editable && e.pages < MAX_ESSAY_PAGES && <AddPage id={e.id} />}
             {e.text && <p className="whitespace-pre-wrap rounded-lg bg-surface-2 p-3 text-sm leading-relaxed">{e.text}</p>}
           </div>
           <div className="space-y-4">
@@ -127,18 +128,51 @@ function DeleteEntry({ id, graded, onDone }: { id: string; graded: boolean; onDo
   );
 }
 
-function RemovePage({ id, n }: { id: string; n: number }) {
-  const toast = useToast();
+/** Varoqlar o'zgardi: rasmlar, esse va guruh ro'yxati yangilanadi */
+function usePagesChanged(id: string) {
   const qc = useQueryClient();
+  return () => {
+    qc.removeQueries({ queryKey: ["essay-page", id] });
+    for (const key of ["essay-detail", "essay-batch", "essay-batches"]) qc.invalidateQueries({ queryKey: [key] });
+  };
+}
+
+function RemovePage({ id, n, graded }: { id: string; n: number; graded: boolean }) {
+  const toast = useToast();
+  const changed = usePagesChanged(id);
   const m = useMutation({
     mutationFn: () => entryApi.removePage(id, n),
-    onSuccess: () => (qc.removeQueries({ queryKey: ["essay-page", id] }), qc.invalidateQueries({ queryKey: ["essay-detail", id] })),
+    onSuccess: changed,
     onError: (e) => toast(errMsg(e), "error"),
   });
+  const label = graded ? `${n + 1}-varoq o'chirilsinmi? Baho o'zgarmaydi: kerak bo'lsa qayta baholang` : `${n + 1}-varoq o'chirilsinmi?`;
   return (
-    <button className="btn-ghost btn-sm mt-1 text-red-600" disabled={m.isPending} onClick={() => m.mutate()}>
-      <Trash2 size={14} /> {n + 1}-varoqni o'chirish
-    </button>
+    <ConfirmButton className="btn-ghost btn-sm mt-1 text-red-600" label={label} onConfirm={() => m.mutate()}>
+      {m.isPending ? <Spinner /> : <Trash2 size={14} />} {n + 1}-varoqni o'chirish
+    </ConfirmButton>
+  );
+}
+
+/** To'g'ri varoqni qo'shish (adashib olingani o'rniga) */
+function AddPage({ id }: { id: string }) {
+  const toast = useToast();
+  const changed = usePagesChanged(id);
+  const m = useMutation({ mutationFn: (f: File) => entryApi.addPage(id, f), onSuccess: changed, onError: (e) => toast(errMsg(e), "error") });
+  return (
+    <label className={`btn-secondary btn-sm ${m.isPending ? "pointer-events-none opacity-50" : "cursor-pointer"}`}>
+      {m.isPending ? <Spinner /> : <Camera size={14} />} Varoq qo'shish
+      <input
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        disabled={m.isPending}
+        onChange={(ev) => {
+          const f = ev.target.files?.[0];
+          ev.target.value = "";
+          if (f) m.mutate(f);
+        }}
+      />
+    </label>
   );
 }
 

@@ -321,18 +321,23 @@ export class EssaysService implements OnModuleDestroy {
     const e = await this.prisma.essay.findFirst({ where: { id, userId, ...visibleToStudent }, include: { ...reviewInclude, payment: true, voice: true } });
     if (!e) throw new NotFoundException("Esse topilmadi");
     const p = e.payment;
+    // Ustoz kiritgan esse: o'quvchi faqat ustoz bahosini ko'radi (AI bahosi, xatolari va AI o'qigan matn ko'rsatilmaydi).
+    // Matn faqat ustoz unga belgi qo'ygan bo'lsa (belgilar matnga bog'langan)
+    const ann = (e.annotations as EssayAnnotations | null) ?? null;
+    const entered = !!e.enteredById;
+    const reviews = entered ? e.reviews.filter((r) => r.source === "TEACHER") : e.reviews;
     return {
       ...this.summary(e),
-      text: e.text,
+      text: entered && !ann?.text.length ? null : e.text,
       pages: e.imageUrls.length,
       priceUzs: e.priceUzs,
       error: e.status === "AI_FAILED" && !e.enteredById ? (e.error ?? "AI hozir javob bermadi. Birozdan keyin qayta urinib ko'ring.") : null,
       payment: p
         ? { id: p.id, planName: "Esse tekshiruvi", amountUzs: p.amountUzs, status: p.status, reviewNote: p.reviewNote, createdAt: p.createdAt.toISOString() }
         : null,
-      reviews: e.reviews.map(toReviewView),
+      reviews: reviews.map(toReviewView),
       voice: toVoiceView(e.voice),
-      annotations: (e.annotations as EssayAnnotations | null) ?? null,
+      annotations: ann,
     };
   }
 

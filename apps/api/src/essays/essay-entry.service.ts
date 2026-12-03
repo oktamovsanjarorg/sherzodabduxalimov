@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import type { EssayStatus } from "@onatili/db";
-import { ESSAY_AI_PAUSED, MAX_ESSAY_PAGES, type EssayEntryDraft, type EssayEntryInput, type EssayEntryStudent } from "@onatili/shared";
+import { ESSAY_AI_PAUSED, MAX_ESSAY_PAGES, type EssayAnnotations, type EssayEntryDraft, type EssayEntryInput, type EssayEntryStudent } from "@onatili/shared";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { essayAi } from "../ai/essay/setup";
@@ -13,9 +13,8 @@ import { awaitsRequeue } from "./ai-pause";
 import { EssaysService } from "./essays.service";
 
 const fullName = (u: { firstName: string; lastName: string | null }) => [u.firstName, u.lastName].filter(Boolean).join(" ");
-/** Varoq qo'shish/o'chirish mumkin bo'lgan holatlar (hali hech kim baholamagan) */
+/** AI'ga yuborish mumkin bo'lgan holatlar (qoralama yoki AI xato bergan) */
 const EDITABLE: EssayStatus[] = ["DRAFT", "AI_FAILED"];
-const teacherReviewed = { reviews: { some: { source: "TEACHER" as const } } };
 
 /**
  * Ustoz/yordamchi o'quvchining qog'ozdagi essesini admin panelda kiritadi (offline testsiz): varoq rasmlari.
@@ -69,21 +68,33 @@ export class EssayEntryService {
     const rel = `essays/${id}/${Date.now()}.${ext}`;
     await mkdir(dirname(this.abs(rel)), { recursive: true });
     await writeFile(this.abs(rel), body);
-    // Varoq o'zgardi: eski AI xatosi endi tegishli emas
-    return this.view(await this.prisma.essay.update({ where: { id }, data: { imageUrls: { push: rel }, status: "DRAFT", error: null, text: null } }));
+    // Baholanmagan: varoq o'zgardi, eski AI xatosi endi tegishli emas. Baholangan: baho va holat joyida (ustoz kerak bo'lsa qayta baholaydi)
+    const data = e.graded ? { imageUrls: { push: rel } } : { imageUrls: { push: rel }, status: "DRAFT" as const, error: null, text: null };
+    // push atomar: bir vaqtda yuklangan ikki varoq ikkalasi ham qo'shiladi
+    const { count } = await this.prisma.essay.updateMany({ where: { id, status: e.status }, data });
+    if (!count) {
+      await rm(this.abs(rel), { force: true });
+      throw new ConflictException("Esse o'zgardi, sahifani yangilang");
+    }
+    return this.view(await this.prisma.essay.findUniqueOrThrow({ where: { id } }));
   }
 
-  async removePage(id: string, n: number): Promise<EssayEntryDraft> {
+  /** Varoqni o'chirish (adashib olingan rasm): baholangan essedan ham, AI tekshirayotganidan tashqari */
+  async removePage(actorId: string, id: string, n: number): Promise<EssayEntryDraft> {
     const e = await this.editable(id);
     const rel = e.imageUrls[n];
     if (!rel) throw new NotFoundException("Varoq topilmadi");
-    const { count } = await this.prisma.essay.updateMany({
-      where: { id, status: { in: EDITABLE }, imageUrls: { equals: e.imageUrls } },
-      data: { imageUrls: e.imageUrls.filter((_, i) => i !== n), status: "DRAFT", error: null, text: null },
-    });
+    if (e.graded && e.imageUrls.length === 1) throw new ConflictException("Baholangan essening yagona varog'i: o'rniga esseni o'chiring");
+    const imageUrls = e.imageUrls.filter((_, i) => i !== n);
+    // Ustozning varoq ustidagi belgilari varoq tartibida: o'chgan varoqniki ham olib tashlanadi
+    const ann = e.annotations as EssayAnnotations | null;
+    const annotations = ann?.pages.length ? { ...ann, pages: ann.pages.filter((_, i) => i !== n) } : undefined;
+    const data = e.graded ? { imageUrls, annotations } : { imageUrls, annotations, status: "DRAFT" as const, error: null, text: null };
+    const { count } = await this.prisma.essay.updateMany({ where: { id, status: e.status, imageUrls: { equals: e.imageUrls } }, data });
     if (!count) throw new ConflictException("Varoqlar o'zgardi, sahifani yangilang");
     await rm(this.abs(rel), { force: true });
-    return { id, status: "DRAFT", pages: e.imageUrls.length - 1 };
+    if (e.graded) await this.prisma.auditLog.create({ data: { actorId, action: "essay.enter.page.delete", entity: "Essay", entityId: id, meta: { n } } });
+    return { id, status: e.graded ? e.status : "DRAFT", pages: imageUrls.length };
   }
 
   /**
@@ -142,13 +153,12 @@ export class EssayEntryService {
     return { ok: true, trashed: true };
   }
 
-  /** Ustoz kiritgan, hali baholanmagan (qoralama yoki AI xato bergan) esse */
+  /** Ustoz kiritgan esse, AI tekshirayotgan paytdan tashqari. graded: AI yoki ustoz baholagan */
   private async editable(id: string) {
-    const e = await this.prisma.essay.findFirst({ where: { id, enteredById: { not: null } } });
+    const e = await this.prisma.essay.findFirst({ where: { id, enteredById: { not: null } }, include: { _count: { select: { reviews: true } } } });
     if (!e) throw new NotFoundException("Esse topilmadi");
-    if (!EDITABLE.includes(e.status) || (await this.prisma.essay.count({ where: { id, ...teacherReviewed } })))
-      throw new ConflictException("Baholangan yoki tekshirilayotgan esseni o'zgartirib bo'lmaydi");
-    return e;
+    if (e.status === "AI_CHECKING") throw new ConflictException("AI tekshirmoqda: tugagach o'zgartiring");
+    return { ...e, graded: e._count.reviews > 0 };
   }
 
   private view(e: { id: string; status: EssayEntryDraft["status"]; imageUrls: string[] }): EssayEntryDraft {

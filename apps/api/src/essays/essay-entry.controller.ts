@@ -24,8 +24,8 @@ export class AdminEssayEntryController {
     return this.svc.addPage(id, body);
   }
 
-  @Delete(":id/pages/:n") removePage(@Param("id") id: string, @Param("n", ParseIntPipe) n: number) {
-    return this.svc.removePage(id, n);
+  @Delete(":id/pages/:n") removePage(@CurrentUser() u: JwtUser, @Param("id") id: string, @Param("n", ParseIntPipe) n: number) {
+    return this.svc.removePage(u.sub, id, n);
   }
 
   @Post(":id/check") @HttpCode(200) check(@CurrentUser() u: JwtUser, @Param("id") id: string) {
