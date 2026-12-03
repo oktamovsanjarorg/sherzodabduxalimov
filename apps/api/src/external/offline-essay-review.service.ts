@@ -103,7 +103,9 @@ export class OfflineEssayReviewService {
       blind++;
       return [{ ai: late, teacher: r }];
     });
-    pairs.push(...(await this.botPairs()));
+    const bot = await this.essayPairs();
+    pairs.push(...bot.pairs);
+    blind += bot.blind;
     const transcripts = { count: 0, words: 0, errors: 0 };
     for (const e of rows) {
       if (!e.text || !e.transcript) continue;
@@ -115,21 +117,29 @@ export class OfflineEssayReviewService {
     return { ...essayAgreement(pairs), min: GOLD_MIN, transcripts, blind };
   }
 
-  /** Botdagi esselar: AI bahosi ham, ustoz bahosi ham bor */
-  private async botPairs(): Promise<{ ai: RubricSnapshot; teacher: RubricSnapshot }[]> {
+  /**
+   * Essay jadvalidagi esselar (bot va ustoz kiritgan): AI bahosi ham, ustoz bahosi ham bor.
+   * Ustoz kiritgan esseni ustoz AI'dan oldin baholagan bo'lsa — «ko'r» juftlik (AI bahosini ko'rmagan)
+   */
+  private async essayPairs(): Promise<{ pairs: { ai: RubricSnapshot; teacher: RubricSnapshot }[]; blind: number }> {
     const essays = await this.prisma.essay.findMany({
       where: { AND: [{ reviews: { some: { source: "AI" } } }, { reviews: { some: { source: "TEACHER" } } }] },
-      select: { reviews: { select: { source: true, special: true, criteria: true, totalScore: true } } },
+      select: { enteredById: true, reviews: { select: { source: true, special: true, criteria: true, totalScore: true, createdAt: true } } },
     });
     const snap = (r: { special: string | null; criteria: unknown; totalScore: number }): RubricSnapshot => ({
       special: r.special,
       scores: Object.fromEntries(((r.criteria ?? []) as { key: string; score: number }[]).map((c) => [c.key, c.score])),
       total: r.totalScore,
     });
-    return essays.flatMap((e) => {
+    let blind = 0;
+    const pairs = essays.flatMap((e) => {
       const ai = e.reviews.find((r) => r.source === "AI");
       const teacher = e.reviews.find((r) => r.source === "TEACHER");
-      return ai && teacher ? [{ ai: snap(ai), teacher: snap(teacher) }] : [];
+      if (!ai || !teacher) return [];
+      // Qayta baholansa ustoz bahosi qayta yoziladi: AI'dan keyin baholangan bo'lsa endi «ko'r» emas
+      if (e.enteredById && teacher.createdAt < ai.createdAt) blind++;
+      return [{ ai: snap(ai), teacher: snap(teacher) }];
     });
+    return { pairs, blind };
   }
 }

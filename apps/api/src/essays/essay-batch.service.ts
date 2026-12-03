@@ -1,10 +1,21 @@
-import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { ConflictException, HttpException, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@onatili/db";
-import type { EssayBatchDetail, EssayBatchGroup, EssayBatchInput, EssayBatchRow, EssayBatchSummary, EssayEntryDraft } from "@onatili/shared";
+import {
+  ESSAY_AI_PAUSED,
+  type EssayBatchCheckResult,
+  type EssayBatchDetail,
+  type EssayBatchGroup,
+  type EssayBatchInput,
+  type EssayBatchRow,
+  type EssayBatchSummary,
+  type EssayEntryDraft,
+} from "@onatili/shared";
 import { PrismaService } from "../prisma/prisma.service";
 import { EssayEntryService } from "./essay-entry.service";
 
 const fullName = (u: { firstName: string; lastName: string | null }) => [u.firstName, u.lastName].filter(Boolean).join(" ");
+const phone4 = (p: string | null) => p?.replace(/\D/g, "").slice(-4) || null;
+const member = { id: true, firstName: true, lastName: true, phone: true } as const;
 
 const essaySelect = {
   id: true,
@@ -12,6 +23,7 @@ const essaySelect = {
   status: true,
   imageUrls: true,
   error: true,
+  user: { select: { student: { select: { groupId: true } } } },
   reviews: { select: { source: true, totalScore: true } },
 } satisfies Prisma.EssaySelect;
 type BatchEssay = Prisma.EssayGetPayload<{ select: typeof essaySelect }>;
@@ -48,7 +60,9 @@ export class EssayBatchService {
         essays: { select: essaySelect },
       },
     });
-    return rows.map((b) => ({ ...this.summary(b, b.essays), students: b.group?._count.students ?? 0 }));
+    // Guruhdan chiqib ketgan, lekin essesi kiritilganlar ham sanaladi: «varoqli 5/61» 61 dan oshmasin
+    const left = (b: (typeof rows)[number]) => b.essays.filter((e) => !b.groupId || e.user.student?.groupId !== b.groupId).length;
+    return rows.map((b) => ({ ...this.summary(b, b.essays), students: (b.group?._count.students ?? 0) + left(b) }));
   }
 
   async create(actorId: string, d: EssayBatchInput): Promise<{ id: string }> {
@@ -65,14 +79,12 @@ export class EssayBatchService {
       include: { createdBy: { select: { firstName: true, lastName: true } }, essays: { select: essaySelect } },
     });
     if (!b) throw new NotFoundException("Guruh essesi topilmadi");
-    const members = b.groupId
-      ? await this.prisma.user.findMany({ where: { role: "STUDENT", student: { groupId: b.groupId } }, select: { id: true, firstName: true, lastName: true } })
-      : [];
+    const members = b.groupId ? await this.prisma.user.findMany({ where: { role: "STUDENT", student: { groupId: b.groupId } }, select: member }) : [];
     const memberIds = new Set(members.map((m) => m.id));
     // Guruhdan chiqib ketgan, lekin essesi kiritilganlar ham ro'yxatda qoladi
     const others = await this.prisma.user.findMany({
       where: { id: { in: b.essays.map((e) => e.userId).filter((u) => !memberIds.has(u)) } },
-      select: { id: true, firstName: true, lastName: true },
+      select: member,
     });
     const byUser = new Map(b.essays.map((e) => [e.userId, e]));
     const rows: EssayBatchRow[] = [...members.map((u) => ({ u, left: false })), ...others.map((u) => ({ u, left: true }))]
@@ -81,6 +93,7 @@ export class EssayBatchService {
         return {
           userId: u.id,
           name: fullName(u),
+          phone4: phone4(u.phone),
           left,
           essay: e
             ? {
@@ -98,11 +111,14 @@ export class EssayBatchService {
     return { ...this.summary(b, b.essays), aiEnabled: this.entry.aiEnabled, rows };
   }
 
-  /** Mavzu o'zgarsa, hali AI ham, ustoz ham ko'rmagan esselarning mavzusi ham yangilanadi */
+  /** Mavzu o'zgarsa, hali AI ham, ustoz ham ko'rmagan esselarning mavzusi ham yangilanadi (baho qaysi mavzu bo'yicha qo'yilgani saqlanadi) */
   async setPrompt(actorId: string, id: string, prompt: string) {
     const { count } = await this.prisma.essayBatch.updateMany({ where: { id }, data: { prompt } });
     if (!count) throw new NotFoundException("Guruh essesi topilmadi");
-    await this.prisma.essay.updateMany({ where: { batchId: id, status: { in: ["DRAFT", "AI_FAILED"] } }, data: { prompt } });
+    await this.prisma.essay.updateMany({
+      where: { batchId: id, status: { in: ["DRAFT", "AI_FAILED"] }, reviews: { none: { source: "TEACHER" } } },
+      data: { prompt },
+    });
     await this.audit(actorId, "essay.batch.prompt", id, {});
     return { ok: true };
   }
@@ -126,28 +142,40 @@ export class EssayBatchService {
     return this.entry.addPage(e.id, body);
   }
 
-  /** «AI'ga yuborish»: varog'i bor, hali hech kim baholamagan hamma esse. Ustoz baholaganini AI'ga esse ichidan alohida yuborsa bo'ladi */
-  async check(actorId: string, id: string) {
+  /**
+   * «AI'ga yuborish»: varog'i bor, hali hech kim baholamagan hamma esse. Ustoz baholaganini AI'ga esse ichidan alohida yuborsa bo'ladi.
+   * Yuborilmay qolganlar sababi bilan sanaladi: ustoz «yuboriladigan esse yo'q» deb adashmasin
+   */
+  async check(actorId: string, id: string): Promise<EssayBatchCheckResult> {
+    if (!this.entry.aiEnabled) throw new ConflictException("AI tekshiruvi hozircha o'chirilgan");
     const essays = await this.prisma.essay.findMany({
       where: { batchId: id, imageUrls: { isEmpty: false }, status: { in: ["DRAFT", "AI_FAILED"] }, reviews: { none: { source: "TEACHER" } } },
       select: { id: true },
     });
-    let queued = 0;
+    const res: EssayBatchCheckResult = { queued: 0, paused: 0, failed: 0 };
     for (const e of essays) {
-      // AI hisobi to'xtagan esse va shu orada o'zgarganlari o'tkazib yuboriladi
-      const ok = await this.entry.check(actorId, e.id, false).catch((err: unknown) => (err instanceof ConflictException ? null : Promise.reject(err)));
-      if (ok) queued++;
+      try {
+        await this.entry.check(actorId, e.id, false);
+        res.queued++;
+      } catch (err) {
+        // Kutilgan rad javoblari (hisob to'xtagan, shu orada o'zgargan, navbat ishlamadi): qolganlari yuborilaveradi
+        if (!(err instanceof HttpException)) throw err;
+        if (err.message === ESSAY_AI_PAUSED) res.paused++;
+        else res.failed++;
+      }
     }
-    if (queued) await this.audit(actorId, "essay.batch.check", id, { count: queued });
-    return { queued };
+    if (res.queued) await this.audit(actorId, "essay.batch.check", id, { count: res.queued });
+    return res;
   }
 
   /** O'chirish: faqat hali varoq yuklanmagan bo'lsa (adashib ochilgani) */
   async remove(actorId: string, id: string) {
-    if (await this.prisma.essay.count({ where: { batchId: id, imageUrls: { isEmpty: false } } }))
-      throw new ConflictException("Varoq yuklangan guruh essesini o'chirib bo'lmaydi");
-    const { count } = await this.prisma.essayBatch.deleteMany({ where: { id } });
-    if (!count) throw new NotFoundException("Guruh essesi topilmadi");
+    // Tekshiruv va o'chirish bitta so'rovda: shu orada yuklangan varoq esse bilan birga o'chib ketmasin
+    const { count } = await this.prisma.essayBatch.deleteMany({ where: { id, essays: { none: { imageUrls: { isEmpty: false } } } } });
+    if (!count) {
+      if (await this.prisma.essayBatch.count({ where: { id } })) throw new ConflictException("Varoq yuklangan guruh essesini o'chirib bo'lmaydi");
+      throw new NotFoundException("Guruh essesi topilmadi");
+    }
     await this.audit(actorId, "essay.batch.delete", id, {});
     return { ok: true };
   }

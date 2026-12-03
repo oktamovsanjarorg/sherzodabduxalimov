@@ -1,10 +1,11 @@
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { PrismaClient } from "@onatili/db";
-import { ESSAY_RUBRIC } from "@onatili/shared";
+import { ESSAY_AI_PAUSED, ESSAY_RUBRIC } from "@onatili/shared";
 import { Queue } from "bullmq";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { normalize } from "../src/ai/deepseek";
 import { ESSAY_AI_QUEUE } from "../src/ai/queue";
+import { PAUSE_MARK } from "../src/essays/ai-pause";
 import { gradeEssayJob, markEssayFailed } from "../src/essays/ai-runner";
 import { redisConnection } from "../src/media/queue";
 import { OWNER, createApp, login } from "./helpers";
@@ -97,8 +98,13 @@ describe("Esse kiritish: ustoz o'quvchining essesini offline testsiz kiritadi (e
     expect((await req("POST", `/admin/hw-essays/${e.id}/review`, { criteria })).statusCode).toBe(200);
     expect((await req("GET", "/essays", undefined, S)).json()).toEqual([expect.objectContaining({ id: e.id, score: { total: 12, max: 24 } })]);
     expect((await req("GET", `/essays/${e.id}`, undefined, S)).statusCode).toBe(200);
-    // Tekshirilgan esseni o'chirib bo'lmaydi
-    expect((await req("DELETE", `/admin/essay-entry/${e.id}`)).statusCode).toBe(409);
+    // Adashib kiritilgan bo'lsa baholangandan keyin ham o'chiriladi: korzinkaga, o'quvchi endi ko'rmaydi; tiklasa qaytadi
+    expect((await req("DELETE", `/admin/essay-entry/${e.id}`)).json()).toEqual({ ok: true, trashed: true });
+    expect((await req("GET", `/essays/${e.id}`, undefined, S)).statusCode).toBe(404);
+    const t = await prisma.trashItem.findFirstOrThrow({ where: { kind: "ESSAY", entityId: e.id } });
+    expect(t.files.length).toBeGreaterThan(0);
+    expect((await req("POST", `/admin/trash/${t.id}/restore`)).statusCode).toBe(200);
+    expect((await req("GET", `/essays/${e.id}`, undefined, S)).json()).toMatchObject({ score: { total: 12, max: 24 } });
   });
 
   it("ustoz AI'siz baholaydi; keyin AI'ga yuborsa ham bahosi joyida; varoq o'chirish, bekor qilish", async () => {
@@ -121,12 +127,13 @@ describe("Esse kiritish: ustoz o'quvchining essesini offline testsiz kiritadi (e
     expect((await prisma.essay.findUniqueOrThrow({ where: { id: e.id } })).status).toBe("REVIEWED");
     // Baholangan essega varoq qo'shilmaydi va o'chirilmaydi
     expect((await img(e.id)).statusCode).toBe(409);
-    expect((await req("DELETE", `/admin/essay-entry/${e.id}`)).statusCode).toBe(409);
     // O'quvchi ko'radi
     expect((await req("GET", `/essays/${e.id}`, undefined, S)).json()).toMatchObject({ status: "REVIEWED" });
 
     // Keyin AI'ga yuborsa: ustoz bahosi qoladi, AI bahosi yonida
     expect((await req("POST", `/admin/essay-entry/${e.id}/check`)).json().status).toBe("AI_CHECKING");
+    // AI tekshirayotganda o'chirilmaydi
+    expect((await req("DELETE", `/admin/essay-entry/${e.id}`)).statusCode).toBe(409);
     // O'quvchiga AI jarayoni ko'rinmaydi
     expect((await req("GET", `/essays/${e.id}`, undefined, S)).json()).toMatchObject({ status: "REVIEWED" });
     await prisma.essay.update({ where: { id: e.id }, data: { text: TEXT } });
@@ -146,7 +153,8 @@ describe("Esse kiritish: ustoz o'quvchining essesini offline testsiz kiritadi (e
     await markEssayFailed(prisma, f.id, "timeout");
     expect((await req("POST", `/admin/essay-entry/${f.id}/check`)).json().status).toBe("AI_CHECKING");
     await markEssayFailed(prisma, f.id, "timeout");
-    expect((await req("DELETE", `/admin/essay-entry/${f.id}`)).json()).toEqual({ ok: true });
+    // Hali hech kim baholamagan esse korzinkasiz o'chadi
+    expect((await req("DELETE", `/admin/essay-entry/${f.id}`)).json()).toEqual({ ok: true, trashed: false });
     expect(await prisma.essay.findUnique({ where: { id: f.id } })).toBeNull();
 
     // O'quvchining o'z essesi bu yo'l bilan o'zgartirilmaydi
@@ -205,12 +213,27 @@ describe("Esse kiritish: ustoz o'quvchining essesini offline testsiz kiritadi (e
       const bobur = await prisma.essay.findUniqueOrThrow({ where: { batchId_userId: { batchId: id, userId: helperId } } });
       const criteria = ESSAY_RUBRIC.map((c) => ({ key: c.key, score: 2 }));
       expect((await req("POST", `/admin/hw-essays/${bobur.id}/review`, { criteria })).statusCode).toBe(200);
-      expect((await req("POST", `/admin/essay-batches/${id}/check`)).json()).toEqual({ queued: 1 });
-      expect((await req("POST", `/admin/essay-batches/${id}/check`)).json()).toEqual({ queued: 0 });
+      // AI hisobi to'xtagan esse sababi bilan sanaladi («yuboriladigan esse yo'q» emas)
+      const zuhra = await prisma.essay.findUniqueOrThrow({ where: { batchId_userId: { batchId: id, userId: studentId } } });
+      await prisma.essay.update({ where: { id: zuhra.id }, data: { status: "AI_FAILED", error: ESSAY_AI_PAUSED, aiError: `${PAUSE_MARK}402` } });
+      expect((await req("POST", `/admin/essay-batches/${id}/check`)).json()).toEqual({ queued: 0, paused: 1, failed: 0 });
+      await prisma.essay.update({ where: { id: zuhra.id }, data: { status: "DRAFT", error: null, aiError: null } });
+      expect((await req("POST", `/admin/essay-batches/${id}/check`)).json()).toEqual({ queued: 1, paused: 0, failed: 0 });
+      expect((await req("POST", `/admin/essay-batches/${id}/check`)).json()).toEqual({ queued: 0, paused: 0, failed: 0 });
       d = (await req("GET", `/admin/essay-batches/${id}`)).json();
       expect(d).toMatchObject({ withPages: 2, teacherGraded: 1 });
       expect(d.rows.find((r: { name: string }) => r.name === "Zuhra").essay).toMatchObject({ status: "AI_CHECKING", pages: 2 });
-      // Ro'yxatda
+      expect(d.rows[0]).toHaveProperty("phone4");
+      // Ustoz baholagan essening mavzusi keyin o'zgarmaydi: baho qaysi mavzu bo'yicha qo'yilgani saqlanadi
+      expect((await req("PUT", `/admin/essay-batches/${id}/prompt`, { prompt: `${NEW}!` })).statusCode).toBe(200);
+      expect((await prisma.essay.findUniqueOrThrow({ where: { id: bobur.id } })).prompt).toBe(NEW);
+      // Ustoz kiritgan esse botdagi esse statistikasiga va o'quvchi faolligiga kirmaydi
+      expect((await req("GET", "/admin/essay-log/stats?days=0")).json().totals.essays).toBe(
+        await prisma.essay.count({ where: { status: { not: "DRAFT" }, enteredById: null } }),
+      );
+      // Ro'yxatda; guruhdan chiqqan o'quvchi ham sanaladi
+      expect((await req("GET", "/admin/essay-batches")).json().find((x: { id: string }) => x.id === id)).toMatchObject({ students: 2, withPages: 2 });
+      await prisma.studentProfile.update({ where: { userId: helperId }, data: { groupId: null } });
       expect((await req("GET", "/admin/essay-batches")).json().find((x: { id: string }) => x.id === id)).toMatchObject({ students: 2, withPages: 2 });
       // Ruxsat: o'quvchi kira olmaydi
       expect((await req("GET", "/admin/essay-batches", undefined, S)).statusCode).toBe(403);

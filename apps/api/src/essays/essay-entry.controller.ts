@@ -32,8 +32,8 @@ export class AdminEssayEntryController {
     return this.svc.check(u.sub, id);
   }
 
-  @Delete(":id") remove(@Param("id") id: string) {
-    return this.svc.remove(id);
+  @Delete(":id") remove(@CurrentUser() u: JwtUser, @Param("id") id: string) {
+    return this.svc.remove(u.sub, id);
   }
 }
 

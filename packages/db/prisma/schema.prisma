@@ -745,7 +745,7 @@ model StaffInvite {
 /// 30 kun ichida aynan joyiga tiklanadi; keyin fayllari bilan butunlay o'chadi
 model TrashItem {
   id          String   @id @default(cuid())
-  kind        String // STUDENT | LESSON | QUESTION | TEST | TOPIC | COURSE | GROUP | PASSAGE | EXTERNAL_TEST | OFFLINE_PAYMENT | PARENT_LINK | GOLD_ESSAY
+  kind        String // STUDENT | LESSON | QUESTION | TEST | TOPIC | COURSE | GROUP | PASSAGE | EXTERNAL_TEST | OFFLINE_PAYMENT | PARENT_LINK | GOLD_ESSAY | ESSAY
   entityId    String
   title       String
   /// { "Jadval": [qator, ...] } — o'chirishdagi kaskad bo'yicha

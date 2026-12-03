@@ -44,7 +44,7 @@ export interface EssayBatchSummary {
   prompt: string;
   createdAt: string;
   createdBy: string | null;
-  /** Guruhdagi o'quvchilar (hozirgi) */
+  /** Guruhdagi o'quvchilar (hozirgi) va guruhdan chiqib ketgan, lekin essesi kiritilganlar */
   students: number;
   /** Varog'i yuklanganlar */
   withPages: number;
@@ -55,6 +55,8 @@ export interface EssayBatchSummary {
 export interface EssayBatchRow {
   userId: string;
   name: string;
+  /** Telefonning oxirgi 4 raqami: ismdosh o'quvchilarni ajratish uchun */
+  phone4: string | null;
   /** Guruhdan chiqib ketgan, lekin essesi kiritilgan */
   left: boolean;
   essay: {
@@ -65,6 +67,15 @@ export interface EssayBatchRow {
     teacher: number | null;
     error: string | null;
   } | null;
+}
+
+/** «AI'ga yuborish» natijasi: nechtasi yuborildi va nechtasi nima sababdan qoldi */
+export interface EssayBatchCheckResult {
+  queued: number;
+  /** AI hisobi to'xtagan (mablag' tugagan): hisob tiklangach o'zi qayta tekshiriladi */
+  paused: number;
+  /** Navbatga qo'yib bo'lmadi yoki shu orada o'zgardi: qayta bosish mumkin */
+  failed: number;
 }
 
 export interface EssayBatchDetail extends Omit<EssayBatchSummary, "students"> {

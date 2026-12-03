@@ -370,7 +370,8 @@ Markdown: faqat **qalin** va ro'yxat. 1200 belgidan oshmasin.`;
     const [l, a, e] = await Promise.all([
       this.prisma.lessonProgress.groupBy({ by: ["userId"], where: { userId: { in: userIds } }, _max: { updatedAt: true } }),
       this.prisma.attempt.groupBy({ by: ["userId"], where: { userId: { in: userIds } }, _max: { startedAt: true } }),
-      this.prisma.essay.groupBy({ by: ["userId"], where: { userId: { in: userIds } }, _max: { createdAt: true } }),
+      // Ustoz kiritgan esse o'quvchining o'z faolligi emas
+      this.prisma.essay.groupBy({ by: ["userId"], where: { userId: { in: userIds }, enteredById: null }, _max: { createdAt: true } }),
     ]);
     const m = new Map<string, Date>();
     const put = (id: string, d: Date | null) => d && (!m.has(id) || m.get(id)! < d) && m.set(id, d);
