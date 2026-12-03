@@ -39,34 +39,40 @@ export function EssaysPage() {
   const setSource = (s: Source) => setParams({ tab: s }, { replace: true });
   const [entry, setEntry] = useState(false);
   const qc = useQueryClient();
+  // Bitta guruh essesi ochiq: sahifa sarlavhasi va tablar yashiriladi (ro'yxat darhol ko'rinsin, orqaga tugmasi bor)
+  const inBatch = source === "group" && !!params.get("batch");
   const count = (n?: number) => (n ? <span className="ml-1.5 rounded-full bg-red-600 px-1.5 text-[11px] text-white">{n}</span> : null);
   return (
     <>
-      <PageHeader
-        title="Esselar"
-        subtitle={SUBTITLES[source]}
-        actions={
-          <button className="btn-primary" onClick={() => setEntry(true)}>
-            <Plus size={16} /> Esse kiritish
-          </button>
-        }
-      />
+      {!inBatch && (
+        <PageHeader
+          title="Esselar"
+          subtitle={SUBTITLES[source]}
+          actions={
+            <button className="btn-primary" onClick={() => setEntry(true)}>
+              <Plus size={16} /> Esse kiritish
+            </button>
+          }
+        />
+      )}
       {entry && <EssayEntryModal onClose={() => setEntry(false)} onDone={() => (qc.invalidateQueries({ queryKey: ["essay-log"] }), setSource("log"))} />}
-      <Segmented
-        className="mb-4"
-        value={source}
-        onChange={setSource}
-        options={
-          [
-            ["hw", <>Qo'lyozma{count(by?.hw)}</>],
-            ["mock", <>Online esse{count(by?.mock)}</>],
-            ["group", "Guruh essesi"],
-            ["offline", "Offline esse"],
-            ["log", "Barcha esselar"],
-            ["stats", "Statistika"],
-          ] as const
-        }
-      />
+      {!inBatch && (
+        <Segmented
+          className="mb-4"
+          value={source}
+          onChange={setSource}
+          options={
+            [
+              ["hw", <>Qo'lyozma{count(by?.hw)}</>],
+              ["mock", <>Online esse{count(by?.mock)}</>],
+              ["group", "Guruh essesi"],
+              ["offline", "Offline esse"],
+              ["log", "Barcha esselar"],
+              ["stats", "Statistika"],
+            ] as const
+          }
+        />
+      )}
       {source === "hw" ? (
         <HwEssays />
       ) : source === "mock" ? (

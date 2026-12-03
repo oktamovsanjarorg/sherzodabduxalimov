@@ -14,10 +14,10 @@ const todayTashkent = () => new Date(Date.now() + 5 * 3600_000).toISOString().sl
 const GROUP_KEY = "onatili-attendance-group";
 
 const STATUS_STYLE: Record<AttendanceStatusName, { on: string; short: string }> = {
-  PRESENT: { on: "bg-emerald-600 text-white border-emerald-600", short: "Keldi" },
-  LATE: { on: "bg-amber-500 text-white border-amber-500", short: "Kechikdi" }, // eski yozuvlar
-  ABSENT: { on: "bg-red-600 text-white border-red-600", short: "Kelmadi" },
-  EXCUSED: { on: "bg-slate-500 text-white border-slate-500", short: "Sababli" },
+  PRESENT: { on: "bg-emerald-600 text-white shadow-sm", short: "Keldi" },
+  LATE: { on: "bg-amber-500 text-white shadow-sm", short: "Kechikdi" }, // eski yozuvlar
+  ABSENT: { on: "bg-red-600 text-white shadow-sm", short: "Kelmadi" },
+  EXCUSED: { on: "bg-slate-500 text-white shadow-sm", short: "Sababli" },
 };
 const SYMBOL: Record<AttendanceStatusName, string> = { PRESENT: "✓", LATE: "⏰", ABSENT: "✕", EXCUSED: "S" };
 const CELL: Record<AttendanceStatusName, string> = {
@@ -227,13 +227,14 @@ function DayView({ groupId, date, q, onClear }: { groupId: string; date: string;
                         ))}
                     </div>
                   </div>
-                  <div className="grid w-full grid-cols-2 gap-1 sm:w-48">
+                  {/* iOS segmenti: kulrang yo'lak, tanlangani rangli */}
+                  <div className="grid w-full grid-cols-2 gap-0.5 rounded-xl bg-ink/[0.06] p-[3px] sm:w-52 dark:bg-white/[0.07]">
                     {ATTENDANCE_MARKS.map((st) => (
                       <button
                         key={st}
                         onClick={() => patch(s.studentId, { status: st, ...(st === "ABSENT" ? { grade: null } : {}) })}
-                        className={`h-10 rounded-lg border px-2 text-xs font-bold transition ${
-                          cur.status === st ? STATUS_STYLE[st].on : "border-line bg-surface text-ink-2 hover:bg-surface-2"
+                        className={`h-9 rounded-[10px] px-2 text-[13px] font-semibold transition active:scale-95 ${
+                          cur.status === st ? STATUS_STYLE[st].on : "text-ink-2 hover:bg-surface/70"
                         }`}
                         aria-pressed={cur.status === st}
                       >
@@ -251,8 +252,8 @@ function DayView({ groupId, date, q, onClear }: { groupId: string; date: string;
                           <button
                             key={g}
                             onClick={() => patch(s.studentId, { grade: cur.grade === g ? null : g })}
-                            className={`h-9 w-9 rounded-lg border text-sm font-bold transition ${
-                              cur.grade === g ? "border-brand bg-brand text-white" : "border-line bg-surface text-ink-2 hover:bg-surface-2"
+                            className={`h-9 w-9 rounded-full text-sm font-semibold tabular-nums transition active:scale-90 ${
+                              cur.grade === g ? "bg-brand text-white shadow-sm" : "bg-surface-3 text-ink-2 hover:bg-surface-4"
                             }`}
                             aria-pressed={cur.grade === g}
                           >
