@@ -251,7 +251,7 @@ function DayView({ groupId, date, q, onClear }: { groupId: string; date: string;
                           <button
                             key={g}
                             onClick={() => patch(s.studentId, { grade: cur.grade === g ? null : g })}
-                            className={`h-9 w-9 rounded-lg border text-sm font-extrabold transition ${
+                            className={`h-9 w-9 rounded-lg border text-sm font-bold transition ${
                               cur.grade === g ? "border-brand bg-brand text-white" : "border-line bg-surface text-ink-2 hover:bg-surface-2"
                             }`}
                             aria-pressed={cur.grade === g}
@@ -357,7 +357,7 @@ function MonthView({ groupId, q }: { groupId: string; q: string; onClear: () => 
                             {x ? (
                               <span
                                 title={`${ATTENDANCE_LABELS[x]}${r.grades[d] ? ` · baho ${r.grades[d]}` : ""}`}
-                                className={`inline-flex h-7 w-7 items-center justify-center rounded-md text-[11px] font-extrabold ${CELL[x]}`}
+                                className={`inline-flex h-7 w-7 items-center justify-center rounded-md text-[11px] font-bold ${CELL[x]}`}
                               >
                                 {r.grades[d] ?? SYMBOL[x]}
                               </span>

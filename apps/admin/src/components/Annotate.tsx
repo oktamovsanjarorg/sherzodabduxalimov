@@ -52,7 +52,7 @@ export function MarkCounts({ counts }: { counts: Record<string, number> }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {items.map((t) => (
-        <span key={t.key} className="rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-bold text-red-700">
+        <span key={t.key} className="rounded-full border border-red-500/20 bg-red-50 px-2.5 py-1 text-xs font-bold text-red-700">
           {t.label}: {counts[t.key]}
         </span>
       ))}
@@ -279,7 +279,7 @@ export function TextAnnotator({ text, value, onChange }: { text: string; value: 
   return (
     <div>
       <div
-        className={`sticky top-[calc(var(--safe-top)+3.5rem)] z-10 mb-2 flex flex-wrap md:top-0 items-center gap-1.5 rounded-lg border p-2 ${sel ? "border-red-300 bg-red-50" : "border-line bg-surface"}`}
+        className={`sticky top-[calc(var(--safe-top)+3.5rem)] z-10 mb-2 flex flex-wrap md:top-0 items-center gap-1.5 rounded-lg border p-2 ${sel ? "border-red-500/25 bg-red-50" : "border-line bg-surface"}`}
       >
         {sel ? (
           <>

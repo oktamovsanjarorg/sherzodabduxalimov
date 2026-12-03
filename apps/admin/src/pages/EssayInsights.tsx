@@ -63,7 +63,7 @@ export function EssayStats() {
           </div>
 
           <section className="card p-4 sm:p-5">
-            <h2 className="mb-3 font-extrabold">Kunlar bo'yicha</h2>
+            <h2 className="mb-3 font-bold">Kunlar bo'yicha</h2>
             <DailyChart daily={s.daily} />
           </section>
 
@@ -73,7 +73,7 @@ export function EssayStats() {
               <CriteriaCard title="Ustoz bahosi: 12 band bo'yicha o'rtacha" stats={s.teacher} />
             ) : (
               <section className="card p-4 sm:p-5">
-                <h2 className="mb-3 font-extrabold">AI ballari taqsimoti</h2>
+                <h2 className="mb-3 font-bold">AI ballari taqsimoti</h2>
                 <Buckets stats={s.ai} />
               </section>
             )}
@@ -82,11 +82,11 @@ export function EssayStats() {
           {s.teacher.count > 0 && (
             <div className="grid gap-4 lg:grid-cols-2">
               <section className="card p-4 sm:p-5">
-                <h2 className="mb-3 font-extrabold">AI ballari taqsimoti</h2>
+                <h2 className="mb-3 font-bold">AI ballari taqsimoti</h2>
                 <Buckets stats={s.ai} />
               </section>
               <section className="card p-4 sm:p-5">
-                <h2 className="mb-3 font-extrabold">Ustoz ballari taqsimoti</h2>
+                <h2 className="mb-3 font-bold">Ustoz ballari taqsimoti</h2>
                 <Buckets stats={s.teacher} />
               </section>
             </div>
@@ -96,7 +96,7 @@ export function EssayStats() {
             <div className="grid gap-4 lg:grid-cols-2">
               {s.specials.length > 0 && (
                 <section className="card p-4 sm:p-5">
-                  <h2 className="mb-1 font-extrabold">AI baholamagan holatlar</h2>
+                  <h2 className="mb-1 font-bold">AI baholamagan holatlar</h2>
                   <p className="mb-3 text-xs text-ink-3">Mezon bo'yicha bunday essega qat'iy 2 yoki 0 ball qo'yiladi</p>
                   <ul className="space-y-1.5 text-sm">
                     {s.specials.map((x) => (
@@ -110,7 +110,7 @@ export function EssayStats() {
               )}
               {s.providers.length > 0 && (
                 <section className="card p-4 sm:p-5">
-                  <h2 className="mb-3 font-extrabold">Qaysi AI tekshirdi</h2>
+                  <h2 className="mb-3 font-bold">Qaysi AI tekshirdi</h2>
                   <ul className="space-y-1.5 text-sm">
                     {s.providers.map((x) => (
                       <li key={x.provider} className="flex justify-between gap-3">
@@ -135,8 +135,8 @@ export function EssayStats() {
 function Tile({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
   return (
     <div className="card p-4">
-      <p className="text-xs font-bold uppercase tracking-wide text-ink-3">{label}</p>
-      <p className="mt-1 text-2xl font-extrabold tracking-tight">{value}</p>
+      <p className="text-[13px] font-semibold text-ink-3">{label}</p>
+      <p className="mt-1 text-2xl font-bold tracking-tight">{value}</p>
       {hint && <p className="mt-0.5 text-xs text-ink-3">{hint}</p>}
     </div>
   );
@@ -195,7 +195,7 @@ function CriteriaCard({ title, stats }: { title: string; stats: EssayScoreStats 
     .map((c) => c.key);
   return (
     <section className="card p-4 sm:p-5">
-      <h2 className="mb-1 font-extrabold">{title}</h2>
+      <h2 className="mb-1 font-bold">{title}</h2>
       <p className="mb-3 text-xs text-ink-3">Har band 2 balldan. Eng zaif 3 band sariq bilan belgilangan: darsda shularga e'tibor bering</p>
       {stats.criteria.length === 0 ? (
         <p className="text-sm text-ink-3">Bandlar bo'yicha baholangan esse yo'q</p>
@@ -243,7 +243,7 @@ function Buckets({ stats }: { stats: EssayScoreStats }) {
 function TopStudents({ rows, onOpen }: { rows: AdminEssayStats["topStudents"]; onOpen: (id: string) => void }) {
   return (
     <section className="card overflow-hidden">
-      <h2 className="px-4 pt-4 font-extrabold sm:px-5">Eng faol o'quvchilar</h2>
+      <h2 className="px-4 pt-4 font-bold sm:px-5">Eng faol o'quvchilar</h2>
       <p className="px-4 pb-3 text-xs text-ink-3 sm:px-5">Bosing: o'quvchining barcha esselari va baholari</p>
       <ul className="divide-y divide-line border-t border-line">
         {rows.map((r) => (

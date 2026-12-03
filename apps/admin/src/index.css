@@ -2,10 +2,24 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Yuza soyalari: yorug'da ingichka halqa + yumshoq soya, qorong'ida faqat xira halqa (soya ko'rinmaydi) */
+:root {
+  --shadow-card: 0 0 0 1px rgb(15 21 19 / 0.05), 0 1px 2px rgb(15 21 19 / 0.04), 0 2px 8px -2px rgb(15 21 19 / 0.05);
+  --shadow-raised: 0 0 0 1px rgb(15 21 19 / 0.05), 0 6px 20px -6px rgb(15 21 19 / 0.16), 0 2px 6px -2px rgb(15 21 19 / 0.08);
+  --shadow-sheet: 0 -1px 0 rgb(15 21 19 / 0.04), 0 24px 64px -12px rgb(15 21 19 / 0.35);
+}
+[data-theme="dark"] {
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-raised: 0 0 0 1px rgb(255 255 255 / 0.08), 0 8px 24px -6px rgb(0 0 0 / 0.6);
+  --shadow-sheet: 0 0 0 1px rgb(255 255 255 / 0.08), 0 24px 64px -12px rgb(0 0 0 / 0.8);
+}
+
 @layer base {
   body {
-    @apply bg-page font-sans text-ink antialiased;
+    @apply bg-page font-sans text-[15px] text-ink antialiased;
     -webkit-tap-highlight-color: transparent;
+    font-feature-settings: "cv11", "ss01";
+    text-rendering: optimizeLegibility;
   }
   /* Bitta element ekrandan chiqib ketsa ham butun sahifa yonga surilmasin.
      hidden emas, clip: hidden body'ni alohida surish qutisiga aylantiradi va sticky (tepa sarlavha,
@@ -14,48 +28,76 @@
   body {
     overflow-x: clip;
   }
-}
-
-/* Sarlavhalar saytdagi serif bilan bir xil. Utility qatlami ustidan yoziladi. */
-h1 {
-  font-family: "Fraunces Variable", Georgia, serif;
-  font-weight: 520;
-  letter-spacing: -0.02em;
+  /* Sarlavhalar: ilova uslubida qalin, zich sans (serif faqat brend belgisi uchun: font-display) */
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.015em;
+  }
+  h1 {
+    @apply font-bold;
+    letter-spacing: -0.025em;
+  }
+  ::selection {
+    @apply bg-brand/20;
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-brand/50 ring-offset-2 ring-offset-page;
+  }
+  /* Raqamlar ustunda tekis tursin (jadval, ball, summa) */
+  .tabular,
+  table {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 @layer components {
   .card {
-    @apply rounded-2xl border border-line bg-surface shadow-[0_1px_2px_rgb(21_32_29/0.04)];
+    @apply rounded-[18px] bg-surface shadow-card;
+  }
+  /* Bosiladigan karta (ro'yxat qatori, havola): bosganda ozgina "botadi" */
+  .card-tap {
+    @apply card transition duration-150 hover:shadow-raised active:scale-[0.99];
   }
   .input {
-    @apply h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-[16px] outline-none transition sm:h-10 sm:text-sm
-      placeholder:text-ink-4 focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:bg-surface-3;
+    @apply h-11 w-full rounded-xl border border-line-strong/80 bg-surface px-3.5 text-[16px] outline-none transition
+      placeholder:text-ink-4 hover:border-line-strong focus:border-brand focus:ring-4 focus:ring-brand/15 disabled:bg-surface-3 disabled:text-ink-3
+      sm:h-10 sm:text-sm;
   }
   .textarea {
-    @apply input h-auto py-2 leading-relaxed;
+    @apply input h-auto py-2.5 leading-relaxed;
   }
+  /* Sahifa ichidagi bo'lim sarlavhasi (ilovalardagi kabi qalin, katta) */
+  .section-title {
+    @apply text-[20px] font-bold leading-tight tracking-[-0.02em];
+  }
+  /* Maydon yorlig'i va bo'lim sarlavhasi: oddiy yozuv (katta harflarsiz), xira */
   .label {
-    @apply mb-1 block text-xs font-bold uppercase tracking-wide text-ink-3;
+    @apply mb-1.5 block text-[13px] font-semibold text-ink-3;
   }
   .btn {
-    @apply inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-bold transition sm:h-10
-      disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex h-11 select-none items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 text-[15px] font-semibold
+      transition duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45 sm:h-10 sm:text-sm;
   }
   .btn-primary {
-    @apply btn bg-brand text-white hover:bg-brand-dark;
+    @apply btn bg-brand text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.12),0_1px_2px_rgb(0_0_0/0.12)] hover:bg-brand-dark;
   }
   .btn-secondary {
-    @apply btn border border-line-strong bg-surface text-ink-2 hover:bg-surface-2;
+    @apply btn bg-surface-3 text-ink hover:bg-surface-4;
   }
   .btn-danger {
-    @apply btn border border-red-200 bg-surface text-red-600 hover:bg-red-50;
+    @apply btn bg-red-50 text-red-700 hover:bg-red-100;
   }
   .btn-ghost {
-    @apply btn px-2 text-ink-2 hover:bg-surface-3;
+    @apply btn px-2.5 text-ink-2 hover:bg-surface-3;
   }
   /* Telefonda barmoq uchun 40px, kompyuterda ixcham */
   .btn-sm {
-    @apply h-10 px-3.5 text-[13px] sm:h-8 sm:px-3 sm:text-xs;
+    @apply h-10 rounded-[10px] px-3.5 text-sm sm:h-8 sm:px-3 sm:text-[13px];
+  }
+  /* Shaffof (oyna) panel: sarlavha, pastki menyu, sheet tepasi */
+  .glass {
+    @apply bg-page/90 backdrop-blur-xl backdrop-saturate-150;
   }
 }
 
@@ -106,5 +148,15 @@ html.tg-fullscreen {
  * Sakraganda ochiladigan fon: tepada sarlavha rangi, pastda sahifa rangi, shunda xunuk chiziq ko'rinmaydi.
  */
 html.in-telegram {
-  background: linear-gradient(to bottom, rgb(var(--c-navy)) 50%, rgb(var(--c-page)) 50%);
+  background: rgb(var(--c-page));
+}
+
+/* Harakatni kamaytirish so'ralgan bo'lsa: animatsiyalar o'chadi */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
 }

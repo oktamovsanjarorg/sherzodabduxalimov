@@ -14,16 +14,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={push}>
       {children}
-      <div className="fixed bottom-[calc(140px+var(--safe-bottom))] left-4 right-4 z-[100] flex flex-col items-end gap-2 sm:bottom-4 sm:left-auto">
+      {/* Ilovalardagi kabi tepadan tushadigan xabar: markazda, shaffof fon ustida */}
+      <div className="pointer-events-none fixed inset-x-0 z-[100] flex flex-col items-center gap-2 px-4" style={{ top: "calc(var(--safe-top) + 10px)" }}>
         {items.map((t) => (
           <div
             key={t.id}
             role="status"
-            className={`flex max-w-sm items-start gap-2 rounded-xl px-4 py-3 text-sm font-semibold shadow-lg ${
-              t.tone === "ok" ? "bg-ink text-page" : "bg-red-600 text-white"
+            className={`pointer-events-auto flex max-w-md animate-toast-in items-start gap-2.5 rounded-2xl px-4 py-3 text-[15px] font-semibold leading-snug shadow-raised backdrop-blur-xl sm:text-sm ${
+              t.tone === "ok" ? "bg-ink/90 text-page" : "bg-red-600/95 text-white"
             }`}
           >
-            {t.tone === "ok" ? <CheckCircle2 size={18} className="shrink-0" /> : <XCircle size={18} className="shrink-0" />}
+            {t.tone === "ok" ? <CheckCircle2 size={19} className="mt-px shrink-0 text-emerald-400" /> : <XCircle size={19} className="mt-px shrink-0" />}
             {t.text}
           </div>
         ))}

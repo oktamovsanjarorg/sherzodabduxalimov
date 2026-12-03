@@ -30,22 +30,24 @@ export function LoginPage() {
   }, [navigate]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-navy p-6">
-      <div className="card w-full max-w-md p-8 text-center shadow-[0_24px_60px_-28px_rgb(0_0_0/0.55)]">
-        <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="mx-auto h-14 w-14" />
-        <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.18em] text-gold">Sherzod Abduxalimov</p>
-        <h1 className="mt-2 text-[1.7rem]">Admin panel</h1>
+    <div className="flex min-h-screen items-center justify-center bg-page p-6">
+      <div className="card w-full max-w-md animate-pop-in p-8 text-center shadow-raised">
+        <span className="mx-auto grid h-16 w-16 place-items-center rounded-[20px] bg-navy shadow-[inset_0_1px_0_rgb(255_255_255/0.12),0_8px_24px_-8px_rgb(11_59_54/0.6)]">
+          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="h-10 w-10" />
+        </span>
+        <p className="mt-5 text-[13px] font-semibold text-ink-4">Sherzod Abduxalimov · Ona tili</p>
+        <h1 className="mt-1 text-[28px]">Boshqaruv paneli</h1>
         {busy ? (
           <p className="mt-3 text-sm text-ink-3">Kirilmoqda…</p>
         ) : (
           <>
             {(error || expired) && (
-              <p className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
+              <p className="mt-4 rounded-lg border border-red-500/20 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
                 {error ?? "Sessiya tugadi. Qayta kiring."}
               </p>
             )}
             <div className="mt-5 space-y-2 text-left text-sm text-ink-2">
-              <p className="font-bold text-ink">Qanday kiriladi:</p>
+              <p className="font-semibold text-ink">Qanday kiriladi:</p>
               <ol className="list-decimal space-y-1 pl-5">
                 <li>Telegramda botni oching</li>
                 <li>

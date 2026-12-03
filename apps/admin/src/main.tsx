@@ -1,4 +1,6 @@
 import "@fontsource-variable/fraunces";
+import "@fontsource-variable/inter";
+// Natija rasmlari (result-image.ts) Manrope bilan chiziladi
 import "@fontsource-variable/manrope";
 import "./index.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";

@@ -39,8 +39,9 @@ function apply() {
   root.dataset.theme = mode;
   const css = getComputedStyle(root);
   const color = (name: string) => `rgb(${css.getPropertyValue(`--c-${name}`).trim().split(/\s+/).join(",")})`;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", color("navy"));
-  window.dispatchEvent(new CustomEvent("onatili-theme", { detail: { navy: color("navy"), page: color("page"), surface: color("surface") } }));
+  // Brauzer/Telegram tepa paneli sahifa foni bilan bir rangda: ilova ekranning o'zidek ko'rinadi
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", color("page"));
+  window.dispatchEvent(new CustomEvent("onatili-theme", { detail: { navy: color("page"), page: color("page"), surface: color("surface") } }));
   listeners.forEach((l) => l());
 }
 

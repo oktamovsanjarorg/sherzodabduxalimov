@@ -8,7 +8,7 @@ import { StudentOverview, type StudentTab } from "../components/student/Overview
 import { StudentParents } from "../components/student/Parents";
 import { StudentActivity, StudentAttendance, StudentResults } from "../components/student/Records";
 import { StudentSettings } from "../components/student/Settings";
-import { Badge, Spinner } from "../components/ui";
+import { Badge, Spinner, Avatar } from "../components/ui";
 import { api, errMsg } from "../lib/api";
 
 /**
@@ -94,9 +94,9 @@ function tabsOf(s: StudentDetail): Tab[] {
 function Header({ s }: { s: StudentDetail }) {
   return (
     <div className="card flex items-center gap-4 p-4 sm:p-5">
-      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand text-xl font-bold text-white">{s.name[0]}</span>
+      <Avatar name={s.name} size={60} />
       <div className="min-w-0 flex-1">
-        <h1 className="break-words text-xl font-extrabold">{s.name}</h1>
+        <h1 className="break-words text-xl font-bold">{s.name}</h1>
         <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-3">
           <span className="font-semibold text-ink-2">{s.group ? s.group.name : "Online (guruhsiz)"}</span>
           {s.phone ? (

@@ -210,7 +210,7 @@ function Stat({ label, value, tone }: { label: string; value: number; tone?: str
   return (
     <div className="card p-3">
       <p className="text-xs font-bold text-ink-3">{label}</p>
-      <p className={`text-2xl font-extrabold ${tone ?? ""}`}>{value}</p>
+      <p className={`text-2xl font-bold ${tone ?? ""}`}>{value}</p>
     </div>
   );
 }

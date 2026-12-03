@@ -8,12 +8,34 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Manrope Variable"', "system-ui", "sans-serif"],
+        // Telefon/kompyuterning o'z shrifti (iPhone, Mac: SF), qolganlarida Inter — ilova "o'zinikidek" ko'rinsin
+        sans: ["-apple-system", "BlinkMacSystemFont", '"Inter Variable"', '"Segoe UI"', "Roboto", "system-ui", "sans-serif"],
         display: ['"Fraunces Variable"', "Georgia", "serif"],
       },
-      // Sayt bilan bir xil: qog'oz fon, to'q yashil, oltin urg'u. Qiymatlar va qorong'i variant: theme-palette.js
+      // Sayt bilan bir xil brend yashili. Qiymatlar va qorong'i variant: theme-palette.js
       colors: themeColors,
       textColor: themeTextColors,
+      boxShadow: {
+        // Yuzalar: ingichka halqa + yumshoq soya (qorong'i rejimda faqat halqa). Qiymatlar: index.css
+        card: "var(--shadow-card)",
+        raised: "var(--shadow-raised)",
+        sheet: "var(--shadow-sheet)",
+      },
+      keyframes: {
+        "fade-up": { from: { opacity: "0", transform: "translateY(6px)" }, to: { opacity: "1", transform: "none" } },
+        "fade-in": { from: { opacity: "0" }, to: { opacity: "1" } },
+        "sheet-up": { from: { transform: "translateY(100%)" }, to: { transform: "none" } },
+        "pop-in": { from: { opacity: "0", transform: "scale(0.96) translateY(8px)" }, to: { opacity: "1", transform: "none" } },
+        "toast-in": { from: { opacity: "0", transform: "translateY(-12px) scale(0.96)" }, to: { opacity: "1", transform: "none" } },
+      },
+      // backwards: animatsiya tugagach transform qolmaydi (aks holda ichidagi fixed oynalar shu blokka "qamalib" qoladi)
+      animation: {
+        "fade-up": "fade-up 260ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards",
+        "fade-in": "fade-in 200ms ease-out backwards",
+        "sheet-up": "sheet-up 340ms cubic-bezier(0.32, 0.72, 0, 1) backwards",
+        "pop-in": "pop-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards",
+        "toast-in": "toast-in 320ms cubic-bezier(0.2, 0.9, 0.25, 1.2) backwards",
+      },
     },
   },
   plugins: [themePlugin],

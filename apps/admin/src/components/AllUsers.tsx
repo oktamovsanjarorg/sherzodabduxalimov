@@ -8,7 +8,7 @@ import { api, errMsg } from "../lib/api";
 import { fmtDate } from "../lib/format";
 import { can } from "../lib/session";
 import { useToast } from "../lib/toast";
-import { Badge, ConfirmButton, Empty, Modal, Spinner } from "./ui";
+import { Badge, ConfirmButton, Empty, Modal, Spinner, Avatar } from "./ui";
 
 const ONLINE = "__online";
 const STEPS = [
@@ -91,7 +91,8 @@ function Row({ u, groups }: { u: AdminUserRow; groups: AdminGroup[] }) {
 
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
-      <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
+      <Avatar name={u.name} />
+      <div className="min-w-0 flex-1 sm:basis-0">
         {student ? (
           <Link to={`/students/${u.studentId}`} className="block truncate font-semibold hover:underline">
             {u.name}
@@ -102,13 +103,13 @@ function Row({ u, groups }: { u: AdminUserRow; groups: AdminGroup[] }) {
         <p className="truncate text-xs text-ink-3">{contact}</p>
         {u.children.length > 0 && <p className="truncate text-xs text-ink-3">Farzandi: {u.children.join(", ")}</p>}
       </div>
-      <div className="flex flex-wrap items-center gap-1">
+      <div className="flex basis-full flex-wrap items-center gap-1 pl-[52px] sm:basis-auto sm:pl-0">
         {u.blocked && <Badge tone="red">bloklangan</Badge>}
         {!u.telegramLinked && <Badge tone="amber">botga kirmagan</Badge>}
         {!student ? <Badge tone="blue">{ROLE_LABELS[u.role]}</Badge> : u.full ? <Badge tone="green">to'liq ochiq</Badge> : <Steps u={u} />}
       </div>
       {student && (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 pl-[52px] sm:pl-0">
           {u.waiting.includes("TEACHER") ? (
             // Tasdiqlash bitta tugma: online yoki darhol guruhga
             <select

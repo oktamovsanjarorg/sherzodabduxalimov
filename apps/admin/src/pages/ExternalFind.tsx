@@ -31,7 +31,7 @@ export function StudentFind({ q, noTests, onClear }: { q: string; noTests: boole
   if (!res.data?.length || !ready) return noTests ? <NoMatch q={q} onClear={onClear} /> : null;
   return (
     <section className="mt-4">
-      <h2 className="mb-2 text-sm font-extrabold text-ink-2">
+      <h2 className="mb-2 text-sm font-bold text-ink-2">
         O'quvchilar natijalari ({res.data.length}
         {res.data.length >= 50 ? "+" : ""})
       </h2>

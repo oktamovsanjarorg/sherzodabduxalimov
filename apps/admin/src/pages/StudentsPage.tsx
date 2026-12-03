@@ -6,7 +6,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { AllUsers } from "../components/AllUsers";
 import { GroupManager } from "../components/GroupManager";
 import { Inbox } from "../components/Inbox";
-import { Badge, Empty, Field, Modal, PageHeader, Spinner } from "../components/ui";
+import { Badge, Empty, Field, Modal, PageHeader, Spinner, Avatar } from "../components/ui";
 import { api, errMsg } from "../lib/api";
 import { fmtDate, fmtShortDateTime, fmtYmd } from "../lib/format";
 import { can, isOwner } from "../lib/session";
@@ -139,9 +139,10 @@ function Row({ r, money, showGroup }: { r: RosterRow; money: boolean; showGroup:
   return (
     <button
       onClick={() => navigate(`/students/${r.studentId}`)}
-      className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-left hover:bg-surface-2"
+      className="flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3 text-left transition-colors hover:bg-surface-2 active:bg-surface-3"
     >
-      <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
+      <Avatar name={r.name} />
+      <div className="min-w-0 flex-1 sm:basis-0">
         <p className="truncate font-semibold">{r.name}</p>
         <p className="truncate text-xs text-ink-3">
           {[r.phone, r.username && `@${r.username}`, showGroup && (r.group?.name ?? "online")].filter(Boolean).join(" · ") || "ma'lumot yo'q"}
@@ -154,7 +155,7 @@ function Row({ r, money, showGroup }: { r: RosterRow; money: boolean; showGroup:
           </p>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-1">
+      <div className="flex basis-full flex-wrap items-center gap-1 pl-[52px] sm:basis-auto sm:pl-0">
         {r.blocked && <Badge tone="red">bloklangan</Badge>}
         {r.accessMode === "FREE" && <Badge tone="blue">bepul ochiq</Badge>}
         {r.accessMode === "CLOSED" && <Badge tone="red">kirish yopiq</Badge>}
@@ -304,7 +305,7 @@ function BulkModal({ groupId: initial, onClose }: { groupId: string; onClose: ()
           />
         </Field>
         {result && result.skipped.length > 0 && (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+          <div className="rounded-lg border border-amber-500/20 bg-amber-50 p-3 text-sm text-amber-800">
             <p className="font-bold">
               {result.added} ta qo'shildi, {result.skipped.length} ta qo'shilmadi:
             </p>

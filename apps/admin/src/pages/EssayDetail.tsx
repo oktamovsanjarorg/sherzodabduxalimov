@@ -71,7 +71,7 @@ export function EssayDetailModal({ id, onClose }: { id: string; onClose: () => v
           </div>
           <div className="space-y-4">
             {!ai && !teacher && (
-              <p className={`rounded-lg p-3 text-sm ${e.error ? "border border-red-200 bg-red-50 text-red-700" : "bg-surface-2 text-ink-3"}`}>
+              <p className={`rounded-lg p-3 text-sm ${e.error ? "border border-red-500/20 bg-red-50 text-red-700" : "bg-surface-2 text-ink-3"}`}>
                 {e.error ? `AI tekshira olmadi: ${e.error}` : "Hali baholanmagan"}
               </p>
             )}
@@ -200,7 +200,7 @@ function ReviewBlock({ r }: { r: EssayReviewView }) {
           {isAi ? <Bot size={16} /> : <UserCheck size={16} />}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="font-extrabold">{isAi ? "AI bahosi" : `Ustoz bahosi${r.reviewer ? ` · ${r.reviewer}` : ""}`}</p>
+          <p className="font-bold">{isAi ? "AI bahosi" : `Ustoz bahosi${r.reviewer ? ` · ${r.reviewer}` : ""}`}</p>
           <p className="text-xs text-ink-3">{fmtDateTime(r.createdAt)}</p>
         </div>
         <Badge tone={scoreTone(r.totalScore)}>
@@ -208,7 +208,7 @@ function ReviewBlock({ r }: { r: EssayReviewView }) {
         </Badge>
       </div>
       {r.special && (
-        <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800">Baholanmadi: {r.special.label}</p>
+        <p className="mb-3 rounded-lg border border-amber-500/20 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800">Baholanmadi: {r.special.label}</p>
       )}
       {r.criteria.length > 0 && (
         <ul className="divide-y divide-line rounded-lg border border-line text-sm">
@@ -227,13 +227,13 @@ function ReviewBlock({ r }: { r: EssayReviewView }) {
       )}
       {r.feedback && (
         <div className="mt-3">
-          <p className="mb-1 text-xs font-bold uppercase tracking-wide text-ink-3">Umumiy xulosa</p>
+          <p className="mb-1 text-[13px] font-semibold text-ink-3">Umumiy xulosa</p>
           <p className="whitespace-pre-wrap text-sm text-ink-2">{r.feedback}</p>
         </div>
       )}
       {r.mistakes.length > 0 && (
         <div className="mt-3">
-          <p className="mb-1 text-xs font-bold uppercase tracking-wide text-ink-3">Topilgan xatolar ({r.mistakes.length})</p>
+          <p className="mb-1 text-[13px] font-semibold text-ink-3">Topilgan xatolar ({r.mistakes.length})</p>
           <ul className="space-y-1.5 text-sm">
             {r.mistakes.map((m, i) => (
               <li key={i} className="rounded-lg bg-surface-2 px-3 py-2">
@@ -246,7 +246,7 @@ function ReviewBlock({ r }: { r: EssayReviewView }) {
       )}
       {r.tips.length > 0 && (
         <div className="mt-3">
-          <p className="mb-1 text-xs font-bold uppercase tracking-wide text-ink-3">Tavsiyalar</p>
+          <p className="mb-1 text-[13px] font-semibold text-ink-3">Tavsiyalar</p>
           <ul className="space-y-1.5 text-sm">
             {r.tips.map((t, i) => (
               <li key={i} className="rounded-lg bg-surface-2 px-3 py-2">

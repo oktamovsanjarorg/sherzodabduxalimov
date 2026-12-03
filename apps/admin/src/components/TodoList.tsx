@@ -7,11 +7,12 @@ import type { TodoItem } from "../lib/todo";
 /** Birdaniga ko'rinadigan xabarlar; qolgani «Yana N ta» tugmasi ostida */
 const LIMIT = 8;
 
+/** Qator ikonkasi rangi (iOS Sozlamalar uslubi: rangli kvadrat, oq belgi) */
 const TONES: Record<TodoItem["tone"], string> = {
-  amber: "border-amber-300 bg-amber-50 text-amber-900",
-  brand: "border-brand/30 bg-brand-soft/40 text-brand-dark",
-  red: "border-red-300 bg-red-50 text-red-800",
-  gray: "border-line bg-surface text-ink-2",
+  amber: "bg-amber-500",
+  brand: "bg-brand",
+  red: "bg-red-500",
+  gray: "bg-slate-400",
 };
 const LINK_BTN = "tap text-xs font-semibold text-ink-3 hover:text-ink hover:underline";
 
@@ -25,18 +26,25 @@ export function TodoList({ items }: { items: TodoItem[] }) {
 
   return (
     <section className="space-y-2">
-      <h2 className="label">Bugun</h2>
-      {visible.slice(0, all ? undefined : LIMIT).map((i) => (
-        <Todo key={i.key} i={i} onHide={() => hide(i.key, i.count)} />
-      ))}
+      <h2 className="section-title mb-3 px-1">Bugun</h2>
+      {visible.length > 0 && (
+        <div className="card divide-y divide-line overflow-hidden">
+          {visible.slice(0, all ? undefined : LIMIT).map((i) => (
+            <Todo key={i.key} i={i} onHide={() => hide(i.key, i.count)} />
+          ))}
+        </div>
+      )}
       {rest > 0 && (
         <button className="btn-secondary w-full" onClick={() => setAll(!all)}>
           {all ? "Kamroq ko'rsatish" : `Yana ${rest} ta ish`}
         </button>
       )}
       {items.length === 0 && (
-        <div className="card flex items-center gap-3 p-4 text-sm font-semibold text-emerald-700">
-          <CheckCircle2 size={20} /> Hammasi joyida, kutayotgan ish yo'q
+        <div className="card flex items-center gap-3 p-4 text-[15px] font-semibold text-emerald-700">
+          <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-emerald-500 text-white">
+            <CheckCircle2 size={18} />
+          </span>
+          Hammasi joyida, kutayotgan ish yo'q
         </div>
       )}
       {visible.length === 0 && gone.length > 0 && (
@@ -56,17 +64,19 @@ export function TodoList({ items }: { items: TodoItem[] }) {
 /** Xabar: bosilsa tegishli sahifaga o'tadi; ✕ — yashirish (yangi ish qo'shilsa qaytadi) */
 function Todo({ i, onHide }: { i: TodoItem; onHide: () => void }) {
   return (
-    <div className={`flex items-center rounded-2xl border transition hover:shadow-sm ${TONES[i.tone]}`}>
-      <Link to={i.to} className="flex min-w-0 flex-1 items-center gap-3 p-4">
-        <i.Icon size={22} className="shrink-0" />
-        <span className="min-w-0 flex-1">
-          <span className="block font-bold">{i.title}</span>
-          <span className="block text-xs opacity-80">{i.hint}</span>
+    <div className="group flex items-center transition-colors hover:bg-surface-2 active:bg-surface-3">
+      <Link to={i.to} className="flex min-w-0 flex-1 items-center gap-3.5 py-3 pl-4">
+        <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-[9px] text-white shadow-sm ${TONES[i.tone]}`}>
+          <i.Icon size={18} strokeWidth={2.2} />
         </span>
-        <ChevronRight size={18} className="shrink-0 opacity-60" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[16px] font-semibold leading-snug sm:text-[15px]">{i.title}</span>
+          <span className="block text-[13px] leading-snug text-ink-3">{i.hint}</span>
+        </span>
+        <ChevronRight size={18} className="shrink-0 text-ink-5" />
       </Link>
       <button
-        className="tap mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full opacity-60 hover:bg-black/5 hover:opacity-100"
+        className="tap mx-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-4 opacity-70 transition hover:bg-surface-3 hover:opacity-100 active:scale-90"
         onClick={onHide}
         title="Yashirish"
         aria-label={`Yashirish: ${i.title}`}

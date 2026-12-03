@@ -21,7 +21,7 @@ export function StudentOverview({ s, open }: { s: StudentDetail; open: (t: Stude
             <p className="flex items-center justify-between text-xs font-bold text-ink-3">
               {t.label} <ChevronRight size={14} className="text-ink-4" />
             </p>
-            <p className={`mt-1 text-xl font-extrabold tabular-nums ${TONE[t.tone]}`}>{t.value}</p>
+            <p className={`mt-1 text-xl font-bold tabular-nums ${TONE[t.tone]}`}>{t.value}</p>
             <p className="truncate text-[11px] text-ink-3" title={t.hint}>
               {t.hint}
             </p>
@@ -96,7 +96,7 @@ function ConnectCard({ s }: { s: StudentDetail }) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["student", s.studentId] }),
   });
   return (
-    <div className="card border-amber-300 bg-amber-50 p-4 sm:p-5">
+    <div className="card border-amber-500/25 bg-amber-50 p-4 sm:p-5">
       <p className="font-bold">O'quvchi hali botga kirmagan</p>
       <p className="mt-1 text-sm text-ink-2">
         Davomat va to'lovlarni hozirdan belgilayverishingiz mumkin. Ilovadan foydalanishi uchun u botga kirib <b>telefon raqamini ulashsa</b> (

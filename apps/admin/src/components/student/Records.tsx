@@ -46,7 +46,7 @@ function Attendance({ s }: { s: StudentDetail }) {
       <div className="mb-3 grid grid-cols-4 gap-2 text-center">
         {(["PRESENT", "LATE", "ABSENT", "EXCUSED"] as const).map((k) => (
           <div key={k} className="rounded-lg bg-surface-2 py-2">
-            <p className="text-lg font-extrabold">{c[k]}</p>
+            <p className="text-lg font-bold">{c[k]}</p>
             <p className="text-[11px] text-ink-3">{ATTENDANCE_LABELS[k]}</p>
           </div>
         ))}
@@ -58,7 +58,7 @@ function Attendance({ s }: { s: StudentDetail }) {
             <span className="shrink-0 whitespace-nowrap">
               <Badge tone={ATT_TONE[a.status]}>{ATTENDANCE_LABELS[a.status]}</Badge>
             </span>
-            {a.grade && <span className="shrink-0 text-xs font-extrabold text-ink-2">{a.grade}/5</span>}
+            {a.grade && <span className="shrink-0 text-xs font-bold text-ink-2">{a.grade}/5</span>}
             {a.note && <span className="min-w-0 flex-1 truncate text-xs text-ink-3">{a.note}</span>}
           </div>
         ))}
@@ -119,7 +119,7 @@ function Activity({ s }: { s: StudentDetail }) {
         {row("Ilovani oxirgi ochgan", a.lastAppAt, "ma'lumot yo'q")}
       </div>
       <div>
-        <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-ink-3">Oxirgi ochilgan darslar</p>
+        <p className="mb-1.5 text-[13px] font-semibold text-ink-3">Oxirgi ochilgan darslar</p>
         {a.lessons.length === 0 ? (
           <p className="text-sm text-ink-4">Hali dars ochmagan</p>
         ) : (
@@ -150,15 +150,15 @@ function Stats({ s }: { s: StudentDetail }) {
     <div className="space-y-4">
       <div className="grid grid-cols-3 gap-2 text-center">
         <div className="rounded-lg bg-surface-2 py-2">
-          <p className="text-lg font-extrabold">{st.lessonsCompleted}</p>
+          <p className="text-lg font-bold">{st.lessonsCompleted}</p>
           <p className="text-[11px] text-ink-3">dars ko'rgan</p>
         </div>
         <div className="rounded-lg bg-surface-2 py-2">
-          <p className="text-lg font-extrabold">{st.testsTaken}</p>
+          <p className="text-lg font-bold">{st.testsTaken}</p>
           <p className="text-[11px] text-ink-3">test ishlagan</p>
         </div>
         <div className="rounded-lg bg-surface-2 py-2">
-          <p className="text-lg font-extrabold">{st.averagePercent !== null ? `${st.averagePercent}%` : "—"}</p>
+          <p className="text-lg font-bold">{st.averagePercent !== null ? `${st.averagePercent}%` : "—"}</p>
           <p className="text-[11px] text-ink-3">o'rtacha natija</p>
         </div>
       </div>

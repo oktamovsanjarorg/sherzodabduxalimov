@@ -4,9 +4,9 @@ import { Link } from "react-router-dom";
 import { useDismissed, useReconcileDismissed } from "../lib/dismiss";
 
 export const LEVEL = {
-  urgent: { dot: "bg-red-500", bar: "border-l-red-500", tag: "Shoshilinch", tagCls: "bg-red-50 text-red-700" },
-  important: { dot: "bg-amber-400", bar: "border-l-amber-400", tag: "Muhim", tagCls: "bg-amber-50 text-amber-800" },
-  idea: { dot: "bg-sky-400", bar: "border-l-sky-400", tag: "G'oya", tagCls: "bg-sky-50 text-sky-800" },
+  urgent: { dot: "bg-red-500", bar: "border-l-red-500", tile: "bg-red-500", tag: "Shoshilinch", tagCls: "text-red-600" },
+  important: { dot: "bg-amber-400", bar: "border-l-amber-400", tile: "bg-amber-500", tag: "Muhim", tagCls: "text-amber-700" },
+  idea: { dot: "bg-sky-400", bar: "border-l-sky-400", tile: "bg-sky-500", tag: "G'oya", tagCls: "text-sky-700" },
 } as const;
 
 export const AREA_ICON: Record<AdviceArea, LucideIcon> = {
@@ -24,18 +24,18 @@ export function AdviceItem({ a, onHide, showArea = true }: { a: Advice; onHide: 
   const L = LEVEL[a.level];
   const Icon = AREA_ICON[a.area];
   return (
-    <div className={`card flex gap-3 border-l-4 p-3.5 sm:p-4 ${L.bar}`}>
+    <div className="card flex animate-fade-up gap-3.5 p-4">
+      {/* Bildirishnoma uslubi: daraja rangidagi ikonka (yo'nalish belgisi bilan) */}
+      <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-[10px] text-white shadow-sm ${L.tile}`}>
+        <Icon size={18} strokeWidth={2.2} />
+      </span>
       <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
-          <span className={`rounded-full px-2 py-0.5 ${L.tagCls}`}>{L.tag}</span>
-          {showArea && (
-            <span className="inline-flex items-center gap-1 text-ink-3">
-              <Icon size={12} /> {ADVICE_AREA_LABELS[a.area]}
-            </span>
-          )}
+        <p className="flex flex-wrap items-center gap-x-1.5 text-[12px] font-semibold">
+          <span className={L.tagCls}>{L.tag}</span>
+          {showArea && <span className="text-ink-4">· {ADVICE_AREA_LABELS[a.area]}</span>}
         </p>
-        <p className="mt-1.5 font-bold leading-snug">{a.title}</p>
-        <p className="mt-1 text-sm leading-relaxed text-ink-3">{a.why}</p>
+        <p className="mt-0.5 text-[16px] font-semibold leading-snug sm:text-[15px]">{a.title}</p>
+        <p className="mt-1 text-[14px] leading-relaxed text-ink-3">{a.why}</p>
         {a.action && (
           <Link to={a.action.to} className="btn-secondary btn-sm mt-2.5">
             {a.action.label} <ChevronRight size={14} />
@@ -43,7 +43,7 @@ export function AdviceItem({ a, onHide, showArea = true }: { a: Advice; onHide: 
         )}
       </div>
       <button
-        className="tap -mr-1 -mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-4 hover:bg-surface-2 hover:text-ink"
+        className="tap -mr-1.5 -mt-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-4 transition hover:bg-surface-3 hover:text-ink active:scale-90"
         title="Bajarildi / yashirish"
         aria-label={`Yashirish: ${a.title}`}
         onClick={onHide}

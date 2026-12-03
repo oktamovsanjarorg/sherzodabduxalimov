@@ -43,14 +43,14 @@ export function ResultsShareModal({ t, onClose }: { t: ExternalTestDetail; onClo
     <Modal wide title="Natijalarni yuklab olish" onClose={onClose}>
       <div className="space-y-5 text-sm">
         <section className="space-y-2">
-          <h3 className="font-extrabold">Barcha natijalar</h3>
+          <h3 className="font-bold">Barcha natijalar</h3>
           <p className="text-ink-3">Excel: har bir o'quvchi, ballari va bo'limlari. Chop etish yoki botda yo'q o'quvchilarga berish uchun.</p>
           <button className="btn-secondary" disabled={excel.isPending} onClick={() => excel.mutate()}>
             <FileSpreadsheet size={15} /> Excel yuklab olish
           </button>
         </section>
         <section className="space-y-3 border-t border-line pt-4">
-          <h3 className="font-extrabold">Kanal uchun</h3>
+          <h3 className="font-bold">Kanal uchun</h3>
           {missingEssays(t) > 0 && (
             <p className="rounded-lg bg-amber-50 p-3 font-semibold text-amber-800">
               {missingEssays(t)} ta o'quvchining essesi kiritilmagan: ularning bali faqat testdan, essesi borlar bilan teng solishtirib bo'lmaydi. Kanalga

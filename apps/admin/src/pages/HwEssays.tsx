@@ -117,7 +117,7 @@ function PageImage({ id, n, anno, onSave }: { id: string; n: number; anno: PageA
       {edit && (
         <div className="fixed inset-0 z-[70] flex flex-col bg-surface p-3" style={{ paddingTop: "max(12px, var(--safe-top))" }}>
           <div className="mb-2 flex items-center gap-2">
-            <p className="flex-1 font-extrabold">{n + 1}-varoqni belgilash</p>
+            <p className="flex-1 font-bold">{n + 1}-varoqni belgilash</p>
             <button className="btn-secondary btn-sm" onClick={() => setEdit(null)}>
               Bekor qilish
             </button>
@@ -167,7 +167,7 @@ function AiWaiting() {
 
 function AiHint({ r }: { r: EssayReviewView }) {
   return (
-    <details className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm">
+    <details className="rounded-lg border border-sky-500/20 bg-sky-50 p-3 text-sm">
       <summary className="cursor-pointer font-bold text-sky-900">
         AI bahosi (taxminiy): {formatScore(r.totalScore)}/{r.maxScore}
         {r.special ? ` · ${r.special.label}` : ""}
@@ -283,7 +283,7 @@ export function ReviewModal({ essay, onClose }: { essay: AdminHwEssay; onClose: 
         </div>
         <div className="space-y-3">
           <div className="rounded-lg border border-line p-3">
-            <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-ink-3">Belgilangan xatolar</p>
+            <p className="mb-1.5 text-[13px] font-semibold text-ink-3">Belgilangan xatolar</p>
             <MarkCounts counts={countMarks(anno)} />
             {ai?.annotations && ai.annotations.pages.some((p) => p.marks.length) && (
               <button

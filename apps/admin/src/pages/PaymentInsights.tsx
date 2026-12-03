@@ -148,8 +148,8 @@ function FeeMissing({ d }: { d: Insights }) {
     onError: (e) => toast(errMsg(e), "error"),
   });
   return (
-    <section className="rounded-2xl border border-amber-300 bg-amber-50 p-4 sm:p-5">
-      <p className="flex items-center gap-2 font-extrabold text-amber-900">
+    <section className="rounded-2xl border border-amber-500/25 bg-amber-50 p-4 sm:p-5">
+      <p className="flex items-center gap-2 font-bold text-amber-900">
         <AlertTriangle size={18} /> Oylik to'lov narxi noma'lum
       </p>
       <p className="mt-1 text-sm text-amber-800">
@@ -207,8 +207,8 @@ function Headline({ d }: { d: Insights }) {
   const timePct = Math.round((d.day / d.daysInMonth) * 100);
   return (
     <section className="card p-4 sm:p-5">
-      <p className="text-xs font-bold uppercase tracking-wide text-ink-4">{monthLabel(d.month)}</p>
-      <p className="mt-1 text-lg font-extrabold leading-snug sm:text-xl">
+      <p className="text-[12px] font-semibold text-ink-4">{monthLabel(d.month)}</p>
+      <p className="mt-1 text-lg font-bold leading-snug sm:text-xl">
         {parts.length
           ? parts.map((p, i) => (
               <Fragment key={i}>
@@ -424,7 +424,7 @@ function AiReport({ month }: { month: string }) {
   return (
     <section className="rounded-2xl border border-violet-200 bg-violet-50 p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="flex flex-1 items-center gap-2 font-extrabold">
+        <h2 className="flex flex-1 items-center gap-2 font-bold">
           <Sparkles size={17} className="text-violet-700" /> AI xulosa
         </h2>
         <button className="btn-secondary btn-sm" disabled={gen.isPending} onClick={() => gen.mutate()}>
@@ -460,7 +460,7 @@ function Kpi({ label, value, hint, strong, warn }: { label: string; value: strin
       <p className="flex items-center gap-1.5 text-xs font-bold text-ink-3">
         <Wallet size={13} /> {label}
       </p>
-      <p className={`mt-1 text-2xl font-extrabold tracking-tight ${strong ? "text-brand-light" : warn ? "text-red-700" : ""}`}>{value}</p>
+      <p className={`mt-1 text-2xl font-bold tracking-tight ${strong ? "text-brand-light" : warn ? "text-red-700" : ""}`}>{value}</p>
       <p className="mt-0.5 text-xs text-ink-3">{hint}</p>
     </div>
   );
@@ -469,7 +469,7 @@ function Kpi({ label, value, hint, strong, warn }: { label: string; value: strin
 function Card({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
   return (
     <section className="card p-4 sm:p-5">
-      <h2 className="font-extrabold">{title}</h2>
+      <h2 className="font-bold">{title}</h2>
       <p className="mb-4 mt-0.5 text-xs text-ink-3">{hint}</p>
       {children}
     </section>
@@ -483,7 +483,7 @@ function Calm({ text }: { text: string }) {
 function Mini({ label, value, tone }: { label: string; value: number; tone?: string }) {
   return (
     <div className="rounded-lg bg-surface-2 px-2 py-2">
-      <p className={`text-xl font-extrabold ${tone ?? ""}`}>{value}</p>
+      <p className={`text-xl font-bold ${tone ?? ""}`}>{value}</p>
       <p className="text-[11px] text-ink-3">{label}</p>
     </div>
   );
@@ -498,7 +498,7 @@ function Progress({ label, got, of }: { label: string; got: number; of: number }
         <span className="text-xs text-ink-3">
           {formatSum(got)} / {of ? formatSum(of) : "—"}
         </span>
-        <span className="w-11 text-right font-extrabold">{pct === null ? "—" : `${pct}%`}</span>
+        <span className="w-11 text-right font-bold">{pct === null ? "—" : `${pct}%`}</span>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-surface-3">
         <div className="h-full rounded-full" style={{ width: `${Math.min(100, pct ?? 0)}%`, background: S1 }} />

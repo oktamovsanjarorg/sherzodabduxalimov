@@ -270,7 +270,7 @@ export function QuestionModal({
         </div>
 
         {question?.keyStatus && (
-          <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          <p className="rounded-lg border border-amber-500/20 bg-amber-50 px-3 py-2 text-sm text-amber-800">
             Bu savol PDF'dan import qilingan, javob kaliti taklif sifatida qo'yilgan
             {question.keyStatus === "uncertain" ? " va shubhali" : ""}. Tekshirib, «Saqlash»ni bossangiz, kalit tasdiqlangan hisoblanadi.
           </p>
@@ -326,7 +326,7 @@ export function QuestionModal({
                     >
                       <Icon size={22} />
                     </button>
-                    <span className="-ml-1 w-4 shrink-0 text-sm font-extrabold text-ink-4">{String.fromCharCode(65 + i)}</span>
+                    <span className="-ml-1 w-4 shrink-0 text-sm font-bold text-ink-4">{String.fromCharCode(65 + i)}</span>
                     <input
                       className={`input ${o.isCorrect ? "border-emerald-500" : ""}`}
                       value={o.text}
@@ -361,7 +361,7 @@ export function QuestionModal({
             placeholder="Nega bu javob to'g'ri?"
           />
         </Field>
-        {err && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{err}</p>}
+        {err && <p className="rounded-lg border border-red-500/20 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{err}</p>}
       </div>
       {newPassage && <PassageModal onClose={() => setNewPassage(false)} onSaved={(p) => setPassageId(p.id)} />}
     </Modal>

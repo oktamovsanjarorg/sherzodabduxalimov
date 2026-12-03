@@ -47,7 +47,7 @@ export function AdvisorPage() {
             <p className="truncate text-xs font-bold text-ink-3" title={p.label}>
               {p.label}
             </p>
-            <p className="mt-1 text-xl font-extrabold tabular-nums">{p.value}</p>
+            <p className="mt-1 text-xl font-bold tabular-nums">{p.value}</p>
             {p.hint && <p className="text-[11px] text-ink-3">{p.hint}</p>}
           </div>
         ))}
@@ -84,7 +84,7 @@ export function AdvisorPage() {
               return (
                 <span
                   key={a}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-800"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-800"
                 >
                   <CheckCircle2 size={15} />
                   <Icon size={14} className="opacity-70" /> {ADVICE_AREA_LABELS[a]}
@@ -109,7 +109,7 @@ export function AdvisorPage() {
 
 function SectionTitle({ title, n, dot }: { title: string; n?: number; dot?: string }) {
   return (
-    <h2 className="mb-2 flex items-center gap-2 text-sm font-extrabold uppercase tracking-wide text-ink-2">
+    <h2 className="mb-2 flex items-center gap-2 text-[15px] font-bold text-ink">
       {dot && <span className={`h-2 w-2 rounded-full ${dot}`} />}
       {title}
       {n !== undefined && <span className="rounded-full bg-surface-3 px-2 py-0.5 text-xs text-ink-3">{n}</span>}

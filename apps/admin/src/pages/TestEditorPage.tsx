@@ -114,12 +114,12 @@ function Editor({ initial }: { initial: AdminTestDetail | null }) {
         }
       />
       {items.some((i) => i.question.keyStatus) && (
-        <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800">
+        <p className="mb-4 rounded-lg border border-amber-500/20 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800">
           {items.filter((i) => i.question.keyStatus).length} ta savolning javob kaliti hali tasdiqlanmagan (
           {items.filter((i) => i.question.keyStatus === "uncertain").length} tasi shubhali). Nashr qilishdan oldin har birini ochib tekshiring.
         </p>
       )}
-      {err && <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{err}</p>}
+      {err && <p className="mb-4 rounded-lg border border-red-500/20 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{err}</p>}
 
       <div className="grid grid-cols-1 min-w-0 gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
         <aside className="card h-fit space-y-4 p-5">
@@ -168,7 +168,7 @@ function Editor({ initial }: { initial: AdminTestDetail | null }) {
 
         <section className="card">
           <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-4 sm:px-5">
-            <h2 className="font-extrabold">Savollar</h2>
+            <h2 className="font-bold">Savollar</h2>
             <Badge>
               {items.length} ta{milliy ? " · ball Rasch modeli bilan" : ` · ${total} ball`}
             </Badge>
@@ -184,7 +184,7 @@ function Editor({ initial }: { initial: AdminTestDetail | null }) {
           <ol className="divide-y divide-line">
             {items.map((it, i) => (
               <li key={it.question.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 px-4 py-3 sm:flex-nowrap sm:px-5">
-                <span className="mt-1 w-6 shrink-0 text-sm font-extrabold text-ink-4">{i + 1}.</span>
+                <span className="mt-1 w-6 shrink-0 text-sm font-bold text-ink-4">{i + 1}.</span>
                 <div className="min-w-0 flex-1 basis-[calc(100%-3rem)] sm:basis-auto">
                   <p className="line-clamp-2 text-sm font-semibold">{plainText(it.question.text)}</p>
                   <div className="mt-1 flex gap-1.5">

@@ -191,7 +191,7 @@ function Body({ s }: { s: TeacherStats }) {
           ) : (
             <>
               <p className="mb-3 text-sm">
-                <b className="text-2xl font-extrabold">{s.mocks.avgTotal === null ? "—" : formatScore(s.mocks.avgTotal)}</b>
+                <b className="text-2xl font-bold">{s.mocks.avgTotal === null ? "—" : formatScore(s.mocks.avgTotal)}</b>
                 <span className="text-ink-3"> / 75 o'rtacha · {s.mocks.attempts} ta mock</span>
               </p>
               <Levels levels={s.mocks.levels} />
@@ -224,11 +224,11 @@ function Body({ s }: { s: TeacherStats }) {
                     to={t.studentId ? `/students/${t.studentId}` : "/students"}
                     className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-surface-2"
                   >
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-3 text-xs font-extrabold">{i + 1}</span>
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-3 text-xs font-bold">{i + 1}</span>
                     <span className="min-w-0 flex-1 truncate text-sm font-bold">
                       {t.name} {t.group && <span className="font-normal text-ink-3">· {t.group}</span>}
                     </span>
-                    <span className="text-sm font-extrabold">{t.avgPercent}%</span>
+                    <span className="text-sm font-bold">{t.avgPercent}%</span>
                     <span className="w-14 text-right text-xs text-ink-3">{t.tests} test</span>
                   </Link>
                 </li>
@@ -303,7 +303,7 @@ function Kpi({ Icon, label, value, hint }: { Icon: LucideIcon; label: string; va
       <p className="flex items-center gap-1.5 text-xs font-bold text-ink-3">
         <Icon size={14} /> {label}
       </p>
-      <p className="mt-1 text-3xl font-extrabold tracking-tight">{value}</p>
+      <p className="mt-1 text-3xl font-bold tracking-tight">{value}</p>
       <p className="mt-0.5 text-xs leading-snug text-ink-3">{hint}</p>
     </div>
   );
@@ -312,7 +312,7 @@ function Kpi({ Icon, label, value, hint }: { Icon: LucideIcon; label: string; va
 function Card({ title, hint, Icon, children }: { title: string; hint: string; Icon: LucideIcon; children: ReactNode }) {
   return (
     <section className="card p-4 sm:p-5">
-      <h2 className="flex items-center gap-2 font-extrabold">
+      <h2 className="flex items-center gap-2 font-bold">
         <Icon size={17} className="text-brand" /> {title}
       </h2>
       <p className="mb-4 mt-0.5 text-xs text-ink-3">{hint}</p>
@@ -328,7 +328,7 @@ function Calm({ text }: { text: string }) {
 function Mini({ label, value }: { label: string; value: number | string }) {
   return (
     <div className="rounded-lg bg-surface-2 px-3 py-2">
-      <p className="text-lg font-extrabold">{value}</p>
+      <p className="text-lg font-bold">{value}</p>
       <p className="text-[11px] text-ink-3">{label}</p>
     </div>
   );
@@ -349,7 +349,7 @@ function Meter({ label, value, note }: { label: string; value: number | null; no
       <div className="mb-1 flex items-baseline gap-2 text-sm">
         <span className="min-w-0 flex-1 truncate font-semibold">{label}</span>
         {state && <span className={`text-xs font-bold ${state.c}`}>{state.t}</span>}
-        <span className="w-11 text-right font-extrabold">{value === null ? "—" : `${value}%`}</span>
+        <span className="w-11 text-right font-bold">{value === null ? "—" : `${value}%`}</span>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-surface-3">
         <div className="h-full rounded-full" style={{ width: `${value ?? 0}%`, background: S1 }} />

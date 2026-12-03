@@ -94,7 +94,7 @@ function Body({ d, onChanged, onClose }: { d: OfflineEssayDetail; onChanged: () 
         </button>
       )}
       <section className="space-y-3 border-t border-line pt-4">
-        <h3 className="font-extrabold">Sizning bahoyingiz</h3>
+        <h3 className="font-bold">Sizning bahoyingiz</h3>
         {d.review ? (
           <p className="text-xs text-ink-3">
             Baholagan: {d.review.reviewer ?? "—"} · {fmtDateTime(d.review.reviewedAt)}. O'zgartirsangiz yangi baho saqlanadi.
@@ -120,7 +120,7 @@ function Body({ d, onChanged, onClose }: { d: OfflineEssayDetail; onChanged: () 
 
 function AiSummary({ ai }: { ai: OfflineEssayAi }) {
   return (
-    <details className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm" open>
+    <details className="rounded-lg border border-sky-500/20 bg-sky-50 p-3 text-sm" open>
       <summary className="cursor-pointer font-bold text-sky-900">
         AI bahosi (taxminiy): {formatScore(ai.total)}/24{ai.special ? ` · ${ai.special.label}` : ""}
       </summary>

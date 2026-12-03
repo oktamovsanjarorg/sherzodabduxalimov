@@ -92,7 +92,7 @@ function Editor({ lesson, onChanged }: { lesson: AdminLesson; onChanged: () => v
       <div className="grid grid-cols-1 min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-6">
           <section className="card p-5">
-            <h2 className="mb-4 font-extrabold">Videodars</h2>
+            <h2 className="mb-4 font-bold">Videodars</h2>
             <VideoSection lesson={lesson} onChanged={onChanged} />
             <details className="mt-4">
               <summary className="cursor-pointer text-sm font-semibold text-ink-3">Yoki tashqi havola (YouTube va h.k.)</summary>
@@ -104,7 +104,7 @@ function Editor({ lesson, onChanged }: { lesson: AdminLesson; onChanged: () => v
           </section>
 
           <section className="card p-5">
-            <h2 className="mb-1 font-extrabold">Konspekt</h2>
+            <h2 className="mb-1 font-bold">Konspekt</h2>
             <p className="mb-3 text-xs text-ink-3">
               Formatlash: <code># Sarlavha</code>, <code>- ro'yxat</code>, <code>**qalin**</code>, <code>*kursiv*</code>
             </p>
@@ -305,7 +305,7 @@ function VideoSection({ lesson, onChanged }: { lesson: AdminLesson; onChanged: (
           }}
         />
       </div>
-      {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{error}</p>}
+      {error && <p className="rounded-lg border border-red-500/20 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{error}</p>}
     </div>
   );
 }

@@ -157,7 +157,7 @@ export function AnnounceComposerPage() {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-5">
           <section className="card space-y-4 p-4 sm:p-5">
-            <h2 className="text-base font-extrabold">1. Kimga</h2>
+            <h2 className="text-base font-bold">1. Kimga</h2>
             <AudiencePicker
               value={f.audience}
               onChange={(audience: AnnounceAudience) => set({ audience })}
@@ -167,7 +167,7 @@ export function AnnounceComposerPage() {
             />
           </section>
           <section className="card space-y-4 p-4 sm:p-5">
-            <h2 className="text-base font-extrabold">2. Xabar</h2>
+            <h2 className="text-base font-bold">2. Xabar</h2>
             <Field label="Sarlavha (ixtiyoriy)" hint="Faqat ro'yxatda ko'rinadi, oluvchilarga yuborilmaydi">
               <input
                 className="input"
@@ -187,7 +187,7 @@ export function AnnounceComposerPage() {
             />
           </section>
           <section className="card space-y-4 p-4 sm:p-5">
-            <h2 className="text-base font-extrabold">3. Qo'shimcha</h2>
+            <h2 className="text-base font-bold">3. Qo'shimcha</h2>
             <ButtonEditor kind={kind} setKind={setKind} f={f} set={set} />
             <Toggle
               checked={f.silent}
@@ -198,7 +198,7 @@ export function AnnounceComposerPage() {
           </section>
         </div>
         <aside className="space-y-3 lg:sticky lg:top-4 lg:self-start">
-          <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-ink-3">Ko'rinishi</h2>
+          <h2 className="text-[13px] font-semibold text-ink-3">Ko'rinishi</h2>
           <TelegramPreview
             text={f.text}
             photo={photo}
@@ -292,7 +292,7 @@ function Reach({ preview, loading, silent }: { preview?: { reachable: number; no
   if (!preview) return <div className="card p-4 text-sm text-ink-3">Kimga yuborilishini tanlang</div>;
   return (
     <div className="card space-y-1 p-4 text-sm">
-      <p className="text-2xl font-extrabold">
+      <p className="text-2xl font-bold">
         {preview.reachable} <span className="text-base font-bold text-ink-3">kishiga boradi</span> {loading && <Spinner className="inline text-ink-4" />}
       </p>
       {preview.noTelegram > 0 && <p className="text-amber-700">{preview.noTelegram} kishi botga hali kirmagan — ularga bormaydi</p>}
