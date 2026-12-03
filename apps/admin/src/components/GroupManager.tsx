@@ -91,7 +91,7 @@ function GroupHeader({ group, refresh, onDeleted }: { group: AdminGroup; refresh
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2">
       <div className="min-w-0 flex-1 basis-full sm:basis-0">
-        <p className="font-extrabold [overflow-wrap:anywhere]">{group.name}</p>
+        <p className="font-bold [overflow-wrap:anywhere]">{group.name}</p>
         {group.schedule && <p className="text-xs text-ink-3 [overflow-wrap:anywhere]">{group.schedule}</p>}
         <ScheduleHint schedule={group.schedule} />
       </div>

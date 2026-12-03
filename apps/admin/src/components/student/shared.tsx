@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 export function Section({ title, hint, children }: { title: string; hint?: ReactNode; children: ReactNode }) {
   return (
     <section className="card p-4 sm:p-5">
-      <h2 className="font-extrabold">{title}</h2>
+      <h2 className="font-bold">{title}</h2>
       {hint && <p className="mt-0.5 text-xs text-ink-3">{hint}</p>}
       <div className="mt-3">{children}</div>
     </section>

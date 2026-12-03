@@ -200,7 +200,7 @@ function PaymentCard({ p }: { p: AdminPayment }) {
           </p>
         </div>
         <div className="min-w-0 max-w-[55%] shrink-0 text-right">
-          <p className="whitespace-nowrap text-lg font-extrabold">{formatSum(p.amountUzs)} so'm</p>
+          <p className="whitespace-nowrap text-lg font-bold">{formatSum(p.amountUzs)} so'm</p>
           <p className="truncate text-xs text-ink-3">{p.plan ? `${p.plan.name} · ${p.plan.durationDays} kun` : `Esse tekshiruvi: ${p.essay?.prompt ?? ""}`}</p>
         </div>
       </div>

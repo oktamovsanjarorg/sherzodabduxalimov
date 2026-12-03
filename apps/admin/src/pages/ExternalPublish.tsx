@@ -40,7 +40,7 @@ export function PublishButton({ t, onDone }: { t: ExternalTestDetail; onDone: ()
 
 export function UnpublishedNote() {
   return (
-    <p className="card border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+    <p className="card border-amber-500/25 bg-amber-50 p-4 text-sm text-amber-900">
       <b>O'quvchi va ota-onalar bu natijani hali ko'rmaydi.</b> Tekshirib bo'lgach «E'lon qilish»ni bosing: natija ilovada ochiladi va topilgan o'quvchilar
       hamda ularning ota-onalariga xabar boradi.
     </p>

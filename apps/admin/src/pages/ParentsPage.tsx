@@ -62,7 +62,7 @@ export function ParentsPage() {
 function Person({ label, name, username, phone }: { label: string; name: string; username: string | null; phone: string | null }) {
   return (
     <div className="min-w-0 flex-1">
-      <p className="text-[11px] font-bold uppercase tracking-wide text-ink-4">{label}</p>
+      <p className="text-[12px] font-semibold text-ink-4">{label}</p>
       <p className="break-words font-bold sm:truncate">{name}</p>
       <p className="truncate text-xs text-ink-3">{username ? `@${username}` : "username yo'q"}</p>
       {phone ? (
@@ -99,7 +99,7 @@ export function LinkCard({ link }: { link: AdminParentLink }) {
   });
 
   return (
-    <div className={`card p-4 ${link.flags.length && link.status === "PENDING" ? "border-red-200" : ""}`}>
+    <div className={`card p-4 ${link.flags.length && link.status === "PENDING" ? "border-red-500/20" : ""}`}>
       <div className="flex flex-wrap gap-4">
         <Person label="O'quvchi" name={link.student.name} username={link.student.username} phone={link.student.phone} />
         <Person label={`Ota-ona${link.relation ? ` (${link.relation})` : ""}`} name={link.parent.name} username={link.parent.username} phone={link.phone} />
@@ -107,7 +107,7 @@ export function LinkCard({ link }: { link: AdminParentLink }) {
       {link.student.groupName && <p className="mt-2 text-xs text-ink-3">Guruh: {link.student.groupName}</p>}
 
       {link.flags.length > 0 && (
-        <ul className="mt-3 space-y-1 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <ul className="mt-3 space-y-1 rounded-lg border border-red-500/20 bg-red-50 p-3 text-sm text-red-700">
           {link.flags.map((f) => (
             <li key={f} className="flex items-start gap-2">
               <AlertTriangle size={16} className="mt-0.5 shrink-0" /> {PARENT_FLAG_LABELS[f] ?? f}
@@ -188,7 +188,7 @@ function RejectModal({ link, onClose, onDone }: { link: AdminParentLink; onClose
         {REASONS.map((r) => (
           <button
             key={r}
-            className={`btn-sm btn border ${reason === r ? "border-red-300 bg-red-50 text-red-700" : "border-line text-ink-2"}`}
+            className={`btn-sm btn border ${reason === r ? "border-red-500/25 bg-red-50 text-red-700" : "border-line text-ink-2"}`}
             onClick={() => setReason(r)}
           >
             {r}

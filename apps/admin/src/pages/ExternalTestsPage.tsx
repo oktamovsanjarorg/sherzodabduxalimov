@@ -118,7 +118,7 @@ function Ranking() {
         <div className="card divide-y divide-line">
           {ranked.map(({ r, i }) => (
             <Link key={r.studentId} to={`/students/${r.studentId}`} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-2">
-              <span className={`w-7 text-center font-extrabold ${i < 3 ? "text-amber-700" : "text-ink-3"}`}>
+              <span className={`w-7 text-center font-bold ${i < 3 ? "text-amber-700" : "text-ink-3"}`}>
                 {i < 3 ? <Trophy size={16} className="mx-auto" /> : i + 1}
               </span>
               <div className="min-w-0 flex-1">
@@ -216,20 +216,20 @@ export function ExternalTestPage() {
         <section className="card p-4 sm:p-5">
           {milliy ? (
             <>
-              <h2 className="mb-1 font-extrabold">Darajalar</h2>
+              <h2 className="mb-1 font-bold">Darajalar</h2>
               <p className="mb-3 text-xs text-ink-3">Milliy sertifikat shkalasi (Rasch), faqat test qismi: esse bu faylda yo'q</p>
               <Bars items={levels} />
             </>
           ) : (
             <>
-              <h2 className="mb-3 font-extrabold">Foiz taqsimoti</h2>
+              <h2 className="mb-3 font-bold">Foiz taqsimoti</h2>
               <Bars items={t.stats.buckets.map((b) => ({ label: b.label, value: b.count }))} />
             </>
           )}
         </section>
         {t.stats.sections.length > 0 ? (
           <section className="card p-4 sm:p-5">
-            <h2 className="mb-3 font-extrabold">Bo'limlar bo'yicha o'rtacha</h2>
+            <h2 className="mb-3 font-bold">Bo'limlar bo'yicha o'rtacha</h2>
             <ul className="space-y-2 text-sm">
               {t.stats.sections.map((s, i) => (
                 <li key={i}>
@@ -253,7 +253,7 @@ export function ExternalTestPage() {
       </div>
       {t.stats.sections.length > 0 && <Hardest t={t} />}
       <section className="card p-4 sm:p-5">
-        <h2 className="mb-1 font-extrabold">Har savol: to'g'ri javob ulushi</h2>
+        <h2 className="mb-1 font-bold">Har savol: to'g'ri javob ulushi</h2>
         <p className="mb-3 text-xs text-ink-3">Qizil: yarmidan kami to'g'ri yechgan. Shu savollar mavzusini darsda qayta ko'ring</p>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(52px,1fr))] gap-1.5">
           {t.stats.questions.map((x) => (
@@ -281,7 +281,7 @@ function Hardest({ t }: { t: ExternalTestDetail }) {
   const hard = [...t.stats.questions].sort((a, b) => a.correctPct - b.correctPct).slice(0, 8);
   return (
     <section className="card p-4 sm:p-5">
-      <h2 className="mb-3 font-extrabold">Eng ko'p xato qilingan savollar</h2>
+      <h2 className="mb-3 font-bold">Eng ko'p xato qilingan savollar</h2>
       <Bars items={hard.map((x) => ({ label: `${x.q}-savol`, value: x.correctPct, suffix: "% to'g'ri" }))} max={100} warn />
     </section>
   );
@@ -296,10 +296,10 @@ function Results({ t, onChanged }: { t: ExternalTestDetail; onChanged: () => voi
   return (
     <section className="card overflow-hidden">
       <div className="flex flex-wrap items-center gap-2 px-4 pt-4 sm:px-5">
-        <h2 className="flex-1 font-extrabold">Natijalar</h2>
+        <h2 className="flex-1 font-bold">Natijalar</h2>
         {t.participants > t.matched && (
           <button
-            className={`btn-sm btn ${showUnmatched ? "border border-amber-300 bg-amber-100 text-amber-800" : "btn-secondary"}`}
+            className={`btn-sm btn ${showUnmatched ? "border border-amber-500/25 bg-amber-100 text-amber-800" : "btn-secondary"}`}
             onClick={() => setShowUnmatched(!showUnmatched)}
           >
             Topilmaganlar ({t.participants - t.matched})
@@ -315,7 +315,7 @@ function Results({ t, onChanged }: { t: ExternalTestDetail; onChanged: () => voi
       <ul className="mt-3 divide-y divide-line border-t border-line">
         {rows.map((r) => (
           <li key={r.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-3 sm:flex-nowrap sm:gap-3 sm:px-5">
-            <span className="w-6 shrink-0 text-center font-extrabold text-ink-3 sm:w-7">{r.rank}</span>
+            <span className="w-6 shrink-0 text-center font-bold text-ink-3 sm:w-7">{r.rank}</span>
             <div className="min-w-0 flex-1">
               <p className="break-words font-semibold sm:truncate">
                 {r.student ? (
@@ -412,10 +412,8 @@ function Tile({ label, value, hint }: { label: string; value: string | number; h
   const wordy = typeof value === "string" && /[a-z]{6,}/i.test(value);
   return (
     <div className="card p-4">
-      <p className="text-xs font-bold uppercase tracking-wide text-ink-3">{label}</p>
-      <p className={`mt-1 break-words font-extrabold leading-tight tracking-tight sm:truncate ${wordy ? "text-sm sm:text-2xl" : "text-xl sm:text-2xl"}`}>
-        {value}
-      </p>
+      <p className="text-[13px] font-semibold text-ink-3">{label}</p>
+      <p className={`mt-1 break-words font-bold leading-tight tracking-tight sm:truncate ${wordy ? "text-sm sm:text-2xl" : "text-xl sm:text-2xl"}`}>{value}</p>
       {hint && <p className="mt-0.5 line-clamp-2 text-xs text-ink-3 sm:truncate">{hint}</p>}
     </div>
   );

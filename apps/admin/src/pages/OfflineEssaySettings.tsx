@@ -88,7 +88,7 @@ export function TestEssayCard({ testId }: { testId: string }) {
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="flex flex-1 items-center gap-2 font-extrabold">
+        <h2 className="flex flex-1 items-center gap-2 font-bold">
           <PenLine size={16} /> Esse
         </h2>
         <Link to={`/essays?tab=offline&test=${testId}`} className="btn-secondary btn-sm">

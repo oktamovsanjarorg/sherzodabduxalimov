@@ -45,7 +45,7 @@ export function RubricForm({
   return (
     <div className="space-y-3">
       <div className="rounded-lg border border-line p-3">
-        <p className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-3">Esse tekshirilmaydigan holatlar</p>
+        <p className="mb-2 text-[13px] font-semibold text-ink-3">Esse tekshirilmaydigan holatlar</p>
         <div className="flex flex-wrap gap-1.5">
           {(Object.keys(ESSAY_SPECIAL) as EssaySpecialKey[]).map((k) => {
             const on = value.special === k;
@@ -54,7 +54,7 @@ export function RubricForm({
                 key={k}
                 type="button"
                 onClick={() => onChange({ ...value, special: on ? null : k })}
-                className={`rounded-full border px-3 py-1 text-xs font-semibold ${on ? "border-red-300 bg-red-50 text-red-700" : "border-line text-ink-2 hover:bg-surface-2"}`}
+                className={`rounded-full border px-3 py-1 text-xs font-semibold ${on ? "border-red-500/25 bg-red-50 text-red-700" : "border-line text-ink-2 hover:bg-surface-2"}`}
               >
                 {ESSAY_SPECIAL[k].label} · {ESSAY_SPECIAL[k].score} ball
               </button>
@@ -70,7 +70,7 @@ export function RubricForm({
           const cur = value.scores[c.key];
           return (
             <div key={c.key}>
-              {header && <p className="mb-1 mt-2 text-[11px] font-bold uppercase tracking-wide text-ink-4">{header}</p>}
+              {header && <p className="mb-1 mt-2 text-[12px] font-semibold text-ink-4">{header}</p>}
               <div className={`rounded-lg border p-3 ${cur === undefined ? "border-amber-400" : "border-line"}`}>
                 <p className="text-sm font-bold">
                   {i + 1}. {c.label}
@@ -89,7 +89,7 @@ export function RubricForm({
                           on ? "border-brand bg-brand-soft text-brand-light" : "border-line text-ink-2 hover:bg-surface-2"
                         }`}
                       >
-                        <span className="block text-sm font-extrabold">{fmt(step)}</span>
+                        <span className="block text-sm font-bold">{fmt(step)}</span>
                         <span className="line-clamp-3">{c.levels[j]}</span>
                       </button>
                     );

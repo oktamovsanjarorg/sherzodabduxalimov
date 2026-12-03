@@ -54,7 +54,7 @@ function CardForm() {
         save.mutate();
       }}
     >
-      <h2 className="flex items-center gap-2 font-extrabold">
+      <h2 className="flex items-center gap-2 font-bold">
         <CreditCard size={18} className="text-brand" /> To'lov kartasi
       </h2>
       {q.isPending ? (
@@ -62,7 +62,7 @@ function CardForm() {
       ) : (
         <>
           {!q.data?.card && (
-            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            <p className="rounded-lg border border-amber-500/20 bg-amber-50 px-3 py-2 text-sm text-amber-800">
               Karta kiritilmaguncha o'quvchilar to'lov qila olmaydi.
             </p>
           )}
@@ -118,7 +118,7 @@ function EssayPrice() {
         save.mutate();
       }}
     >
-      <h2 className="flex items-center gap-2 font-extrabold">
+      <h2 className="flex items-center gap-2 font-bold">
         <PenLine size={18} className="text-brand" /> Esseni ustoz tekshirishi
       </h2>
       <p className="text-sm text-ink-3">O'quvchi varoqqa yozgan essesining rasmini yuboradi va shu summani to'laydi. AI tekshiruvi bepul (kuniga 2 ta).</p>
@@ -138,7 +138,7 @@ function Plans() {
   return (
     <div className="card p-5">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="font-extrabold">Tariflar</h2>
+        <h2 className="font-bold">Tariflar</h2>
         <button className="btn-secondary btn-sm" onClick={() => setEdit("new")}>
           <Plus size={14} /> Yangi tarif
         </button>
@@ -156,7 +156,7 @@ function Plans() {
                 {p.description ? ` · ${p.description}` : ""}
               </p>
             </div>
-            <span className="shrink-0 font-extrabold">{formatSum(p.priceUzs)} so'm</span>
+            <span className="shrink-0 font-bold">{formatSum(p.priceUzs)} so'm</span>
             <button className="btn-ghost btn-sm" onClick={() => setEdit(p)} aria-label="Tahrirlash">
               <Pencil size={14} />
             </button>

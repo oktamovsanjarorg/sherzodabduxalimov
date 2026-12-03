@@ -128,7 +128,7 @@ function CourseCard({ course }: { course: AdminCourse }) {
   return (
     <section className="card">
       <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-4 sm:gap-4 sm:px-5">
-        <InlineTitle value={course.title} onSave={(title) => update.mutate({ title })} className="text-lg font-extrabold" />
+        <InlineTitle value={course.title} onSave={(title) => update.mutate({ title })} className="text-lg font-bold" />
         <span className="flex-1" />
         <Toggle
           checked={course.isPublished}
@@ -201,7 +201,7 @@ function TopicBlock({ topic, index, topicIds }: { topic: AdminTopic; index: numb
   return (
     <div className="px-3 py-4 sm:px-5">
       <div className="mb-2 flex flex-wrap items-center gap-1 sm:flex-nowrap sm:gap-2">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface-3 text-xs font-extrabold text-ink-3">{index + 1}</span>
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface-3 text-xs font-bold text-ink-3">{index + 1}</span>
         <InlineTitle value={topic.title} onSave={(t) => rename.mutate(t)} className="font-bold" />
         <span className="flex-1" />
         <button

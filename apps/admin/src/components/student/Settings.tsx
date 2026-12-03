@@ -186,7 +186,9 @@ function Block({ s }: { s: StudentDetail }) {
     <Section title="Bloklash" hint="Bloklangan o'quvchi ilovani umuman ocha olmaydi. Ma'lumotlari saqlanadi.">
       {s.blocked ? (
         <div className="flex flex-wrap items-center gap-3">
-          <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">Bloklangan{s.blockedReason ? `: ${s.blockedReason}` : ""}</p>
+          <p className="rounded-lg border border-red-500/20 bg-red-50 px-3 py-2 text-sm text-red-700">
+            Bloklangan{s.blockedReason ? `: ${s.blockedReason}` : ""}
+          </p>
           <button className="btn-secondary btn-sm" disabled={block.isPending} onClick={() => block.mutate(false)}>
             Blokdan chiqarish
           </button>

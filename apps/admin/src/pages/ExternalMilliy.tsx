@@ -31,7 +31,7 @@ export function RaschCard({ t }: { t: ExternalTestDetail }) {
     <section className="card overflow-hidden">
       <div className="flex flex-wrap items-start gap-3 px-4 pt-4 sm:px-5">
         <div className="w-full min-w-0 sm:w-auto sm:flex-1">
-          <h2 className="font-extrabold">Rasch tahlili</h2>
+          <h2 className="font-bold">Rasch tahlili</h2>
           <p className="mt-1 max-w-3xl text-xs text-ink-3">
             {r.calibrated
               ? `Savollar qiyinligi shu ${r.n} ta natijadan hisoblandi: kam yechilgan savol qiyin (qiyinlik musbat) va ballga ko'proq ta'sir qiladi (og'irlik 1 dan katta).`
@@ -97,7 +97,7 @@ export function ResultCardModal({ t, row, onClose }: { t: ExternalTestDetail; ro
   const got = [...row.answers].reduce((s, x, j) => s + (x === "c" ? (w[j] ?? 1) : 0), 0);
   const all = w.reduce((s, x) => s + x, 0);
   const line = (label: string, value: string, strong = false) => (
-    <div key={label} className={`flex justify-between gap-4 py-1.5 ${strong ? "font-extrabold" : ""}`}>
+    <div key={label} className={`flex justify-between gap-4 py-1.5 ${strong ? "font-bold" : ""}`}>
       <span className={strong ? "" : "text-ink-2"}>{label}</span>
       <span className="tabular-nums">{value}</span>
     </div>
@@ -109,19 +109,19 @@ export function ResultCardModal({ t, row, onClose }: { t: ExternalTestDetail; ro
       footer={<CardImageButton t={t} row={row} className="btn-primary w-full" label="Rasm qilib yuklab olish" />}
     >
       <div className="rounded-xl border border-gold/40 bg-gold/5 p-4 text-sm">
-        <p className="text-xs font-bold uppercase tracking-wide text-ink-3">{t.title}</p>
+        <p className="text-[13px] font-semibold text-ink-3">{t.title}</p>
         <div className="mt-3 grid grid-cols-3 gap-2 text-center">
           <div className="rounded-lg bg-surface p-2">
             <p className="text-[11px] text-ink-3">Umumiy ball</p>
-            <p className="text-xl font-extrabold">{f.scaledScore != null ? formatScore(f.scaledScore) : "—"}</p>
+            <p className="text-xl font-bold">{f.scaledScore != null ? formatScore(f.scaledScore) : "—"}</p>
           </div>
           <div className="rounded-lg bg-surface p-2">
             <p className="text-[11px] text-ink-3">Foiz</p>
-            <p className="text-xl font-extrabold">{f.certPercent != null ? `${formatScore(f.certPercent)}%` : "—"}</p>
+            <p className="text-xl font-bold">{f.certPercent != null ? `${formatScore(f.certPercent)}%` : "—"}</p>
           </div>
           <div className="rounded-lg bg-surface p-2">
             <p className="text-[11px] text-ink-3">Daraja</p>
-            <p className="text-xl font-extrabold">{f.grade ?? "—"}</p>
+            <p className="text-xl font-bold">{f.grade ?? "—"}</p>
           </div>
         </div>
         <p className="mb-1 mt-4 font-bold">Bo'limlar bo'yicha test sinovi natijalari</p>

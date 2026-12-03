@@ -21,7 +21,7 @@ export function OfflineAgreement() {
     );
   return (
     <section className="card space-y-2 p-3 text-sm sm:p-4">
-      <h3 className="flex items-center gap-2 font-extrabold">
+      <h3 className="flex items-center gap-2 font-bold">
         <Scale size={16} /> AI va ustoz
       </h3>
       {a.count > 0 && a.meanAbs != null && a.within2 != null && (

@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clock, SlidersHorizontal, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { PermissionPicker, PermissionSummary } from "../components/PermissionPicker";
-import { Badge, ConfirmButton, Modal, PageHeader, Spinner } from "../components/ui";
+import { Badge, ConfirmButton, Modal, PageHeader, Spinner, Avatar } from "../components/ui";
 import { api, errMsg } from "../lib/api";
 import { loadSession } from "../lib/session";
 import { useToast } from "../lib/toast";
@@ -51,7 +51,7 @@ function AddForm({ onDone }: { onDone: () => void }) {
         if (username.trim()) add.mutate();
       }}
     >
-      <h2 className="text-base font-extrabold">Yordamchi qo'shish</h2>
+      <h2 className="text-base font-bold">Yordamchi qo'shish</h2>
       <div>
         <label className="label" htmlFor="staff-username">
           Telegram username
@@ -84,7 +84,7 @@ function StaffRows({ data, onEdit, onChanged }: { data: StaffList; onEdit: (e: E
         const name = [s.firstName, s.lastName].filter(Boolean).join(" ");
         return (
           <div key={s.id} className="flex flex-wrap items-center gap-3 px-4 py-4 sm:px-5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-bold text-white">{s.firstName[0]}</span>
+            <Avatar name={[s.firstName, s.lastName].filter(Boolean).join(" ")} />
             <div className="min-w-0 flex-1 basis-48">
               <p className="font-bold">
                 {name} {s.id === me.id && <span className="text-xs font-semibold text-ink-4">(siz)</span>}

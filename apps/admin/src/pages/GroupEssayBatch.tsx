@@ -99,7 +99,7 @@ function PromptCard({ d, onSaved }: { d: EssayBatchDetail; onSaved: () => void }
     <div className="card space-y-2 p-4">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-extrabold">{d.groupName}</h2>
+          <h2 className="text-lg font-bold">{d.groupName}</h2>
           {!edit && <p className="whitespace-pre-line text-sm text-ink-2">{d.prompt}</p>}
         </div>
         {!edit && (
