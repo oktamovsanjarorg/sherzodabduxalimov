@@ -9,7 +9,19 @@ export { purgeExpiredTrash, purgeFiles } from "./trash-purge";
 
 export const TRASH_DAYS = 30;
 export type TrashKind =
-  "STUDENT" | "LESSON" | "QUESTION" | "TEST" | "TOPIC" | "COURSE" | "GROUP" | "PASSAGE" | "EXTERNAL_TEST" | "OFFLINE_PAYMENT" | "PARENT_LINK" | "GOLD_ESSAY";
+  | "STUDENT"
+  | "LESSON"
+  | "QUESTION"
+  | "TEST"
+  | "TOPIC"
+  | "COURSE"
+  | "GROUP"
+  | "PASSAGE"
+  | "EXTERNAL_TEST"
+  | "OFFLINE_PAYMENT"
+  | "PARENT_LINK"
+  | "GOLD_ESSAY"
+  | "ESSAY";
 /** Prisma modeli -> jadval nomi (Prisma jadvallarni model nomi bilan yaratadi) */
 const TABLE: Record<TrashKind, string> = {
   STUDENT: "User",
@@ -24,6 +36,7 @@ const TABLE: Record<TrashKind, string> = {
   OFFLINE_PAYMENT: "OfflinePayment",
   PARENT_LINK: "ParentLink",
   GOLD_ESSAY: "GoldEssay",
+  ESSAY: "Essay",
 };
 
 /** Tiklashda xuddi shunday yozuv allaqachon bo'lsa (unique): nima qilish kerakligini aytadi */
@@ -33,6 +46,7 @@ const CONFLICT: Partial<Record<string, string>> = {
   OFFLINE_PAYMENT: "Tiklab bo'lmadi: shu oy uchun to'lov qayta belgilangan. Kerak bo'lsa, avval yangisini olib tashlang.",
   PARENT_LINK: "Tiklab bo'lmadi: bu ota-ona qayta ulangan (yoki so'rov yuborgan).",
   GOLD_ESSAY: "Tiklab bo'lmadi: shu esse sinov to'plamiga qayta qo'shilgan.",
+  ESSAY: "Tiklab bo'lmadi: shu guruh essesida bu o'quvchiga yangi esse kiritilgan. Avval yangisini o'chiring, keyin tiklang.",
 };
 
 type Tx = Prisma.TransactionClient | PrismaClient;

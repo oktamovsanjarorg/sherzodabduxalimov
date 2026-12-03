@@ -33,6 +33,7 @@ const KIND: Record<string, { label: string; Icon: typeof Users; open?: (id: stri
   OFFLINE_PAYMENT: { label: "Offline to'lov belgisi", Icon: Wallet },
   PARENT_LINK: { label: "Ota-ona ulanishi", Icon: UserRound },
   GOLD_ESSAY: { label: "Sinov to'plami essesi", Icon: PenLine },
+  ESSAY: { label: "Kiritilgan esse", Icon: PenLine },
 };
 const daysLeft = (iso: string) => Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000));
 

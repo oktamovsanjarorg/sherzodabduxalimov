@@ -2,7 +2,7 @@ import { ESSAY_STATUS_LABELS, type EssayReviewView, formatScore } from "@onatili
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bot, ImageOff, PenLine, Sparkles, Trash2, UserCheck } from "lucide-react";
 import { useState } from "react";
-import { Badge, Modal, Spinner } from "../components/ui";
+import { Badge, ConfirmButton, Modal, Spinner } from "../components/ui";
 import { api, errMsg } from "../lib/api";
 import { entryApi } from "../lib/essay-entry-api";
 import { fmtDateTime } from "../lib/format";
@@ -35,6 +35,7 @@ export function EssayDetailModal({ id, onClose }: { id: string; onClose: () => v
   if (e && grading) return <ReviewModal essay={e} onClose={() => setGrading(false)} />;
   const footer = e && (
     <>
+      {entered && e.status !== "AI_CHECKING" && <DeleteEntry id={e.id} graded={!!(ai || teacher)} onDone={onClose} />}
       {(e.pages > 0 || e.text) && <GoldAddButton essayId={e.id} />}
       {canAi && <EntryCheck id={e.id} retry={e.status === "AI_FAILED"} />}
       {canGrade && (
@@ -102,6 +103,27 @@ function EntryCheck({ id, retry }: { id: string; retry: boolean }) {
     <button className="btn-secondary" disabled={m.isPending} onClick={() => m.mutate()}>
       {m.isPending ? <Spinner /> : <Sparkles size={15} />} {retry ? "AI qayta tekshirsin" : "AI tekshirsin"}
     </button>
+  );
+}
+
+/** Siz kiritgan esse: noto'g'ri varoq, boshqa o'quvchiga kiritilgan va h.k. Baholangani korzinkaga tushadi */
+function DeleteEntry({ id, graded, onDone }: { id: string; graded: boolean; onDone: () => void }) {
+  const toast = useToast();
+  const qc = useQueryClient();
+  const m = useMutation({
+    mutationFn: () => entryApi.remove(id),
+    onSuccess: (r) => {
+      toast(r.trashed ? "Esse korzinkaga olindi: 30 kun ichida tiklash mumkin" : "Esse o'chirildi");
+      for (const key of ["essay-log", "essay-batch", "essay-batches", "trash"]) qc.invalidateQueries({ queryKey: [key] });
+      onDone();
+    },
+    onError: (e) => toast(errMsg(e), "error"),
+  });
+  const label = graded ? "Esse korzinkaga olinsinmi? O'quvchi uni endi ko'rmaydi" : "Esse o'chirilsinmi?";
+  return (
+    <ConfirmButton className="btn-ghost text-red-600" label={label} onConfirm={() => m.mutate()}>
+      {m.isPending ? <Spinner /> : <Trash2 size={15} />} Esseni o'chirish
+    </ConfirmButton>
   );
 }
 

@@ -1,4 +1,4 @@
-import { MAX_ESSAY_PAGES, type EssayBatchDetail, type EssayBatchRow, formatScore } from "@onatili/shared";
+import { MAX_ESSAY_PAGES, type EssayBatchCheckResult, type EssayBatchDetail, type EssayBatchRow, formatScore } from "@onatili/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Camera, ChevronRight, Sparkles, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -8,6 +8,15 @@ import { batchApi } from "../lib/essay-entry-api";
 import { matches } from "../lib/search";
 import { useToast } from "../lib/toast";
 import { EssayDetailModal, scoreTone } from "./EssayDetail";
+
+/** «AI'ga yuborish» natijasi: yuborilmay qolganlarning sababi ham aytiladi */
+function checkMessage(r: EssayBatchCheckResult) {
+  const parts = [r.queued ? `${r.queued} ta esse AI'ga yuborildi` : "Hech bir esse yuborilmadi"];
+  if (r.paused) parts.push(`${r.paused} tasi kutmoqda: AI hisobi to'xtagan, tiklangach o'zi tekshiriladi`);
+  if (r.failed) parts.push(`${r.failed} tasini yuborib bo'lmadi: birozdan keyin qayta bosing`);
+  if (!r.queued && !r.paused && !r.failed) return "Yuboriladigan esse yo'q";
+  return parts.join(". ");
+}
 
 /** Bitta guruh essesi: mavzu, o'quvchilar ro'yxati, varoq yuklash, AI'ga yuborish yoki o'zi baholash */
 export function GroupEssayBatch({ id, onBack }: { id: string; onBack: () => void }) {
@@ -23,7 +32,7 @@ export function GroupEssayBatch({ id, onBack }: { id: string; onBack: () => void
   const refresh = () => (qc.invalidateQueries({ queryKey: ["essay-batch", id] }), qc.invalidateQueries({ queryKey: ["essay-batches"] }));
   const check = useMutation({
     mutationFn: () => batchApi.check(id),
-    onSuccess: (r) => (toast(r.queued ? `${r.queued} ta esse AI'ga yuborildi` : "Yuboriladigan esse yo'q"), refresh()),
+    onSuccess: (r) => (toast(checkMessage(r), r.paused || r.failed ? "error" : "ok"), refresh()),
     onError: (e) => toast(errMsg(e), "error"),
   });
   const remove = useMutation({
@@ -37,7 +46,7 @@ export function GroupEssayBatch({ id, onBack }: { id: string; onBack: () => void
   const ready = d.rows.filter(
     (r) => r.essay && r.essay.pages > 0 && (r.essay.status === "DRAFT" || r.essay.status === "AI_FAILED") && r.essay.teacher === null,
   ).length;
-  const rows = d.rows.filter((r) => matches(find, r.name));
+  const rows = d.rows.filter((r) => matches(find, `${r.name} ${r.phone4 ?? ""}`));
   return (
     <div className="space-y-4">
       <button className="btn-ghost btn-sm" onClick={onBack}>
@@ -66,7 +75,7 @@ export function GroupEssayBatch({ id, onBack }: { id: string; onBack: () => void
         Har o'quvchining varog'ini suratga oling (ko'pi bilan {MAX_ESSAY_PAGES} ta). AI o'zidan tekshirmaydi: xohlasangiz «AI'ga yuborish»ni bosing yoki esseni
         ochib o'zingiz baholang. O'quvchi esseni siz baholaganingizdan keyin ko'radi.
       </p>
-      <SearchBox value={find} onChange={setFind} placeholder="O'quvchi ismi" />
+      <SearchBox value={find} onChange={setFind} placeholder="O'quvchi ismi yoki telefon oxiri" />
       <div className="card divide-y divide-line overflow-hidden empty:hidden">
         {rows.map((r) => (
           <Row key={r.userId} batchId={id} r={r} onOpen={() => r.essay && setOpen(r.essay.id)} onChanged={refresh} />
@@ -137,6 +146,7 @@ function Row({ batchId, r, onOpen, onChanged }: { batchId: string; r: EssayBatch
         <span className="min-w-0 flex-1">
           <span className="block truncate font-bold">
             {r.name}
+            {r.phone4 && <span className="ml-1.5 text-xs font-normal text-ink-3">…{r.phone4}</span>}
             {r.left && <span className="ml-1.5 text-xs font-normal text-ink-3">(guruhdan chiqqan)</span>}
           </span>
           <span className="block text-xs text-ink-3">

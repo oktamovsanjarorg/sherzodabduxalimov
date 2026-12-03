@@ -1,4 +1,5 @@
 import type {
+  EssayBatchCheckResult,
   EssayBatchDetail,
   EssayBatchGroup,
   EssayBatchInput,
@@ -26,7 +27,7 @@ export const entryApi = {
   addPage: async (id: string, file: File) => request<EssayEntryDraft>(`${base}/${id}/pages`, await jpeg(file)),
   removePage: (id: string, n: number) => request<EssayEntryDraft>(`${base}/${id}/pages/${n}`, { method: "DELETE" }),
   check: (id: string) => request<EssayEntryDraft>(`${base}/${id}/check`, json("POST")),
-  remove: (id: string) => request<{ ok: true }>(`${base}/${id}`, { method: "DELETE" }),
+  remove: (id: string) => request<{ ok: true; trashed: boolean }>(`${base}/${id}`, { method: "DELETE" }),
 };
 
 /** Guruh essesi: guruhga bitta mavzu, har o'quvchining varoqlari */
@@ -37,6 +38,6 @@ export const batchApi = {
   detail: (id: string) => request<EssayBatchDetail>(`${batches}/${id}`),
   setPrompt: (id: string, prompt: string) => request<{ ok: true }>(`${batches}/${id}/prompt`, json("PUT", { prompt })),
   addPage: async (id: string, userId: string, file: File) => request<EssayEntryDraft>(`${batches}/${id}/students/${userId}/pages`, await jpeg(file)),
-  check: (id: string) => request<{ queued: number }>(`${batches}/${id}/check`, json("POST")),
+  check: (id: string) => request<EssayBatchCheckResult>(`${batches}/${id}/check`, json("POST")),
   remove: (id: string) => request<{ ok: true }>(`${batches}/${id}`, { method: "DELETE" }),
 };

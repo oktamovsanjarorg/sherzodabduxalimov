@@ -7,6 +7,7 @@ import { essayAi } from "../ai/essay/setup";
 import { sniffImage } from "../billing/billing.service";
 import { ENV, type Env } from "../config/env";
 import { PrismaService } from "../prisma/prisma.service";
+import { TrashService } from "../trash/trash.service";
 import { userSearchWhere } from "../users/user-search";
 import { awaitsRequeue } from "./ai-pause";
 import { EssaysService } from "./essays.service";
@@ -27,6 +28,7 @@ export class EssayEntryService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly essays: EssaysService,
+    private readonly trash: TrashService,
     @Inject(ENV) private readonly env: Env,
   ) {
     this.mediaRoot = resolve(env.MEDIA_DIR);
@@ -110,12 +112,34 @@ export class EssayEntryService {
     return { id, status: "AI_CHECKING", pages: e.imageUrls.length };
   }
 
-  /** O'chirish: faqat hali hech kim baholamagan esse */
-  async remove(id: string) {
-    const e = await this.editable(id);
-    await this.prisma.essay.delete({ where: { id: e.id } });
-    await rm(join(this.mediaRoot, "essays", id), { recursive: true, force: true });
-    return { ok: true };
+  /**
+   * O'chirish (noto'g'ri varoq, boshqa o'quvchiga kiritilgan, adashib baholangan): istalgan paytda, AI tekshirayotganidan tashqari.
+   * Baholangan (AI yoki ustoz) esse korzinkaga tushadi (30 kun ichida tiklanadi); hali baholanmagani butunlay o'chadi —
+   * varoqni qayta suratga olish oson, kiritish oynasi chala yuklanganni ham shu yo'l bilan tozalaydi
+   */
+  async remove(actorId: string, id: string) {
+    const e = await this.prisma.essay.findFirst({
+      where: { id, enteredById: { not: null } },
+      select: {
+        id: true,
+        status: true,
+        prompt: true,
+        imageUrls: true,
+        _count: { select: { reviews: true } },
+        user: { select: { firstName: true, lastName: true } },
+      },
+    });
+    if (!e) throw new NotFoundException("Esse topilmadi");
+    if (e.status === "AI_CHECKING") throw new ConflictException("AI tekshirmoqda: tugagach o'chiring");
+    if (!e._count.reviews) {
+      await this.prisma.essay.deleteMany({ where: { id, status: e.status } });
+      await rm(join(this.mediaRoot, "essays", id), { recursive: true, force: true });
+      return { ok: true, trashed: false };
+    }
+    const title = `${fullName(e.user)} essesi: «${e.prompt.slice(0, 60)}»`;
+    await this.trash.remove({ kind: "ESSAY", id, title, actorId });
+    await this.prisma.auditLog.create({ data: { actorId, action: "essay.enter.delete", entity: "Essay", entityId: id, meta: { pages: e.imageUrls.length } } });
+    return { ok: true, trashed: true };
   }
 
   /** Ustoz kiritgan, hali baholanmagan (qoralama yoki AI xato bergan) esse */

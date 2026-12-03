@@ -57,7 +57,8 @@ export class EssayStatsService {
   async stats(days: EssayStatsPeriod): Promise<AdminEssayStats> {
     const since = this.since(days);
     const essays = await this.prisma.essay.findMany({
-      where: { status: { not: "DRAFT" }, ...(since ? { createdAt: { gte: since } } : {}) },
+      // Botdagi esselar: ustoz qog'ozdan kiritgani (guruh essesi, «Esse kiritish») bu yerda sanalmaydi
+      where: { status: { not: "DRAFT" }, enteredById: null, ...(since ? { createdAt: { gte: since } } : {}) },
       select: {
         mode: true,
         status: true,
