@@ -97,13 +97,14 @@ function PromptCard({ d, onSaved }: { d: EssayBatchDetail; onSaved: () => void }
   });
   return (
     <div className="card space-y-2 p-4">
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-bold">{d.groupName}</h2>
-          {!edit && <p className="whitespace-pre-line text-sm text-ink-2">{d.prompt}</p>}
+      <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
+        <div className="min-w-0 flex-1 basis-60">
+          <p className="text-[13px] font-semibold text-ink-4">Guruh essesi</p>
+          <h1 className="text-[24px] leading-tight">{d.groupName}</h1>
+          {!edit && <p className="mt-1 whitespace-pre-line text-[15px] text-ink-2">«{d.prompt}»</p>}
         </div>
         {!edit && (
-          <button className="btn-ghost btn-sm" onClick={() => (setText(d.prompt), setEdit(true))}>
+          <button className="btn-secondary btn-sm" onClick={() => (setText(d.prompt), setEdit(true))}>
             Mavzuni o'zgartirish
           </button>
         )}
