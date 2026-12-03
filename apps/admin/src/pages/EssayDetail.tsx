@@ -7,7 +7,6 @@ import { api, errMsg } from "../lib/api";
 import { entryApi } from "../lib/essay-entry-api";
 import { fmtDateTime } from "../lib/format";
 import { useToast } from "../lib/toast";
-import { GoldAddButton } from "./GoldAdd";
 import { ReviewModal } from "./HwEssays";
 
 /** Ballga qarab rang: 18+ yaxshi, 12+ o'rtacha, undan pasti zaif (24 ballik mezon) */
@@ -36,7 +35,6 @@ export function EssayDetailModal({ id, onClose }: { id: string; onClose: () => v
   const footer = e && (
     <>
       {entered && e.status !== "AI_CHECKING" && <DeleteEntry id={e.id} graded={!!(ai || teacher)} onDone={onClose} />}
-      {(e.pages > 0 || e.text) && <GoldAddButton essayId={e.id} />}
       {canAi && <EntryCheck id={e.id} retry={e.status === "AI_FAILED"} />}
       {canGrade && (
         <button className="btn-primary" onClick={() => setGrading(true)}>

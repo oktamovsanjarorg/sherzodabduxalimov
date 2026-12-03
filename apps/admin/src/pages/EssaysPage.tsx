@@ -13,7 +13,6 @@ import { fmtShortDateTime } from "../lib/format";
 import { useToast } from "../lib/toast";
 import { EssayEntryModal } from "./EssayEntryModal";
 import { EssayLog, EssayStats } from "./EssayInsights";
-import { GoldSet } from "./GoldSet";
 import { GroupEssays } from "./GroupEssays";
 import { HwEssays } from "./HwEssays";
 import { OfflineEssays } from "./OfflineEssays";
@@ -25,7 +24,6 @@ const SUBTITLES = {
   mock: "Ilovadagi (online) mock testlarda yozilgan esselar. Ball qo'yilgach, o'quvchiga umumiy natija va daraja bot orqali yuboriladi.",
   log: "Botda yuborilgan va siz kiritgan barcha esselar: kim yubordi, AI va ustoz qancha ball qo'ydi. Bosing: har band bo'yicha baho, xatolar va tavsiyalar.",
   stats: "Esselar soni, o'rtacha ball va o'quvchilar qaysi bandlarda zaif.",
-  gold: "AI tekshiruvi qanchalik to'g'riligini o'lchash uchun: aynan ko'chirilgan esselar va ikki ustozning mustaqil bahosi.",
 } as const;
 
 type Source = keyof typeof SUBTITLES;
@@ -66,7 +64,6 @@ export function EssaysPage() {
             ["offline", "Offline esse"],
             ["log", "Barcha esselar"],
             ["stats", "Statistika"],
-            ["gold", "Sinov to'plami"],
           ] as const
         }
       />
@@ -80,8 +77,6 @@ export function EssaysPage() {
         <OfflineEssays />
       ) : source === "log" ? (
         <EssayLog />
-      ) : source === "gold" ? (
-        <GoldSet />
       ) : (
         <EssayStats />
       )}
