@@ -11,6 +11,7 @@ import { matches } from "../lib/search";
 import { api, errMsg } from "../lib/api";
 import { fmtShortDateTime } from "../lib/format";
 import { useToast } from "../lib/toast";
+import { GradeSwitch } from "../components/nav-ui";
 import { EssayEntryModal } from "./EssayEntryModal";
 import { EssayLog, EssayStats } from "./EssayInsights";
 import { GroupEssays } from "./GroupEssays";
@@ -35,7 +36,8 @@ export function EssaysPage() {
   const dash = useQuery({ queryKey: ["dashboard"], queryFn: api.dashboard, refetchInterval: 30_000 });
   const by = dash.data?.pendingEssaysBy;
   const fromUrl = params.get("tab") as Source | null;
-  const source: Source = fromUrl && SOURCES.includes(fromUrl) ? fromUrl : by && !by.hw && by.mock ? "mock" : "hw";
+  // Kutayotgan esse bo'lsa o'sha navbat, aks holda eng ko'p ishlatiladigan «Guruh essesi»
+  const source: Source = fromUrl && SOURCES.includes(fromUrl) ? fromUrl : by?.hw ? "hw" : by?.mock ? "mock" : "group";
   const setSource = (s: Source) => setParams({ tab: s }, { replace: true });
   const [entry, setEntry] = useState(false);
   const qc = useQueryClient();
@@ -44,6 +46,7 @@ export function EssaysPage() {
   const count = (n?: number) => (n ? <span className="ml-1.5 rounded-full bg-red-600 px-1.5 text-[11px] text-white">{n}</span> : null);
   return (
     <>
+      {!inBatch && <GradeSwitch current="essays" />}
       {!inBatch && (
         <PageHeader
           title="Esselar"
@@ -63,11 +66,12 @@ export function EssaysPage() {
           onChange={setSource}
           options={
             [
-              ["hw", <>Qo'lyozma{count(by?.hw)}</>],
-              ["mock", <>Online esse{count(by?.mock)}</>],
+              // Tartib prod'dagi ishlatilish bo'yicha: guruh va offline esse har kuni, bot esselari kamroq
               ["group", "Guruh essesi"],
               ["offline", "Offline esse"],
               ["log", "Barcha esselar"],
+              ["hw", <>Qo'lyozma{count(by?.hw)}</>],
+              ["mock", <>Online esse{count(by?.mock)}</>],
               ["stats", "Statistika"],
             ] as const
           }

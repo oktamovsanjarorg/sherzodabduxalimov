@@ -56,7 +56,7 @@ const ADMIN_ROUTES = [
   "/external",
   "/backups",
   "/trash",
-  "/more",
+  "/advisor",
 ];
 
 // Telegram'ning standart mavzulari (Android)

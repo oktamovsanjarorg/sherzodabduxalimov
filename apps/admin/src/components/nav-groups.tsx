@@ -7,18 +7,16 @@ import {
   ClipboardList,
   DatabaseBackup,
   FileSpreadsheet,
-  GraduationCap,
-  Home,
   House,
   LibraryBig,
   Megaphone,
-  MoreHorizontal,
   PenLine,
   Sparkles,
   Tags,
   Trash2,
   UserCog,
   Users,
+  UsersRound,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -27,107 +25,102 @@ import { useDismissed, useReconcileDismissed } from "../lib/dismiss";
 import { COUNT_KEYS, todoCounts } from "../lib/todo";
 import { can, isOwner } from "../lib/session";
 
-export interface NavGroup {
+export interface NavItem {
   to: string;
   label: string;
   Icon: LucideIcon;
-  /** Shu guruhga tegishli sahifalar */
+  /** Shu bo'limga tegishli sahifalar */
   match: RegExp;
-  /** Guruh ichidagi bo'limlar (yuqorida almashtirgich sifatida chiqadi) */
-  sub?: { to: string; label: string; match: RegExp; badge?: number; Icon?: LucideIcon }[];
   badge?: number;
-  /** Kompyuter sidebar'ida shu guruh ichida ko'rsatiladi (telefonda pastki tugma alohida) */
-  sidebarIn?: string;
-  /** Faqat telefonda (pastki menyuda) */
-  mobileOnly?: boolean;
 }
 
-type Sub = NonNullable<NavGroup["sub"]>[number];
-/** Ruxsat bo'lsagina bo'lim chiqadi */
-const only = (ok: boolean, item: Sub): Sub[] => (ok ? [item] : []);
+export interface NavSection {
+  title?: string;
+  items: NavItem[];
+  /** Kam ishlatiladigan bo'limlar: yig'ilgan turadi, bosilsa ochiladi */
+  collapsible?: boolean;
+}
 
-export function useNavGroups(): NavGroup[] {
+/** Ruxsat bo'lsagina bo'lim chiqadi */
+const only = (ok: boolean, item: NavItem): NavItem[] => (ok ? [item] : []);
+
+/**
+ * Admin navigatsiyasi: yon panel (kompyuter), ☰ panel va pastki menyu (telefon) shu bitta ro'yxatdan.
+ * Tartib prod'dagi ishlatilish bo'yicha (AuditLog, 2026-11/12): o'quvchilar, ota-ona tasdiqlash, offline to'lov,
+ * davomat va offline esse — har kuni; kontent, e'lon, tariflar — oyda bir-ikki marta («Boshqa» ichida)
+ */
+export function useNav(): { sections: NavSection[]; tabs: NavItem[]; all: NavItem[] } {
   const owner = isOwner();
-  // Kutayotgan ota-ona so'rovlari soni: navigatsiya tugmasida ko'rsatiladi
   const dash = useQuery({ queryKey: ["dashboard"], queryFn: api.dashboard, refetchInterval: 30_000 });
   // Bosh sahifada yashirilgan xabar menyuda ham raqam bilan chiqmaydi (yangi ish qo'shilsa qaytadi)
   const { hidden } = useDismissed();
   useReconcileDismissed(dash.data && todoCounts(dash.data), (k) => COUNT_KEYS.has(k));
-  const shown = (key: string, n?: number) => (n && !hidden(key, n) ? n : 0);
-  const essays = can("ESSAYS") ? shown("essays", dash.data?.pendingEssays) : 0;
-  const people = (can("STUDENTS") ? shown("newStudents", dash.data?.newStudents) : 0) + (can("PARENTS") ? shown("parents", dash.data?.pendingParents) : 0);
-  const payments = can("PAYMENTS") ? shown("payments", dash.data?.pendingPayments) : 0;
-  // Pul va boshqaruv: ruxsatga qarab; xodimlar va zaxira faqat egada
-  const admin = [
-    ...only(can("PAYMENTS"), { to: "/payments", Icon: Wallet, label: "To'lovlar", match: /^\/payments/, badge: payments || undefined }),
-    ...only(can("BILLING"), { to: "/billing", Icon: Tags, label: "Tariflar", match: /^\/billing/ }),
-    ...only(owner, { to: "/staff", Icon: UserCog, label: "Xodimlar", match: /^\/staff/ }),
-    ...only(can("TRASH"), { to: "/trash", Icon: Trash2, label: "Korzinka", match: /^\/trash/ }),
-    ...only(owner, { to: "/backups", Icon: DatabaseBackup, label: "Zaxira", match: /^\/backups/ }),
+  const shown = (key: string, n?: number) => (n && !hidden(key, n) ? n : undefined);
+  const essays = can("ESSAYS") ? shown("essays", dash.data?.pendingEssays) : undefined;
+  const people =
+    (can("STUDENTS") ? (shown("newStudents", dash.data?.newStudents) ?? 0) : 0) + (can("PARENTS") ? (shown("parents", dash.data?.pendingParents) ?? 0) : 0);
+  const payments = can("PAYMENTS") ? shown("payments", dash.data?.pendingPayments) : undefined;
+
+  const students: NavItem = { to: "/students", label: "O'quvchilar", Icon: Users, match: /^\/students/, badge: people || undefined };
+  const attendance: NavItem = { to: "/attendance", label: "Davomat", Icon: CalendarCheck, match: /^\/attendance/ };
+  const pay: NavItem = { to: "/payments", label: "To'lovlar", Icon: Wallet, match: /^\/payments/, badge: payments };
+  const essaysItem: NavItem = { to: "/essays", label: "Esselar", Icon: PenLine, match: /^\/essays/, badge: essays };
+  const external: NavItem = { to: "/external", label: "Offline testlar", Icon: FileSpreadsheet, match: /^\/external/ };
+
+  const sections: NavSection[] = [
+    { items: [{ to: "/", label: "Bugun", Icon: House, match: /^\/$/ }] },
+    {
+      title: "Har kunlik ish",
+      items: [
+        ...only(can("STUDENTS"), students),
+        ...only(can("GROUPS"), attendance),
+        ...only(can("PAYMENTS"), pay),
+        ...only(can("ESSAYS"), essaysItem),
+        ...only(can("EXTERNAL"), external),
+      ],
+    },
+    {
+      title: "Tahlil",
+      items: [
+        ...only(can("STATS"), { to: "/stats", label: "Statistika", Icon: ChartColumn, match: /^\/stats/ }),
+        ...only(can("STATS"), { to: "/advisor", label: "Yordamchi", Icon: Sparkles, match: /^\/advisor/ }),
+      ],
+    },
+    {
+      title: "Boshqaruv",
+      items: [
+        ...only(owner, { to: "/staff", label: "Xodimlar", Icon: UserCog, match: /^\/staff/ }),
+        ...only(can("TRASH"), { to: "/trash", label: "Korzinka", Icon: Trash2, match: /^\/trash/ }),
+        ...only(owner, { to: "/backups", label: "Zaxira", Icon: DatabaseBackup, match: /^\/backups/ }),
+      ],
+    },
+    {
+      title: "Kontent va boshqalar",
+      collapsible: true,
+      items: [
+        ...only(can("ANNOUNCE"), { to: "/announcements", label: "E'lonlar", Icon: Megaphone, match: /^\/announcements/ }),
+        ...only(can("PARENTS"), { to: "/parents", label: "Ota-onalar", Icon: UsersRound, match: /^\/parents/ }),
+        ...only(can("CONTENT"), { to: "/content", label: "Darslar", Icon: BookOpen, match: /^\/(content|lessons)/ }),
+        ...only(can("CONTENT"), { to: "/tests", label: "Testlar", Icon: ClipboardList, match: /^\/tests/ }),
+        ...only(can("CONTENT"), { to: "/questions", label: "Savollar banki", Icon: LibraryBig, match: /^\/questions/ }),
+        ...only(can("BILLING"), { to: "/billing", label: "Tariflar", Icon: Tags, match: /^\/billing/ }),
+      ],
+    },
+  ].filter((s) => s.items.length > 0);
+
+  // Telefonning pastki menyusi: eng ko'p ishlatiladigan 4 ish (ruxsat bo'lganlari)
+  const grade: NavItem = {
+    to: can("ESSAYS") ? "/essays" : "/external",
+    label: "Baholash",
+    Icon: ClipboardCheck,
+    match: /^\/(essays|external)/,
+    badge: essays,
+  };
+  const tabs = [
+    ...only(can("STUDENTS"), students),
+    ...only(can("GROUPS"), attendance),
+    ...only(can("PAYMENTS"), { ...pay, label: "To'lov" }),
+    ...only(can("ESSAYS") || can("EXTERNAL"), grade),
   ];
-  const groups: NavGroup[] = [
-    {
-      to: "/",
-      label: "Asosiy",
-      Icon: Home,
-      match: /^\/($|stats|advisor)/,
-      sub: [
-        { to: "/", Icon: House, label: "Bugun", match: /^\/$/ },
-        ...only(can("STATS"), { to: "/advisor", Icon: Sparkles, label: "Yordamchi", match: /^\/advisor/ }),
-        ...only(can("STATS"), { to: "/stats", Icon: ChartColumn, label: "Statistika", match: /^\/stats/ }),
-      ],
-    },
-    {
-      to: "/content",
-      label: "Kontent",
-      Icon: BookOpen,
-      // Ish tartibi bo'yicha: darslar → ularga testlar → testlar uchun savollar banki
-      match: /^\/(content|lessons|questions|tests)/,
-      sub: can("CONTENT")
-        ? [
-            { to: "/content", Icon: BookOpen, label: "Darslar", match: /^\/(content|lessons)/ },
-            { to: "/tests", Icon: ClipboardList, label: "Testlar", match: /^\/tests/ },
-            { to: "/questions", Icon: LibraryBig, label: "Savollar banki", match: /^\/questions/ },
-          ]
-        : [],
-    },
-    {
-      // O'quvchi ishini baholash: tekshiriladigan esselar va qog'ozda o'tkazilgan test natijalari
-      to: can("ESSAYS") ? "/essays" : "/external",
-      label: "Baholash",
-      Icon: ClipboardCheck,
-      match: /^\/(essays|external)/,
-      badge: essays || undefined,
-      sub: [
-        ...only(can("ESSAYS"), { to: "/essays", Icon: PenLine, label: "Esselar", match: /^\/essays/, badge: essays || undefined }),
-        ...only(can("EXTERNAL"), { to: "/external", Icon: FileSpreadsheet, label: "Offline testlar", match: /^\/external/ }),
-      ],
-    },
-    {
-      to: can("STUDENTS") ? "/students" : can("GROUPS") ? "/attendance" : "/announcements",
-      label: "O'quvchilar",
-      Icon: GraduationCap,
-      match: /^\/(students|attendance|parents|announcements)/,
-      // Yangi kelganlar va ota-ona so'rovlari O'quvchilar sahifasining tepasida ko'rib chiqiladi
-      badge: people || undefined,
-      sub: [
-        ...only(can("STUDENTS"), { to: "/students", Icon: Users, label: "O'quvchilar", match: /^\/(students|parents)/, badge: people || undefined }),
-        ...only(can("GROUPS"), { to: "/attendance", Icon: CalendarCheck, label: "Davomat", match: /^\/attendance/ }),
-        ...only(can("ANNOUNCE"), { to: "/announcements", Icon: Megaphone, label: "E'lonlar", match: /^\/announcements/ }),
-      ],
-    },
-    // Telefonda «Ko'proq»: bo'limlar ro'yxati va chiqish
-    admin.length
-      ? {
-          to: "/more",
-          label: "Ko'proq",
-          Icon: MoreHorizontal,
-          match: /^\/(more|staff|payments|billing|trash|backups)/,
-          badge: payments || undefined,
-          sub: admin,
-        }
-      : { to: "/more", label: "Ko'proq", Icon: MoreHorizontal, match: /^\/more/, mobileOnly: true },
-  ];
-  // Ruxsat berilmagan guruhlar menyudan butunlay yo'qoladi
-  return groups.filter((g) => !g.sub || g.sub.length > 0);
+  return { sections, tabs, all: sections.flatMap((s) => s.items) };
 }

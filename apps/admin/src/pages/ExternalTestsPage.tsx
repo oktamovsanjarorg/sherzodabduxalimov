@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Download, FileSpreadsheet, FileText, Link2, PenLine, Trash2, Trophy, Upload } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { GradeSwitch } from "../components/nav-ui";
 import { Badge, Chips, ConfirmButton, Empty, Modal, NoMatch, PageHeader, SearchBox, Segmented, Spinner } from "../components/ui";
 import { matches } from "../lib/search";
 import { api, errMsg } from "../lib/api";
@@ -28,6 +29,7 @@ export function ExternalTestsPage() {
   const navigate = useNavigate();
   return (
     <>
+      <GradeSwitch current="external" />
       <PageHeader
         title="Offline testlar"
         subtitle="Qog'ozda o'tkazilgan test natijalarini CSV (matrix.csv) orqali import qiling: tahlil va reyting chiqadi. O'quvchi va ota-ona natijani «E'lon qilish»dan keyin ko'radi."

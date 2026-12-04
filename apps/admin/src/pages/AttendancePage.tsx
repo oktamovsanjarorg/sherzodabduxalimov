@@ -285,8 +285,8 @@ function DayView({ groupId, date, q, onClear }: { groupId: string; date: string;
 
       {/* Telefonda ham doim ko'rinadigan panel */}
       <div
-        // Telefonda pastki navigatsiya (64px) ustida turadi
-        className="fixed inset-x-0 bottom-[calc(64px+var(--safe-bottom))] z-20 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur md:bottom-0"
+        // Telefonda pastki menyu (56px) ustida; kompyuterda yon panel kengligidan boshlanadi (--sidebar-w, Layout)
+        className="fixed inset-x-0 bottom-[calc(3.5rem+var(--safe-bottom))] z-20 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur md:bottom-0 md:left-[var(--sidebar-w)]"
       >
         {/* Telefonda bitta qator: faqat hozir kerakli tugma (saqlanmagan o'zgarish bo'lsa Saqlash, bo'lmasa Yuborish) */}
         <div className="mx-auto flex max-w-6xl items-center gap-2">

@@ -64,7 +64,7 @@ function waiting(x: AdminDashboard, can: (p: Permission) => boolean): TodoItem[]
       key: "payments",
       count: n.payments,
       perm: "PAYMENTS",
-      to: "/payments",
+      to: "/payments?tab=PENDING",
       tone: "amber",
       Icon: CreditCard,
       title: `${n.payments} ta to'lov cheki kutmoqda`,

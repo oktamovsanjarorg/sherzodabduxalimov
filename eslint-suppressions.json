@@ -111,11 +111,6 @@
       "count": 1
     }
   },
-  "apps/admin/src/pages/MorePage.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    }
-  },
   "apps/admin/src/pages/OfflineLedger.tsx": {
     "max-lines-per-function": {
       "count": 1

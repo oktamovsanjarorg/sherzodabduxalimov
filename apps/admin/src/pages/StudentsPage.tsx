@@ -17,7 +17,8 @@ export function StudentsPage() {
   const [params, setParams] = useSearchParams();
   const groupId = params.get("group") ?? "";
   const [q, setQ] = useState("");
-  const [adding, setAdding] = useState<"one" | "bulk" | null>(null);
+  // Bosh sahifadagi «O'quvchi qo'shish» (?add=1) oynani darhol ochadi
+  const [adding, setAdding] = useState<"one" | "bulk" | null>(params.get("add") ? "one" : null);
   const [managing, setManaging] = useState(params.get("groups") === "1");
   const groups = useQuery({ queryKey: ["groups"], queryFn: api.groups });
   const roster = useQuery({
@@ -74,7 +75,7 @@ export function StudentsPage() {
         </Chip>
         {active.map((g) => (
           <Chip key={g.id} on={groupId === g.id} onClick={() => setGroup(g.id)}>
-            {g.name} <span className="opacity-60">{g.studentCount}</span>
+            {g.name} <span className="opacity-80">{g.studentCount}</span>
           </Chip>
         ))}
         <Chip on={groupId === "none"} onClick={() => setGroup("none")}>

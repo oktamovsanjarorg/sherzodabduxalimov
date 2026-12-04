@@ -37,7 +37,7 @@ export function MobileBar({ children }: { children: ReactNode }) {
   return (
     <>
       <div className="h-16 md:hidden" />
-      <div className="glass fixed inset-x-0 z-20 border-t border-line/70 px-4 py-2.5 md:hidden" style={{ bottom: "calc(4rem + var(--safe-bottom))" }}>
+      <div className="glass fixed inset-x-0 z-20 border-t border-line/70 px-4 py-2.5 md:hidden" style={{ bottom: "calc(3.5rem + var(--safe-bottom))" }}>
         {children}
       </div>
     </>
@@ -198,8 +198,8 @@ export function Spinner({ className = "" }: { className?: string }) {
 
 export function Empty({ title, hint, action, Icon = Inbox }: { title: string; hint?: string; action?: ReactNode; Icon?: LucideIcon }) {
   return (
-    <div className="card flex animate-fade-up flex-col items-center gap-1.5 px-6 py-14 text-center">
-      <span className="mb-2 grid h-14 w-14 place-items-center rounded-[18px] bg-gradient-to-b from-brand-soft to-brand-soft/40 text-brand ring-1 ring-inset ring-brand/10">
+    <div className="card flex flex-col items-center gap-1.5 px-6 py-14 text-center">
+      <span className="mb-2 grid h-12 w-12 place-items-center rounded-2xl bg-surface-3 text-ink-3">
         <Icon size={24} strokeWidth={1.9} />
       </span>
       <p className="text-[17px] font-semibold">{title}</p>
@@ -228,26 +228,14 @@ export function Field({ label, children, hint }: { label: string; children: Reac
 
 export { Chips, NoMatch, SearchBox, Segmented } from "./ui-lists";
 
-/** Bosh harfli avatar (Kontaktlar uslubi): rang ismdan hisoblanadi, har safar bir xil */
-const AVATAR = [
-  "from-emerald-400 to-emerald-600",
-  "from-sky-400 to-sky-600",
-  "from-violet-400 to-violet-600",
-  "from-amber-400 to-orange-500",
-  "from-teal-400 to-teal-600",
-  "from-blue-400 to-blue-600",
-  "from-red-400 to-red-500",
-  "from-slate-400 to-slate-600",
-];
+/** Bosh harfli avatar: neytral kulrang doira */
 export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   const initials = ((parts[0]?.[0] ?? "?") + (parts[1]?.[0] ?? "")).toUpperCase();
-  let h = 0;
-  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return (
     <span
       aria-hidden
-      className={`grid shrink-0 place-items-center rounded-full bg-gradient-to-b font-semibold text-white ${AVATAR[h % AVATAR.length]}`}
+      className="grid shrink-0 place-items-center rounded-full bg-surface-3 font-semibold text-ink-2"
       style={{ width: size, height: size, fontSize: Math.round(size * 0.38) }}
     >
       {initials}
