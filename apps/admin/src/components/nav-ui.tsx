@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { can, clearSession, type Session } from "../lib/session";
 import type { NavItem, NavSection } from "./nav-groups";
-import { ThemeCycleButton, ThemeSwitch } from "./ThemeSwitch";
 import { Avatar, Segmented } from "./ui";
 
 const MORE_KEY = "onatili-admin-nav-more";
@@ -125,7 +124,6 @@ export function UserRow({ user, rail }: { user: Session["user"]; rail: boolean }
   if (rail)
     return (
       <div className="flex flex-col items-center gap-1 border-t border-line py-3">
-        <ThemeCycleButton />
         <button className="btn-ghost h-9 w-9 rounded-xl p-0 text-ink-3" onClick={logout} title="Chiqish" aria-label="Chiqish">
           <LogOut size={17} />
         </button>
@@ -138,7 +136,6 @@ export function UserRow({ user, rail }: { user: Session["user"]; rail: boolean }
         <p className="truncate text-[13px] font-semibold">{name}</p>
         <p className="text-[12px] text-ink-4">{ROLE_LABELS[user.role]}</p>
       </div>
-      <ThemeCycleButton />
       <button className="btn-ghost h-8 w-8 rounded-lg p-0 text-ink-3" onClick={logout} title="Chiqish (qayta kirish: botga /admin)" aria-label="Chiqish">
         <LogOut size={16} />
       </button>
@@ -184,8 +181,7 @@ export function Drawer({ sections, user, onClose }: { sections: NavSection[]; us
           </button>
         </div>
         <NavList sections={sections} />
-        <div className="space-y-2 border-t border-line px-4 py-3">
-          <ThemeSwitch />
+        <div className="border-t border-line px-4 py-3">
           <button className="btn w-full text-red-700 hover:bg-red-50" onClick={logout}>
             <LogOut size={16} /> Chiqish
           </button>
