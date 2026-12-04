@@ -38,8 +38,8 @@ export function Inbox({ groups }: { groups: AdminGroup[] }) {
         aria-expanded={open}
         className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-left transition-colors hover:bg-surface-2 sm:px-5"
       >
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px] bg-amber-500 text-white shadow-sm">
-          <InboxIcon size={18} strokeWidth={2.2} />
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-surface-3 text-ink-2">
+          <InboxIcon size={18} />
         </span>
         <span className="text-[16px] font-semibold text-ink sm:text-[15px]">Ko'rib chiqish kerak</span>
         <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] font-bold tabular-nums text-white">

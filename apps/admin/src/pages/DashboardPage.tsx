@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, CalendarCheck, ChevronRight, ClipboardList, LibraryBig, Plus, Users } from "lucide-react";
+import { BookOpen, CalendarCheck, ChevronRight, ClipboardList, LibraryBig, PenLine, UserPlus, Users, Wallet } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { AdviceList, useReconcileAdvice } from "../components/Advisor";
 import { TodoList } from "../components/TodoList";
 import { Spinner } from "../components/ui";
 import { api, errMsg } from "../lib/api";
-import { can, loadSession } from "../lib/session";
+import { can } from "../lib/session";
 import { todoItems } from "../lib/todo";
 
 const WEEKDAYS = ["yakshanba", "dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba"];
@@ -16,7 +16,6 @@ const today = (d = new Date()) => `${WEEKDAYS[d.getDay()]}, ${d.getDate()}-${MON
 
 export function DashboardPage() {
   const d = useQuery({ queryKey: ["dashboard"], queryFn: api.dashboard, refetchInterval: 30_000 });
-  const name = loadSession()?.user.firstName ?? "";
 
   if (d.isPending) return <Spinner className="text-ink-4" />;
   if (d.isError) return <p className="text-sm text-red-600">{errMsg(d.error)}</p>;
@@ -24,8 +23,8 @@ export function DashboardPage() {
   return (
     <div className="space-y-8">
       <div>
-        <p className="text-[13px] font-semibold text-ink-4 first-letter:uppercase">{today()}</p>
-        <h1 className="mt-0.5 text-[30px] leading-tight sm:text-[34px]">Assalomu alaykum, {name}</h1>
+        <h1 className="text-[28px] font-bold leading-tight tracking-tight sm:text-[32px]">Bugun</h1>
+        <p className="mt-0.5 text-[15px] text-ink-3 first-letter:uppercase">{today()}</p>
       </div>
 
       {/* Bugun nima qilish kerak */}
@@ -34,19 +33,15 @@ export function DashboardPage() {
       {/* Yordamchi: eng muhim tavsiyalar (to'liq ro'yxat /advisor da) */}
       {can("STATS") && <AdvisorTeaser />}
 
-      {/* Tezkor amallar */}
-      {(can("CONTENT") || can("GROUPS")) && (
+      {/* Tezkor amallar: prod'da eng ko'p qilinadigan ishlar (AuditLog) */}
+      {(can("STUDENTS") || can("GROUPS") || can("PAYMENTS") || can("ESSAYS")) && (
         <section>
           <h2 className="section-title mb-3 px-1">Tezkor amallar</h2>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {can("CONTENT") && (
-              <>
-                <Quick to="/content" Icon={Plus} label="Dars qo'shish" />
-                <Quick to="/questions" Icon={LibraryBig} label="Savollar banki" />
-                <Quick to="/tests/new?type=MOCK" Icon={ClipboardList} label="Mock test" />
-              </>
-            )}
+            {can("STUDENTS") && <Quick to="/students?add=1" Icon={UserPlus} label="O'quvchi qo'shish" />}
             {can("GROUPS") && <Quick to="/attendance" Icon={CalendarCheck} label="Davomat" />}
+            {can("PAYMENTS") && <Quick to="/payments" Icon={Wallet} label="Pul to'ladi" />}
+            {can("ESSAYS") && <Quick to="/essays?tab=group" Icon={PenLine} label="Guruh essesi" />}
           </div>
         </section>
       )}
@@ -85,8 +80,8 @@ export function DashboardPage() {
 function Quick({ to, Icon, label }: { to: string; Icon: typeof Users; label: string }) {
   return (
     <Link to={to} className="card-tap flex items-center gap-3 p-3.5 text-[15px] font-semibold sm:text-sm">
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-brand text-white shadow-sm">
-        <Icon size={18} strokeWidth={2.2} />
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-surface-3 text-brand">
+        <Icon size={18} />
       </span>
       {label}
     </Link>

@@ -11,7 +11,8 @@ import { fmtDate, fmtShortDateTime } from "../lib/format";
 import { useToast } from "../lib/toast";
 
 type Tab = PaymentStatusName | "SUBS" | "OFFLINE";
-const TABS: Tab[] = ["PENDING", "APPROVED", "REJECTED", "SUBS", "OFFLINE"];
+// Tartib ishlatilish bo'yicha: offline guruh to'lovi har kuni, online chek kam
+const TABS: Tab[] = ["OFFLINE", "PENDING", "SUBS", "APPROVED", "REJECTED"];
 const REASONS = ["Summa to'liq emas", "Chek o'qilmaydi", "Pul kartaga tushmagan", "Boshqa to'lovning cheki"];
 const REVOKE_REASONS = ["Xato tasdiqlangan", "Pul qaytarildi", "Pul kartaga tushmagan", "Boshqa o'quvchiniki"];
 const date = fmtDate;
@@ -19,8 +20,8 @@ const dateTime = fmtShortDateTime;
 
 export function PaymentsPage() {
   const [params, setParams] = useSearchParams();
-  const tab: Tab = TABS.includes(params.get("tab") as Tab) ? (params.get("tab") as Tab) : "PENDING";
-  const setTab = (t: Tab) => setParams(t === "PENDING" ? {} : { tab: t }, { replace: true });
+  const tab: Tab = TABS.includes(params.get("tab") as Tab) ? (params.get("tab") as Tab) : "OFFLINE";
+  const setTab = (t: Tab) => setParams(t === "OFFLINE" ? {} : { tab: t }, { replace: true });
   const [granting, setGranting] = useState(false);
   const [q, setQ] = useState("");
   const pending = useQuery({ queryKey: ["payments", "PENDING"], queryFn: () => api.payments("PENDING"), refetchInterval: 15_000 });
@@ -30,11 +31,18 @@ export function PaymentsPage() {
     <>
       <PageHeader
         title="To'lovlar"
-        subtitle="O'quvchi kartaga pul o'tkazib chek yuboradi. Pul tushganini tekshirib tasdiqlang: obuna avtomatik ochiladi."
+        subtitle={
+          tab === "OFFLINE"
+            ? "Guruhda o'qiydiganlar: kim shu oy to'lagan, kim qarzdor. Naqd yoki kartaga to'lasa «To'ladi»ni bosing."
+            : "O'quvchi kartaga pul o'tkazib chek yuboradi. Pul tushganini tekshirib tasdiqlang: obuna avtomatik ochiladi."
+        }
         actions={
-          <button className="btn-secondary" onClick={() => setGranting(true)}>
-            <Gift size={16} /> Qo'lda obuna berish
-          </button>
+          // Online obuna kam ishlatiladi: tugma faqat online tablarda
+          tab !== "OFFLINE" && (
+            <button className="btn-secondary" onClick={() => setGranting(true)}>
+              <Gift size={16} /> Qo'lda obuna berish
+            </button>
+          )
         }
       />
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -43,11 +51,11 @@ export function PaymentsPage() {
           onChange={setTab}
           options={
             [
-              ["PENDING", `Kutilmoqda${n ? ` (${n})` : ""}`],
+              ["OFFLINE", "Offline guruhlar"],
+              ["PENDING", `Cheklar${n ? ` (${n})` : ""}`],
+              ["SUBS", "Online obunalar"],
               ["APPROVED", "Tasdiqlangan"],
               ["REJECTED", "Rad etilgan"],
-              ["SUBS", "Online obunalar"],
-              ["OFFLINE", "Offline guruhlar"],
             ] as const
           }
         />

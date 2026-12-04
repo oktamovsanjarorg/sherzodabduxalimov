@@ -7,12 +7,12 @@ import type { TodoItem } from "../lib/todo";
 /** Birdaniga ko'rinadigan xabarlar; qolgani «Yana N ta» tugmasi ostida */
 const LIMIT = 8;
 
-/** Qator ikonkasi rangi (iOS Sozlamalar uslubi: rangli kvadrat, oq belgi) */
+/** Holat nuqtasi rangi (ikonka o'zi neytral) */
 const TONES: Record<TodoItem["tone"], string> = {
   amber: "bg-amber-500",
   brand: "bg-brand",
   red: "bg-red-500",
-  gray: "bg-slate-400",
+  gray: "bg-ink-5",
 };
 const LINK_BTN = "tap text-xs font-semibold text-ink-3 hover:text-ink hover:underline";
 
@@ -26,7 +26,7 @@ export function TodoList({ items }: { items: TodoItem[] }) {
 
   return (
     <section className="space-y-2">
-      <h2 className="section-title mb-3 px-1">Bugun</h2>
+      <h2 className="section-title mb-3 px-1">Kutayotgan ishlar</h2>
       {visible.length > 0 && (
         <div className="card divide-y divide-line overflow-hidden">
           {visible.slice(0, all ? undefined : LIMIT).map((i) => (
@@ -41,9 +41,7 @@ export function TodoList({ items }: { items: TodoItem[] }) {
       )}
       {items.length === 0 && (
         <div className="card flex items-center gap-3 p-4 text-[15px] font-semibold text-emerald-700">
-          <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-emerald-500 text-white">
-            <CheckCircle2 size={18} />
-          </span>
+          <CheckCircle2 size={20} />
           Hammasi joyida, kutayotgan ish yo'q
         </div>
       )}
@@ -66,8 +64,9 @@ function Todo({ i, onHide }: { i: TodoItem; onHide: () => void }) {
   return (
     <div className="group flex items-center transition-colors hover:bg-surface-2 active:bg-surface-3">
       <Link to={i.to} className="flex min-w-0 flex-1 items-center gap-3.5 py-3 pl-4">
-        <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-[9px] text-white shadow-sm ${TONES[i.tone]}`}>
-          <i.Icon size={18} strokeWidth={2.2} />
+        <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-surface-3 text-ink-2">
+          <i.Icon size={18} />
+          <span className={`absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-surface ${TONES[i.tone]}`} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-[16px] font-semibold leading-snug sm:text-[15px]">{i.title}</span>

@@ -12,7 +12,6 @@ import { EssaysPage } from "./pages/EssaysPage";
 import { ParentsPage } from "./pages/ParentsPage";
 import { LessonEditorPage } from "./pages/LessonEditorPage";
 import { LoginPage } from "./pages/LoginPage";
-import { MorePage } from "./pages/MorePage";
 import { QuestionsPage } from "./pages/QuestionsPage";
 import { BillingSettingsPage } from "./pages/BillingSettingsPage";
 import { PaymentsPage } from "./pages/PaymentsPage";
@@ -51,7 +50,8 @@ export function App() {
         }
       >
         <Route index element={<DashboardPage />} />
-        <Route path="more" element={<MorePage />} />
+        {/* «Ko'proq» endi ☰ menyuda */}
+        <Route path="more" element={<Navigate to="/" replace />} />
         <Route path="stats" element={gated("STATS", <StatsPage />)} />
         <Route path="advisor" element={gated("STATS", <AdvisorPage />)} />
         <Route path="content" element={gated("CONTENT", <ContentPage />)} />

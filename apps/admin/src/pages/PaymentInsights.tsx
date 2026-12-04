@@ -88,7 +88,7 @@ export function PaymentInsightsView({ month }: { month: string }) {
             <Mini label="Uzaytirmadi" value={d.online.lapsed} tone={d.online.lapsed ? "text-red-700" : undefined} />
           </div>
           {d.online.pendingReceipts > 0 && (
-            <Link to="/payments" className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-amber-700 hover:underline">
+            <Link to="/payments?tab=PENDING" className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-amber-700 hover:underline">
               <AlertTriangle size={15} /> {d.online.pendingReceipts} ta chek tasdiqlanishini kutmoqda ({sum(d.online.pendingUzs)})
             </Link>
           )}

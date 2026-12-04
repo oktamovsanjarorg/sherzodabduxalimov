@@ -37,7 +37,8 @@ const OWN = {
   "brand-fg": ["#0d6556", "#6fd4c1"],
   "brand-dark": ["#0a4d42", "#0f6a5b"],
   "brand-dark-fg": ["#0a4d42", "#93e0d2"],
-  "brand-soft": ["#e2f1ec", "#11302b"],
+  // Tanlangan/ajratilgan joy foni: neytral kulrang (yashil faqat urg'u: tugma, ikonka, havola)
+  "brand-soft": ["#eeefec", "#232927"],
   // Brend to'q yashili (kirish sahifasi va logotip foni)
   navy: ["#0b3b36", "#0a2925"],
   "navy-light": ["#14564d", "#123d37"],

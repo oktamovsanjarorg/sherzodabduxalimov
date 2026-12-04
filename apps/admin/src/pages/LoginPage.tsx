@@ -32,9 +32,7 @@ export function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-page p-6">
       <div className="card w-full max-w-md animate-pop-in p-8 text-center shadow-raised">
-        <span className="mx-auto grid h-16 w-16 place-items-center rounded-[20px] bg-navy shadow-[inset_0_1px_0_rgb(255_255_255/0.12),0_8px_24px_-8px_rgb(11_59_54/0.6)]">
-          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="h-10 w-10" />
-        </span>
+        <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="mx-auto h-14 w-14" />
         <p className="mt-5 text-[13px] font-semibold text-ink-4">Sherzod Abduxalimov · Ona tili</p>
         <h1 className="mt-1 text-[28px]">Boshqaruv paneli</h1>
         {busy ? (

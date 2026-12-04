@@ -52,20 +52,23 @@ export function initTelegram() {
   }
 }
 
-/** Telegram'ning "Orqaga" tugmasi: bosh sahifadan boshqa joyda ko'rinadi va bir qadam orqaga qaytaradi */
-export function useTelegramBackButton() {
+/**
+ * Telegram'ning "Orqaga" tugmasi: bosh sahifadan boshqa joyda ko'rinadi va bir qadam orqaga qaytaradi.
+ * close berilsa (masalan, ☰ panel ochiq): tugma faqat shuni yopadi
+ */
+export function useTelegramBackButton(close?: () => void) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   useEffect(() => {
     const t = tg();
     if (!t || !supports("6.1")) return;
-    const back = () => (window.history.length > 1 ? navigate(-1) : navigate("/"));
-    if (pathname === "/") {
+    const back = close ?? (() => (window.history.length > 1 ? navigate(-1) : navigate("/")));
+    if (pathname === "/" && !close) {
       t.BackButton.hide();
       return;
     }
     t.BackButton.show();
     t.BackButton.onClick(back);
     return () => t.BackButton.offClick(back);
-  }, [pathname, navigate]);
+  }, [pathname, navigate, close]);
 }
