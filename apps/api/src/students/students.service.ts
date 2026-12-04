@@ -27,7 +27,8 @@ import { userSearchWhere } from "../users/user-search";
 import { TrashService } from "../trash/trash.service";
 import { defaultMonthlyFee, effectiveFee } from "../billing/fee";
 import { effective, paidNowWhere, pickPayment, referenceDate } from "../billing/offline-period";
-import type { Keyboard } from "../notify/notify.service";
+import { NotifyService, type Keyboard } from "../notify/notify.service";
+import { moveStudentWork } from "./merge-work";
 import { esc } from "../notify/telegram";
 import { StaffService, type TelegramProfile } from "../staff/staff.service";
 
@@ -81,6 +82,7 @@ export class StudentsService {
     @Inject(ENV) private readonly env: Env,
     private readonly trash: TrashService,
     private readonly external: ExternalService,
+    private readonly notify: NotifyService,
   ) {}
 
   private inviteUrl(c: string | null) {
@@ -745,7 +747,7 @@ export class StudentsService {
    * offline to'lovlar, ota-onalar, ism-familiya (ustoz yozgani) va telefon. So'ng placeholder o'chiriladi.
    */
   private async mergeInto(placeholderUserId: string, realUserId: string, actorId = realUserId) {
-    await this.prisma.$transaction(async (tx) => {
+    const graded = await this.prisma.$transaction(async (tx) => {
       const ph = await tx.user.findUniqueOrThrow({ where: { id: placeholderUserId }, include: { student: true } });
       const real = await tx.user.findUniqueOrThrow({ where: { id: realUserId }, include: { student: true } });
       const ps = ph.student!;
@@ -767,6 +769,8 @@ export class StudentsService {
       }
       // Obuna/to'lovlar (ustoz qo'lda bergan bo'lishi mumkin)
       await tx.subscription.updateMany({ where: { userId: ph.id }, data: { userId: real.id } });
+      // Esselar, offline test natijalari, to'lov eslatmalari
+      const movedGraded = await moveStudentWork(tx, { userId: ph.id, studentId: ps.id }, { userId: real.id, studentId: rs.id });
       await tx.payment.updateMany({ where: { userId: ph.id }, data: { userId: real.id } });
 
       // Ustoz qo'ygan kirish rejimi (ochiq/yopiq) va blok ham ko'chadi
@@ -792,6 +796,17 @@ export class StudentsService {
         },
       });
       await tx.auditLog.create({ data: { actorId, action: "student.claim", entity: "StudentProfile", entityId: rs.id, meta: { from: ps.id } } });
+      return movedGraded;
     });
+    // Ustoz baholagan esselar haqida xabar: botga ulanmagan paytda bormagan edi
+    if (graded) {
+      const u = await this.prisma.user.findUnique({ where: { id: realUserId }, select: { telegramId: true } });
+      const app = this.env.MINIAPP_URL?.replace(/\/$/, "");
+      await this.notify.sendWithButton(
+        u?.telegramId ?? null,
+        `📝 <b>Ustozingiz ${graded} ta essengizni tekshirgan</b>\nBall, izohlar va varoqlaringizni ilovada ko'ring.`,
+        app ? { text: "Esselarim", webAppUrl: `${app}/essays` } : undefined,
+      );
+    }
   }
 }

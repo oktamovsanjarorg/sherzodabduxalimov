@@ -154,6 +154,8 @@ function Row({ batchId, r, onOpen, onChanged }: { batchId: string; r: EssayBatch
             {e?.pages ? `${e.pages} varoq` : "varoq yo'q"}
             {e && e.ai === null && e.teacher === null && STATUS[e.status] && ` · ${STATUS[e.status]}`}
             {e?.error && ` · ${e.error}`}
+            {/* Baholansa ham xabar bormaydi: o'quvchi botga ulanganda natijalar o'zi yuboriladi */}
+            {!r.telegram && <span className="text-amber-700"> · botga ulanmagan, natija ulanganda boradi</span>}
           </span>
         </span>
         {!!e?.pages && <ChevronRight size={16} className="shrink-0 text-ink-4" />}
