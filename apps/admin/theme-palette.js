@@ -15,30 +15,30 @@ const mix = (a, b, t) => a.map((x, i) => Math.round(x * t + b[i] * (1 - t)));
 const triplet = (c) => (typeof c === "string" ? rgb(c) : c).join(" ");
 
 /**
- * Ilovaning o'z ranglari: [yorug', qorong'i]. Telefon ilovalari uslubi: neytral kulrang fon, oq yuzalar,
- * chegaralar ingichka va xira, rang faqat urg'u (brend yashil) uchun
+ * Ilovaning o'z ranglari: [yorug', qorong'i]. Yorug': iliq kulrang fon, iliq oq yuzalar, yumshoq yashil faqat urg'u
+ * (foydalanuvchi tanlovi, 2026-12-04). Admin faqat yorug' rejimda; qorong'i ustun Mini App bilan umumiy uslub uchun qoladi
  */
 const OWN = {
-  page: ["#f2f2f0", "#0a0c0b"],
-  surface: ["#ffffff", "#151918"],
-  "surface-2": ["#f8f8f6", "#1a1f1d"],
-  "surface-3": ["#efefec", "#222826"],
-  "surface-4": ["#e4e4e0", "#2c3330"],
-  line: ["#e8e8e4", "#242a28"],
-  "line-strong": ["#d3d3cd", "#363e3b"],
+  page: ["#f6f5f1", "#0a0c0b"],
+  surface: ["#fffefb", "#151918"],
+  "surface-2": ["#faf9f5", "#1a1f1d"],
+  "surface-3": ["#efede7", "#222826"],
+  "surface-4": ["#e5e2da", "#2c3330"],
+  line: ["#e9e6de", "#242a28"],
+  "line-strong": ["#d6d2c7", "#363e3b"],
   // Matn: ink 1 asosiy ... 5 eng xira (oq va qorong'i fonda ham 4.5:1 dan yuqori, ink-5 bezak uchun)
-  ink: ["#0f1513", "#f0f3f1"],
-  "ink-2": ["#2a322f", "#d1d8d4"],
-  "ink-3": ["#5c6561", "#a2aca7"],
-  "ink-4": ["#636b68", "#929d98"],
-  "ink-5": ["#c2c6c3", "#46504c"],
+  ink: ["#23251f", "#f0f3f1"],
+  "ink-2": ["#3a3c35", "#d1d8d4"],
+  "ink-3": ["#5f6158", "#a2aca7"],
+  "ink-4": ["#64665d", "#929d98"],
+  "ink-5": ["#c4c1b6", "#46504c"],
   // Brend: fon (tugma, oq matn bilan) va matn uchun alohida
-  brand: ["#0e6a5b", "#13806e"],
-  "brand-fg": ["#0d6556", "#6fd4c1"],
-  "brand-dark": ["#0a4d42", "#0f6a5b"],
-  "brand-dark-fg": ["#0a4d42", "#93e0d2"],
+  brand: ["#2f7d5b", "#13806e"],
+  "brand-fg": ["#276a4d", "#6fd4c1"],
+  "brand-dark": ["#215a41", "#0f6a5b"],
+  "brand-dark-fg": ["#215a41", "#93e0d2"],
   // Tanlangan/ajratilgan joy foni: neytral kulrang (yashil faqat urg'u: tugma, ikonka, havola)
-  "brand-soft": ["#eeefec", "#232927"],
+  "brand-soft": ["#eeece5", "#232927"],
   // Brend to'q yashili (kirish sahifasi va logotip foni)
   navy: ["#0b3b36", "#0a2925"],
   "navy-light": ["#14564d", "#123d37"],

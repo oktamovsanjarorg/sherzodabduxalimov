@@ -41,7 +41,7 @@ export function RaschCard({ t }: { t: ExternalTestDetail }) {
         </div>
         <div className="flex gap-1 text-xs font-bold">
           {(["q", "hard"] as const).map((k) => (
-            <button key={k} className={`h-8 rounded-full px-3 ${sort === k ? "bg-ink text-page" : "bg-surface-3 text-ink-2"}`} onClick={() => setSort(k)}>
+            <button key={k} className={`h-8 rounded-full px-3 ${sort === k ? "bg-brand text-white" : "bg-surface-3 text-ink-2"}`} onClick={() => setSort(k)}>
               {k === "q" ? "Tartib bo'yicha" : "Eng qiyini avval"}
             </button>
           ))}

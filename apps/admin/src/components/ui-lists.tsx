@@ -59,7 +59,7 @@ export function Chips<T extends string>({
           type="button"
           onClick={() => onChange(k)}
           className={`h-9 shrink-0 whitespace-nowrap rounded-full px-4 text-sm font-semibold transition duration-150 active:scale-95 sm:h-8 sm:px-3.5 ${
-            value === k ? "bg-ink text-page shadow-sm" : "bg-surface text-ink-2 shadow-card hover:text-ink"
+            value === k ? "bg-brand text-white shadow-sm" : "bg-surface text-ink-2 shadow-card hover:text-ink"
           }`}
         >
           {l}
