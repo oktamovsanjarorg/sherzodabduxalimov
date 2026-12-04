@@ -15,7 +15,7 @@ import { EssayEntryService } from "./essay-entry.service";
 
 const fullName = (u: { firstName: string; lastName: string | null }) => [u.firstName, u.lastName].filter(Boolean).join(" ");
 const phone4 = (p: string | null) => p?.replace(/\D/g, "").slice(-4) || null;
-const member = { id: true, firstName: true, lastName: true, phone: true } as const;
+const member = { id: true, firstName: true, lastName: true, phone: true, telegramId: true } as const;
 
 const essaySelect = {
   id: true,
@@ -95,6 +95,7 @@ export class EssayBatchService {
           name: fullName(u),
           phone4: phone4(u.phone),
           left,
+          telegram: u.telegramId !== null,
           essay: e
             ? {
                 id: e.id,

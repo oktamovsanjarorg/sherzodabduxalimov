@@ -59,6 +59,8 @@ export interface EssayBatchRow {
   phone4: string | null;
   /** Guruhdan chiqib ketgan, lekin essesi kiritilgan */
   left: boolean;
+  /** Botga ulangan: baholansa natija xabari boradi (ulanmaganga ulanganda boradi) */
+  telegram: boolean;
   essay: {
     id: string;
     status: EssayStatusName;

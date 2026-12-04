@@ -121,6 +121,14 @@ describe("O'quvchilar: botsiz kiritish, ro'yxat, karta, hisobni bog'lash (e2e)",
 
   it("o'quvchi botda telefonini ulashsa, qo'lda kiritilgan yozuv uning hisobiga o'tadi", async () => {
     const before = (await req("GET", `/admin/roster?q=${TAG}Aziz`)).json()[0];
+    // Ustoz kiritib baholagan esse: botga ulanganda o'chib ketmasin, o'quvchiga xabar borsin
+    const ph = await prisma.studentProfile.findUniqueOrThrow({ where: { id: before.studentId }, select: { userId: true } });
+    const ownerId = (await prisma.user.findUniqueOrThrow({ where: { telegramId: BigInt(TG.owner) } })).id;
+    const essay = await prisma.essay.create({
+      data: { userId: ph.userId, prompt: "Mavzu", imageUrls: ["essays/x/1.jpg"], status: "REVIEWED", enteredById: ownerId, mode: "TEACHER" },
+    });
+    await prisma.essayReview.create({ data: { essayId: essay.id, source: "TEACHER", criteria: [], totalScore: 18 } });
+    const notifyQ = new Queue<NotifyJob>(NOTIFY_QUEUE, { prefix: "onatili-e2e", connection: redisConnection(process.env.REDIS_URL!) });
     const r = await internal("user-phone", {
       from: { id: TG.phoneUser, first_name: "aziz_tg" },
       contact: { phone_number: "998901110001", user_id: TG.phoneUser },
@@ -133,6 +141,11 @@ describe("O'quvchilar: botsiz kiritish, ro'yxat, karta, hisobni bog'lash (e2e)",
     const d = (await req("GET", `/admin/students/${after[0].studentId}`)).json();
     expect(d.attendance.counts.PRESENT).toBe(1);
     expect(d.inviteUrl).toBeNull();
+    const moved = await prisma.essay.findUniqueOrThrow({ where: { id: essay.id }, include: { user: { select: { telegramId: true } } } });
+    expect(moved.user.telegramId).toBe(BigInt(TG.phoneUser));
+    const sent = (await notifyQ.getJobs(["waiting", "delayed", "prioritized"])).map((j) => j.data);
+    expect(sent.some((j) => j.chatId === String(TG.phoneUser) && j.text.includes("1 ta essengizni tekshirgan"))).toBe(true);
+    await notifyQ.close();
 
     // Ustoz yozgan ism Telegram'dan kirganda o'zgarmaydi
     await login(app, TG.phoneUser, "aziz_tg");
