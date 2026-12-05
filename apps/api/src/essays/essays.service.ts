@@ -40,6 +40,7 @@ import { awaitsRequeue } from "./ai-pause";
 import { BillingService, sniffImage } from "../billing/billing.service";
 import { AccessService } from "../access/access.service";
 import { ENV, type Env } from "../config/env";
+import { visibleToStudent } from "./visibility";
 import { NotifyService } from "../notify/notify.service";
 import { esc } from "../notify/telegram";
 import { PrismaService } from "../prisma/prisma.service";
@@ -52,7 +53,6 @@ const fullName = (u: { firstName: string; lastName: string | null }) => [u.first
 const tashkentDayStart = (now = new Date()) => new Date(new Date(now.getTime() + 5 * 3600_000).toISOString().slice(0, 10) + "T00:00:00+05:00");
 
 /** Ustoz kiritgan esse o'quvchiga ustoz baholagandan keyingina ko'rinadi: AI bahosi yakuniy emas */
-const visibleToStudent = { OR: [{ enteredById: null }, { reviews: { some: { source: "TEACHER" } } }] } satisfies Prisma.EssayWhereInput;
 
 const reviewInclude = { reviews: { orderBy: { createdAt: "asc" as const }, include: { reviewer: { select: { firstName: true, lastName: true } } } } };
 type EssayWithReviews = Prisma.EssayGetPayload<{ include: typeof reviewInclude }>;
@@ -375,7 +375,10 @@ export class EssaysService implements OnModuleDestroy {
   }
 
   async review(actorId: string, id: string, d: TeacherEssayReviewInput) {
-    const e = await this.prisma.essay.findUnique({ where: { id }, include: { user: { select: { telegramId: true } } } });
+    const e = await this.prisma.essay.findUnique({
+      where: { id },
+      include: { user: { select: { telegramId: true } }, batch: { select: { publishedAt: true } } },
+    });
     if (!e || (e.status === "DRAFT" && !e.enteredById)) throw new NotFoundException("Esse topilmadi");
     // AI esse: AI baholagandan keyin ustoz ham baholay oladi (oxirgi so'z ustozda). Holati o'zgarmaydi
     const aiMode = e.mode === "AI";
@@ -418,6 +421,8 @@ export class EssaysService implements OnModuleDestroy {
     await this.prisma.auditLog.create({
       data: { actorId, action: "essay.review", entity: "Essay", entityId: id, meta: { total, prev: prev ? JSON.parse(JSON.stringify(prev)) : null } },
     });
+    // Guruh essesi e'lon qilinmagan bo'lsa xabar yo'q: «E'lon qilish» bosilganda hammasiga birdan boradi
+    if (e.batch && !e.batch.publishedAt) return { totalScore: total };
     await this.notify.sendWithButton(
       e.user.telegramId,
       `📝 <b>Essengiz${head}</b>\n«${esc(e.prompt.slice(0, 80))}»\nBall: <b>${formatScore(total)} / ${ESSAY_MAX_SCORE}</b>`,

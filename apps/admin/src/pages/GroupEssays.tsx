@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Plus, Users } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Empty, Field, Modal, Spinner } from "../components/ui";
+import { Badge, Empty, Field, Modal, Spinner } from "../components/ui";
 import { errMsg } from "../lib/api";
 import { batchApi } from "../lib/essay-entry-api";
 import { fmtShortDateTime } from "../lib/format";
@@ -42,7 +42,10 @@ function BatchCard({ b, onOpen }: { b: EssayBatchSummary; onOpen: () => void }) 
   return (
     <button onClick={onOpen} className="card flex w-full items-center gap-3 p-4 text-left transition hover:border-brand">
       <div className="min-w-0 flex-1">
-        <p className="truncate font-bold">{b.groupName}</p>
+        <p className="flex items-center gap-2 font-bold">
+          <span className="truncate">{b.groupName}</span>
+          {b.publishedAt ? <Badge tone="green">E'lon qilingan</Badge> : b.teacherGraded > 0 && <Badge tone="amber">E'lon qilinmagan</Badge>}
+        </p>
         <p className="truncate text-sm text-ink-2">«{b.prompt}»</p>
         <p className="truncate text-xs text-ink-3">
           {fmtShortDateTime(b.createdAt)} · varoqli {b.withPages}/{b.students} · AI {b.aiChecked} · siz baholagan {b.teacherGraded}

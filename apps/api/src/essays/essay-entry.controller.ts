@@ -68,6 +68,10 @@ export class AdminEssayBatchController {
     return this.svc.addPage(u.sub, id, userId, body);
   }
 
+  @Post(":id/publish") @HttpCode(200) publish(@CurrentUser() u: JwtUser, @Param("id") id: string) {
+    return this.svc.publish(u.sub, id);
+  }
+
   @Post(":id/check") @HttpCode(200) check(@CurrentUser() u: JwtUser, @Param("id") id: string) {
     return this.svc.check(u.sub, id);
   }

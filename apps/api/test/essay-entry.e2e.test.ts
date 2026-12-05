@@ -2,6 +2,7 @@ import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { PrismaClient } from "@onatili/db";
 import { ESSAY_AI_PAUSED, ESSAY_RUBRIC } from "@onatili/shared";
 import { Queue } from "bullmq";
+import { NOTIFY_QUEUE, type NotifyJob } from "../src/notify/notify.service";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { normalize } from "../src/ai/deepseek";
 import { ESSAY_AI_QUEUE } from "../src/ai/queue";
@@ -193,7 +194,7 @@ describe("Esse kiritish: ustoz o'quvchining essesini offline testsiz kiritadi (e
     await aiQ.obliterate({ force: true });
     const g = await prisma.group.create({ data: { name: "E2E A+" } });
     await prisma.studentProfile.update({ where: { userId: studentId }, data: { groupId: g.id } });
-    await login(app, TG.helper, "Bobur");
+    const B = (await login(app, TG.helper, "Bobur")).headers;
     const helperId = (await prisma.user.findUniqueOrThrow({ where: { telegramId: BigInt(TG.helper) } })).id;
     await prisma.studentProfile.update({ where: { userId: helperId }, data: { groupId: g.id } });
     try {
@@ -241,7 +242,23 @@ describe("Esse kiritish: ustoz o'quvchining essesini offline testsiz kiritadi (e
       // Bittasini ustoz o'zi baholaydi: «AI'ga yuborish» uni olmaydi
       const bobur = await prisma.essay.findUniqueOrThrow({ where: { batchId_userId: { batchId: id, userId: helperId } } });
       const criteria = ESSAY_RUBRIC.map((c) => ({ key: c.key, score: 2 }));
+      const notifyQ = new Queue<NotifyJob>(NOTIFY_QUEUE, { prefix: "onatili-e2e", connection: redisConnection(process.env.REDIS_URL!) });
+      const notices = async () => (await notifyQ.getJobs(["waiting", "delayed", "prioritized"])).filter((j) => j.data.chatId === String(TG.helper)).length;
+      const before = await notices();
       expect((await req("POST", `/admin/hw-essays/${bobur.id}/review`, { criteria })).statusCode).toBe(200);
+      // E'lon qilinmaguncha: o'quvchi ko'rmaydi, xabar ketmaydi
+      const mine = async () => (await req("GET", "/essays", undefined, B)).json().map((x: { id: string }) => x.id);
+      expect(await mine()).not.toContain(bobur.id);
+      expect((await req("GET", `/essays/${bobur.id}`, undefined, B)).statusCode).toBe(404);
+      expect(await notices()).toBe(before);
+      // E'lon: baholangani ko'rinadi va xabar boradi; ikkinchi marta bosib bo'lmaydi; o'quvchi e'lon qila olmaydi
+      expect((await req("POST", `/admin/essay-batches/${id}/publish`, undefined, S)).statusCode).toBe(403);
+      expect((await req("POST", `/admin/essay-batches/${id}/publish`)).json()).toEqual({ sent: 1, noBot: 0, ungraded: 1 });
+      expect((await req("POST", `/admin/essay-batches/${id}/publish`)).statusCode).toBe(409);
+      expect(await mine()).toContain(bobur.id);
+      expect(await notices()).toBe(before + 1);
+      expect((await req("GET", `/admin/essay-batches/${id}`)).json().publishedAt).not.toBeNull();
+      await notifyQ.close();
       // AI hisobi to'xtagan esse sababi bilan sanaladi («yuboriladigan esse yo'q» emas)
       const zuhra = await prisma.essay.findUniqueOrThrow({ where: { batchId_userId: { batchId: id, userId: studentId } } });
       await prisma.essay.update({ where: { id: zuhra.id }, data: { status: "AI_FAILED", error: ESSAY_AI_PAUSED, aiError: `${PAUSE_MARK}402` } });

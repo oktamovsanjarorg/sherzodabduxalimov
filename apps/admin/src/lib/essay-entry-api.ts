@@ -1,5 +1,6 @@
 import type {
   EssayBatchCheckResult,
+  EssayBatchPublishResult,
   EssayBatchDetail,
   EssayBatchGroup,
   EssayBatchInput,
@@ -39,5 +40,6 @@ export const batchApi = {
   setPrompt: (id: string, prompt: string) => request<{ ok: true }>(`${batches}/${id}/prompt`, json("PUT", { prompt })),
   addPage: async (id: string, userId: string, file: File) => request<EssayEntryDraft>(`${batches}/${id}/students/${userId}/pages`, await jpeg(file)),
   check: (id: string) => request<EssayBatchCheckResult>(`${batches}/${id}/check`, json("POST")),
+  publish: (id: string) => request<EssayBatchPublishResult>(`${batches}/${id}/publish`, json("POST")),
   remove: (id: string) => request<{ ok: true }>(`${batches}/${id}`, { method: "DELETE" }),
 };

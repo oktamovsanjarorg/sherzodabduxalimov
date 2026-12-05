@@ -2,14 +2,19 @@ import { ConflictException, HttpException, Injectable, NotFoundException } from 
 import { Prisma } from "@onatili/db";
 import {
   ESSAY_AI_PAUSED,
+  ESSAY_MAX_SCORE,
+  formatScore,
   type EssayBatchCheckResult,
   type EssayBatchDetail,
   type EssayBatchGroup,
   type EssayBatchInput,
+  type EssayBatchPublishResult,
   type EssayBatchRow,
   type EssayBatchSummary,
   type EssayEntryDraft,
 } from "@onatili/shared";
+import { NotifyService } from "../notify/notify.service";
+import { esc } from "../notify/telegram";
 import { PrismaService } from "../prisma/prisma.service";
 import { EssayEntryService } from "./essay-entry.service";
 
@@ -39,6 +44,7 @@ export class EssayBatchService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly entry: EssayEntryService,
+    private readonly notify: NotifyService,
   ) {}
 
   async groups(): Promise<EssayBatchGroup[]> {
@@ -169,6 +175,39 @@ export class EssayBatchService {
     return res;
   }
 
+  /**
+   * «E'lon qilish»: o'quvchilar baholangan essesini ko'radi, har biriga bot xabari boradi. Bir marta bosiladi:
+   * keyin baholangan esse xabari baholash paytida o'zi ketadi (essays.service review)
+   */
+  async publish(actorId: string, id: string): Promise<EssayBatchPublishResult> {
+    const b = await this.prisma.essayBatch.findUnique({ where: { id }, select: { prompt: true } });
+    if (!b) throw new NotFoundException("Guruh essesi topilmadi");
+    // Bir vaqtda ikki marta bosilsa, xabar ikki marta ketmasin: faqat birinchisi o'zgartira oladi
+    const { count } = await this.prisma.essayBatch.updateMany({ where: { id, publishedAt: null }, data: { publishedAt: new Date() } });
+    if (!count) throw new ConflictException("Bu guruh essesi allaqachon e'lon qilingan");
+    const essays = await this.prisma.essay.findMany({
+      where: { batchId: id, imageUrls: { isEmpty: false } },
+      select: { id: true, user: { select: { telegramId: true, isBlocked: true } }, reviews: { where: { source: "TEACHER" }, select: { totalScore: true } } },
+    });
+    const res: EssayBatchPublishResult = { sent: 0, noBot: 0, ungraded: 0 };
+    for (const e of essays) {
+      const r = e.reviews[0];
+      if (!r) res.ungraded++;
+      else if (e.user.telegramId === null) res.noBot++;
+      else if (!e.user.isBlocked) {
+        await this.notify.sendApp(
+          e.user.telegramId,
+          `📝 <b>Essengiz tekshirildi</b>\n«${esc(b.prompt.slice(0, 80))}»\nBall: <b>${formatScore(r.totalScore)} / ${ESSAY_MAX_SCORE}</b>`,
+          `/essays/${e.id}`,
+          "Natijani ko'rish",
+        );
+        res.sent++;
+      }
+    }
+    await this.audit(actorId, "essay.batch.publish", id, res);
+    return res;
+  }
+
   /** O'chirish: faqat hali varoq yuklanmagan bo'lsa (adashib ochilgani) */
   async remove(actorId: string, id: string) {
     // Korzinkadagi esse shu guruh essesiga bog'langan: o'chirilsa uni tiklab bo'lmay qoladi
@@ -186,7 +225,14 @@ export class EssayBatchService {
   }
 
   private summary(
-    b: { id: string; groupName: string; prompt: string; createdAt: Date; createdBy: { firstName: string; lastName: string | null } | null },
+    b: {
+      id: string;
+      groupName: string;
+      prompt: string;
+      createdAt: Date;
+      publishedAt: Date | null;
+      createdBy: { firstName: string; lastName: string | null } | null;
+    },
     essays: BatchEssay[],
   ) {
     const withPages = essays.filter((e) => e.imageUrls.length);
@@ -199,6 +245,7 @@ export class EssayBatchService {
       withPages: withPages.length,
       aiChecked: withPages.filter((e) => score(e, "AI") !== null).length,
       teacherGraded: withPages.filter((e) => score(e, "TEACHER") !== null).length,
+      publishedAt: b.publishedAt?.toISOString() ?? null,
     };
   }
 
