@@ -15,15 +15,27 @@ export const addDays = (ymd: string, days: number) => toYmd(new Date(toDate(ymd)
 /** b - a, kunlarda (b keyin bo'lsa musbat) */
 export const daysBetween = (a: string, b: string) => Math.round((toDate(b).getTime() - toDate(a).getTime()) / 86_400_000);
 
-/** Bir oydan keyingi sana: 31.01 -> 28.02 (oy kunlari yetmasa, oyning oxirgi kuni) */
-export function addMonth(ymd: string): string {
+/** n oydan keyingi sana: 31.01 + 1 -> 28.02 (oy kunlari yetmasa, oyning oxirgi kuni). Har doim boshlang'ich kundan hisoblanadi */
+export function addMonths(ymd: string, n: number): string {
   const [y, m, d] = ymd.split("-").map(Number) as [number, number, number];
-  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); // keyingi oyning kunlari soni
-  return toYmd(new Date(Date.UTC(y, m, Math.min(d, last))));
+  const last = new Date(Date.UTC(y, m - 1 + n + 1, 0)).getUTCDate(); // nishon oyning kunlari soni
+  return toYmd(new Date(Date.UTC(y, m - 1 + n, Math.min(d, last))));
 }
 
+/** Bir oydan keyingi sana */
+export const addMonth = (ymd: string) => addMonths(ymd, 1);
+
+/** n oylik davr oxiri: boshidan n oy keyingi sanadan bir kun oldin (25.11, 2 -> 24.01) */
+export const periodEndFor = (start: string, months: number) => addDays(addMonths(start, months), -1);
+
 /** Davr oxiri: boshidan bir oy keyingi sanadan bir kun oldin (05.11 -> 04.12) */
-export const defaultPeriodEnd = (start: string) => addDays(addMonth(start), -1);
+export const defaultPeriodEnd = (start: string) => periodEndFor(start, 1);
+
+/** Davr necha to'liq oyga teng (1..12); teng bo'lmasa null (masalan, 15 kunlik) */
+export function periodMonths(start: string, end: string): number | null {
+  for (let n = 1; n <= 12; n++) if (periodEndFor(start, n) === end) return n;
+  return null;
+}
 
 /** "2026-11" oyining birinchi va oxirgi kuni */
 export function monthBounds(month: string): { start: string; end: string } {

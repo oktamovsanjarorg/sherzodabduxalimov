@@ -201,6 +201,20 @@ describe("Offline guruh: kirish va oylik to'lov; online obuna eslatmalari (e2e)"
     expect((await req("GET", `/admin/offline-payments?groupId=${groupId}&month=${month}`)).json().totals.paid).toBe(0);
   });
 
+  it("ikki oyga tushgan davr: ikkala oyda «to'lagan», summa faqat boshlangan oyda; 1 so'm rad etiladi", async () => {
+    // Davr o'tgan oyda boshlanib, bugunni ham qoplaydi (masalan, 25.11 – 24.12)
+    const start = addDays(`${month}-01`, -3);
+    const prev = start.slice(0, 7);
+    const body = { studentId: paidStudentId, periodStart: start, periodEnd: addDays(tashkentToday(), 5), note: "Naqd" };
+    expect((await req("PUT", "/admin/offline-payments", { ...body, amountUzs: 1 })).statusCode).toBe(400);
+    expect((await req("PUT", "/admin/offline-payments", { ...body, amountUzs: 500000 })).statusCode).toBe(200);
+    const now = (await req("GET", `/admin/offline-payments?groupId=${groupId}&month=${month}`)).json();
+    const before = (await req("GET", `/admin/offline-payments?groupId=${groupId}&month=${prev}`)).json();
+    expect(now.totals).toMatchObject({ paid: 1, sumUzs: 0 }); // to'lagan, lekin summa bu oyga qayta qo'shilmaydi
+    expect(before.totals).toMatchObject({ paid: 1, sumUzs: 500000 });
+    expect((await req("DELETE", `/admin/offline-payments/${paidStudentId}/${prev}`)).statusCode).toBe(200);
+  });
+
   it("to'lovlar tahlili: qarzdorlar, bot eslatmasi tarixda, qo'ng'iroq/va'da yozuvlari; faqat ega", async () => {
     expect((await req("GET", `/admin/stats/payments?month=${month}`, undefined, OFF)).statusCode).toBe(403);
     const d = (await req("GET", `/admin/stats/payments?month=${month}`)).json();

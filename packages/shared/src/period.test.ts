@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, addMonth, daysBetween, defaultPeriodEnd, monthBounds, periodLabel, tashkentToday } from "./period";
+import { addDays, addMonth, daysBetween, defaultPeriodEnd, monthBounds, periodEndFor, periodLabel, periodMonths, tashkentToday } from "./period";
 
 describe("to'lov davri", () => {
   it("davr oxiri: bir oy keyingi sanadan bir kun oldin", () => {
@@ -27,5 +27,19 @@ describe("to'lov davri", () => {
   });
   it("yorliq", () => {
     expect(periodLabel("2026-11-05", "2026-12-04")).toBe("05.11 – 04.12");
+  });
+});
+
+describe("bir necha oylik davr", () => {
+  it("oxiri boshlang'ich kundan hisoblanadi, oy kunlari yetmasa oxirgi kun", () => {
+    expect(periodEndFor("2026-11-25", 1)).toBe("2026-12-24");
+    expect(periodEndFor("2026-11-25", 2)).toBe("2027-01-24");
+    expect(periodEndFor("2026-01-31", 2)).toBe("2026-03-30");
+    expect(periodEndFor("2026-01-31", 1)).toBe(defaultPeriodEnd("2026-01-31"));
+  });
+  it("davr necha oy ekani: to'liq oy bo'lmasa null", () => {
+    expect(periodMonths("2026-11-25", "2026-12-24")).toBe(1);
+    expect(periodMonths("2026-11-25", "2027-02-24")).toBe(3);
+    expect(periodMonths("2026-11-01", "2026-11-15")).toBeNull();
   });
 });

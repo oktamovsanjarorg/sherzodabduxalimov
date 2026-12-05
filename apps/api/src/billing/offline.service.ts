@@ -70,8 +70,9 @@ export class OfflineBillingService {
         const p = pickPayment(s.offlinePayments, month, today);
         const started = s.startedOn ? ymdOf(s.startedOn) : null;
         const cov = coverage(s.offlinePayments, ref, started);
-        // Yig'ilgan summa: faqat shu guruhda olingan to'lovlar (boshqa guruhdan o'tgan o'quvchi to'lagan bo'lsa ham "to'lagan" ko'rinadi, lekin ikki marta qo'shilmaydi)
-        if (p && p.groupId === groupId) sumHere += p.amountUzs;
+        // Yig'ilgan summa: davri SHU OYDA boshlangan, shu guruhda olingan to'lovlar. 25.11–24.12 davri dekabrda ham
+        // «to'lagan» ko'rinadi, lekin summasi faqat noyabrga qo'shiladi (aks holda ikki oyda 2 marta: 500 ming → 1 mln)
+        for (const x of s.offlinePayments) if (x.month === month && x.groupId === groupId) sumHere += x.amountUzs;
         const e = p && effective(p);
         return {
           studentId: s.id,

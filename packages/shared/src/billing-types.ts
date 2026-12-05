@@ -198,7 +198,11 @@ export const offlinePaymentInput = z
     amountUzs: z.coerce.number().int().min(0).max(100_000_000).optional(),
     note: z.string().trim().max(300).nullable().default(null),
   })
-  .refine((d) => d.month || d.periodStart, { message: "Oy yoki davr boshini yozing" });
+  .refine((d) => d.month || d.periodStart, { message: "Oy yoki davr boshini yozing" })
+  // 1-999 so'm — deyarli doim xato (prod'da «1 so'm» yozuvlari bo'lgan): to'liq summa yoki 0 (chegirma)
+  .refine((d) => d.amountUzs === undefined || d.amountUzs === 0 || d.amountUzs >= 1000, {
+    message: "Summa juda kichik: so'mda to'liq yozing (masalan, 500 000)",
+  });
 
 export const groupFeeInput = z.object({ monthlyFeeUzs: z.coerce.number().int().min(0).max(100_000_000).nullable() });
 
