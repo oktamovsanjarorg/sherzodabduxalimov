@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Menu } from "lucide-react";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { api } from "../lib/api";
@@ -7,18 +7,6 @@ import { loadSession, saveSession, type Session } from "../lib/session";
 import { useTelegramBackButton } from "../lib/telegram";
 import { useNav, type NavItem, type NavSection } from "./nav-groups";
 import { Count, Drawer, Logo, NavList, UserRow } from "./nav-ui";
-
-const RAIL_KEY = "onatili-admin-sidebar";
-/** Yon panel holati: saqlangan tanlov, bo'lmasa planshet kengligida yig'iq */
-function readRail() {
-  try {
-    const v = localStorage.getItem(RAIL_KEY);
-    if (v === "rail" || v === "full") return v === "rail";
-  } catch {
-    /* maxfiy rejim */
-  }
-  return typeof window !== "undefined" && window.innerWidth < 1280;
-}
 
 export function Layout() {
   const { pathname } = useLocation();
@@ -29,28 +17,19 @@ export function Layout() {
   // Render paytida saqlanadi: qayta o'rnatilgan sahifalar (Outlet key) yangi ruxsatni darhol o'qisin
   if (me.data && permsKey !== (s.user.permissions?.join(",") ?? "")) saveSession({ ...s, user: me.data });
   const { sections, tabs, all } = useNav();
-  const [rail, setRail] = useState(readRail);
   const [drawer, setDrawer] = useState(false);
   const closeDrawer = useCallback(() => setDrawer(false), []);
   // Telegram «Orqaga»: ☰ panel ochiq bo'lsa uni yopadi
   useTelegramBackButton(drawer ? closeDrawer : undefined);
-  const toggleRail = () => {
-    setRail(!rail);
-    try {
-      localStorage.setItem(RAIL_KEY, rail ? "full" : "rail");
-    } catch {
-      /* maxfiy rejim */
-    }
-  };
   const title = all.find((i) => i.match.test(pathname))?.label ?? "Bugun";
 
   return (
     // --sidebar-w: sahifadagi fixed panellar (masalan, Davomat «Saqlash») yon panelga tegmasin
-    <div className="min-h-screen" style={{ "--sidebar-w": rail ? "72px" : "248px" } as CSSProperties}>
-      <Sidebar sections={sections} user={s.user} rail={rail} onToggle={toggleRail} />
+    <div className="min-h-screen" style={{ "--sidebar-w": "248px" } as CSSProperties}>
+      <Sidebar sections={sections} user={s.user} />
       <TopBar title={title} onMenu={() => setDrawer(true)} />
       {drawer && <Drawer sections={sections} user={s.user} onClose={closeDrawer} />}
-      <div className={`transition-[padding] duration-200 ${rail ? "md:pl-[72px]" : "md:pl-[248px]"}`}>
+      <div className="md:pl-[248px]">
         <main className="mx-auto w-full min-w-0 max-w-6xl px-4 pb-28 pt-4 sm:px-8 sm:pt-8 md:pb-12">
           <Outlet key={permsKey} />
         </main>
@@ -60,31 +39,16 @@ export function Layout() {
   );
 }
 
-/** Kompyuter: chapda yon panel. ☰ (logotip yonida) to'liq va faqat ikonkali holat orasida almashtiradi */
-function Sidebar({ sections, user, rail, onToggle }: { sections: NavSection[]; user: Session["user"]; rail: boolean; onToggle: () => void }) {
-  const Toggle = rail ? PanelLeftOpen : PanelLeftClose;
+/** Kompyuter: chapda doim ochiq yon panel (yig'ilmaydi — foydalanuvchi qarori) */
+function Sidebar({ sections, user }: { sections: NavSection[]; user: Session["user"] }) {
   return (
-    <aside
-      className={`fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-line bg-surface transition-[width] duration-200 md:flex ${rail ? "w-[72px]" : "w-[248px]"}`}
-    >
-      <div className={`flex h-16 shrink-0 items-center ${rail ? "justify-center" : "gap-2.5 pl-4 pr-2"}`}>
-        {!rail && (
-          <>
-            <Logo />
-            <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">Ona tili</span>
-          </>
-        )}
-        <button
-          className="grid h-9 w-9 place-items-center rounded-xl text-ink-3 transition hover:bg-surface-3 hover:text-ink"
-          onClick={onToggle}
-          title={rail ? "Menyuni yoyish" : "Menyuni yig'ish"}
-          aria-label={rail ? "Menyuni yoyish" : "Menyuni yig'ish"}
-        >
-          <Toggle size={19} />
-        </button>
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-line bg-surface md:flex">
+      <div className="flex h-16 shrink-0 items-center gap-2.5 px-4">
+        <Logo />
+        <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">Ona tili</span>
       </div>
-      <NavList sections={sections} rail={rail} onExpand={onToggle} />
-      <UserRow user={user} rail={rail} />
+      <NavList sections={sections} />
+      <UserRow user={user} />
     </aside>
   );
 }

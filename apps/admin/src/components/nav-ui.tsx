@@ -1,5 +1,5 @@
 import { ROLE_LABELS } from "@onatili/shared";
-import { ChevronDown, LogOut, MoreHorizontal, X } from "lucide-react";
+import { ChevronDown, LogOut, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { can, clearSession, type Session } from "../lib/session";
@@ -31,10 +31,10 @@ export function Logo() {
 }
 
 /**
- * Bo'limlar ro'yxati (yon panel va ☰ panel uchun bitta). rail: faqat ikonkalar (yig'iq yon panel).
+ * Bo'limlar ro'yxati (yon panel va ☰ panel uchun bitta).
  * «Boshqa» (kam ishlatiladiganlar) yig'ilgan turadi; ichidagi sahifa ochiq bo'lsa o'zi ochiladi
  */
-export function NavList({ sections, rail = false, onExpand }: { sections: NavSection[]; rail?: boolean; onExpand?: () => void }) {
+export function NavList({ sections }: { sections: NavSection[] }) {
   const { pathname } = useLocation();
   const [moreOpen, setMoreOpen] = useState(readMore);
   const toggleMore = () => {
@@ -46,20 +46,14 @@ export function NavList({ sections, rail = false, onExpand }: { sections: NavSec
     }
   };
   return (
-    <nav className={`no-scrollbar flex-1 overflow-y-auto pb-4 ${rail ? "space-y-3 px-2" : "space-y-5 px-3"}`}>
+    <nav className="no-scrollbar flex-1 space-y-5 overflow-y-auto px-3 pb-4">
       {sections.map((s, i) => {
         const active = s.items.some((it) => it.match.test(pathname));
         const open = !s.collapsible || moreOpen || active;
-        if (rail && s.collapsible && !active)
-          return (
-            <button key={i} className={railCls(false)} onClick={onExpand} title={`${s.title}: ${s.items.map((x) => x.label).join(", ")}`} aria-label={s.title}>
-              <MoreHorizontal size={20} />
-            </button>
-          );
         return (
           <div key={i}>
-            {s.title && !rail && !s.collapsible && <p className="mb-1 px-3 text-[12px] font-semibold text-ink-4">{s.title}</p>}
-            {s.title && !rail && s.collapsible && (
+            {s.title && !s.collapsible && <p className="mb-1 px-3 text-[12px] font-semibold text-ink-4">{s.title}</p>}
+            {s.title && s.collapsible && (
               <button
                 type="button"
                 onClick={toggleMore}
@@ -70,12 +64,11 @@ export function NavList({ sections, rail = false, onExpand }: { sections: NavSec
                 <ChevronDown size={14} className={`transition-transform ${open ? "" : "-rotate-90"}`} />
               </button>
             )}
-            {rail && i > 0 && <div className="mx-3 mb-3 border-t border-line" />}
             {open && (
               <ul className="space-y-0.5">
                 {s.items.map((it) => (
                   <li key={it.to}>
-                    <Item it={it} rail={rail} active={it.match.test(pathname)} />
+                    <Item it={it} active={it.match.test(pathname)} />
                   </li>
                 ))}
               </ul>
@@ -87,17 +80,7 @@ export function NavList({ sections, rail = false, onExpand }: { sections: NavSec
   );
 }
 
-const railCls = (active: boolean) =>
-  `relative mx-auto grid h-10 w-10 place-items-center rounded-xl transition ${active ? "bg-surface-3 text-brand" : "text-ink-3 hover:bg-surface-3 hover:text-ink"}`;
-
-function Item({ it, rail, active }: { it: NavItem; rail: boolean; active: boolean }) {
-  if (rail)
-    return (
-      <NavLink to={it.to} className={railCls(active)} title={it.label} aria-label={it.label}>
-        <it.Icon size={20} strokeWidth={active ? 2.2 : 1.8} />
-        {!!it.badge && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-500 ring-2 ring-surface" />}
-      </NavLink>
-    );
+function Item({ it, active }: { it: NavItem; active: boolean }) {
   return (
     <NavLink
       to={it.to}
@@ -118,17 +101,9 @@ function useLogout() {
 }
 
 /** Yon panel pastidagi foydalanuvchi qatori: ko'rinish va chiqish */
-export function UserRow({ user, rail }: { user: Session["user"]; rail: boolean }) {
+export function UserRow({ user }: { user: Session["user"] }) {
   const logout = useLogout();
   const name = [user.firstName, user.lastName].filter(Boolean).join(" ");
-  if (rail)
-    return (
-      <div className="flex flex-col items-center gap-1 border-t border-line py-3">
-        <button className="btn-ghost h-9 w-9 rounded-xl p-0 text-ink-3" onClick={logout} title="Chiqish" aria-label="Chiqish">
-          <LogOut size={17} />
-        </button>
-      </div>
-    );
   return (
     <div className="flex items-center gap-2.5 border-t border-line px-4 py-3">
       <Avatar name={name} size={34} />
