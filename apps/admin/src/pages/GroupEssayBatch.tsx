@@ -1,9 +1,10 @@
 import { MAX_ESSAY_PAGES, type EssayBatchCheckResult, type EssayBatchDetail, type EssayBatchRow, formatScore } from "@onatili/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Camera, ChevronRight, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeft, Camera, ChevronRight, Megaphone, Sparkles, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Badge, ConfirmButton, SearchBox, Spinner } from "../components/ui";
 import { errMsg } from "../lib/api";
+import { fmtShortDateTime } from "../lib/format";
 import { batchApi } from "../lib/essay-entry-api";
 import { matches } from "../lib/search";
 import { useToast } from "../lib/toast";
@@ -53,6 +54,7 @@ export function GroupEssayBatch({ id, onBack }: { id: string; onBack: () => void
         <ArrowLeft size={16} /> Guruh esselari
       </button>
       <PromptCard d={d} onSaved={refresh} />
+      <PublishCard d={d} onDone={refresh} />
       <div className="card flex flex-wrap items-center gap-3 p-4">
         <p className="min-w-0 flex-1 text-sm text-ink-2">
           {d.rows.length} o'quvchi · varoqli {d.withPages} · AI baholagan {d.aiChecked} · siz baholagan {d.teacherGraded}
@@ -73,7 +75,7 @@ export function GroupEssayBatch({ id, onBack }: { id: string; onBack: () => void
       </div>
       <p className="text-xs text-ink-3">
         Har o'quvchining varog'ini suratga oling (ko'pi bilan {MAX_ESSAY_PAGES} ta). AI o'zidan tekshirmaydi: xohlasangiz «AI'ga yuborish»ni bosing yoki esseni
-        ochib o'zingiz baholang. O'quvchi esseni siz baholaganingizdan keyin ko'radi.
+        ochib o'zingiz baholang. O'quvchilar natijani «E'lon qilish»dan keyin ko'radi.
       </p>
       <SearchBox value={find} onChange={setFind} placeholder="O'quvchi ismi yoki telefon oxiri" />
       <div className="card divide-y divide-line overflow-hidden empty:hidden">
@@ -82,6 +84,56 @@ export function GroupEssayBatch({ id, onBack }: { id: string; onBack: () => void
         ))}
       </div>
       {open && <EssayDetailModal id={open} onClose={() => (setOpen(null), refresh())} />}
+    </div>
+  );
+}
+
+/** «E'lon qilish»: baholab bo'lgach bosiladi — o'quvchilar natijani ko'radi va botdan xabar oladi */
+function PublishCard({ d, onDone }: { d: EssayBatchDetail; onDone: () => void }) {
+  const toast = useToast();
+  const [ask, setAsk] = useState(false);
+  const publish = useMutation({
+    mutationFn: () => batchApi.publish(d.id),
+    onSuccess: (r) => {
+      const parts = [`${r.sent} ta o'quvchiga natija yuborildi`];
+      if (r.noBot) parts.push(`${r.noBot} tasi botga ulanmagan: ulanganda ko'radi`);
+      if (r.ungraded) parts.push(`${r.ungraded} tasi hali baholanmagan: baholasangiz o'zi boradi`);
+      toast(parts.join(". "));
+      onDone();
+    },
+    onError: (e) => toast(errMsg(e), "error"),
+  });
+  if (d.publishedAt)
+    return (
+      <div className="card flex items-start gap-3 p-4 text-sm">
+        <Megaphone size={18} className="mt-0.5 shrink-0 text-brand" />
+        <p className="text-ink-2">
+          <b className="text-ink">E'lon qilingan</b> · {fmtShortDateTime(d.publishedAt)}. Endi baholagan essengiz o'quvchiga darhol boradi.
+        </p>
+      </div>
+    );
+  const left = d.withPages - d.teacherGraded;
+  return (
+    <div className="card flex flex-wrap items-center gap-3 p-4">
+      <p className="min-w-0 flex-1 basis-60 text-sm text-ink-2">
+        <b className="text-ink">Hali e'lon qilinmagan:</b> o'quvchilar baholarni ko'rmaydi. Baholab bo'lgach e'lon qiling — har biriga botdan xabar boradi.
+        {left > 0 && d.teacherGraded > 0 && ` ${left} ta varoqli esse hali baholanmagan.`}
+      </p>
+      {ask ? (
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <span className="text-sm font-semibold">{d.teacherGraded} ta o'quvchiga natija yuborilsinmi?</span>
+          <button className="btn-primary btn-sm" onClick={() => (setAsk(false), publish.mutate())}>
+            Ha, yuborish
+          </button>
+          <button className="btn-ghost btn-sm" onClick={() => setAsk(false)}>
+            Yo'q
+          </button>
+        </div>
+      ) : (
+        <button className="btn-primary w-full sm:w-auto" disabled={!d.teacherGraded || publish.isPending} onClick={() => setAsk(true)}>
+          {publish.isPending ? <Spinner /> : <Megaphone size={16} />} E'lon qilish{d.teacherGraded ? ` (${d.teacherGraded})` : ""}
+        </button>
+      )}
     </div>
   );
 }
@@ -155,7 +207,7 @@ function Row({ batchId, r, onOpen, onChanged }: { batchId: string; r: EssayBatch
             {e && e.ai === null && e.teacher === null && STATUS[e.status] && ` · ${STATUS[e.status]}`}
             {e?.error && ` · ${e.error}`}
             {/* Baholansa ham xabar bormaydi: o'quvchi botga ulanganda natijalar o'zi yuboriladi */}
-            {!r.telegram && <span className="text-amber-700"> · botga ulanmagan, natija ulanganda boradi</span>}
+            {!r.telegram && <span className="text-amber-700"> · botga ulanmagan: natijani ulanganda ko'radi</span>}
           </span>
         </span>
         {!!e?.pages && <ChevronRight size={16} className="shrink-0 text-ink-4" />}

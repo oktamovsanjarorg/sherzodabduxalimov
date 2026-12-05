@@ -50,6 +50,18 @@ export interface EssayBatchSummary {
   withPages: number;
   aiChecked: number;
   teacherGraded: number;
+  /** «E'lon qilish» bosilgan payt: shungacha o'quvchilar baholangan essesini ko'rmaydi */
+  publishedAt: string | null;
+}
+
+/** «E'lon qilish» natijasi */
+export interface EssayBatchPublishResult {
+  /** Xabar yuborilgan o'quvchilar */
+  sent: number;
+  /** Baholangan, lekin botga ulanmagan: ulanganda natijani ko'radi va xabar oladi */
+  noBot: number;
+  /** Varog'i bor, lekin hali baholanmagan: baholangach xabar o'zi boradi */
+  ungraded: number;
 }
 
 export interface EssayBatchRow {
@@ -59,7 +71,7 @@ export interface EssayBatchRow {
   phone4: string | null;
   /** Guruhdan chiqib ketgan, lekin essesi kiritilgan */
   left: boolean;
-  /** Botga ulangan: baholansa natija xabari boradi (ulanmaganga ulanganda boradi) */
+  /** Botga ulangan: e'lon qilinganda natija xabari boradi (ulanmaganga ulanganda boradi) */
   telegram: boolean;
   essay: {
     id: string;

@@ -1,4 +1,5 @@
 import type { Prisma } from "@onatili/db";
+import { visibleToStudent } from "../essays/visibility";
 
 type Side = { userId: string; studentId: string };
 
@@ -13,7 +14,8 @@ export async function moveStudentWork(tx: Prisma.TransactionClient, ph: Side, re
   const own = await tx.essay.findMany({ where: { userId: ph.userId, batchId: { not: null } }, select: { batchId: true } });
   const batchIds = own.flatMap((e) => (e.batchId ? [e.batchId] : []));
   if (batchIds.length) await tx.essay.deleteMany({ where: { userId: real.userId, batchId: { in: batchIds } } });
-  const graded = await tx.essay.count({ where: { userId: ph.userId, enteredById: { not: null }, reviews: { some: { source: "TEACHER" } } } });
+  // Faqat o'quvchiga ko'rinadiganlari (e'lon qilinmagan guruh essesi — e'londa xabar oladi)
+  const graded = await tx.essay.count({ where: { userId: ph.userId, enteredById: { not: null }, AND: [visibleToStudent] } });
   await tx.essay.updateMany({ where: { userId: ph.userId }, data: { userId: real.userId } });
   await tx.externalResult.updateMany({ where: { studentId: ph.studentId }, data: { studentId: real.studentId } });
   await tx.paymentFollowUp.updateMany({ where: { studentId: ph.studentId }, data: { studentId: real.studentId } });

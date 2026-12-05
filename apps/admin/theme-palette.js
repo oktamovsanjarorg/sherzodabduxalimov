@@ -15,30 +15,30 @@ const mix = (a, b, t) => a.map((x, i) => Math.round(x * t + b[i] * (1 - t)));
 const triplet = (c) => (typeof c === "string" ? rgb(c) : c).join(" ");
 
 /**
- * Ilovaning o'z ranglari: [yorug', qorong'i]. Yorug': iliq kulrang fon, iliq oq yuzalar, yumshoq yashil faqat urg'u
- * (foydalanuvchi tanlovi, 2026-12-04). Admin faqat yorug' rejimda; qorong'i ustun Mini App bilan umumiy uslub uchun qoladi
+ * Ilovaning o'z ranglari: [yorug', qorong'i]. Yorug': yashilga mos yumshoq shalfey (kulrang-yashil) fon, past kontrast,
+ * deyarli oq yuzalar, yumshoq yashil urg'u (foydalanuvchi tanlovi, 2026-12-05). Admin faqat yorug' rejimda; qorong'i ustun Mini App bilan umumiy uslub uchun qoladi
  */
 const OWN = {
-  page: ["#f6f5f1", "#0a0c0b"],
-  surface: ["#fffefb", "#151918"],
-  "surface-2": ["#faf9f5", "#1a1f1d"],
-  "surface-3": ["#efede7", "#222826"],
-  "surface-4": ["#e5e2da", "#2c3330"],
-  line: ["#e9e6de", "#242a28"],
-  "line-strong": ["#d6d2c7", "#363e3b"],
+  page: ["#e9efe9", "#0a0c0b"],
+  surface: ["#f9fbf8", "#151918"],
+  "surface-2": ["#f2f6f1", "#1a1f1d"],
+  "surface-3": ["#e2e9e2", "#222826"],
+  "surface-4": ["#d6dfd6", "#2c3330"],
+  line: ["#dbe3da", "#242a28"],
+  "line-strong": ["#c3cec2", "#363e3b"],
   // Matn: ink 1 asosiy ... 5 eng xira (oq va qorong'i fonda ham 4.5:1 dan yuqori, ink-5 bezak uchun)
-  ink: ["#23251f", "#f0f3f1"],
-  "ink-2": ["#3a3c35", "#d1d8d4"],
-  "ink-3": ["#5f6158", "#a2aca7"],
-  "ink-4": ["#64665d", "#929d98"],
-  "ink-5": ["#c4c1b6", "#46504c"],
+  ink: ["#1f2a24", "#f0f3f1"],
+  "ink-2": ["#34403a", "#d1d8d4"],
+  "ink-3": ["#56625b", "#a2aca7"],
+  "ink-4": ["#57635c", "#929d98"],
+  "ink-5": ["#bcc7bd", "#46504c"],
   // Brend: fon (tugma, oq matn bilan) va matn uchun alohida
   brand: ["#2f7d5b", "#13806e"],
   "brand-fg": ["#276a4d", "#6fd4c1"],
   "brand-dark": ["#215a41", "#0f6a5b"],
   "brand-dark-fg": ["#215a41", "#93e0d2"],
   // Tanlangan/ajratilgan joy foni: neytral kulrang (yashil faqat urg'u: tugma, ikonka, havola)
-  "brand-soft": ["#eeece5", "#232927"],
+  "brand-soft": ["#e3eae3", "#232927"],
   // Brend to'q yashili (kirish sahifasi va logotip foni)
   navy: ["#0b3b36", "#0a2925"],
   "navy-light": ["#14564d", "#123d37"],
