@@ -1,4 +1,4 @@
-import { daysBetween, defaultPeriodEnd, formatSum, shortDate, tashkentToday } from "@onatili/shared";
+import { daysBetween, defaultPeriodEnd, formatSum, periodEndFor, periodMonths, shortDate, tashkentToday } from "@onatili/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { useState } from "react";
@@ -27,30 +27,34 @@ export function PayDialog({ studentId, onClose, onDone }: { studentId: string; o
   );
 }
 
-function Form({
-  studentId,
-  info,
-  onClose,
-  onDone,
-}: {
-  studentId: string;
-  info: Awaited<ReturnType<typeof api.offlineNextPeriod>>;
-  onClose: () => void;
-  onDone: () => void;
-}) {
+type NextInfo = Awaited<ReturnType<typeof api.offlineNextPeriod>>;
+
+function Form({ studentId, info, onClose, onDone }: { studentId: string; info: NextInfo; onClose: () => void; onDone: () => void }) {
   const toast = useToast();
   const today = tashkentToday();
-  const [amount, setAmount] = useState(info.feeUzs ? String(info.feeUzs) : "");
+  const fee = info.feeUzs ?? 0;
+  const [amount, setAmount] = useState(fee ? String(fee) : "");
   const [note, setNote] = useState("Naqd");
   const [start, setStart] = useState(info.nextPeriodStart);
   const [end, setEnd] = useState(defaultPeriodEnd(info.nextPeriodStart));
   const [paidOn, setPaidOn] = useState(today);
+  const sum = Number(amount || 0);
+  const months = start && end ? periodMonths(start, end) : null;
+  // Necha oylik: davr boshidan n oy, summa oylik × n (summani keyin o'zgartirsa bo'ladi)
+  const pickMonths = (n: number) => (setEnd(periodEndFor(start, n)), fee && setAmount(String(fee * n)));
+  // Summa oylikka karrali bo'lsa (masalan, 1 000 000 = 2 oy), davr ham shuncha oyga cho'ziladi
+  const onAmount = (v: string) => {
+    const digits = v.replace(/\D/g, "").slice(0, 9);
+    setAmount(digits);
+    const n = fee ? Number(digits) / fee : 0;
+    if (start && Number.isInteger(n) && n >= 1 && n <= 12) setEnd(periodEndFor(start, n));
+  };
   const late = start && paidOn ? Math.max(0, daysBetween(start, paidOn)) : 0;
   const badRange = !!start && !!end && end < start;
-  const bad = !start || !end || !paidOn || badRange || paidOn > today || (!Number(amount || 0) && !info.feeUzs);
+  const tooSmall = sum > 0 && sum < 1000;
+  const bad = !start || !end || !paidOn || badRange || paidOn > today || tooSmall || (!sum && !fee);
   const save = useMutation({
-    mutationFn: () =>
-      api.markOffline({ studentId, periodStart: start, periodEnd: end, paidOn, amountUzs: Number(amount || 0) || undefined, note: note.trim() || null }),
+    mutationFn: () => api.markOffline({ studentId, periodStart: start, periodEnd: end, paidOn, amountUzs: sum || undefined, note: note.trim() || null }),
     onSuccess: (r) => {
       toast(`${info.approvedParents ? "Belgilandi. Ota-onaga xabar yuborildi" : "Belgilandi"}${r.lateDays ? ` (${r.lateDays} kun kechikkan)` : ""}`);
       onDone();
@@ -62,25 +66,25 @@ function Form({
     <>
       <p className="mb-1 text-sm text-ink-2">
         <b>{info.name}</b>
-        {info.feeUzs ? ` · oylik ${formatSum(info.feeUzs)} so'm` : ""}
+        {fee ? ` · oylik ${formatSum(fee)} so'm` : ""}
       </p>
-      <p className="mb-1 text-sm text-ink-2">
-        O'qishni boshlagan: <b className="text-ink">{info.startedOn ? fmtYmd(info.startedOn) : "kiritilmagan"}</b>
-      </p>
-      <p className="mb-4 text-xs text-ink-3">
-        {info.coveredUntil
-          ? `Oxirgi to'langan davr ${shortDate(info.coveredUntil)} gacha edi: yangi davr shundan keyingi kundan boshlandi.`
-          : info.startedOn
-            ? "Hali to'lamagan: birinchi davr o'qishni boshlagan kundan qo'yildi."
-            : "Hali to'lamagan va o'qishni boshlagan sana kiritilmagan: davr boshini o'zi boshlagan kundan qo'ying (o'quvchi sahifasida sanani kiritib qo'ysangiz, keyingi safar o'zi qo'yiladi)."}
-      </p>
-      <div className="grid grid-cols-2 gap-3">
+      <p className="mb-4 text-xs text-ink-3">{startHint(info)}</p>
+      <Field label="Necha oyga">
+        <div className="flex gap-2">
+          {[1, 2, 3].map((n) => (
+            <button key={n} type="button" className={`${chip(months === n)} flex-1`} onClick={() => pickMonths(n)} disabled={!start}>
+              {n} oy
+            </button>
+          ))}
+        </div>
+      </Field>
+      <div className="mt-3 grid grid-cols-2 gap-3">
         <Field label="Davr boshi">
           <input
             className="input"
             type="date"
             value={start}
-            onChange={(e) => (setStart(e.target.value), e.target.value && setEnd(defaultPeriodEnd(e.target.value)))}
+            onChange={(e) => (setStart(e.target.value), e.target.value && setEnd(periodEndFor(e.target.value, months ?? 1)))}
           />
         </Field>
         <Field label="Davr oxiri">
@@ -90,9 +94,16 @@ function Form({
           <input className="input" type="date" value={paidOn} max={today} onChange={(e) => setPaidOn(e.target.value)} />
         </Field>
         <Field label="Summa (so'm)">
-          <input className="input" inputMode="numeric" autoFocus value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} />
+          <input
+            className="input tabular-nums"
+            inputMode="numeric"
+            value={amount ? formatSum(sum) : ""}
+            placeholder={fee ? formatSum(fee) : "500 000"}
+            onChange={(e) => onAmount(e.target.value)}
+          />
         </Field>
       </div>
+      <AmountHint sum={sum} fee={fee} months={months} tooSmall={tooSmall} />
       {late > 0 && (
         <p className="mt-3 rounded-lg border border-amber-500/20 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
           Davr boshidan {late} kun keyin to'laydi: «kechikib to'ladi» deb belgilanadi.
@@ -106,12 +117,7 @@ function Form({
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         {["Naqd", "Kartaga", "Chegirma"].map((n) => (
-          <button
-            key={n}
-            type="button"
-            className={`h-10 rounded-full border px-4 text-sm font-semibold sm:h-8 sm:px-3 sm:text-xs ${note === n ? "border-brand bg-brand-soft text-brand-dark" : "border-line text-ink-2 hover:bg-surface-2"}`}
-            onClick={() => setNote(n)}
-          >
+          <button key={n} type="button" className={chip(note === n)} onClick={() => setNote(n)}>
             {n}
           </button>
         ))}
@@ -121,9 +127,33 @@ function Form({
           Bekor qilish
         </button>
         <button className="btn-primary" disabled={save.isPending || bad} onClick={() => save.mutate()}>
-          <Check size={16} /> To'ladi
+          <Check size={16} /> To'ladi{sum ? ` · ${formatSum(sum)}` : ""}
         </button>
       </div>
     </>
   );
+}
+
+const chip = (on: boolean) =>
+  `h-10 rounded-full border px-4 text-sm font-semibold sm:h-9 sm:px-3 ${on ? "border-brand bg-brand text-white" : "border-line text-ink-2 hover:bg-surface-2"}`;
+
+function startHint(info: NextInfo) {
+  const started = `O'qishni boshlagan: ${info.startedOn ? fmtYmd(info.startedOn) : "kiritilmagan"}. `;
+  if (info.coveredUntil) return `${started}Oxirgi to'langan davr ${shortDate(info.coveredUntil)} gacha edi: yangi davr keyingi kundan boshlandi.`;
+  if (info.startedOn) return `${started}Hali to'lamagan: birinchi davr o'qishni boshlagan kundan qo'yildi.`;
+  return `${started}Davr boshini o'zi boshlagan kundan qo'ying (o'quvchi sahifasida sanani kiritsangiz, keyingi safar o'zi qo'yiladi).`;
+}
+
+/** Summa oylikka nisbatan: 2 oylik, oylikdan kam (qisman) va h.k. — xato summa yozilmasin */
+function AmountHint({ sum, fee, months, tooSmall }: { sum: number; fee: number; months: number | null; tooSmall: boolean }) {
+  if (tooSmall) return <p className="mt-2 text-xs font-semibold text-red-600">Summa juda kichik: so'mda to'liq yozing (masalan, 500 000).</p>;
+  if (!sum || !fee) return null;
+  const k = sum / fee;
+  const text = Number.isInteger(k)
+    ? `${k} oylik to'lov${months && months !== k ? ` — lekin davr ${months} oy: tekshiring` : ""}`
+    : k < 1
+      ? `Oylikdan kam (${Math.round(k * 100)}%): qisman to'lov`
+      : `Oylikning ${k.toFixed(1).replace(".", ",")} barobari`;
+  const warn = !Number.isInteger(k) || (months !== null && months !== k);
+  return <p className={`mt-2 text-xs font-semibold ${warn ? "text-amber-800" : "text-ink-3"}`}>{text}</p>;
 }
