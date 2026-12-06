@@ -1,3 +1,9 @@
+/* Hallmark · checked: 2026-12-06 · genre: editorial (inferred)
+ * floor: 0 FAIL · fixed: 7a, 19, 34, 40, 48, 49a, 50, 54, 63, 67, 76, 24b, 26b, 29, 49b, F19 · structural: printed (44c, 58, 77, 79, 42)
+ * built: the project · redesign: polish · v2.0.0 */
+/* Hallmark · reworded "Şerzod Abduxalimov" to "Şerzod Abduxalimov Ona tili va adabiyot ustozi, Samarqand" · 54 folded the hero eyebrow into the h1 as a second line */
+/* Hallmark · dismissed F4 · the second hero action is the underlined text link "Natijalarni köriş", not a filled button */
+/* Hallmark · dismissed render · the file:// pass cannot resolve the woff2 paths; the URL pass over the local server loads both faces */
 @font-face {
   font-family: "Fraunces";
   font-style: normal;
@@ -59,8 +65,21 @@
   --line: #ddd5c4;
   --green: #0d4a42;
   --green-2: #0a3a34;
-  --gold: #9a7229;
+  --gold: #7f5d1f;
   --gold-hi: #e9cf96;
+  --on-accent: #fbf9f3;
+  --nav-bg: #f6f3ec;
+  --shadow-near: rgba(21, 32, 29, 0.08);
+  --shadow-far: rgba(21, 32, 29, 0.45);
+  --shadow-far-soft: rgba(21, 32, 29, 0.5);
+  --shadow-far-hover: rgba(21, 32, 29, 0.55);
+  --gold-line: rgba(233, 207, 150, 0.35);
+  --gold-line-soft: rgba(233, 207, 150, 0.2);
+  --bg-dim: rgba(246, 243, 236, 0.72);
+  --bg-faint: rgba(246, 243, 236, 0.62);
+  --backdrop: rgba(15, 22, 20, 0.9);
+  --lb-btn: rgba(251, 249, 243, 0.12);
+  --lb-btn-hover: rgba(251, 249, 243, 0.22);
   --serif: "Fraunces", Georgia, serif;
   --sans: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -76,6 +95,7 @@ html {
 }
 body {
   margin: 0;
+  overflow-x: clip;
   background: var(--bg);
   color: var(--ink);
   font: 16px/1.65 var(--sans);
@@ -94,6 +114,8 @@ h3 {
   font-family: var(--serif);
   font-weight: 500;
   margin: 0;
+  overflow-wrap: break-word;
+  min-width: 0;
   letter-spacing: -0.015em;
   line-height: 1.1;
   text-wrap: balance;
@@ -103,7 +125,7 @@ h2 {
 }
 h3 {
   font-size: 1.15rem;
-  font-weight: 600;
+  font-weight: 500;
 }
 p {
   margin: 0;
@@ -115,12 +137,8 @@ p {
 .narrow {
   width: min(760px, 100% - 40px);
 }
-.kicker {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--gold);
+.col-head {
+  font-size: 1.3rem;
   margin-bottom: 16px;
 }
 .skip {
@@ -129,8 +147,8 @@ p {
   top: -60px;
   z-index: 50;
   background: var(--green);
-  color: #fff;
-  padding: 10px 16px;
+  color: var(--on-accent);
+  padding: 12px 16px;
   border-radius: 8px;
 }
 .skip:focus {
@@ -148,17 +166,29 @@ p {
   padding: 0 24px;
   border-radius: 999px;
   background: var(--green);
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 700;
   text-decoration: none;
-  transition: background 0.2s;
+  white-space: nowrap;
+  transition:
+    background 0.2s,
+    transform 0.1s;
 }
 .btn:hover {
   background: var(--green-2);
 }
+.btn:active,
+.lightbox button:active {
+  transform: translateY(1px);
+}
+.btn[aria-disabled="true"],
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 .btn-sm {
   min-height: 40px;
-  padding: 0 18px;
+  padding: 0 16px;
   font-size: 0.9rem;
 }
 .btn-light {
@@ -181,8 +211,7 @@ p {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(246, 243, 236, 0.92);
-  backdrop-filter: blur(10px);
+  background: var(--nav-bg);
   border-bottom: 1px solid transparent;
   transition: border-color 0.2s;
 }
@@ -196,8 +225,9 @@ p {
   height: 68px;
 }
 .brand {
-  font: 600 1.15rem var(--serif);
+  font: 500 1.15rem var(--serif);
   text-decoration: none;
+  white-space: nowrap;
   margin-right: auto;
 }
 .menu {
@@ -207,7 +237,7 @@ p {
 .menu a {
   text-decoration: none;
   font-size: 0.92rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--muted);
 }
 .menu a:hover {
@@ -220,7 +250,7 @@ p {
 }
 .hero-in {
   display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
   gap: clamp(32px, 6vw, 80px);
   align-items: center;
 }
@@ -229,18 +259,25 @@ p {
   line-height: 1;
   letter-spacing: -0.03em;
 }
+.h1-sub {
+  display: block;
+  margin-top: 16px;
+  font: 400 clamp(1.1rem, 1.6vw, 1.3rem) / 1.3 var(--sans);
+  letter-spacing: 0;
+  color: var(--ink);
+}
 .lead {
   font-size: clamp(1.05rem, 1.5vw, 1.22rem);
   color: var(--muted);
   max-width: 34em;
-  margin-top: 26px;
+  margin-top: 24px;
 }
 .cta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 14px 28px;
-  margin-top: 34px;
+  gap: 16px 28px;
+  margin-top: 32px;
 }
 
 .docs {
@@ -258,8 +295,8 @@ p {
   top: 0;
   border-radius: 4px;
   box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.08),
-    0 24px 50px -24px rgba(21, 32, 29, 0.45);
+    0 1px 2px var(--shadow-near),
+    0 24px 50px -24px var(--shadow-far);
   transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .doc img {
@@ -297,7 +334,7 @@ p {
   border-top: 1px solid var(--ink);
 }
 .facts div {
-  padding: 26px 24px 30px 0;
+  padding: 24px 24px 32px 0;
 }
 .facts div + div {
   padding-left: 24px;
@@ -315,7 +352,7 @@ p {
 }
 .facts dd {
   margin: 12px 0 0;
-  font-weight: 600;
+  font-weight: 700;
   font-size: 0.95rem;
 }
 .facts dd span {
@@ -351,16 +388,14 @@ p {
 }
 .results th {
   text-align: left;
-  font-size: 0.72rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 0.85rem;
   color: var(--muted);
   font-weight: 700;
-  padding: 0 12px 14px;
+  padding: 0 12px 16px;
   border-bottom: 1px solid var(--ink);
 }
 .results td {
-  padding: 15px 12px;
+  padding: 16px 12px;
   border-bottom: 1px solid var(--line);
 }
 .results tbody tr {
@@ -382,7 +417,7 @@ p {
   color: var(--muted);
 }
 .results .sc {
-  font: 600 1.15rem var(--serif);
+  font: 500 1.15rem var(--serif);
   color: var(--green);
 }
 .lv {
@@ -391,7 +426,7 @@ p {
   text-align: center;
   font-weight: 700;
   font-size: 0.82rem;
-  padding: 3px 8px;
+  padding: 4px 8px;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: var(--paper);
@@ -423,8 +458,8 @@ p {
   overflow: hidden;
   aspect-ratio: 5 / 7;
   box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.08),
-    0 10px 24px -16px rgba(21, 32, 29, 0.5);
+    0 1px 2px var(--shadow-near),
+    0 10px 24px -16px var(--shadow-far-soft);
   transition:
     transform 0.25s,
     box-shadow 0.25s;
@@ -438,8 +473,8 @@ p {
 .cert:hover {
   transform: translateY(-4px);
   box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.08),
-    0 22px 36px -18px rgba(21, 32, 29, 0.55);
+    0 1px 2px var(--shadow-near),
+    0 22px 36px -18px var(--shadow-far-hover);
 }
 .fine {
   margin-top: 20px;
@@ -450,7 +485,7 @@ p {
 /* Tayyorgarlik */
 .two {
   display: grid;
-  grid-template-columns: 0.9fr 1.1fr;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   gap: clamp(40px, 7vw, 96px);
 }
 .tracks {
@@ -481,7 +516,7 @@ p {
   counter-increment: h;
   display: grid;
   grid-template-columns: 52px 1fr;
-  padding: 22px 0;
+  padding: 24px 0;
   border-top: 1px solid var(--line);
 }
 .how li::before {
@@ -494,7 +529,7 @@ p {
 }
 .how p {
   color: var(--muted);
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 /* Savollar */
@@ -507,7 +542,7 @@ p {
 .faq summary {
   cursor: pointer;
   list-style: none;
-  padding: 22px 40px 22px 0;
+  padding: 24px 40px 24px 0;
   position: relative;
   font: 500 1.15rem var(--serif);
 }
@@ -529,7 +564,7 @@ p {
 }
 .faq p {
   color: var(--muted);
-  padding-bottom: 22px;
+  padding-bottom: 24px;
   max-width: 60ch;
 }
 .faq a {
@@ -543,12 +578,12 @@ p {
   color: var(--bg);
   padding: clamp(72px, 10vw, 120px) 0;
 }
-.contact .kicker {
+.contact .col-head {
   color: var(--gold-hi);
 }
 .contact-in {
   display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
   gap: clamp(40px, 7vw, 96px);
   align-items: end;
 }
@@ -558,7 +593,7 @@ p {
 }
 .contacts {
   margin: 0;
-  border-top: 1px solid rgba(233, 207, 150, 0.35);
+  border-top: 1px solid var(--gold-line);
 }
 .contacts div {
   display: flex;
@@ -566,10 +601,10 @@ p {
   gap: 16px;
   flex-wrap: wrap;
   padding: 16px 0;
-  border-bottom: 1px solid rgba(233, 207, 150, 0.2);
+  border-bottom: 1px solid var(--gold-line-soft);
 }
 .contacts dt {
-  color: rgba(246, 243, 236, 0.6);
+  color: var(--bg-dim);
   font-size: 0.9rem;
 }
 .contacts dd {
@@ -585,9 +620,9 @@ p {
 }
 .footer {
   background: var(--green-2);
-  color: rgba(246, 243, 236, 0.55);
+  color: var(--bg-faint);
   font-size: 0.85rem;
-  padding: 22px 0;
+  padding: 24px 0;
 }
 
 /* Sertifikatni katta ko‘rish */
@@ -595,13 +630,13 @@ p {
   padding: 0;
   border: 0;
   background: transparent;
-  width: 100vw;
+  width: 100%;
   height: 100vh;
-  max-width: 100vw;
+  max-width: 100%;
   max-height: 100vh;
 }
 .lightbox::backdrop {
-  background: rgba(15, 22, 20, 0.9);
+  background: var(--backdrop);
 }
 .lightbox[open] {
   display: grid;
@@ -618,8 +653,8 @@ p {
   position: fixed;
   border: 0;
   cursor: pointer;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.12);
+  color: var(--on-accent);
+  background: var(--lb-btn);
   width: 48px;
   height: 48px;
   border-radius: 50%;
@@ -629,7 +664,16 @@ p {
   place-items: center;
 }
 .lightbox button:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: var(--lb-btn-hover);
+}
+.lightbox svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .lb-close {
   top: 16px;
@@ -663,17 +707,17 @@ p {
   .hero-in,
   .two,
   .contact-in {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .docs {
     height: auto;
     aspect-ratio: 1 / 1.04;
     max-width: 460px;
     width: 100%;
-    margin: 0 auto 30px;
+    margin: 0 auto 32px;
   }
   .facts {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
   .facts div:nth-child(3) {
     padding-left: 0;
@@ -709,7 +753,13 @@ p {
     padding-left: 12px;
   }
   .gallery {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .nav-in {
+    gap: 12px;
+  }
+  .brand {
+    font-size: 1rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -722,7 +772,8 @@ p {
     transition: none;
   }
   .doc,
-  .cert {
+  .cert,
+  .btn {
     transition: none;
   }
 }
