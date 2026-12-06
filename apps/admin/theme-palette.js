@@ -15,17 +15,18 @@ const mix = (a, b, t) => a.map((x, i) => Math.round(x * t + b[i] * (1 - t)));
 const triplet = (c) => (typeof c === "string" ? rgb(c) : c).join(" ");
 
 /**
- * Ilovaning o'z ranglari: [yorug', qorong'i]. Yorug': yashilga mos yumshoq shalfey (kulrang-yashil) fon, past kontrast,
+ * Ilovaning o'z ranglari: [yorug', qorong'i]. Yorug': yashilga mos shalfey (kulrang-yashil) fon — sezilarli, lekin yumshoq
+ * (birinchi #e9efe9 juda och edi, foydalanuvchi sezmadi, 2026-12-06),
  * deyarli oq yuzalar, yumshoq yashil urg'u (foydalanuvchi tanlovi, 2026-12-05). Admin faqat yorug' rejimda; qorong'i ustun Mini App bilan umumiy uslub uchun qoladi
  */
 const OWN = {
-  page: ["#e9efe9", "#0a0c0b"],
-  surface: ["#f9fbf8", "#151918"],
-  "surface-2": ["#f2f6f1", "#1a1f1d"],
-  "surface-3": ["#e2e9e2", "#222826"],
-  "surface-4": ["#d6dfd6", "#2c3330"],
-  line: ["#dbe3da", "#242a28"],
-  "line-strong": ["#c3cec2", "#363e3b"],
+  page: ["#dbe7de", "#0a0c0b"],
+  surface: ["#fbfdfb", "#151918"],
+  "surface-2": ["#f1f6f2", "#1a1f1d"],
+  "surface-3": ["#dde8e0", "#222826"],
+  "surface-4": ["#cfddd3", "#2c3330"],
+  line: ["#d3e0d6", "#242a28"],
+  "line-strong": ["#b9cbbe", "#363e3b"],
   // Matn: ink 1 asosiy ... 5 eng xira (oq va qorong'i fonda ham 4.5:1 dan yuqori, ink-5 bezak uchun)
   ink: ["#1f2a24", "#f0f3f1"],
   "ink-2": ["#34403a", "#d1d8d4"],
@@ -38,7 +39,7 @@ const OWN = {
   "brand-dark": ["#215a41", "#0f6a5b"],
   "brand-dark-fg": ["#215a41", "#93e0d2"],
   // Tanlangan/ajratilgan joy foni: neytral kulrang (yashil faqat urg'u: tugma, ikonka, havola)
-  "brand-soft": ["#e3eae3", "#232927"],
+  "brand-soft": ["#e1ebe3", "#232927"],
   // Brend to'q yashili (kirish sahifasi va logotip foni)
   navy: ["#0b3b36", "#0a2925"],
   "navy-light": ["#14564d", "#123d37"],
