@@ -22,6 +22,8 @@ const triplet = (c) => (typeof c === "string" ? rgb(c) : c).join(" ");
 const OWN = {
   page: ["#dbe7de", "#0a0c0b"],
   surface: ["#fbfdfb", "#151918"],
+  // Yon panel: sahifa fonidan 40% to'qroq shalfey yashil (sahifa #dbe7de + brand-dark #215a41, 60/40 aralashma)
+  sidebar: ["#91af9f", "#151918"],
   "surface-2": ["#f1f6f2", "#1a1f1d"],
   "surface-3": ["#dde8e0", "#222826"],
   "surface-4": ["#cfddd3", "#2c3330"],
@@ -86,6 +88,7 @@ export const themeColors = {
   gold: { DEFAULT: v("c-gold"), hi: v("c-gold-hi") },
   mist: v("c-mist"),
   page: v("c-page"),
+  sidebar: v("c-sidebar"),
   surface: { DEFAULT: v("c-surface"), 2: v("c-surface-2"), 3: v("c-surface-3"), 4: v("c-surface-4") },
   ink: { DEFAULT: v("c-ink"), 2: v("c-ink-2"), 3: v("c-ink-3"), 4: v("c-ink-4"), 5: v("c-ink-5") },
   line: { DEFAULT: v("c-line"), strong: v("c-line-strong") },

@@ -42,7 +42,7 @@ export function Layout() {
 /** Kompyuter: chapda doim ochiq yon panel (yig'ilmaydi — foydalanuvchi qarori) */
 function Sidebar({ sections, user }: { sections: NavSection[]; user: Session["user"] }) {
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-line bg-surface md:flex">
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] sidebar-tone flex-col border-r border-line bg-sidebar md:flex">
       <div className="flex h-16 shrink-0 items-center gap-2.5 px-4">
         <Logo />
         <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">Ona tili</span>

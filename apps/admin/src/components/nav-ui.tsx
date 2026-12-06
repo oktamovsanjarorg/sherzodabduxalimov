@@ -142,7 +142,7 @@ export function Drawer({ sections, user, onClose }: { sections: NavSection[]; us
         role="dialog"
         aria-modal="true"
         aria-label="Menyu"
-        className="absolute inset-y-0 left-0 flex w-[84%] max-w-[320px] animate-drawer-in flex-col bg-surface shadow-sheet"
+        className="absolute inset-y-0 left-0 flex w-[84%] max-w-[320px] sidebar-tone animate-drawer-in flex-col bg-sidebar shadow-sheet"
         style={{ paddingTop: "var(--safe-top)", paddingBottom: "var(--safe-bottom)" }}
       >
         <div className="flex h-14 items-center gap-3 px-4">
@@ -157,7 +157,7 @@ export function Drawer({ sections, user, onClose }: { sections: NavSection[]; us
         </div>
         <NavList sections={sections} />
         <div className="border-t border-line px-4 py-3">
-          <button className="btn w-full text-red-700 hover:bg-red-50" onClick={logout}>
+          <button className="btn w-full bg-surface text-red-700 hover:bg-red-50" onClick={logout}>
             <LogOut size={16} /> Chiqish
           </button>
         </div>
