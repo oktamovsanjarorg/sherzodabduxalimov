@@ -21,7 +21,7 @@ docker run --rm -v "$PWD/sertifikatlar:/in:ro" -v "$PWD/public/certs:/out" -v "$
 python3 - <<'PY'
 import re
 items=[l.split() for l in open("public/certs/list.txt")]
-html='\n'.join(f'            <button class="cert" data-n="{n}" data-full="certs/{n}-full.webp"><img src="certs/{n}.webp" width="{w}" height="{h}" alt="Ona tili va adabiyot milliy sertifikati — Sherzod Abduxalimov öquvçisi ({int(n)})" loading="lazy" decoding="async"></button>' for n,w,h in items)
+html='\n'.join(f'            <button class="cert" data-n="{n}" data-full="certs/{n}-full.webp"><img src="certs/{n}.webp" width="{w}" height="{h}" alt="Ona tili va adabiyot milliy sertifikati, Sherzod Abduxalimov öquvçisi ({int(n)})" loading="lazy" decoding="async"></button>' for n,w,h in items)
 p="public/index.html"; s=open(p).read()
 s,k=re.subn(r'<!-- CERTS:START -->.*?<!-- CERTS:END -->', lambda m:'<!-- CERTS:START -->\n'+html+'\n            <!-- CERTS:END -->', s, flags=re.S)
 assert k==1, "index.html da CERTS belgilari topilmadi"
