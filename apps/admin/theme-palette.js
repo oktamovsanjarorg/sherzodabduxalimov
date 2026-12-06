@@ -22,9 +22,9 @@ const triplet = (c) => (typeof c === "string" ? rgb(c) : c).join(" ");
 const OWN = {
   page: ["#dbe7de", "#0a0c0b"],
   surface: ["#fbfdfb", "#151918"],
-  // Yon panel: iliq tosh (greige) rangi — yashil emas, lekin shalfey fon bilan yarashadi; sahifadan ~40% to'qroq
-  // (foydalanuvchi: «yashil bo'lmasin, bachkana», 2026-12-06)
-  sidebar: ["#b3a998", "#151918"],
+  // Yon panel: sovuq kulrang — yashil emas, shalfey fon bilan bir "sovuq" oilada; sahifadan ~40% to'qroq.
+  // Iliq tosh (#b3a998) sovuq fon bilan to'qnashib xira ko'rindi, foydalanuvchi 4 variantdan shuni tanladi (2026-12-07)
+  sidebar: ["#b9c2c4", "#151918"],
   "surface-2": ["#f1f6f2", "#1a1f1d"],
   "surface-3": ["#dde8e0", "#222826"],
   "surface-4": ["#cfddd3", "#2c3330"],
