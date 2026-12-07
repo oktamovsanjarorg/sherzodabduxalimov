@@ -119,12 +119,12 @@
   }
 }
 
-/* Yon panel (sovuq kulrang) ichida xira matn va chiziqlar o'qiladigan bo'lsin:
+/* Yon panel (shalfey yashil) ichida xira matn va chiziqlar o'qiladigan bo'lsin:
    ink-3/ink-4 fonda 2.6:1 edi, shu sabab ink-2 (4.5:1) ga ko'tariladi; chiziq fondan biroz to'q */
 .sidebar-tone {
   --c-ink-3: 52 64 58;
   --c-ink-4: 52 64 58;
-  --c-line: 160 170 172;
+  --c-line: 146 167 153;
 }
 
 /* Gorizontal aylanadigan tugmalar qatori: scrollbar ko'rinmasin (telefonda baribir barmoq bilan suriladi) */
