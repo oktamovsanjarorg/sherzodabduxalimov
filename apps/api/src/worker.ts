@@ -13,6 +13,7 @@ import { gradeOfflineEssayJob, markOfflineEssayFailed } from "./external/offline
 import { VOICE_QUEUE, type VoiceJob } from "./voice/queue";
 import { markVoiceFailed, processVoice } from "./voice/voice-runner";
 import { purgeExpiredTrash } from "./trash/trash.service";
+import { announceReleaseNotes } from "./release/announce-notes";
 import { readFile, rm } from "node:fs/promises";
 import { resolve } from "node:path";
 import { loadEnv } from "./config/env";
@@ -118,6 +119,11 @@ const CRON_QUEUE = "billing-cron";
 const notifyQueue = createNotifyQueue(env.REDIS_URL, env.QUEUE_PREFIX);
 /** Egalarga AI hisobi haqida xabar (mablag' tugadi, kam qoldi) */
 const alert = ownerAlert(prisma, (chatId, text) => notifyQueue.add("send", { chatId, text }));
+// Deploy'dan keyin: platformadagi yangiliklar ustozlarga (staging'da o'chiq: RELEASE_NOTES=0)
+if (env.RELEASE_NOTES === "1")
+  void announceReleaseNotes(prisma, (chatId, text) => notifyQueue.add("send", { chatId, text }))
+    .then((n) => n && console.log(`[release] ${n} ta yangilik ustozlarga yuborildi`))
+    .catch((e) => console.error(`[release] ${e instanceof Error ? e.message : e}`));
 /** Hisob tiklangach to'xtagan esselarni qayta navbatga qo'yish uchun */
 const essayQueue = createEssayAiQueue(env.REDIS_URL, env.QUEUE_PREFIX);
 const gate = new PauseGate();

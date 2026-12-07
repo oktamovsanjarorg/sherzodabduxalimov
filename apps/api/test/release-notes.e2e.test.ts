@@ -1,0 +1,51 @@
+import { PrismaClient } from "@onatili/db";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { announceReleaseNotes, releaseNoteText } from "../src/release/announce-notes";
+import { RELEASE_NOTES } from "../src/release/notes";
+
+const prisma = new PrismaClient();
+const TG = { teacher: 900001501, assistant: 900001502, blocked: 900001503 };
+const notes = [
+  { id: "e2e-ikkinchi", title: "Ikkinchi", items: ["b"] },
+  { id: "e2e-birinchi", title: "Birinchi", items: ["a"] },
+];
+
+async function cleanup() {
+  await prisma.appSetting.deleteMany({ where: { key: { startsWith: "release-note:e2e-" } } });
+  await prisma.user.deleteMany({ where: { telegramId: { in: Object.values(TG).map(BigInt) } } });
+}
+
+describe("Yangiliklar: deploy'dan keyin ustozlarga bir marta (e2e)", () => {
+  beforeAll(async () => {
+    await cleanup();
+    await prisma.user.createMany({
+      data: [
+        { telegramId: BigInt(TG.teacher), firstName: "Ustoz", role: "TEACHER" },
+        { telegramId: BigInt(TG.assistant), firstName: "Yordamchi", role: "ASSISTANT" },
+        { telegramId: BigInt(TG.blocked), firstName: "Bloklangan", role: "TEACHER", isBlocked: true },
+      ],
+    });
+  });
+  afterAll(async () => {
+    await cleanup();
+    await prisma.$disconnect();
+  });
+
+  it("faqat faol ustozlarga, eskisidan yangisiga, qayta ishga tushganda takrorlanmaydi", async () => {
+    const sent: [string, string][] = [];
+    const send = async (chatId: string, text: string) => sent.push([chatId, text]);
+    expect(await announceReleaseNotes(prisma, send, notes)).toBe(2);
+    const mine = sent.filter(([c]) => Object.values(TG).map(String).includes(c));
+    expect(mine.map(([c]) => c)).toEqual([String(TG.teacher), String(TG.teacher)]);
+    expect(mine[0][1]).toContain("Birinchi");
+    expect(mine[1][1]).toContain("Ikkinchi");
+    sent.length = 0;
+    expect(await announceReleaseNotes(prisma, send, notes)).toBe(0);
+    expect(sent).toEqual([]);
+  });
+
+  it("yangiliklar ro'yxati: id takrorlanmaydi, matn Telegram chegarasidan qisqa", () => {
+    expect(new Set(RELEASE_NOTES.map((n) => n.id)).size).toBe(RELEASE_NOTES.length);
+    for (const n of RELEASE_NOTES) expect(releaseNoteText(n).length).toBeLessThan(4000);
+  });
+});
