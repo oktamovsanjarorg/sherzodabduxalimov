@@ -26,3 +26,4 @@ export * from "./essay-agreement";
 export * from "./external-share";
 export * from "./text-search";
 export * from "./import-file";
+export * from "./doc-capture";
