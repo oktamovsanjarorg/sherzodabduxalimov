@@ -19,6 +19,7 @@ import { ENV, type Env } from "../config/env";
 import { NotifyService } from "../notify/notify.service";
 import { esc } from "../notify/telegram";
 import { staffCardHtml } from "../notify/rich";
+import { StaffNoticeService } from "../notify/staff-notice.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { OfflineBillingService } from "./offline.service";
 
@@ -58,6 +59,7 @@ export class BillingService {
     private readonly prisma: PrismaService,
     private readonly notify: NotifyService,
     private readonly offline: OfflineBillingService,
+    private readonly notices: StaffNoticeService,
     @Inject(ENV) env: Env,
   ) {
     this.mediaRoot = resolve(env.MEDIA_DIR);
@@ -221,6 +223,7 @@ export class BillingService {
             ],
             footer: "Admin panel → To'lovlar: chekni ko'rib tasdiqlang",
           }),
+          { kind: "pay", refId: p.id },
         ),
       ),
     );
@@ -303,6 +306,7 @@ export class BillingService {
       return { payment: p, sub };
     });
     await this.audit(actorId, "payment.approve", "Payment", id, sub ? { subscriptionId: sub.id, endsAt: sub.endsAt } : { essayId: payment.essayId });
+    await this.notices.clear("pay", id, "✅ To'lov tasdiqlandi");
     if (!sub) {
       await this.notify.sendApp(
         payment.user.telegramId,
@@ -333,6 +337,7 @@ export class BillingService {
     }
     const p = await this.prisma.payment.findUniqueOrThrow({ where: { id }, include: { user: { select: { telegramId: true } } } });
     await this.audit(actorId, "payment.reject", "Payment", id, { reason });
+    await this.notices.clear("pay", id, "❌ Chek rad etildi");
     await this.notify.sendApp(
       p.user.telegramId,
       `❌ <b>To'lov cheki qabul qilinmadi</b>\nSabab: ${esc(reason)}\n\nChekni ilovada qayta yuborishingiz mumkin.`,

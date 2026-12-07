@@ -22,6 +22,10 @@ export interface NotifyJob {
   recipientId?: string;
   /** "delete" ishi: shu xabarni Telegram'dan o'chirish */
   deleteMessageId?: number;
+  /** "edit" ishi: shu xabarni text / extra.rich bilan almashtirish, tugmalarsiz */
+  editMessageId?: number;
+  /** Ustozga hal qilinadigan karta: yuborilgach xabar id'si StaffNotice'ga yoziladi */
+  notice?: { kind: "st" | "pl" | "pay"; refId: string };
 }
 
 export function createNotifyQueue(redisUrl: string, prefix: string) {
@@ -59,9 +63,9 @@ export class NotifyService implements OnModuleDestroy {
     return this.sendWithButton(chatId, text, this.appUrl ? { text: label, webAppUrl: `${this.appUrl}${path}` } : undefined);
   }
   /** rich: xodimlar uchun rich message (html); text esa zaxira (Telegram rich'ni rad etsa yoki TELEGRAM_RICH=0) */
-  async sendKeyboard(chatId: bigint | string | null, text: string, keyboard?: Keyboard, rich?: string) {
+  async sendKeyboard(chatId: bigint | string | null, text: string, keyboard?: Keyboard, rich?: string, notice?: NotifyJob["notice"]) {
     if (chatId === null) return null;
-    return this.queue.add("send", { chatId: String(chatId), text, keyboard, ...(rich ? { extra: { rich } } : {}) });
+    return this.queue.add("send", { chatId: String(chatId), text, keyboard, ...(rich ? { extra: { rich } } : {}), ...(notice ? { notice } : {}) });
   }
   async sendWithButton(chatId: bigint | string | null, text: string, button?: NotifyJob["button"]) {
     if (chatId === null) return null;

@@ -990,3 +990,18 @@ model GoldRating {
 
   @@unique([goldEssayId, raterId])
 }
+
+/// Ustozga bot orqali yuborilgan, hal qilinishi kerak bo'lgan karta (yangi o'quvchi, ota-ona so'rovi, to'lov cheki).
+/// Hal qilinganda shu yozuvlar bo'yicha hamma ustozlardagi nusxa o'chiriladi (48 soatdan eski bo'lsa qisqartiriladi)
+model StaffNotice {
+  id        String   @id @default(cuid())
+  /// "st" yangi o'quvchi, "pl" ota-ona so'rovi, "pay" to'lov cheki
+  kind      String
+  /// StudentProfile, ParentLink yoki Payment id'si
+  refId     String
+  chatId    BigInt
+  messageId Int
+  createdAt DateTime @default(now())
+
+  @@index([kind, refId])
+}

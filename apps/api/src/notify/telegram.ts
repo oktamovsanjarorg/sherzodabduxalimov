@@ -89,6 +89,14 @@ export function sendTelegramMessage(
   );
 }
 
+/** Bot yuborgan xabarni almashtirish, tugmalarsiz (rich bo'lsa rich; Telegram rad etsa oddiy HTML) */
+export function editTelegramMessage(botToken: string, chatId: string, messageId: number, text: string, rich?: string): Promise<TgResult> {
+  const base = { chat_id: chatId, message_id: messageId };
+  const plain = () => tgCall(botToken, "editMessageText", JSON.stringify({ ...base, text, parse_mode: "HTML" }));
+  if (!rich) return plain();
+  return tgCall(botToken, "editMessageText", JSON.stringify({ ...base, rich_message: { html: rich } })).then((r) => (r.status === 400 ? plain() : r));
+}
+
 /** Bot yuborgan xabarni o'chirish (Telegram: 48 soat ichida) */
 export function deleteTelegramMessage(botToken: string, chatId: string, messageId: number) {
   return tgCall(botToken, "deleteMessage", JSON.stringify({ chat_id: chatId, message_id: messageId }));

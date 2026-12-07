@@ -2,6 +2,7 @@ import { Agent } from "node:https";
 import { studentNameInput } from "@onatili/shared";
 import { internalKey } from "@onatili/shared/server";
 import { Bot, type Context, InlineKeyboard, Keyboard } from "grammy";
+import { registerStaff } from "./staff";
 
 // Serverda IPv6 ishlamaydi (ENETUNREACH), standart ulanish esa ETIMEDOUT bilan osilib qoladi.
 // Shuning uchun Telegram API'ga faqat IPv4 orqali ulanamiz.
@@ -280,42 +281,8 @@ bot.callbackQuery(/^me:(st|pa)$/, async (ctx) => {
   );
 });
 
-// Ustozga kelgan xabardagi tugmalar. Kim bosganini API tekshiradi
-interface ReviewReply {
-  toast: string;
-  alert?: boolean;
-  result?: string;
-  keyboard?: { text: string; data: string; style?: "success" | "danger" | "primary" }[][] | null;
-  /** Rich xabar hal qilingandagi ko'rinishi (html) */
-  rich?: string;
-}
-
-bot.on("callback_query:data", async (ctx) => {
-  try {
-    const r = await internal<ReviewReply>("review", { telegramId: ctx.from.id, data: ctx.callbackQuery.data });
-    console.log(`[review] ${ctx.from.id} ${ctx.callbackQuery.data}: ${r.result ?? r.toast}`);
-    await ctx.answerCallbackQuery({ text: r.toast || undefined, show_alert: r.alert });
-    const message = ctx.callbackQuery.message;
-    if (r.result && r.rich && message && "rich_message" in message && message.rich_message) {
-      // Ustozga kelgan rich karta: kim haqida + natija, tugmalarsiz
-      await ctx.editMessageText({ html: r.rich });
-    } else if (r.result && message?.text) {
-      // Hal qilingan xabar bir qatorga qisqaradi: sarlavha (kim) + natija, tugmalarsiz. Chat tozalanadi
-      const head = message.text.split("\n")[0]!;
-      const entities = message.entities?.filter((e) => e.offset + e.length <= head.length);
-      await ctx.editMessageText(`${head}\n${r.result}`, { entities });
-    } else if (r.result) {
-      await ctx.editMessageReplyMarkup({ reply_markup: undefined }).catch(() => {});
-      await ctx.reply(r.result);
-    } else if (r.keyboard !== undefined) {
-      const rows = r.keyboard?.map((row) => row.map((b) => ({ ...InlineKeyboard.text(b.text, b.data), ...(b.style ? { style: b.style } : {}) })));
-      await ctx.editMessageReplyMarkup({ reply_markup: rows ? InlineKeyboard.from(rows) : undefined });
-    }
-  } catch (e) {
-    console.error("review:", redact(e));
-    await ctx.answerCallbackQuery({ text: "Hozir bajarib bo'lmadi, admin paneldan urinib ko'ring.", show_alert: true }).catch(() => {});
-  }
-});
+// Ustoz: /navbat va xabarlardagi tugmalar
+registerStaff(bot, internal, (e) => redact(e));
 
 bot.command("help", (ctx) => ctx.reply("Savollar bo'lsa, ustozning yordamchisiga yozing. Ilovani ochish uchun /start bosing."));
 
@@ -329,10 +296,21 @@ async function main() {
   await bot.api.setChatMenuButton({
     menu_button: { type: "web_app", text: "Ilova", web_app: { url: miniAppUrl! } },
   });
-  await bot.api.setMyCommands([
+  const common = [
     { command: "start", description: "Boshlash" },
     { command: "help", description: "Yordam" },
-  ]);
+  ];
+  await bot.api.setMyCommands(common);
+  // Ustozlar menyusida qo'shimcha /navbat. Xato bo'lsa ham bot ishga tushaveradi
+  await internal<{ chatIds: number[] }>("staff-chats", {})
+    .then(({ chatIds }) =>
+      Promise.all(
+        chatIds.map((chat_id) =>
+          bot.api.setMyCommands([{ command: "navbat", description: "Kutayotgan so'rovlar" }, ...common], { scope: { type: "chat", chat_id } }).catch(() => {}),
+        ),
+      ),
+    )
+    .catch((e) => console.error("staff-chats:", redact(e)));
   await bot.start({ onStart: (me) => console.log(`Bot ishga tushdi: @${me.username}`) });
 }
 

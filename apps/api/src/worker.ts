@@ -20,7 +20,7 @@ import { MediaPaths } from "./media/paths";
 import { VIDEO_QUEUE, redisConnection, type TranscodeJob } from "./media/queue";
 import { transcode } from "./media/transcode";
 import { NOTIFY_QUEUE, createNotifyQueue, type NotifyJob } from "./notify/notify.service";
-import { deleteTelegramMessage, sendTelegramMessage, sendTelegramVoice } from "./notify/telegram";
+import { deleteTelegramMessage, editTelegramMessage, sendTelegramMessage, sendTelegramVoice } from "./notify/telegram";
 import { ANNOUNCE_QUEUE, recordDelivery, recordFinalFailure, runAnnouncement, type AnnounceJob } from "./announce/announce-runner";
 
 const env = loadEnv();
@@ -81,10 +81,18 @@ const notifier = new Worker<NotifyJob>(
   NOTIFY_QUEUE,
   async (job) => {
     const d = job.data;
+    const extra = env.TELEGRAM_RICH === "1" ? d.extra : { ...d.extra, rich: undefined };
     const r = d.deleteMessageId
       ? await deleteTelegramMessage(env.BOT_TOKEN, d.chatId, d.deleteMessageId)
-      : await sendTelegramMessage(env.BOT_TOKEN, d.chatId, d.text, d.button, d.keyboard, env.TELEGRAM_RICH === "1" ? d.extra : { ...d.extra, rich: undefined });
+      : d.editMessageId
+        ? await editTelegramMessage(env.BOT_TOKEN, d.chatId, d.editMessageId, d.text, extra?.rich)
+        : await sendTelegramMessage(env.BOT_TOKEN, d.chatId, d.text, d.button, d.keyboard, extra);
     if (r.ok || r.status === 403 || r.status === 400) await recordDelivery(prisma, job, r);
+    if (r.ok && d.notice && r.messageId) {
+      await prisma.staffNotice
+        .create({ data: { kind: d.notice.kind, refId: d.notice.refId, chatId: BigInt(d.chatId), messageId: r.messageId } })
+        .catch(() => {});
+    }
     if (r.ok) {
       if (job.data.attendanceId) {
         await prisma.attendance.update({ where: { id: job.data.attendanceId }, data: { notifiedAt: new Date() } }).catch(() => {});

@@ -360,7 +360,7 @@
   },
   "apps/bot/src/main.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 5
+      "count": 4
     },
     "max-lines-per-function": {
       "count": 1

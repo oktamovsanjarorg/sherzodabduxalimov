@@ -323,7 +323,7 @@ describe("O'quvchilar: botsiz kiritish, ro'yxat, karta, hisobni bog'lash (e2e)",
   });
 
   describe("ustoz xabardagi tugmalar bilan hal qiladi", () => {
-    const TG3 = { student: 900001030, stranger: 900001031, parent: 900001032, foreign: 900001033 };
+    const TG3 = { student: 900001030, stranger: 900001031, parent: 900001032, foreign: 900001033, queue: 900001034 };
     const ids = Object.values(TG3).map(BigInt);
     const notifyQ = new Queue<NotifyJob>(NOTIFY_QUEUE, { prefix: "onatili-e2e", connection: redisConnection(process.env.REDIS_URL!) });
     const jobs = async () => (await notifyQ.getJobs(["waiting", "delayed", "prioritized"])).map((j) => j.data);
@@ -418,6 +418,48 @@ describe("O'quvchilar: botsiz kiritish, ro'yxat, karta, hisobni bog'lash (e2e)",
       expect(r.status).toBe("is_student");
       expect((await prisma.user.findUniqueOrThrow({ where: { telegramId: BigInt(TG3.student) } })).role).toBe("STUDENT");
       expect(await prisma.studentProfile.findUniqueOrThrow({ where: { id: sp.id } })).toMatchObject({ groupId });
+    });
+
+    it("/navbat: jadval, birma-bir karta, tasdiq navbat ichida; hal qilingan karta chatdan o'chadi", async () => {
+      const S = (await login(app, TG3.queue, "q", undefined, opts)).headers;
+      await req("POST", "/me/name", { firstName: "Navbat", lastName: "Sinovov" }, S);
+      const id = await studentId(TG3.queue);
+      await prisma.staffNotice.create({ data: { kind: "st", refId: id, chatId: BigInt(TG.owner), messageId: 777 } });
+
+      expect((await internal("queue", { telegramId: TG3.foreign })).json()).toEqual({ denied: true });
+      const summary = (await internal("queue", { telegramId: TG.owner })).json();
+      expect(summary.rich).toContain("<h3>📋 Kutayotganlar</h3>");
+      expect(summary.keyboard[0][0]).toMatchObject({ data: "q:s:0", style: "primary" });
+
+      // Boshqa testlarning yozuvlari ham navbatda bo'lishi mumkin: o'zimiznikini «Keyinroq» bilan topamiz
+      let n = 0;
+      let card = (await tap("q:s:0")).queue;
+      while (!card.rich.includes("Navbat Sinovov") && n < 100) card = (await tap(`q:s:${++n}`)).queue;
+      expect(card.rich).toMatch(/📋 Kutayotganlar · <b>\d+\/\d+<\/b>/);
+      expect(card.keyboard.at(-1).map((b: { data: string }) => b.data)).toEqual([`q:s:${n + 1}`, "q:x"]);
+
+      const ask = await tap(`q${n}|c|st:b:${id}`);
+      expect(ask.keyboard[0].map((b: { data: string }) => b.data)).toEqual([`q${n}|st:b:${id}`, `q:s:${n}`]);
+      expect(ask.keyboard[0][0].style).toBe("danger");
+
+      const done = await tap(`q${n}|st:o:${id}`);
+      expect(done.toast).toBe("✅ Online o'quvchi sifatida qoldi");
+      expect(done.queue.rich).not.toContain("Navbat Sinovov");
+      expect((await prisma.studentProfile.findUniqueOrThrow({ where: { id } })).acceptedAt).not.toBeNull();
+      expect((await jobs()).some((j) => j.deleteMessageId === 777 && j.chatId === String(TG.owner))).toBe(true);
+      expect(await prisma.staffNotice.count({ where: { refId: id } })).toBe(0);
+
+      expect((await tap("q:x")).queue.rich).toContain("to'xtatildi");
+    });
+
+    it("48 soatdan eski karta o'chirilmaydi, qisqartiriladi", async () => {
+      const sp = await prisma.studentProfile.findFirstOrThrow({ where: { user: { telegramId: BigInt(TG3.queue) } } });
+      const old = new Date(Date.now() - 50 * 3600_000);
+      await prisma.studentProfile.update({ where: { id: sp.id }, data: { acceptedAt: null } });
+      await prisma.staffNotice.create({ data: { kind: "st", refId: sp.id, chatId: BigInt(TG.owner), messageId: 778, createdAt: old } });
+      expect((await tap(`st:o:${sp.id}`)).result).toBe("✅ Online o'quvchi sifatida qoldi");
+      const edit = (await jobs()).find((j) => j.editMessageId === 778);
+      expect(edit?.extra?.rich).toBe("<p>🆕 Yangi o'quvchi: <b>Navbat Sinovov</b></p><p><b>✅ Online o'quvchi sifatida qoldi</b></p>");
     });
   });
 });
