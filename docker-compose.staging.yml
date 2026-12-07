@@ -20,6 +20,8 @@ x-app-env: &app-env
     MEDIA_DIR: /data/media
     MEDIA_SEGMENT_BASE: /media-files/v
     QUEUE_PREFIX: onatili-staging
+    # Yangiliklar xabari faqat prod'dan boradi (ustozga ikki marta kelmasin)
+    RELEASE_NOTES: "0"
     API_INTERNAL_URL: http://api:4100/api
 
 x-logging: &logging
