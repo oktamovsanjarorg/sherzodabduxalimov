@@ -35,5 +35,5 @@ export function staffCardHtml(c: StaffCard): string {
 
 /** Tugma bosilib hal qilingan karta: kim haqida (head, HTML) + natija (oddiy matn), tugmalarsiz */
 export function resolvedCardHtml(head: string, result: string): string {
-  return `<p>${head}</p><p><b>${esc(result)}</b></p>`;
+  return `${head ? `<p>${head}</p>` : ""}<p><b>${esc(result)}</b></p>`;
 }

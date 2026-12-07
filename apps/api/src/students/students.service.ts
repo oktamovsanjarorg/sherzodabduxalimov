@@ -31,6 +31,7 @@ import { NotifyService, type Keyboard } from "../notify/notify.service";
 import { moveStudentWork } from "./merge-work";
 import { esc } from "../notify/telegram";
 import { staffCardHtml } from "../notify/rich";
+import { StaffNoticeService } from "../notify/staff-notice.service";
 import { StaffService, type TelegramProfile } from "../staff/staff.service";
 
 const DAY = 86_400_000;
@@ -84,6 +85,7 @@ export class StudentsService {
     private readonly trash: TrashService,
     private readonly external: ExternalService,
     private readonly notify: NotifyService,
+    private readonly notices: StaffNoticeService,
   ) {}
 
   private inviteUrl(c: string | null) {
@@ -513,7 +515,14 @@ export class StudentsService {
     const sp = await this.prisma.studentProfile.findUnique({ where: { userId }, select: { id: true } });
     if (!sp || !(await this.isAwaitingReview(sp.id))) return;
     const card = await this.reviewCard(sp.id);
-    if (card) await this.staff.alertOwners(card.text, card.keyboard, card.rich);
+    if (card) await this.staff.alertOwners(card.text, card.keyboard, card.rich, { kind: "st", refId: sp.id });
+  }
+
+  /** Yangi o'quvchi kartasi hal qilindi: ustozlar chatidan olib tashlanadi. name berilmasa bazadan olinadi */
+  private async clearNotice(studentId: string, result: string, name?: string) {
+    const n =
+      name ?? (await this.prisma.studentProfile.findUnique({ where: { id: studentId }, select: { user: true } }).then((p) => (p ? fullName(p.user) : "")));
+    await this.notices.clear("st", studentId, result, `🆕 Yangi o'quvchi: <b>${esc(n ?? "")}</b>`);
   }
 
   /** Ustoz: botdan kirgan o'quvchi o'zi kiritgan yozuvdagi odam ekanini tasdiqladi */
@@ -531,6 +540,7 @@ export class StudentsService {
     if (placeholder.user.role !== "STUDENT" || placeholder.user.telegramId !== null)
       throw new ConflictException("Bu yozuv allaqachon boshqa Telegram hisobiga ulangan");
     await this.mergeInto(placeholder.user.id, real.user.id, actorId);
+    await this.clearNotice(studentId, `🔗 ${fullName(placeholder.user)} bilan birlashtirildi`, fullName(real.user));
     return { ok: true, name: fullName(placeholder.user) };
   }
 
@@ -546,6 +556,8 @@ export class StudentsService {
     });
     if (!count) throw new NotFoundException("O'quvchi topilmadi");
     await this.prisma.auditLog.create({ data: { actorId, action: "student.accept", entity: "StudentProfile", entityId: studentId, meta: { groupId } } });
+    const group = groupId ? (await this.prisma.group.findUnique({ where: { id: groupId }, select: { name: true } }))?.name : null;
+    await this.clearNotice(studentId, group ? `✅ ${group} guruhiga qo'shildi` : "✅ Online o'quvchi sifatida qoldi");
     return { ok: true };
   }
 
@@ -565,6 +577,7 @@ export class StudentsService {
     await this.prisma.auditLog.create({
       data: { actorId, action: blocked ? "student.block" : "student.unblock", entity: "StudentProfile", entityId: studentId, meta: { reason } },
     });
+    if (blocked) await this.clearNotice(studentId, "🚫 Bloklandi");
     return this.detail(studentId, true);
   }
 

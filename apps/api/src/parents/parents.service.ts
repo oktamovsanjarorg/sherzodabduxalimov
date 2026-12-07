@@ -3,7 +3,8 @@ import type { Prisma } from "@onatili/db";
 import { NAME_MATCH_THRESHOLD, nameMatchScore, type AdminParentLink, type ChildView } from "@onatili/shared";
 import { ENV, type Env } from "../config/env";
 import { esc } from "../notify/telegram";
-import { staffCardHtml } from "../notify/rich";
+import { parentCardFor } from "./parent-card";
+import { StaffNoticeService } from "../notify/staff-notice.service";
 import { NotifyService, type Keyboard } from "../notify/notify.service";
 import { ExternalService } from "../external/external.service";
 import { PrismaService } from "../prisma/prisma.service";
@@ -15,12 +16,6 @@ import { PARENT_INVITE_TTL_MS } from "../users/users.service";
 /** Bitta o'quvchiga ulanishi mumkin bo'lgan faol (kutilayotgan yoki tasdiqlangan) ota-onalar soni */
 export const MAX_PARENTS = 2;
 const MANY_CHILDREN = 3;
-/** Ustozga ko'rsatiladigan ogohlantirishlar. no_student_phone yo'q: raqamsiz o'quvchi ko'p, u shubha belgisi emas */
-const FLAG_WARNINGS: Record<string, string> = {
-  same_phone: "Raqami o'quvchi raqami bilan bir xil",
-  student_activity: "Bu hisob ilovada dars yoki test ishlagan: o'quvchining o'zi bo'lishi mumkin",
-  many_children: "Ko'p o'quvchiga ulanmoqda",
-};
 
 export const normPhone = (p: string) => {
   const d = p.replace(/\D/g, "");
@@ -53,6 +48,7 @@ export class ParentsService {
     private readonly students: StudentsService,
     private readonly external: ExternalService,
     private readonly trash: TrashService,
+    private readonly notices: StaffNoticeService,
   ) {}
 
   // ---------------- Bot (ichki) ----------------
@@ -166,35 +162,8 @@ export class ParentsService {
       student.user.telegramId,
       `👨‍👩‍👦 <b>${esc(fullName(parentNow))}</b> sizning ota-onangiz sifatida ulanish so'rovini yubordi. Ustoz tasdiqlagach, davomat xabarlari unga boradi.`,
     );
-    const group = (await this.prisma.studentProfile.findUnique({ where: { id: student.id }, select: { group: { select: { name: true } } } }))?.group?.name;
-    const warnings = flags.flatMap((f) => (FLAG_WARNINGS[f] ? [`⚠️ ${FLAG_WARNINGS[f]}`] : []));
-    await this.staff.alertOwners(
-      [
-        // Birinchi qator yolg'iz qolsa ham tushunarli: hal qilingach xabar shu qator + natijaga qisqaradi
-        `👨‍👩‍👦 Ota-ona so'rovi: <b>${esc(fullName(parentNow))}</b> → <b>${esc(fullName(student.user))}</b>`,
-        ...(link.relation ? [`Kim: ${esc(link.relation)}`] : []),
-        `Telefon: ${esc(phone)}`,
-        ...(student.user.nameLocked ? [] : ["O'quvchi ismini hali yozmagan (Telegram'dagi nomi)"]),
-        `Guruh: ${group ? esc(group) : "yo'q"}`,
-        ...warnings,
-        "\nRaqamga qo'ng'iroq qilib tekshiring.",
-      ].join("\n"),
-      this.reviewKeyboard(link.id),
-      staffCardHtml({
-        title: "👨‍👩‍👦 Ota-ona so'rovi",
-        subject: `${esc(fullName(parentNow))} → ${esc(fullName(student.user))}`,
-        rows: [
-          ["Kim", link.relation && esc(link.relation)],
-          ["Telefon", esc(phone)],
-          ["Guruh", group ? esc(group) : "yo'q"],
-        ],
-        warnings: [
-          ...(student.user.nameLocked ? [] : ["O'quvchi ismini hali yozmagan (Telegram'dagi nomi)"]),
-          ...flags.flatMap((f) => (FLAG_WARNINGS[f] ? [FLAG_WARNINGS[f]] : [])),
-        ],
-        footer: "Raqamga qo'ng'iroq qilib tekshiring",
-      }),
-    );
+    const card = await this.parentCard(link.id);
+    if (card) await this.staff.alertOwners(card.text, card.keyboard, card.rich, { kind: "pl", refId: link.id });
     return { status: "created", studentName: fullName(student.user) };
   }
 
@@ -263,6 +232,17 @@ export class ParentsService {
     return (await this.prisma.parentLink.count({ where: { id, status: "PENDING" } })) > 0;
   }
 
+  /** Ustozga boradigan ota-ona so'rovi kartasi (darhol xabar va /navbat uchun bir xil) */
+  async parentCard(id: string) {
+    const card = await parentCardFor(this.prisma, id);
+    return card && { ...card, keyboard: this.reviewKeyboard(id) };
+  }
+
+  /** Hal qilingan kartaning birinchi qatori */
+  private head(l: { parent: { firstName: string; lastName: string | null }; student: { user: { firstName: string; lastName: string | null } } }) {
+    return `👨‍👩‍👦 Ota-ona so'rovi: <b>${esc(fullName(l.parent))}</b> → <b>${esc(fullName(l.student.user))}</b>`;
+  }
+
   reviewKeyboard(id: string): Keyboard {
     return [
       [
@@ -283,6 +263,7 @@ export class ParentsService {
     }
     await this.prisma.parentLink.update({ where: { id }, data: { status: "APPROVED", reviewedById: actorId, reviewedAt: new Date(), rejectReason: null } });
     await this.prisma.auditLog.create({ data: { actorId, action: "parent.approve", entity: "ParentLink", entityId: id } });
+    await this.notices.clear("pl", id, "✅ Tasdiqlandi", this.head(l));
     await this.notify.send(
       l.parent.telegramId,
       `✅ Siz <b>${esc(fullName(l.student.user))}</b>ning ota-onasi sifatida tasdiqlandingiz.\n\nEndi farzandingizning davomati haqidagi xabarlar shu yerga keladi.`,
@@ -302,6 +283,7 @@ export class ParentsService {
       data: { status: "REJECTED", reviewedById: actorId, reviewedAt: new Date(), rejectReason: r.slice(0, 300) },
     });
     await this.prisma.auditLog.create({ data: { actorId, action: "parent.reject", entity: "ParentLink", entityId: id, meta: { reason: r } } });
+    await this.notices.clear("pl", id, "❌ Rad etildi", this.head(l));
     await this.notify.send(
       l.student.user.telegramId,
       `❌ Ota-ona ulanish so'rovi rad etildi.\nSabab: ${esc(r)}\n\nIlovani ochib, haqiqiy ota-onangizni qayta ulang.`,
