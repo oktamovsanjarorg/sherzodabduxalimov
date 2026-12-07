@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { EssayAnnotations } from "./annotation-types";
-import { ESSAY_RUBRIC, MAX_ESSAY_PAGES, type EssaySpecialKey, type EssayReviewView } from "./essay-types";
+import { ESSAY_RUBRIC, MAX_ESSAY_PAGES, type EssaySpecialKey, type EssayReviewView, type VoiceView } from "./essay-types";
 import type { EssayAgreement } from "./essay-agreement";
 import { essaySpecialSchema, rubricStepSchema } from "./gold-types";
 
@@ -115,6 +115,10 @@ export interface OfflineEssayDetail {
   /** Ustoz tuzatgan matn (AI o'qigani bilan solishtirilgan) */
   transcript: string | null;
   review: OfflineEssayTeacherReview | null;
+  /** Ustozning ovozli izohi (o'quvchiga test e'lon qilingach boradi) */
+  voice: VoiceView | null;
+  /** Test o'quvchilarga e'lon qilinganmi: yo'q bo'lsa ovozli izoh e'londa yuboriladi */
+  published: boolean;
 }
 
 /** Ustozning saqlangan bahosi. aiTotal — ustoz baholagan paytdagi AI bahosi (keyin AI qayta tekshirsa ham o'zgarmaydi) */

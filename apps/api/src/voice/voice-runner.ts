@@ -98,6 +98,14 @@ export async function processVoice(prisma: PrismaClient, mediaDir: string, voice
     });
     chatId = a?.user.telegramId ?? null;
     about = a ? `«${esc(a.test.title)}» essesi` : "esse";
+  } else if (v.externalResultId) {
+    const r = await prisma.externalResult.findUnique({
+      where: { id: v.externalResultId },
+      select: { test: { select: { title: true, publishedAt: true } }, student: { select: { user: { select: { telegramId: true } } } } },
+    });
+    // Natija hali e'lon qilinmagan: o'quvchi uni ko'rmasligi kerak, ovoz e'londa yuboriladi (VoiceService.sendPublished)
+    if (r?.test.publishedAt) chatId = r.student?.user.telegramId ?? null;
+    about = r ? `«${esc(r.test.title)}» testidagi esse` : "esse";
   }
   if (chatId !== null) {
     const r = await send(chatId, await readFile(abs(ogg)), `🎙 <b>Ustozning ovozli izohi</b>\n${about} bo'yicha`, durationSec);

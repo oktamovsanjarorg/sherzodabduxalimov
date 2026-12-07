@@ -13,15 +13,19 @@ function pickMime() {
   return "";
 }
 
-/** Saqlangan ovozli izohni tinglash (avtorizatsiya bilan blob) */
-export function VoicePlayer({ voice }: { voice: VoiceView }) {
+/** Saqlangan ovozli izohni tinglash (avtorizatsiya bilan blob). held: o'quvchiga hali yuborilmaydi (natija e'lon qilinmagan) */
+export function VoicePlayer({ voice, held = false }: { voice: VoiceView; held?: boolean }) {
   const q = useQuery({ queryKey: ["voice", voice.id, voice.status], queryFn: () => api.voiceBlob(voice.id), staleTime: Infinity });
   if (voice.status === "FAILED") return <p className="text-xs text-red-600">Ovozli izohni o'girib bo'lmadi, qayta yozing</p>;
   return (
     <div className="flex items-center gap-2">
       {q.data ? <audio controls src={q.data} className="h-9 w-full max-w-xs" /> : <span className="text-xs text-ink-4">Yuklanmoqda…</span>}
-      {voice.status === "PROCESSING" && <span className="text-xs text-ink-3">o'quvchiga yuborilmoqda…</span>}
-      {voice.durationSec && voice.status === "READY" && <span className="text-xs text-ink-3">{fmt(voice.durationSec)} · yuborilgan</span>}
+      {voice.status === "PROCESSING" && <span className="text-xs text-ink-3">{held ? "tayyorlanmoqda…" : "o'quvchiga yuborilmoqda…"}</span>}
+      {voice.durationSec && voice.status === "READY" && (
+        <span className="text-xs text-ink-3">
+          {fmt(voice.durationSec)} · {held ? "e'londa yuboriladi" : "yuborilgan"}
+        </span>
+      )}
     </div>
   );
 }
