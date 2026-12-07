@@ -83,7 +83,7 @@ const notifier = new Worker<NotifyJob>(
     const d = job.data;
     const r = d.deleteMessageId
       ? await deleteTelegramMessage(env.BOT_TOKEN, d.chatId, d.deleteMessageId)
-      : await sendTelegramMessage(env.BOT_TOKEN, d.chatId, d.text, d.button, d.keyboard, d.extra);
+      : await sendTelegramMessage(env.BOT_TOKEN, d.chatId, d.text, d.button, d.keyboard, env.TELEGRAM_RICH === "1" ? d.extra : { ...d.extra, rich: undefined });
     if (r.ok || r.status === 403 || r.status === 400) await recordDelivery(prisma, job, r);
     if (r.ok) {
       if (job.data.attendanceId) {

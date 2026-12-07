@@ -8,7 +8,11 @@ export type TgExtra = {
   link?: { text: string; url: string };
   /** Bildirishnoma tovushisiz */
   silent?: boolean;
+  /** Rich message (sendRichMessage, html). Telegram rad etsa (400), oddiy matn yuboriladi. Faqat xodimlarga */
+  rich?: string;
 };
+/** Tugma rangi (Bot API 9.4): success yashil, danger qizil, primary ko'k */
+export type ButtonStyle = "success" | "danger" | "primary";
 
 /** Bot API javobini o'qish: xabar id'si va (rasm bo'lsa) eng katta o'lchamdagi file_id */
 function readResult(status: number, data: string): TgResult {
@@ -64,19 +68,25 @@ export function sendTelegramMessage(
   chatId: string,
   text: string,
   button?: { text: string; webAppUrl: string },
-  keyboard?: { text: string; data: string }[][],
+  keyboard?: { text: string; data: string; style?: ButtonStyle }[][],
   extra: TgExtra = {},
 ): Promise<TgResult> {
   const markup = button
     ? { inline_keyboard: [[{ text: button.text, web_app: { url: button.webAppUrl } }]] }
     : keyboard
-      ? { inline_keyboard: keyboard.map((row) => row.map((b) => ({ text: b.text, callback_data: b.data }))) }
+      ? { inline_keyboard: keyboard.map((row) => row.map((b) => ({ text: b.text, callback_data: b.data, ...(b.style ? { style: b.style } : {}) }))) }
       : extra.link
         ? { inline_keyboard: [[{ text: extra.link.text, url: extra.link.url }]] }
         : undefined;
   const common = { chat_id: chatId, parse_mode: "HTML", ...(extra.silent ? { disable_notification: true } : {}), ...(markup ? { reply_markup: markup } : {}) };
   if (extra.photo) return tgCall(botToken, "sendPhoto", JSON.stringify({ ...common, photo: extra.photo, caption: text }));
-  return tgCall(botToken, "sendMessage", JSON.stringify({ ...common, text, disable_web_page_preview: true }));
+  const plain = () => tgCall(botToken, "sendMessage", JSON.stringify({ ...common, text, disable_web_page_preview: true }));
+  if (!extra.rich) return plain();
+  const { parse_mode: _html, ...rest } = common;
+  return tgCall(botToken, "sendRichMessage", JSON.stringify({ ...rest, rich_message: { html: extra.rich } })).then((r) =>
+    // 400: rich HTML'da xato yoki metod qo'llanmaydi. Xabar yo'qolmasin: oddiy matnda yuboriladi
+    r.status === 400 ? plain() : r,
+  );
 }
 
 /** Bot yuborgan xabarni o'chirish (Telegram: 48 soat ichida) */
