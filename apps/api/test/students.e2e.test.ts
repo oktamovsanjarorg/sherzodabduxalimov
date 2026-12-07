@@ -359,7 +359,9 @@ describe("O'quvchilar: botsiz kiritish, ro'yxat, karta, hisobni bog'lash (e2e)",
         status: "saved",
         name: "Yasmina Xoliqova",
       });
-      expect((await jobs()).some((j) => j.text.includes("Yangi o'quvchi: Yasmina Xoliqova"))).toBe(true);
+      const card = (await jobs()).find((j) => j.text.includes("Yangi o'quvchi: Yasmina Xoliqova"));
+      expect(card?.extra?.rich).toContain("<h3>🆕 Yangi o'quvchi</h3><p><b>Yasmina Xoliqova</b></p>");
+      expect(card?.keyboard?.flat().find((b) => b.data.startsWith("c|st:b:"))?.style).toBe("danger");
       expect((await internal("visit", from)).json()).toMatchObject({ needsName: false });
       expect((await internal("student-name", { from, firstName: "Boshqa", lastName: "Odam" })).json().status).toBe("locked");
     });
@@ -398,8 +400,12 @@ describe("O'quvchilar: botsiz kiritish, ro'yxat, karta, hisobni bog'lash (e2e)",
       expect(job?.text).toContain("+998901110099");
       expect(job?.text).toContain(`${TAG} 1-guruh`);
       expect(job?.text).not.toContain("⚠️");
+      expect(job?.extra?.rich).toContain("<tr><td>Telefon</td><td>+998901110099</td></tr>");
+      expect(job?.keyboard?.[0]?.map((b) => b.style)).toEqual(["success", "danger"]);
       const approve = job!.keyboard![0]![0]!.data;
-      expect((await tap(approve)).result).toBe("✅ Tasdiqlandi");
+      const done = await tap(approve);
+      expect(done.result).toBe("✅ Tasdiqlandi");
+      expect(done.rich).toMatch(/^<p>👨‍👩‍👦 Ota-ona so'rovi: <b>Kamola Sodiqova<\/b> → <b>.+<\/b><\/p><p><b>✅ Tasdiqlandi<\/b><\/p>$/);
       expect((await prisma.parentLink.findFirstOrThrow({ where: { studentId: sp.id } })).status).toBe("APPROVED");
       expect(await tap(approve)).toMatchObject({ toast: "Allaqachon ko'rib chiqilgan" });
     });

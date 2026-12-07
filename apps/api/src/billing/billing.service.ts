@@ -18,6 +18,7 @@ import { dirname, join, resolve } from "node:path";
 import { ENV, type Env } from "../config/env";
 import { NotifyService } from "../notify/notify.service";
 import { esc } from "../notify/telegram";
+import { staffCardHtml } from "../notify/rich";
 import { PrismaService } from "../prisma/prisma.service";
 import { OfflineBillingService } from "./offline.service";
 
@@ -207,9 +208,19 @@ export class BillingService {
     const who = esc(fullName(p.user)) + (p.user.username ? ` (@${esc(p.user.username)})` : "");
     await Promise.all(
       teachers.map((t) =>
-        this.notify.send(
+        this.notify.sendKeyboard(
           t.telegramId,
           `💳 <b>Yangi to'lov cheki</b>\n${who}\n${esc(item.title)} · ${formatSum(item.amountUzs)} so'm\n\nAdmin panel → To'lovlar`,
+          undefined,
+          staffCardHtml({
+            title: "💳 Yangi to'lov cheki",
+            subject: who,
+            rows: [
+              ["Nima uchun", esc(item.title)],
+              ["Summa", `<b>${formatSum(item.amountUzs)} so'm</b>`],
+            ],
+            footer: "Admin panel → To'lovlar: chekni ko'rib tasdiqlang",
+          }),
         ),
       ),
     );

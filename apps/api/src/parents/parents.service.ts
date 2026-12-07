@@ -3,6 +3,7 @@ import type { Prisma } from "@onatili/db";
 import { NAME_MATCH_THRESHOLD, nameMatchScore, type AdminParentLink, type ChildView } from "@onatili/shared";
 import { ENV, type Env } from "../config/env";
 import { esc } from "../notify/telegram";
+import { staffCardHtml } from "../notify/rich";
 import { NotifyService, type Keyboard } from "../notify/notify.service";
 import { ExternalService } from "../external/external.service";
 import { PrismaService } from "../prisma/prisma.service";
@@ -179,6 +180,20 @@ export class ParentsService {
         "\nRaqamga qo'ng'iroq qilib tekshiring.",
       ].join("\n"),
       this.reviewKeyboard(link.id),
+      staffCardHtml({
+        title: "👨‍👩‍👦 Ota-ona so'rovi",
+        subject: `${esc(fullName(parentNow))} → ${esc(fullName(student.user))}`,
+        rows: [
+          ["Kim", link.relation && esc(link.relation)],
+          ["Telefon", esc(phone)],
+          ["Guruh", group ? esc(group) : "yo'q"],
+        ],
+        warnings: [
+          ...(student.user.nameLocked ? [] : ["O'quvchi ismini hali yozmagan (Telegram'dagi nomi)"]),
+          ...flags.flatMap((f) => (FLAG_WARNINGS[f] ? [FLAG_WARNINGS[f]] : [])),
+        ],
+        footer: "Raqamga qo'ng'iroq qilib tekshiring",
+      }),
     );
     return { status: "created", studentName: fullName(student.user) };
   }
@@ -251,8 +266,8 @@ export class ParentsService {
   reviewKeyboard(id: string): Keyboard {
     return [
       [
-        { text: "✅ Tasdiqlash", data: `pl:a:${id}` },
-        { text: "❌ Rad etish", data: `c|pl:r:${id}` },
+        { text: "✅ Tasdiqlash", data: `pl:a:${id}`, style: "success" },
+        { text: "❌ Rad etish", data: `c|pl:r:${id}`, style: "danger" },
       ],
     ];
   }

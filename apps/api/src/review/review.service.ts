@@ -1,5 +1,8 @@
 import { HttpException, Injectable } from "@nestjs/common";
 import type { Keyboard } from "../notify/notify.service";
+import { fullName } from "../advisor/facts";
+import { resolvedCardHtml } from "../notify/rich";
+import { esc } from "../notify/telegram";
 import { ParentsService } from "../parents/parents.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { StudentsService } from "../students/students.service";
@@ -11,10 +14,14 @@ export interface ReviewReply {
   result?: string;
   /** Tugmalarni almashtiradi; null: olib tashlaydi */
   keyboard?: Keyboard | null;
+  /** Rich xabar uchun hal qilingan ko'rinish (html): kim haqida + natija */
+  rich?: string;
 }
 
 const DONE: ReviewReply = { toast: "Allaqachon ko'rib chiqilgan", result: "☑️ Allaqachon ko'rib chiqilgan" };
 const CONFIRM_PROMPT: Record<string, string> = { "st:l": "✅ Ha, birlashtirish", "st:b": "✅ Ha, bloklash", "pl:r": "✅ Ha, rad etish" };
+/** Tasdiq tugmasi rangi: bloklash va rad etish qizil, birlashtirish ko'k */
+const CONFIRM_STYLE: Record<string, "danger" | "primary"> = { "st:l": "primary", "st:b": "danger", "pl:r": "danger" };
 
 /** Ustozga kelgan xabardagi tugmalar. data: "st:g:<student>:<group>"; "c|" bilan boshlansa, avval tasdiq so'raladi */
 @Injectable()
@@ -26,6 +33,28 @@ export class ReviewService {
   ) {}
 
   async handle(telegramId: number, data: string): Promise<ReviewReply> {
+    // Amaldan oldin: birlashtirish/bloklashdan keyin ism o'zgarishi mumkin
+    const head = await this.head(data).catch(() => null);
+    const reply = await this.decide(telegramId, data);
+    return reply.result && head ? { ...reply, rich: resolvedCardHtml(head, reply.result) } : reply;
+  }
+
+  /** Hal qilingan rich kartaning birinchi qatori: kim haqida edi */
+  private async head(data: string): Promise<string | null> {
+    const m = /^(?:c\|)?(st|pl):[a-z]:([^:]+)/.exec(data);
+    if (!m) return null;
+    if (m[1] === "st") {
+      const sp = await this.prisma.studentProfile.findUnique({ where: { id: m[2] }, select: { user: { select: { firstName: true, lastName: true } } } });
+      return sp ? `🆕 Yangi o'quvchi: <b>${esc(fullName(sp.user))}</b>` : null;
+    }
+    const l = await this.prisma.parentLink.findUnique({
+      where: { id: m[2] },
+      select: { parent: { select: { firstName: true, lastName: true } }, student: { select: { user: { select: { firstName: true, lastName: true } } } } },
+    });
+    return l ? `👨‍👩‍👦 Ota-ona so'rovi: <b>${esc(fullName(l.parent))}</b> → <b>${esc(fullName(l.student.user))}</b>` : null;
+  }
+
+  private async decide(telegramId: number, data: string): Promise<ReviewReply> {
     const actor = await this.prisma.user.findUnique({ where: { telegramId: BigInt(telegramId) }, select: { id: true, role: true, isBlocked: true } });
     if (actor?.role !== "TEACHER" || actor.isBlocked) return { toast: "Bu amal faqat ustoz uchun", alert: true };
     const m = /^(c\|)?(st|pl):([a-z]):([^:]+)(?::([^:]+))?$/.exec(data);
@@ -40,7 +69,7 @@ export class ReviewService {
           toast: "Qaytarib bo'lmaydi: tekshirib tasdiqlang",
           keyboard: [
             [
-              { text: CONFIRM_PROMPT[`${kind}:${op}`] ?? "✅ Ha", data: action },
+              { text: CONFIRM_PROMPT[`${kind}:${op}`] ?? "✅ Ha", data: action, style: CONFIRM_STYLE[`${kind}:${op}`] },
               { text: "⬅️ Orqaga", data: `${kind}:v:${id}` },
             ],
           ],

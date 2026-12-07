@@ -30,6 +30,7 @@ import { effective, paidNowWhere, pickPayment, referenceDate } from "../billing/
 import { NotifyService, type Keyboard } from "../notify/notify.service";
 import { moveStudentWork } from "./merge-work";
 import { esc } from "../notify/telegram";
+import { staffCardHtml } from "../notify/rich";
 import { StaffService, type TelegramProfile } from "../staff/staff.service";
 
 const DAY = 86_400_000;
@@ -455,7 +456,7 @@ export class StudentsService {
   }
 
   /** Ustozga boradigan xabar: kimligi, ro'yxatdagi mos yozuvlar va bir bosishda hal qilish tugmalari */
-  async reviewCard(studentId: string): Promise<{ text: string; keyboard: Keyboard } | null> {
+  async reviewCard(studentId: string): Promise<{ text: string; rich: string; keyboard: Keyboard } | null> {
     const sp = await this.prisma.studentProfile.findUnique({
       where: { id: studentId },
       select: {
@@ -480,16 +481,31 @@ export class StudentsService {
     ]
       .filter(Boolean)
       .join("\n");
+    const rich = staffCardHtml({
+      title: "🆕 Yangi o'quvchi",
+      subject: esc(name),
+      rows: [
+        ["Telegram", sp.user.username && `@${esc(sp.user.username)}`],
+        ["Telefon", sp.user.phone && esc(sp.user.phone)],
+        ["Ota-ona", parents ? esc(parents) : "ulanmagan"],
+      ],
+      notes: [
+        matches.length ? "Ro'yxatingizda shunga o'xshash ism bor. O'sha odam bo'lsa, <b>«Bog'lash»</b>ni bosing." : "Ro'yxatingizda bunday ism topilmadi.",
+      ],
+      footer: "Guruhni tanlang yoki o'quvchini bog'lang",
+    });
     const groupButtons = groups.map((g) => ({ text: `➕ ${g.name}`, data: `st:g:${studentId}:${g.id}` }));
     const keyboard: Keyboard = [
-      ...matches.map((m) => [{ text: `🔗 Bog'lash: ${m.name}${m.groupName ? ` · ${m.groupName}` : ""}`, data: `c|st:l:${studentId}:${m.studentId}` }]),
+      ...matches.map((m) => [
+        { text: `🔗 Bog'lash: ${m.name}${m.groupName ? ` · ${m.groupName}` : ""}`, data: `c|st:l:${studentId}:${m.studentId}`, style: "primary" as const },
+      ]),
       ...Array.from({ length: Math.ceil(groupButtons.length / 2) }, (_, i) => groupButtons.slice(i * 2, i * 2 + 2)),
       [
         { text: "🌐 Online o'quvchi", data: `st:o:${studentId}` },
-        { text: "🚫 Begona", data: `c|st:b:${studentId}` },
+        { text: "🚫 Begona", data: `c|st:b:${studentId}`, style: "danger" },
       ],
     ];
-    return { text, keyboard };
+    return { text, rich, keyboard };
   }
 
   /** O'quvchi ismini yozdi: ustoz hali ko'rib chiqmagan bo'lsa, xabar beriladi */
@@ -497,7 +513,7 @@ export class StudentsService {
     const sp = await this.prisma.studentProfile.findUnique({ where: { userId }, select: { id: true } });
     if (!sp || !(await this.isAwaitingReview(sp.id))) return;
     const card = await this.reviewCard(sp.id);
-    if (card) await this.staff.alertOwners(card.text, card.keyboard);
+    if (card) await this.staff.alertOwners(card.text, card.keyboard, card.rich);
   }
 
   /** Ustoz: botdan kirgan o'quvchi o'zi kiritgan yozuvdagi odam ekanini tasdiqladi */

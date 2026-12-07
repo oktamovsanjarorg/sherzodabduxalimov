@@ -48,9 +48,9 @@ export class StaffService {
   }
 
   /** Egalarga (ustozlarga) bot orqali qisqa xabar: yangi o'quvchi, guruhga qo'shilish va h.k. */
-  async alertOwners(text: string, keyboard?: Keyboard) {
+  async alertOwners(text: string, keyboard?: Keyboard, rich?: string) {
     const owners = await this.prisma.user.findMany({ where: { role: "TEACHER", isBlocked: false, telegramId: { not: null } }, select: { telegramId: true } });
-    await Promise.all(owners.map((o) => this.notify.sendKeyboard(o.telegramId, text, keyboard).catch(() => null)));
+    await Promise.all(owners.map((o) => this.notify.sendKeyboard(o.telegramId, text, keyboard, rich).catch(() => null)));
   }
 
   /** Bot: oddiy /start. Botga kirgan har bir kishi admin panelda ko'rinishi uchun yoziladi */

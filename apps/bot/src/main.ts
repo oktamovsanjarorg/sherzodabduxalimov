@@ -285,7 +285,9 @@ interface ReviewReply {
   toast: string;
   alert?: boolean;
   result?: string;
-  keyboard?: { text: string; data: string }[][] | null;
+  keyboard?: { text: string; data: string; style?: "success" | "danger" | "primary" }[][] | null;
+  /** Rich xabar hal qilingandagi ko'rinishi (html) */
+  rich?: string;
 }
 
 bot.on("callback_query:data", async (ctx) => {
@@ -294,7 +296,10 @@ bot.on("callback_query:data", async (ctx) => {
     console.log(`[review] ${ctx.from.id} ${ctx.callbackQuery.data}: ${r.result ?? r.toast}`);
     await ctx.answerCallbackQuery({ text: r.toast || undefined, show_alert: r.alert });
     const message = ctx.callbackQuery.message;
-    if (r.result && message?.text) {
+    if (r.result && r.rich && message && "rich_message" in message && message.rich_message) {
+      // Ustozga kelgan rich karta: kim haqida + natija, tugmalarsiz
+      await ctx.editMessageText({ html: r.rich });
+    } else if (r.result && message?.text) {
       // Hal qilingan xabar bir qatorga qisqaradi: sarlavha (kim) + natija, tugmalarsiz. Chat tozalanadi
       const head = message.text.split("\n")[0]!;
       const entities = message.entities?.filter((e) => e.offset + e.length <= head.length);
@@ -303,7 +308,7 @@ bot.on("callback_query:data", async (ctx) => {
       await ctx.editMessageReplyMarkup({ reply_markup: undefined }).catch(() => {});
       await ctx.reply(r.result);
     } else if (r.keyboard !== undefined) {
-      const rows = r.keyboard?.map((row) => row.map((b) => InlineKeyboard.text(b.text, b.data)));
+      const rows = r.keyboard?.map((row) => row.map((b) => ({ ...InlineKeyboard.text(b.text, b.data), ...(b.style ? { style: b.style } : {}) })));
       await ctx.editMessageReplyMarkup({ reply_markup: rows ? InlineKeyboard.from(rows) : undefined });
     }
   } catch (e) {
