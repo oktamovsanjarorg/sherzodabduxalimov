@@ -5,6 +5,7 @@ import type {
   OfflineEssaySettingsInput,
   OfflineEssayTest,
   OfflineEssayTestDetail,
+  VoiceView,
 } from "@onatili/shared";
 import { ApiError, json, request } from "./api";
 import { compressImage } from "./image";
@@ -33,5 +34,8 @@ export const offlineApi = {
   },
   /** Ustoz bahosi 12 band bo'yicha; transcript — varoq bilan solishtirilgan matn (yoki null) */
   confirm: (resultId: string, d: OfflineEssayConfirmInput) => request<OfflineEssayDetail>(`${base}/${resultId}/confirm`, json("POST", d)),
+  /** Ustozning ovozli izohi: xom audio (ball qo'yilgandan keyin) */
+  uploadVoice: (resultId: string, audio: Blob) =>
+    request<VoiceView>(`${base}/${resultId}/voice`, { method: "POST", body: audio, headers: { "Content-Type": audio.type || "audio/webm" } }),
   agreement: () => request<OfflineEssayAgreement>(`${base}/agreement`),
 };

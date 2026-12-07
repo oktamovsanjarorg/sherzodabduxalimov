@@ -13,6 +13,7 @@ import { dirname, join, resolve } from "node:path";
 import { sniffImage } from "../billing/billing.service";
 import { ENV, type Env } from "../config/env";
 import { PrismaService } from "../prisma/prisma.service";
+import { toVoiceView } from "../voice/voice.service";
 import { OfflineEssayAiService } from "./offline-essay-ai.service";
 import { offlineAiView, teacherReviewView } from "./offline-essay-runner";
 
@@ -108,6 +109,8 @@ export class OfflineEssayService {
         name: true,
         testScore: true,
         essayScore: true,
+        voice: true,
+        test: { select: { publishedAt: true } },
         essay: { include: { reviewedBy: { select: { firstName: true, lastName: true } } } },
       },
     });
@@ -193,6 +196,8 @@ export class OfflineEssayService {
       essayScore: r.essayScore,
       transcript: e?.transcript ?? null,
       review: e ? teacherReviewView(e) : null,
+      voice: toVoiceView(r.voice),
+      published: !!r.test.publishedAt,
     };
   }
 
