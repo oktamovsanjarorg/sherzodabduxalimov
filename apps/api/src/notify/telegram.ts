@@ -10,6 +10,8 @@ export type TgExtra = {
   silent?: boolean;
   /** Rich message (sendRichMessage, html). Telegram rad etsa (400), oddiy matn yuboriladi. Faqat xodimlarga */
   rich?: string;
+  /** Boshqa chatdagi xabarni nusxalash (rasm, ovoz, fayl): matn caption bo'ladi. Yozishmada ishlatiladi */
+  copy?: { fromChatId: string; messageId: number };
 };
 /** Tugma rangi (Bot API 9.4): success yashil, danger qizil, primary ko'k */
 export type ButtonStyle = "success" | "danger" | "primary";
@@ -79,6 +81,12 @@ export function sendTelegramMessage(
         ? { inline_keyboard: [[{ text: extra.link.text, url: extra.link.url }]] }
         : undefined;
   const common = { chat_id: chatId, parse_mode: "HTML", ...(extra.silent ? { disable_notification: true } : {}), ...(markup ? { reply_markup: markup } : {}) };
+  if (extra.copy)
+    return tgCall(
+      botToken,
+      "copyMessage",
+      JSON.stringify({ ...common, from_chat_id: extra.copy.fromChatId, message_id: extra.copy.messageId, ...(text ? { caption: text.slice(0, 1024) } : {}) }),
+    );
   if (extra.photo) return tgCall(botToken, "sendPhoto", JSON.stringify({ ...common, photo: extra.photo, caption: text }));
   const plain = () => tgCall(botToken, "sendMessage", JSON.stringify({ ...common, text, disable_web_page_preview: true }));
   if (!extra.rich) return plain();

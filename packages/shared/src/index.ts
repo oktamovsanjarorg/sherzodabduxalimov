@@ -26,3 +26,5 @@ export * from "./essay-agreement";
 export * from "./external-share";
 export * from "./text-search";
 export * from "./import-file";
+export * from "./chat-types";
+export * from "./parent-types";

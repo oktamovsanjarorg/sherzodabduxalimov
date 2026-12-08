@@ -8,6 +8,8 @@ import type {
   BillingView,
   MyPayment,
   ChildView,
+  ChildDetail,
+  ChatMessageView,
   AttemptResult,
   AttemptState,
   AuthResponse,
@@ -26,6 +28,11 @@ export interface MyParents {
   shareUrl: string;
   maxParents: number;
   parents: { id: string; name: string; status: "PENDING" | "APPROVED" | "REJECTED"; relation: string | null; rejectReason: string | null }[];
+}
+
+export interface MyChat {
+  teacher: string;
+  messages: ChatMessageView[];
 }
 
 export interface MyAttempt {
@@ -121,6 +128,15 @@ export const api = {
   setMyName: (d: { firstName: string; lastName: string }) => post<Me>("/me/name", d),
   myParents: () => request<MyParents>("/me/parents"),
   myChildren: () => request<ChildView[]>("/me/children"),
+  child: (id: string) => request<ChildDetail>(`/me/children/${id}`),
+  myChat: () => request<MyChat>("/me/chat"),
+  sendChat: (text: string) => post<MyChat>("/me/chat", { text }),
+  /** Yozishmadagi rasm/ovoz: avtorizatsiya kerak, shuning uchun blob URL */
+  chatMedia: async (id: string) => {
+    const res = await authFetch(`/me/chat/media/${id}`);
+    if (!res.ok) throw new ApiError(res.status, "Faylni yuklab bo'lmadi");
+    return URL.createObjectURL(await res.blob());
+  },
   stats: () => request<StudentStats>("/me/stats"),
   myAttempts: () => request<MyAttempt[]>("/me/attempts"),
   myExternals: () => request<MyExternalResult[]>("/me/external"),

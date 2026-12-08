@@ -92,6 +92,8 @@ model User {
   externalEssaysReviewed ExternalEssay[]         @relation("ExternalEssayReviewer")
   essaysEntered          Essay[]                 @relation("EssayEnteredBy")
   essayBatches           EssayBatch[]            @relation("EssayBatchCreator")
+  chatMessages           ChatMessage[]           @relation("ChatOwner")
+  chatReplies            ChatMessage[]           @relation("ChatAuthor")
 }
 
 enum TrialKind {
@@ -1009,4 +1011,35 @@ model StaffNotice {
   createdAt DateTime @default(now())
 
   @@index([kind, refId])
+}
+
+enum ChatDirection {
+  IN // ota-ona yoki o'quvchidan
+  OUT // ustoz yoki yordamchi javobi
+}
+
+/// Yozishma: ota-ona (yoki o'quvchi) botga yozgan yoki Mini App'dan yuborgan xabar va ustoz javobi.
+/// Botga kelgan xabar ustozlarga karta bo'lib boradi (StaffNotice kind "msg"): kartaga Reply qilinsa javob egasiga ketadi
+model ChatMessage {
+  id          String        @id @default(cuid())
+  /// Suhbat egasi: ota-ona yoki o'quvchi
+  userId      String
+  user        User          @relation("ChatOwner", fields: [userId], references: [id], onDelete: Cascade)
+  direction   ChatDirection
+  /// OUT: javob yozgan xodim
+  authorId    String?
+  author      User?         @relation("ChatAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  text        String?
+  /// Telegram'dagi media: photo | voice | video | document | audio
+  mediaKind   String?
+  /// Telegram file_id: admin panelda ko'rsatish uchun
+  mediaFileId String?
+  /// Qayerdan: bot | app | admin
+  via         String
+  /// IN: xodim javob bergan yoki «javob shart emas» degan payt. null: javob kutmoqda
+  handledAt   DateTime?
+  createdAt   DateTime      @default(now())
+
+  @@index([userId, createdAt])
+  @@index([direction, handledAt])
 }

@@ -6,7 +6,6 @@ import { esc } from "../notify/telegram";
 import { parentCardFor } from "./parent-card";
 import { StaffNoticeService } from "../notify/staff-notice.service";
 import { NotifyService, type Keyboard } from "../notify/notify.service";
-import { ExternalService } from "../external/external.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { StudentsService } from "../students/students.service";
 import { TrashService } from "../trash/trash.service";
@@ -46,7 +45,6 @@ export class ParentsService {
     private readonly staff: StaffService,
     private readonly notify: NotifyService,
     private readonly students: StudentsService,
-    private readonly external: ExternalService,
     private readonly trash: TrashService,
     private readonly notices: StaffNoticeService,
   ) {}
@@ -188,32 +186,14 @@ export class ParentsService {
 
   // ---------------- Ota-ona ----------------
 
+  /** Ota-onaning farzandlari (yengil ro'yxat). Batafsil: ChildViewService */
   async myChildren(userId: string): Promise<ChildView[]> {
     const links = await this.prisma.parentLink.findMany({
       where: { parentId: userId, status: { in: ["PENDING", "APPROVED"] } },
-      include: {
-        student: {
-          include: {
-            user: { select: { firstName: true, lastName: true } },
-            group: { select: { name: true } },
-            attendance: { orderBy: { date: "desc" }, take: 14, select: { date: true, status: true, grade: true, note: true } },
-          },
-        },
-      },
+      orderBy: { createdAt: "asc" },
+      select: { status: true, student: { select: { id: true, user: { select: { firstName: true, lastName: true } }, group: { select: { name: true } } } } },
     });
-    return Promise.all(
-      links.map(async (l) => ({
-        name: fullName(l.student.user),
-        status: l.status,
-        groupName: l.student.group?.name ?? null,
-        // Tasdiqlanmagan ota-onaga davomat ko'rsatilmaydi
-        recent:
-          l.status === "APPROVED"
-            ? l.student.attendance.map((a) => ({ date: a.date.toISOString().slice(0, 10), status: a.status, grade: a.grade, note: a.note }))
-            : [],
-        tests: l.status === "APPROVED" ? await this.external.forStudent(l.studentId, 5, { publishedOnly: true }) : [],
-      })),
-    );
+    return links.map((l) => ({ id: l.student.id, name: fullName(l.student.user), status: l.status, groupName: l.student.group?.name ?? null }));
   }
 
   // ---------------- Admin ----------------

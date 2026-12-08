@@ -3,6 +3,7 @@ import { z } from "zod";
 import { parse } from "../admin/zod";
 import { CurrentUser, Public, type JwtUser, Perm } from "../auth/decorators";
 import { InternalGuard } from "../staff/internal.guard";
+import { ChildViewService } from "./child-view.service";
 import { ParentsService } from "./parents.service";
 
 const from = z.object({ id: z.number().int().positive(), username: z.string().nullish(), first_name: z.string().min(1), last_name: z.string().nullish() });
@@ -10,7 +11,10 @@ const contact = z.object({ phone_number: z.string().min(5).max(20), user_id: z.n
 
 @Controller()
 export class ParentsController {
-  constructor(private readonly parents: ParentsService) {}
+  constructor(
+    private readonly parents: ParentsService,
+    private readonly childView: ChildViewService,
+  ) {}
 
   // ---- bot (ichki) ----
   @Public()
@@ -60,6 +64,12 @@ export class ParentsController {
   @Get("me/children")
   children(@CurrentUser() u: JwtUser) {
     return this.parents.myChildren(u.sub);
+  }
+
+  /** Ota-ona paneli: bitta farzand haqida hammasi (faqat tasdiqlangan ota-onaga) */
+  @Get("me/children/:id")
+  child(@CurrentUser() u: JwtUser, @Param("id") id: string) {
+    return this.childView.detail(u.sub, id);
   }
 
   // ---- admin ----

@@ -5,6 +5,8 @@ import { attendanceTodo } from "./attendance-todo";
 
 export interface AdminDashboard {
   pendingParents: number;
+  /** Ota-ona yoki o'quvchi yozgan, javob kutayotgan suhbatlar */
+  waitingMessages: number;
   /** Botdan o'zi kirgan, ustoz hali ko'rib chiqmagan o'quvchilar */
   newStudents: number;
   pendingEssays: number;
@@ -60,7 +62,11 @@ export class DashboardController {
       this.prisma.test.count(),
       this.prisma.question.count(),
     ]);
+    const waitingMessages = can(u, "PARENTS")
+      ? (await this.prisma.chatMessage.groupBy({ by: ["userId"], where: { direction: "IN", handledAt: null } })).length
+      : 0;
     return {
+      waitingMessages,
       newStudents,
       pendingParents,
       pendingEssays: pendingEssays + pendingHwEssays,

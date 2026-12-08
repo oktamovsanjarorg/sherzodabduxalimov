@@ -10,6 +10,7 @@ import {
   House,
   LibraryBig,
   Megaphone,
+  MessageCircle,
   PenLine,
   Sparkles,
   Tags,
@@ -60,8 +61,10 @@ export function useNav(): { sections: NavSection[]; tabs: NavItem[]; all: NavIte
   const people =
     (can("STUDENTS") ? (shown("newStudents", dash.data?.newStudents) ?? 0) : 0) + (can("PARENTS") ? (shown("parents", dash.data?.pendingParents) ?? 0) : 0);
   const payments = can("PAYMENTS") ? shown("payments", dash.data?.pendingPayments) : undefined;
+  const messages = can("PARENTS") ? dash.data?.waitingMessages || undefined : undefined;
 
   const students: NavItem = { to: "/students", label: "O'quvchilar", Icon: Users, match: /^\/students/, badge: people || undefined };
+  const inbox: NavItem = { to: "/messages", label: "Xabarlar", Icon: MessageCircle, match: /^\/messages/, badge: messages };
   const attendance: NavItem = { to: "/attendance", label: "Davomat", Icon: CalendarCheck, match: /^\/attendance/ };
   const pay: NavItem = { to: "/payments", label: "To'lovlar", Icon: Wallet, match: /^\/payments/, badge: payments };
   const essaysItem: NavItem = { to: "/essays", label: "Esselar", Icon: PenLine, match: /^\/essays/, badge: essays };
@@ -73,6 +76,7 @@ export function useNav(): { sections: NavSection[]; tabs: NavItem[]; all: NavIte
       title: "Har kunlik ish",
       items: [
         ...only(can("STUDENTS"), students),
+        ...only(can("PARENTS"), inbox),
         ...only(can("GROUPS"), attendance),
         ...only(can("PAYMENTS"), pay),
         ...only(can("ESSAYS"), essaysItem),
