@@ -25,7 +25,7 @@ export interface NotifyJob {
   /** "edit" ishi: shu xabarni text / extra.rich bilan almashtirish, tugmalarsiz */
   editMessageId?: number;
   /** Ustozga hal qilinadigan karta: yuborilgach xabar id'si StaffNotice'ga yoziladi */
-  notice?: { kind: "st" | "pl" | "pay"; refId: string };
+  notice?: { kind: "st" | "pl" | "pay" | "msg"; refId: string };
 }
 
 export function createNotifyQueue(redisUrl: string, prefix: string) {
@@ -66,6 +66,11 @@ export class NotifyService implements OnModuleDestroy {
   async sendKeyboard(chatId: bigint | string | null, text: string, keyboard?: Keyboard, rich?: string, notice?: NotifyJob["notice"]) {
     if (chatId === null) return null;
     return this.queue.add("send", { chatId: String(chatId), text, keyboard, ...(rich ? { extra: { rich } } : {}), ...(notice ? { notice } : {}) });
+  }
+  /** Yozishma: matn yoki (copy bo'lsa) boshqa chatdagi media nusxasi; notice bo'lsa karta id'si saqlanadi */
+  async sendChat(chatId: bigint | string | null, text: string, extra: TgExtra = {}, notice?: NotifyJob["notice"]) {
+    if (chatId === null) return null;
+    return this.queue.add("send", { chatId: String(chatId), text, extra, ...(notice ? { notice } : {}) });
   }
   async sendWithButton(chatId: bigint | string | null, text: string, button?: NotifyJob["button"]) {
     if (chatId === null) return null;

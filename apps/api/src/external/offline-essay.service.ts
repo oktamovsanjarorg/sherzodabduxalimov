@@ -12,6 +12,7 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { sniffImage } from "../billing/billing.service";
 import { ENV, type Env } from "../config/env";
+import { selfOrParent } from "../parents/child-access";
 import { PrismaService } from "../prisma/prisma.service";
 import { toVoiceView } from "../voice/voice.service";
 import { OfflineEssayAiService } from "./offline-essay-ai.service";
@@ -175,7 +176,7 @@ export class OfflineEssayService {
 
   /** O'quvchi o'z esse varog'ini: faqat o'zining va e'lon qilingan testdagi natija */
   async myPage(userId: string, resultId: string, n: number) {
-    const own = await this.prisma.externalResult.count({ where: { id: resultId, student: { userId }, test: { publishedAt: { not: null } } } });
+    const own = await this.prisma.externalResult.count({ where: { id: resultId, student: selfOrParent(userId), test: { publishedAt: { not: null } } } });
     if (!own) throw new NotFoundException("Varoq topilmadi");
     return this.page(resultId, n);
   }

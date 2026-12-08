@@ -2,6 +2,7 @@ import { Agent } from "node:https";
 import { studentNameInput } from "@onatili/shared";
 import { internalKey } from "@onatili/shared/server";
 import { Bot, type Context, InlineKeyboard, Keyboard } from "grammy";
+import { registerInbox } from "./inbox";
 import { registerStaff } from "./staff";
 
 // Serverda IPv6 ishlamaydi (ENETUNREACH), standart ulanish esa ETIMEDOUT bilan osilib qoladi.
@@ -103,9 +104,9 @@ bot.command("start", async (ctx) => {
   }
 
   // Botga kirgan har bir kishi admin panelda ko'rinadi. Xato bo'lsa ham salomlashuv chiqadi
-  const visit = await internal<{ needsName?: boolean }>("visit", fromOf(ctx.from)).catch((e) => {
+  const visit = await internal<{ needsName?: boolean; role?: string }>("visit", fromOf(ctx.from)).catch((e) => {
     console.error("visit:", redact(e));
-    return { needsName: false };
+    return { needsName: false, role: undefined };
   });
   // Ism-familiyasi hali yo'q: darhol so'raymiz. Ota-onalar botga faqat farzandining havolasi orqali keladi, ularga bu yerda izoh kerak emas
   if (visit.needsName) {
@@ -120,6 +121,14 @@ bot.command("start", async (ctx) => {
   }
 
   const name = ctx.from?.first_name ?? "";
+  if (visit.role === "PARENT") {
+    await ctx.reply(
+      `Assalomu alaykum, ${esc(name)}!\n\nFarzandingizning davomati, test va esse natijalari, to'lovlari — ilovada.\n\n` +
+        "💬 Ustozga savolingiz bo'lsa, shu yerga yozing (matn, rasm yoki ovozli xabar): xabaringiz ustozga yetadi, javob shu chatga keladi.",
+      { parse_mode: "HTML", reply_markup: new InlineKeyboard().webApp("👨‍👩‍👦 Farzandim", miniAppUrl) },
+    );
+    return;
+  }
   await ctx.reply(
     `Assalomu alaykum, ${name}!\n\n` +
       "Ona tili va adabiyot bo'yicha darslar, mavzulashtirilgan testlar va milliy sertifikat " +
@@ -284,7 +293,10 @@ bot.callbackQuery(/^me:(st|pa)$/, async (ctx) => {
 // Ustoz: /navbat va xabarlardagi tugmalar
 registerStaff(bot, internal, (e) => redact(e));
 
-bot.command("help", (ctx) => ctx.reply("Savollar bo'lsa, ustozning yordamchisiga yozing. Ilovani ochish uchun /start bosing."));
+bot.command("help", (ctx) => ctx.reply("Savolingiz bo'lsa, shu yerga yozing: xabaringiz ustozga yetadi. Ilovani ochish uchun /start bosing."));
+
+// Qolgan hamma xabar: ota-ona/o'quvchi yozgani ustozga, ustozning Reply'i egasiga. Oxirida turadi
+registerInbox(bot, internal, (e) => redact(e));
 
 // Xato xabarlarida URL bilan birga bot tokeni chiqmasligi uchun uni yashiramiz
 const redact = (e: unknown) => String(e instanceof Error ? e.message : e).replace(/bot\d+:[\w-]+/g, "bot***");

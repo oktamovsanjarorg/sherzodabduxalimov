@@ -1,7 +1,7 @@
 import { formatScore, milliyTotal, type MyExternalResultDetail } from "@onatili/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Award, Users } from "lucide-react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { ExternalEssaySheets } from "../components/ExternalEssaySheets";
 import { FullPage } from "../components/FullPage";
 import { VoiceNote } from "../components/VoiceNote";
@@ -20,8 +20,8 @@ const CELL: Record<string, string> = {
 /** Offline testda topshirilgan test natijasi: bo'limlar, har savol, guruhdagi o'rin */
 export function ExternalResultPage() {
   const { id = "" } = useParams();
-  const navigate = useNavigate();
-  useBackButton(() => navigate("/stats"));
+  // Statistika va ota-ona panelidan ochiladi: qayerdan kelgan bo'lsa o'sha yerga
+  useBackButton();
   const q = useQuery({ queryKey: ["external", id], queryFn: () => api.myExternal(id) });
   const r = q.data;
   return (

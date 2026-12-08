@@ -1,5 +1,5 @@
 import { dayLabel, type Permission } from "@onatili/shared";
-import { AlertTriangle, CalendarCheck, CreditCard, FileText, Film, ShieldCheck, UserPlus, type LucideIcon } from "lucide-react";
+import { AlertTriangle, CalendarCheck, CreditCard, FileText, Film, MessageCircle, ShieldCheck, UserPlus, type LucideIcon } from "lucide-react";
 import type { AdminDashboard } from "./api";
 
 export interface TodoItem {
@@ -20,10 +20,11 @@ export const todoCounts = (x: AdminDashboard): Record<string, number> => ({
   essays: x.pendingEssays,
   newStudents: x.newStudents,
   parents: x.pendingParents,
+  messages: x.waitingMessages,
   videosFailed: x.videos.failed,
   videosProcessing: x.videos.processing,
 });
-export const COUNT_KEYS = new Set(["payments", "expiring", "essays", "newStudents", "parents", "videosFailed", "videosProcessing"]);
+export const COUNT_KEYS = new Set(["payments", "expiring", "essays", "newStudents", "parents", "videosFailed", "videosProcessing", "messages"]);
 
 /** «Bugun» ro'yxati, muhimlik tartibida: bugungi dars davomati tepada, o'tgan kunlarniki kutayotgan odamlardan keyin */
 /** can: xodim ruxsati — ruxsati yo'q bo'limning ishi ro'yxatda chiqmaydi */
@@ -60,6 +61,16 @@ const missedAttendance = (x: AdminDashboard): TodoItem[] =>
 function waiting(x: AdminDashboard, can: (p: Permission) => boolean): TodoItem[] {
   const n = todoCounts(x);
   const list: (TodoItem & { perm: Permission })[] = [
+    {
+      key: "messages",
+      count: n.messages,
+      perm: "PARENTS",
+      to: "/messages",
+      tone: "red",
+      Icon: MessageCircle,
+      title: `${n.messages} ta suhbat javob kutmoqda`,
+      hint: "Ota-ona yoki o'quvchi botga yozgan",
+    },
     {
       key: "payments",
       count: n.payments,

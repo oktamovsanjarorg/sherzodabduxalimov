@@ -127,7 +127,12 @@ export class VoiceService implements OnModuleDestroy {
     // Offline test: o'quvchi faqat test e'lon qilingach eshitadi
     if (v.externalResult?.test.publishedAt) owner = v.externalResult.student?.userId;
     if (!owner && v.attemptId) owner = (await this.prisma.attempt.findUnique({ where: { id: v.attemptId }, select: { userId: true } }))?.userId;
-    if (owner !== user.sub && !STAFF_ROLES.includes(user.role)) throw new ForbiddenException("Ruxsat yo'q");
+    // Tasdiqlangan ota-ona ham farzandiga yozilgan izohni eshitadi
+    const parent =
+      owner && owner !== user.sub && user.role === "PARENT"
+        ? await this.prisma.parentLink.count({ where: { parentId: user.sub, status: "APPROVED", student: { userId: owner } } })
+        : 0;
+    if (owner !== user.sub && !parent && !STAFF_ROLES.includes(user.role)) throw new ForbiddenException("Ruxsat yo'q");
     const rel = v.m4aPath ?? v.originalPath;
     const data = await readFile(this.abs(rel)).catch(() => null);
     if (!data) throw new NotFoundException("Fayl topilmadi");

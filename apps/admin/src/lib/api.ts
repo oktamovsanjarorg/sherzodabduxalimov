@@ -96,6 +96,8 @@ export const json = (method: string, body?: unknown): RequestInit => ({ method, 
 
 export interface AdminDashboard {
   pendingParents: number;
+  /** Ota-ona yoki o'quvchi yozgan, javob kutayotgan suhbatlar */
+  waitingMessages: number;
   newStudents: number;
   pendingEssays: number;
   pendingEssaysBy: { hw: number; mock: number };

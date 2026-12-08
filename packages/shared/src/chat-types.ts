@@ -1,0 +1,56 @@
+import { z } from "zod";
+
+/** Telegram orqali kelgan media turi */
+export const CHAT_MEDIA_KINDS = ["photo", "voice", "video", "document", "audio"] as const;
+export type ChatMediaKind = (typeof CHAT_MEDIA_KINDS)[number];
+
+export const CHAT_MEDIA_LABELS: Record<ChatMediaKind, string> = {
+  photo: "📷 Rasm",
+  voice: "🎤 Ovozli xabar",
+  video: "🎬 Video",
+  document: "📎 Fayl",
+  audio: "🎵 Audio",
+};
+
+export interface ChatMessageView {
+  id: string;
+  direction: "IN" | "OUT";
+  text: string | null;
+  mediaKind: ChatMediaKind | null;
+  /** OUT: javob yozgan xodim («Ustoz» yoki ismi — admin panelda) */
+  authorName: string | null;
+  via: "bot" | "app" | "admin";
+  createdAt: string;
+}
+
+/** Admin: suhbatlar ro'yxatining bir qatori */
+export interface ChatThreadRow {
+  userId: string;
+  name: string;
+  role: "PARENT" | "STUDENT";
+  /** Ota-ona: farzandlari; o'quvchi: guruhi */
+  about: string | null;
+  lastText: string;
+  lastAt: string;
+  lastDirection: "IN" | "OUT";
+  /** Javob kutayotgan xabarlar soni */
+  waiting: number;
+}
+
+export interface ChatThread {
+  user: {
+    id: string;
+    name: string;
+    role: "PARENT" | "STUDENT";
+    username: string | null;
+    phone: string | null;
+    /** Bot orqali yozish mumkinmi (Telegram hisobi bor) */
+    reachable: boolean;
+    /** Ota-ona: farzandlari; o'quvchi: o'zi. studentId — admin paneldagi o'quvchi sahifasi */
+    students: { studentId: string; name: string; groupName: string | null }[];
+  };
+  messages: ChatMessageView[];
+}
+
+/** Mini App va admin paneldan yuboriladigan matn */
+export const chatSendBody = z.object({ text: z.string().trim().min(1, "Xabar bo'sh").max(3000, "Xabar juda uzun (3000 belgigacha)") });
