@@ -1,6 +1,6 @@
 import { OFFLINE_ESSAY_MAX_PAGES, OFFLINE_ESSAY_STATUS_LABELS, formatScore, type OfflineEssayRow } from "@onatili/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Camera, ChevronRight, ClipboardList, Sparkles } from "lucide-react";
+import { ChevronRight, ClipboardList, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Badge, Empty, NoMatch, SearchBox, Spinner } from "../components/ui";
@@ -12,6 +12,7 @@ import { useToast } from "../lib/toast";
 import { OfflineAgreement } from "./OfflineAgreement";
 import { OfflineEssayReview } from "./OfflineEssayReview";
 import { EssaySettings } from "./OfflineEssaySettings";
+import { PageButtons } from "../components/camera/PageButtons";
 
 const TONE = { NONE: "gray", DRAFT: "blue", CHECKING: "amber", CHECKED: "brand", FAILED: "red" } as const;
 
@@ -145,21 +146,7 @@ function Row({ r, onOpen, onChanged }: { r: OfflineEssayRow; onOpen: () => void;
       ) : (
         <Badge tone={TONE[r.status]}>{OFFLINE_ESSAY_STATUS_LABELS[r.status]}</Badge>
       )}
-      <label className={`btn-secondary btn-sm ${full || upload.isPending ? "pointer-events-none opacity-50" : "cursor-pointer"}`}>
-        {upload.isPending ? <Spinner /> : <Camera size={14} />} Varoq
-        <input
-          type="file"
-          accept="image/*"
-          multiple
-          className="sr-only"
-          disabled={full || upload.isPending}
-          onChange={(e) => {
-            const files = Array.from(e.target.files ?? []);
-            e.target.value = "";
-            if (files.length) upload.mutate(files);
-          }}
-        />
-      </label>
+      <PageButtons max={OFFLINE_ESSAY_MAX_PAGES - r.pages} disabled={full} busy={upload.isPending} onFiles={(files) => upload.mutate(files)} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { ESSAY_STATUS_LABELS, MAX_ESSAY_PAGES, type EssayReviewView, formatScore } from "@onatili/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bot, Camera, ImageOff, PenLine, Sparkles, Trash2, UserCheck } from "lucide-react";
+import { Bot, ImageOff, PenLine, Sparkles, Trash2, UserCheck } from "lucide-react";
 import { useState } from "react";
 import { Badge, ConfirmButton, Modal, Spinner } from "../components/ui";
 import { api, errMsg } from "../lib/api";
@@ -8,6 +8,7 @@ import { entryApi } from "../lib/essay-entry-api";
 import { fmtDateTime } from "../lib/format";
 import { useToast } from "../lib/toast";
 import { ReviewModal } from "./HwEssays";
+import { PageButtons } from "../components/camera/PageButtons";
 
 /** Ballga qarab rang: 18+ yaxshi, 12+ o'rtacha, undan pasti zaif (24 ballik mezon) */
 export const scoreTone = (s: number) => (s >= 18 ? "green" : s >= 12 ? "blue" : s >= 6.5 ? "amber" : "red");
@@ -156,22 +157,7 @@ function AddPage({ id }: { id: string }) {
   const toast = useToast();
   const changed = usePagesChanged(id);
   const m = useMutation({ mutationFn: (f: File) => entryApi.addPage(id, f), onSuccess: changed, onError: (e) => toast(errMsg(e), "error") });
-  return (
-    <label className={`btn-secondary btn-sm ${m.isPending ? "pointer-events-none opacity-50" : "cursor-pointer"}`}>
-      {m.isPending ? <Spinner /> : <Camera size={14} />} Varoq qo'shish
-      <input
-        type="file"
-        accept="image/*"
-        className="sr-only"
-        disabled={m.isPending}
-        onChange={(ev) => {
-          const f = ev.target.files?.[0];
-          ev.target.value = "";
-          if (f) m.mutate(f);
-        }}
-      />
-    </label>
-  );
+  return <PageButtons max={1} busy={m.isPending} label="Varoq qo'shish" onFiles={(files) => files[0] && m.mutate(files[0])} />;
 }
 
 function PageImage({ id, n }: { id: string; n: number }) {
