@@ -20,6 +20,8 @@ import { PrismaService } from "../prisma/prisma.service";
 const DAY = 86_400_000;
 /** Offline test essesi 24 ballik mezon bo'yicha */
 const TEST_ESSAY_MAX = 24;
+/** Shuncha va undan ko'p o'quvchiga bir kunda faqat «1» qo'yilgan bo'lsa — bu baho emas, belgi */
+const MARK_ONLY_MIN = 5;
 
 interface Criterion {
   label?: string;
@@ -75,9 +77,15 @@ export class ChildViewService {
       where: { studentId },
       orderBy: { date: "desc" },
       take: 60,
-      select: { date: true, status: true, grade: true, note: true },
+      select: { groupId: true, date: true, status: true, grade: true, note: true },
     });
-    const records = rows.map((a) => ({ date: ymdOf(a.date), status: a.status, grade: a.grade, note: a.note }));
+    const marks = await this.markOnlyDays(rows);
+    const records = rows.map((a) => ({
+      date: ymdOf(a.date),
+      status: a.status,
+      grade: marks.has(`${a.groupId}|${ymdOf(a.date)}`) ? null : a.grade,
+      note: a.note,
+    }));
     const since = ymdOf(new Date(Date.now() - 30 * DAY));
     // Sababli kelmagan kun hisobga kirmaydi
     const month = records.filter((r) => r.date >= since && r.status !== "EXCUSED");
@@ -92,6 +100,22 @@ export class ChildViewService {
       },
       records,
     };
+  }
+
+  /**
+   * Butun guruhga bir xil «1» qo'yilgan kunlar: bu dars bahosi emas, belgi (prod'da ko'p uchraydi: 49 kishiga 1).
+   * Ota-onaga «1/5» bo'lib ko'rinib, o'rtacha bahoni noto'g'ri tushirmasligi uchun bunday kunlarning bahosi ko'rsatilmaydi
+   */
+  private async markOnlyDays(rows: { groupId: string; date: Date }[]) {
+    if (!rows.length) return new Set<string>();
+    const days = await this.prisma.attendance.groupBy({
+      by: ["groupId", "date"],
+      where: { OR: rows.map((r) => ({ groupId: r.groupId, date: r.date })), grade: { not: null } },
+      _min: { grade: true },
+      _max: { grade: true },
+      _count: { grade: true },
+    });
+    return new Set(days.filter((d) => d._count.grade >= MARK_ONLY_MIN && d._min.grade === 1 && d._max.grade === 1).map((d) => `${d.groupId}|${ymdOf(d.date)}`));
   }
 
   /** Ustoz baholagan esselar: bot/guruh essesi (ustoz bahosi) va offline test ichidagi yozma ish */

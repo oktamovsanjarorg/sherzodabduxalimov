@@ -38,7 +38,7 @@ export function ChatPage() {
         rows={Math.min(5, Math.max(1, text.split("\n").length))}
         maxLength={3000}
         placeholder="Xabar yozing…"
-        className="min-h-[44px] flex-1 resize-none rounded-2xl border border-hint/20 bg-surface px-4 py-2.5 text-[15px] outline-none focus:border-brand"
+        className="min-h-[44px] flex-1 resize-none rounded-2xl border border-hint/20 bg-surface px-4 py-2.5 text-base outline-none focus:border-brand"
       />
       <button
         type="submit"

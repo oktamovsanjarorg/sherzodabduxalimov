@@ -88,7 +88,8 @@ export class ChatService {
     const hourAgo = new Date(Date.now() - 3600_000);
     const [recent, last] = await Promise.all([
       this.prisma.chatMessage.count({ where: { userId, direction: "IN", createdAt: { gte: hourAgo } } }),
-      this.prisma.chatMessage.findFirst({ where: { userId, direction: "IN" }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }),
+      // «Yetkazildi» kanal bo'yicha: ilovadan yozgandan keyin botga yozsa ham botda tasdiq chiqsin
+      this.prisma.chatMessage.findFirst({ where: { userId, direction: "IN", via }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }),
     ]);
     const msg = await this.prisma.chatMessage.create({
       data: { userId, direction: "IN", text, mediaKind: c.media?.kind ?? null, mediaFileId: c.media?.fileId ?? null, via },
