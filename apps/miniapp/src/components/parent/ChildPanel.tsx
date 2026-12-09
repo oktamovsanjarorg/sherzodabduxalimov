@@ -41,7 +41,7 @@ function tiles(d: ChildDetail): TileData[] {
       ? { value: "To'langan", hint: `${shortYmd(off.coveredUntil)} gacha`, tone: "good" }
       : sub
         ? { value: "Obuna", hint: `${formatDate(sub.endsAt)} gacha` }
-        : { value: "—", hint: off ? "belgilanmagan" : "ma'lumot yo'q" };
+        : { value: "—", hint: "ma'lumot yo'q" };
   return [
     {
       tab: "attendance",
@@ -56,7 +56,7 @@ function tiles(d: ChildDetail): TileData[] {
       Icon: Star,
       label: "Dars bahosi",
       value: m.avgGrade != null ? `${String(m.avgGrade).replace(".", ",")}` : "—",
-      hint: "o'rtacha, 5 dan",
+      hint: m.avgGrade != null ? "o'rtacha, 5 dan" : "baho qo'yilmagan",
     },
     {
       tab: "tests",

@@ -143,7 +143,7 @@ export function PaymentsSection({ d }: { d: ChildDetail }) {
           ) : offline.coveredUntil ? (
             <p className="mt-1 font-extrabold text-success">{ymd(offline.coveredUntil)} gacha to'langan</p>
           ) : (
-            <p className="mt-1 font-bold text-hint">Hali to'lov belgilanmagan</p>
+            <p className="mt-1 text-sm text-hint">To'lov ma'lumoti hali kiritilmagan. Savol bo'lsa, ustozga yozing.</p>
           )}
         </div>
       )}
