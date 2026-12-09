@@ -33,12 +33,12 @@ export class FinanceService implements OnModuleInit {
   async summary(month: string): Promise<FinanceSummary> {
     const months = Array.from({ length: 6 }, (_, i) => shiftMonth(month, i - 5));
     const s = await loadFinanceSettings(this.prisma);
-    const [pays, off, exps, { rate, source }, usage] = await Promise.all([
+    // Kirim: faqat esse tekshiruvi uchun to'lovlar (oylik to'lovlar «To'lovlar» bo'limida nazorat qilinadi)
+    const [pays, exps, { rate, source }, usage] = await Promise.all([
       this.prisma.payment.findMany({
-        where: { status: "APPROVED", createdAt: { gte: monthStart(months[0]), lt: monthStart(shiftMonth(month, 1)) } },
-        select: { amountUzs: true, createdAt: true, essayId: true },
+        where: { status: "APPROVED", essayId: { not: null }, createdAt: { gte: monthStart(months[0]), lt: monthStart(shiftMonth(month, 1)) } },
+        select: { amountUzs: true, createdAt: true },
       }),
-      this.prisma.offlinePayment.groupBy({ by: ["month"], where: { month: { in: months } }, _sum: { amountUzs: true } }),
       this.prisma.expense.findMany({
         where: { date: { gte: dateOf(months[0]), lt: dateOf(shiftMonth(month, 1)) } },
         select: { date: true, amount: true, currency: true, category: true },
@@ -54,9 +54,7 @@ export class FinanceService implements OnModuleInit {
       }
       return {
         month: m,
-        online: pays.filter((x) => !x.essayId && monthOf(x.createdAt) === m).reduce((t, x) => t + x.amountUzs, 0),
-        essays: pays.filter((x) => x.essayId && monthOf(x.createdAt) === m).reduce((t, x) => t + x.amountUzs, 0),
-        offline: off.find((x) => x.month === m)?._sum.amountUzs ?? 0,
+        essays: pays.filter((x) => monthOf(x.createdAt) === m).reduce((t, x) => t + x.amountUzs, 0),
         expenses: Object.values(byCategory).reduce((t, v) => t + (v ?? 0), 0),
         byCategory,
       };

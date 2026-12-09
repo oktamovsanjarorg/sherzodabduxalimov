@@ -35,6 +35,8 @@ const schema = z.object({
   // Kalit bo'lmasa hammasini DeepSeek bajaradi (GPT'ni o'chirish uchun kalitni olib tashlash yetadi).
   OPENAI_API_KEY: z.preprocess(noComment, z.string().optional()),
   OPENAI_MODEL: z.preprocess(noComment, z.string().default("gpt-6-luna")),
+  // Hisob-kitob: OpenAI admin kaliti (platform.openai.com → Organization → Admin keys) bo'lsa haqiqiy sarf olinadi. Faqat o'qish uchun
+  OPENAI_ADMIN_KEY: z.preprocess(noComment, z.string().optional()),
   OPENAI_ESSAY_EFFORT: z.preprocess(noComment, z.enum(["none", "low", "medium", "high", "xhigh", "max"]).catch("medium").default("medium")),
   // Esse uchun DeepSeek modeli, fikrlash rejimida (off | low | high | max)
   DEEPSEEK_ESSAY_MODEL: z.preprocess(noComment, z.string().default("deepseek-flash")),

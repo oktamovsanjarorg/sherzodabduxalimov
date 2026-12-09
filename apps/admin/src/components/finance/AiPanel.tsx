@@ -5,6 +5,7 @@ import { errMsg } from "../../lib/api";
 import { financeApi, SERIES, usd } from "../../lib/finance-api";
 import { Badge, Spinner } from "../ui";
 import { AiSettings } from "./AiSettings";
+import { BalanceInput } from "./BalanceInput";
 
 const n = (x: number) => (x >= 1e6 ? `${(x / 1e6).toFixed(1)} mln` : x >= 1e3 ? `${Math.round(x / 1e3)} ming` : String(x));
 const color = (p: string) => SERIES[AI_PROVIDERS.indexOf(p as (typeof AI_PROVIDERS)[number])];
@@ -27,8 +28,9 @@ function ProviderCard({ p }: { p: AiProviderView }) {
             ? "Taxminiy: siz kiritgan qoldiq + to'ldirish − sarf"
             : p.provider === "deepseek"
               ? "Hisobdan olib bo'lmadi"
-              : "Noma'lum: pastda kabinetdagi qoldiqni kiriting"}
+              : "OpenAI va Gemini qoldiqni dasturga aytmaydi"}
       </p>
+      {p.provider !== "deepseek" && <BalanceInput provider={p.provider} empty={p.balance === null} />}
       {p.daysLeft !== null && (
         <p className={`mt-1 flex items-center gap-1 text-xs font-semibold ${low ? "text-red-700" : "text-ink-2"}`}>
           {low && <AlertTriangle size={13} />} Shu sur'atda ~{p.daysLeft} kunga yetadi
@@ -49,7 +51,8 @@ function ProviderCard({ p }: { p: AiProviderView }) {
         ))}
       </dl>
       <p className="mt-2 text-[11px] text-ink-4">
-        30 kunda {p.requests30} ta so'rov{p.real30 !== null ? ` · qoldiq bo'yicha haqiqiy sarf ${usd(p.real30)}` : ""}
+        {p.costSource === "real" ? "Sarf OpenAI hisobidan (haqiqiy)" : "Sarf tokenlardan (taxminiy)"} · 30 kunda {p.requests30} ta so'rov
+        {p.real30 !== null && p.provider === "deepseek" ? ` · qoldiq bo'yicha haqiqiy sarf ${usd(p.real30)}` : ""}
       </p>
     </div>
   );

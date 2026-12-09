@@ -11,6 +11,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-09-finance-expenses",
+    title: "Hisob-kitob: chiqim nazorati va OpenAI qoldig'i",
+    items: [
+      "<b>Hisob-kitob → Umumiy</b> endi chiqimga qaratilgan: shu oy qancha ketdi, o'tgan oyga nisbatan ko'pmi-kammi, nimaga qancha (ulushi bilan). Kirim faqat esse tekshiruvi to'lovlari.",
+      "<b>AI hisoblari</b>: OpenAI va Gemini kartasida qoldiqni to'g'ridan-to'g'ri kiritasiz (kabinetga havola bor). Keyin to'ldirishlar qo'shiladi, sarf ayriladi.",
+    ],
+  },
+  {
     id: "2026-12-09-doc-camera",
     title: "Esse varog'ini suratga olish uchun kamera",
     items: [

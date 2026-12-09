@@ -24,7 +24,7 @@ export function FinancePage() {
     <>
       <PageHeader
         title="Hisob-kitob"
-        subtitle="Kirim, chiqim va AI hisoblari: qancha pul bor, qancha ketyapti."
+        subtitle="Chiqimlar nazorati: nimaga qancha ketyapti, AI hisobida qancha pul qoldi."
         actions={
           tab !== "ai" && (
             <div className="flex items-center gap-1 rounded-xl border border-line bg-surface p-1">

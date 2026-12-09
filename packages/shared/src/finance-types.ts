@@ -89,9 +89,7 @@ export interface ExpenseRow {
 
 export interface FinanceMonth {
   month: string;
-  /** Kirim, so'm */
-  online: number;
-  offline: number;
+  /** Kirim: faqat esse tekshiruvi to'lovlari, so'm (oylik to'lovlar «To'lovlar» bo'limida) */
   essays: number;
   /** Chiqim, so'm (dollardagisi kurs bo'yicha) */
   expenses: number;
@@ -114,11 +112,13 @@ export interface AiProviderView {
   balance: number | null;
   balanceSource: "live" | "estimate" | null;
   balanceAt: string | null;
-  /** Taxminiy sarf (tokenlardan), USD */
+  /** Sarf qayerdan: real — provayder hisobidan (OpenAI admin kaliti), tokens — tokenlar × narx (taxminiy) */
+  costSource: "real" | "tokens";
+  /** Sarf (tokenlardan), USD */
   today: number | null;
   last7: number | null;
   last30: number | null;
-  /** DeepSeek: qoldiq o'zgarishidan haqiqiy sarf, oxirgi 30 kun */
+  /** Haqiqiy sarf, oxirgi 30 kun: DeepSeek — qoldiq o'zgarishidan, OpenAI — Costs API'dan */
   real30: number | null;
   /** Shu sur'atda qoldiq necha kunga yetadi */
   daysLeft: number | null;
