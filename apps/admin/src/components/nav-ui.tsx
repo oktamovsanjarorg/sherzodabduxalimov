@@ -5,6 +5,7 @@ import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { can, clearSession, type Session } from "../lib/session";
 import type { NavItem, NavSection } from "./nav-groups";
 import { Avatar, Segmented } from "./ui";
+import { ViewSwitch } from "./ViewSwitch";
 
 const MORE_KEY = "onatili-admin-nav-more";
 const readMore = () => {
@@ -156,6 +157,7 @@ export function Drawer({ sections, user, onClose }: { sections: NavSection[]; us
           </button>
         </div>
         <NavList sections={sections} />
+        <ViewSwitch />
         <div className="border-t border-line px-4 py-3">
           <button className="btn w-full bg-surface text-red-700 hover:bg-red-50" onClick={logout}>
             <LogOut size={16} /> Chiqish

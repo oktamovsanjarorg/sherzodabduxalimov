@@ -128,6 +128,8 @@ export const api = {
   setMyName: (d: { firstName: string; lastName: string }) => post<Me>("/me/name", d),
   myParents: () => request<MyParents>("/me/parents"),
   myChildren: () => request<ChildView[]>("/me/children"),
+  /** Xodimning ota-ona ko'rinishi: o'quvchi qidirish */
+  childrenPreview: (q: string) => request<ChildView[]>(`/me/children-preview?q=${encodeURIComponent(q)}`),
   child: (id: string) => request<ChildDetail>(`/me/children/${id}`),
   myChat: () => request<MyChat>("/me/chat"),
   sendChat: (text: string) => post<MyChat>("/me/chat", { text }),

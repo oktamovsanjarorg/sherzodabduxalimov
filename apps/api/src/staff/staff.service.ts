@@ -34,6 +34,10 @@ export class StaffService {
     this.owners = new Set(env.OWNER_USERNAMES.split(",").map(normUsername).filter(Boolean));
   }
 
+  appUrl() {
+    return this.env.MINIAPP_URL?.replace(/\/$/, "") ?? null;
+  }
+
   isOwnerUsername(username?: string | null) {
     return this.owners.has(normUsername(username));
   }

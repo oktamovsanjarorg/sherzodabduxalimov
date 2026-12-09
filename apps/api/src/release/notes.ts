@@ -11,6 +11,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-10-view-switch",
+    title: "Ilovani o'quvchi va ota-ona ko'zi bilan ko'rish",
+    items: [
+      "Telegram'da admin panel menyusining (☰) pastida <b>«Ilovani ko'rish»: O'quvchi / Ota-ona</b> tugmalari bor. Ilova tepasidagi <b>Admin</b> tugmasi panelga qaytaradi. Huquqlaringiz o'zgarmaydi.",
+      "<b>Ota-ona</b> ko'rinishida istalgan o'quvchini ismi bo'yicha tanlaysiz va uning ota-onasi nimani ko'rishini ko'rasiz.",
+    ],
+  },
+  {
     id: "2026-12-10-essay-zoom",
     title: "O'quvchi esse varog'ini kattalashtirib ko'radi",
     items: [

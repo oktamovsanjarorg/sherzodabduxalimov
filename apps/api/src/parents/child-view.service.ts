@@ -1,10 +1,12 @@
 import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
-import { childHighlights, periodLabel, tashkentToday, type ChildDetail, type ChildPayments } from "@onatili/shared";
+import { canPreviewParents, childHighlights, periodLabel, tashkentToday, type ChildDetail, type ChildPayments, type ChildView } from "@onatili/shared";
 import { fullName } from "../advisor/facts";
+import type { JwtUser } from "../auth/decorators";
 import { defaultMonthlyFee, effectiveFee } from "../billing/fee";
 import { coverage, effective, ymdOf } from "../billing/offline-period";
 import { ExternalService } from "../external/external.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { userSearchWhere } from "../users/user-search";
 import { childEssays, pendingTests } from "./child-essays";
 
 const DAY = 86_400_000;
@@ -13,7 +15,7 @@ const MARK_ONLY_MIN = 5;
 
 /**
  * Ota-ona paneli: bitta farzand haqida hamma narsa — davomat, offline testlar, ustoz baholagan esselar, to'lov holati.
- * Faqat tasdiqlangan ota-onaga. O'quvchi ko'rmaydigan narsa (e'lon qilinmagan test, ustoz baholamagan esse) bu yerda ham yo'q
+ * Faqat tasdiqlangan ota-onaga (va «ota-ona ko'rinishi»ni ochgan xodimga: canPreviewParents). O'quvchi ko'rmaydigan narsa (e'lon qilinmagan test, ustoz baholamagan esse) bu yerda ham yo'q
  */
 @Injectable()
 export class ChildViewService {
@@ -22,20 +24,9 @@ export class ChildViewService {
     private readonly external: ExternalService,
   ) {}
 
-  async detail(parentId: string, studentId: string): Promise<ChildDetail> {
-    const link = await this.prisma.parentLink.findUnique({ where: { parentId_studentId: { parentId, studentId } }, select: { status: true } });
-    if (!link || link.status === "REJECTED") throw new NotFoundException("Farzand topilmadi");
-    if (link.status !== "APPROVED") throw new ForbiddenException("Ustoz tasdiqlashi kutilmoqda");
-    const sp = await this.prisma.studentProfile.findUnique({
-      where: { id: studentId },
-      select: {
-        userId: true,
-        startedOn: true,
-        user: { select: { firstName: true, lastName: true } },
-        group: { select: { name: true, schedule: true, monthlyFeeUzs: true } },
-      },
-    });
-    if (!sp) throw new NotFoundException("Farzand topilmadi");
+  async detail(user: JwtUser, studentId: string): Promise<ChildDetail> {
+    if (!canPreviewParents(user)) await this.assertParent(user.sub, studentId);
+    const sp = await this.studentFor(studentId);
     const [attendance, tests, pending, essays, payments] = await Promise.all([
       this.attendance(studentId),
       this.external.forStudent(studentId, 20, { publishedOnly: true }),
@@ -53,6 +44,39 @@ export class ChildViewService {
       pendingTests: pending,
       highlights: childHighlights(base, tashkentToday()),
     };
+  }
+
+  /** Ism, @username yoki telefon bo'yicha o'quvchilar (xodimning ota-ona ko'rinishi) */
+  async search(q: string | undefined): Promise<ChildView[]> {
+    const where = userSearchWhere(q);
+    if (!where) return [];
+    const rows = await this.prisma.studentProfile.findMany({
+      where: { user: { role: "STUDENT", isBlocked: false, AND: [where] } },
+      select: { id: true, user: { select: { firstName: true, lastName: true } }, group: { select: { name: true } } },
+      orderBy: { user: { firstName: "asc" } },
+      take: 20,
+    });
+    return rows.map((r) => ({ id: r.id, name: fullName(r.user), status: "APPROVED", groupName: r.group?.name ?? null }));
+  }
+
+  private async assertParent(parentId: string, studentId: string) {
+    const link = await this.prisma.parentLink.findUnique({ where: { parentId_studentId: { parentId, studentId } }, select: { status: true } });
+    if (!link || link.status === "REJECTED") throw new NotFoundException("Farzand topilmadi");
+    if (link.status !== "APPROVED") throw new ForbiddenException("Ustoz tasdiqlashi kutilmoqda");
+  }
+
+  private async studentFor(studentId: string) {
+    const sp = await this.prisma.studentProfile.findUnique({
+      where: { id: studentId },
+      select: {
+        userId: true,
+        startedOn: true,
+        user: { select: { firstName: true, lastName: true } },
+        group: { select: { name: true, schedule: true, monthlyFeeUzs: true } },
+      },
+    });
+    if (!sp) throw new NotFoundException("Farzand topilmadi");
+    return sp;
   }
 
   private async attendance(studentId: string): Promise<ChildDetail["attendance"]> {

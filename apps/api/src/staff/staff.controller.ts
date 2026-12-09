@@ -48,6 +48,13 @@ export class StaffController {
     return { url };
   }
 
+  /** Admin panel (Telegram ichida): o'quvchi yoki ota-ona ko'rinishiga o'tish uchun Mini App manzili */
+  @Roles("TEACHER", "ASSISTANT")
+  @Get("me/app-url")
+  appUrl() {
+    return { url: this.staff.appUrl() };
+  }
+
   @Public()
   @Post("auth/admin-link")
   @HttpCode(200)

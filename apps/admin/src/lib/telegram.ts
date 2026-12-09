@@ -23,6 +23,8 @@ const tg = (): TgWebApp | undefined => {
   const w = (window as unknown as { Telegram?: { WebApp?: TgWebApp } }).Telegram?.WebApp;
   return w && w.platform && w.platform !== "unknown" ? w : undefined;
 };
+/** Telegram ichida ochilganmi: Mini App'ga (o'quvchi/ota-ona ko'rinishi) faqat shu yerdan o'tib bo'ladi */
+export const inTelegram = () => !!tg();
 const supports = (v: string) => tg()?.isVersionAtLeast(v) ?? false;
 
 type ThemeColors = { navy: string; page: string; surface: string };
