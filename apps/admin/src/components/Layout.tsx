@@ -5,6 +5,7 @@ import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { api } from "../lib/api";
 import { loadSession, saveSession, type Session } from "../lib/session";
 import { useTelegramBackButton } from "../lib/telegram";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { useNav, type NavItem, type NavSection } from "./nav-groups";
 import { Count, Drawer, Logo, NavList, UserRow } from "./nav-ui";
 
@@ -33,7 +34,9 @@ export function Layout() {
       <div className="md:pl-[248px]">
         {/* «Xabarlar» Telegram kabi butun ekranni egallaydi (chekka va pastki bo'shliqsiz) */}
         <main className={fullBleed ? "w-full min-w-0" : "mx-auto w-full min-w-0 max-w-6xl px-4 pb-28 pt-4 sm:px-8 sm:pt-8 md:pb-12"}>
-          <Outlet key={permsKey} />
+          <ErrorBoundary resetKey={pathname}>
+            <Outlet key={permsKey} />
+          </ErrorBoundary>
         </main>
       </div>
       <TabBar tabs={tabs} />
