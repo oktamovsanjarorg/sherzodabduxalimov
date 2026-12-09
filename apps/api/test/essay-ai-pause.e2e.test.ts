@@ -4,7 +4,7 @@ import { UnrecoverableError, Worker } from "bullmq";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AiAccountError } from "../src/ai/account";
 import { createEssayAiQueue } from "../src/ai/queue";
-import { PAUSE_MARK, PauseGate, awaitsRequeue, isPaused, ownerAlert, pauseOnAccountError, watchEssayAi } from "../src/essays/ai-pause";
+import { type AiAlerts, PAUSE_MARK, PauseGate, awaitsRequeue, isPaused, ownerAlerts, pauseOnAccountError, watchEssayAi } from "../src/essays/ai-pause";
 import { markEssayFailed } from "../src/essays/ai-runner";
 import { redisConnection } from "../src/media/queue";
 
@@ -14,12 +14,17 @@ const queue = createEssayAiQueue(process.env.REDIS_URL ?? "redis://localhost:638
 
 async function cleanup() {
   await prisma.user.deleteMany({ where: { telegramId: { in: Object.values(TG).map(BigInt) } } });
+  await prisma.appSetting.deleteMany({ where: { key: { startsWith: "ai-alert:" } } });
 }
 
 /** Soxta alert: qaysi kalit bilan nima yuborilganini yozib boradi */
 function recorder() {
   const calls: { key: string; text: string }[] = [];
-  return { calls, alert: async (key: string, text: string) => (calls.push({ key, text }), true) };
+  const alerts: AiAlerts = {
+    send: async (provider, kind, text) => (calls.push({ key: `${provider}:${kind}`, text }), true),
+    reset: async () => undefined,
+  };
+  return { calls, alerts };
 }
 
 describe("AI hisobi to'xtaganda esse chala baholanmaydi (e2e)", () => {
@@ -42,15 +47,15 @@ describe("AI hisobi to'xtaganda esse chala baholanmaydi (e2e)", () => {
 
   it("hisob xatosi qayta urinilmaydi va egaga sababi bilan boradi; boshqa xato o'zgarmaydi", () => {
     const r = recorder();
-    const out = pauseOnAccountError(new AiAccountError("deepseek", 402, "DeepSeek 402: Insufficient Balance"), r.alert);
+    const out = pauseOnAccountError(new AiAccountError("deepseek", 402, "DeepSeek 402: Insufficient Balance"), r.alerts);
     expect(out).toBeInstanceOf(UnrecoverableError);
     expect((out as Error).message).toBe(`${PAUSE_MARK}DeepSeek 402: Insufficient Balance`);
     expect(r.calls).toHaveLength(1);
-    expect(r.calls[0].key).toBe("account-deepseek-402");
+    expect(r.calls[0].key).toBe("deepseek:empty");
     expect(r.calls[0].text).toContain("DeepSeek hisobida mablag' tugagan");
 
     const plain = new Error("AI timeout");
-    expect(pauseOnAccountError(plain, r.alert)).toBe(plain);
+    expect(pauseOnAccountError(plain, r.alerts)).toBe(plain);
     expect(r.calls).toHaveLength(1);
   });
 
@@ -69,9 +74,9 @@ describe("AI hisobi to'xtaganda esse chala baholanmaydi (e2e)", () => {
   it("qoldiq kam: ogohlantirish boradi, esselar navbatga qo'yilmaydi", async () => {
     const paused = await essay("AI_FAILED", `${PAUSE_MARK}DeepSeek 402`);
     const r = recorder();
-    const out = await watchEssayAi({ apiKey: "k", prisma, queue, alert: r.alert, balance: async () => -0.02 });
+    const out = await watchEssayAi({ apiKey: "k", prisma, queue, alerts: r.alerts, balance: async () => -0.02 });
     expect(out).toEqual({ balance: -0.02, requeued: 0 });
-    expect(r.calls.map((c) => c.key)).toEqual(["deepseek-balance"]);
+    expect(r.calls.map((c) => c.key)).toEqual(["deepseek:empty"]);
     expect(r.calls[0].text).toContain("mablag' tugagan");
     expect((await prisma.essay.findUniqueOrThrow({ where: { id: paused.id } })).status).toBe("AI_FAILED");
   });
@@ -84,7 +89,7 @@ describe("AI hisobi to'xtaganda esse chala baholanmaydi (e2e)", () => {
     await prisma.$executeRaw`UPDATE "Essay" SET "updatedAt" = now() - interval '8 days' WHERE id = ${old.id}`;
 
     const r = recorder();
-    const out = await watchEssayAi({ apiKey: "k", prisma, queue, alert: r.alert, balance: async () => 10 });
+    const out = await watchEssayAi({ apiKey: "k", prisma, queue, alerts: r.alerts, balance: async () => 10 });
     expect(out).toEqual({ balance: 10, requeued: 1 });
     expect(r.calls).toHaveLength(0);
 
@@ -97,13 +102,13 @@ describe("AI hisobi to'xtaganda esse chala baholanmaydi (e2e)", () => {
     expect(jobs.map((j) => j.data)).toEqual([{ essayId: paused.id }]);
 
     // Ikkinchi marta — navbatga qo'yiladigan narsa yo'q
-    expect((await watchEssayAi({ apiKey: "k", prisma, queue, alert: r.alert, balance: async () => 10 })).requeued).toBe(0);
+    expect((await watchEssayAi({ apiKey: "k", prisma, queue, alerts: r.alerts, balance: async () => 10 })).requeued).toBe(0);
   });
 
   it("kalit yo'q yoki qoldiqni bilib bo'lmadi — hech narsa qilinmaydi", async () => {
     const r = recorder();
-    expect(await watchEssayAi({ apiKey: undefined, prisma, queue, alert: r.alert, balance: async () => 10 })).toEqual({ balance: null, requeued: 0 });
-    expect(await watchEssayAi({ apiKey: "k", prisma, queue, alert: r.alert, balance: async () => null })).toEqual({ balance: null, requeued: 0 });
+    expect(await watchEssayAi({ apiKey: undefined, prisma, queue, alerts: r.alerts, balance: async () => 10 })).toEqual({ balance: null, requeued: 0 });
+    expect(await watchEssayAi({ apiKey: "k", prisma, queue, alerts: r.alerts, balance: async () => null })).toEqual({ balance: null, requeued: 0 });
     expect(r.calls).toHaveLength(0);
   });
 
@@ -115,7 +120,7 @@ describe("AI hisobi to'xtaganda esse chala baholanmaydi (e2e)", () => {
       queue.name,
       async () => {
         runs++;
-        throw pauseOnAccountError(new AiAccountError("deepseek", 402, "DeepSeek 402"), r.alert);
+        throw pauseOnAccountError(new AiAccountError("deepseek", 402, "DeepSeek 402"), r.alerts);
       },
       { connection: redisConnection(process.env.REDIS_URL ?? "redis://localhost:6381"), prefix: "onatili-e2e-pause" },
     );
@@ -133,17 +138,17 @@ describe("AI hisobi to'xtaganda esse chala baholanmaydi (e2e)", () => {
   it("hisob xatosidan keyin yangi esselar AI'ga yuborilmaydi; qoldiq tiklansa darhol ochiladi", async () => {
     const gate = new PauseGate(60_000);
     expect(() => gate.check()).not.toThrow();
-    pauseOnAccountError(new AiAccountError("deepseek", 401, "DeepSeek 401: invalid key"), recorder().alert, gate);
+    pauseOnAccountError(new AiAccountError("deepseek", 401, "DeepSeek 401: invalid key"), recorder().alerts, gate);
     expect(() => gate.check()).toThrow(UnrecoverableError);
     expect(() => gate.check()).toThrow(`${PAUSE_MARK}DeepSeek 401: invalid key`);
     // Qoldiq kam — yopiq qoladi; yetarli — ochiladi
-    await watchEssayAi({ apiKey: "k", prisma, queue, alert: recorder().alert, gate, balance: async () => 0.5 });
+    await watchEssayAi({ apiKey: "k", prisma, queue, alerts: recorder().alerts, gate, balance: async () => 0.5 });
     expect(() => gate.check()).toThrow();
-    await watchEssayAi({ apiKey: "k", prisma, queue, alert: recorder().alert, gate, balance: async () => 5 });
+    await watchEssayAi({ apiKey: "k", prisma, queue, alerts: recorder().alerts, gate, balance: async () => 5 });
     expect(() => gate.check()).not.toThrow();
     // Muddat o'tsa o'zi ochiladi
     const short = new PauseGate(1);
-    pauseOnAccountError(new AiAccountError("gpt", 402, "x"), recorder().alert, short);
+    pauseOnAccountError(new AiAccountError("gpt", 402, "x"), recorder().alerts, short);
     await new Promise((r) => setTimeout(r, 5));
     expect(() => short.check()).not.toThrow();
   });
@@ -155,13 +160,36 @@ describe("AI hisobi to'xtaganda esse chala baholanmaydi (e2e)", () => {
     expect(awaitsRequeue({ aiError: `${PAUSE_MARK}x`, updatedAt: new Date(Date.now() - 8 * 86_400_000) })).toBe(false);
   });
 
-  it("egaga bir xil xabar ttl ichida bir marta", async () => {
+  it("egaga faqat ikki xabar: $1 qolganda va tugaganda; to'ldirilgach yana boshidan", async () => {
     const sent: string[] = [];
-    const alert = ownerAlert(prisma, async (chatId) => sent.push(chatId));
-    expect(await alert("k1", "salom", 60_000)).toBe(true);
-    expect(await alert("k1", "salom", 60_000)).toBe(false);
-    expect(await alert("k2", "boshqa", 60_000)).toBe(true);
-    expect(sent.filter((c) => c === String(TG.owner))).toHaveLength(2);
+    // Har tekshiruvda yangi ownerAlerts: worker qayta ishga tushgani (deploy) xabarni takrorlamasin
+    const check = async (usd: number) => {
+      sent.length = 0;
+      const alerts = ownerAlerts(prisma, async (chatId, text) => chatId === String(TG.owner) && sent.push(text));
+      await watchEssayAi({ apiKey: "k", prisma, queue, alerts, balance: async () => usd });
+      return [...sent];
+    };
+    expect(await check(2.5)).toEqual([]);
+    expect(await check(1.01)).toEqual([]);
+    expect(await check(0.97)).toEqual([expect.stringContaining("$0.97")]);
+    expect(await check(0.5)).toEqual([]);
+    expect(await check(0)).toEqual([expect.stringContaining("mablag' tugagan")]);
+    expect(await check(-0.02)).toEqual([]);
+    expect(await check(0.3)).toEqual([]); // tugagani aytilgan
+    expect(await check(10)).toEqual([]);
+    expect(await check(0.9)).toEqual([expect.stringContaining("$0.90")]);
+  });
+
+  it("bir vaqtda yiqilgan esselar bitta xabar beradi; reset faqat eski belgini o'chiradi", async () => {
+    const sent: string[] = [];
+    const alerts = ownerAlerts(prisma, async (chatId) => sent.push(chatId));
+    const r = await Promise.all([1, 2, 3].map(() => alerts.send("gpt", "empty", "tugadi")));
+    expect(r.filter(Boolean)).toHaveLength(1);
+    expect(sent.filter((c) => c === String(TG.owner))).toHaveLength(1);
     expect(sent).not.toContain(String(TG.student));
+    await alerts.reset("gpt", 60_000);
+    expect(await alerts.send("gpt", "empty", "tugadi")).toBe(false);
+    await alerts.reset("gpt");
+    expect(await alerts.send("gpt", "empty", "tugadi")).toBe(true);
   });
 });

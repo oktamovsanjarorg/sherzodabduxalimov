@@ -7,7 +7,7 @@ import { Queue, Worker } from "bullmq";
 import { essayAi as essayAiSetup } from "./ai/essay/setup";
 import { ESSAY_AI_QUEUE, type AnyEssayAiJob, createEssayAiQueue } from "./ai/queue";
 import { runSubscriptionReminders } from "./billing/reminders";
-import { isPaused, ownerAlert, PauseGate, pauseOnAccountError, watchEssayAi } from "./essays/ai-pause";
+import { isPaused, ownerAlerts, PauseGate, pauseOnAccountError, watchEssayAi } from "./essays/ai-pause";
 import { gradeEssayJob, markEssayFailed } from "./essays/ai-runner";
 import { gradeOfflineEssayJob, markOfflineEssayFailed } from "./external/offline-essay-runner";
 import { VOICE_QUEUE, type VoiceJob } from "./voice/queue";
@@ -123,8 +123,8 @@ notifier.on("failed", (job, err) => {
 /** Obuna eslatmalari: har soatda (to'lov jadvali) */
 const CRON_QUEUE = "billing-cron";
 const notifyQueue = createNotifyQueue(env.REDIS_URL, env.QUEUE_PREFIX);
-/** Egalarga AI hisobi haqida xabar (mablag' tugadi, kam qoldi) */
-const alert = ownerAlert(prisma, (chatId, text) => notifyQueue.add("send", { chatId, text }));
+/** Egalarga AI hisobi haqida xabar ($1 qoldi, mablag' tugadi): har biri bir marta */
+const alerts = ownerAlerts(prisma, (chatId, text) => notifyQueue.add("send", { chatId, text }));
 // Deploy'dan keyin: platformadagi yangiliklar ustozlarga (staging'da o'chiq: RELEASE_NOTES=0)
 if (env.RELEASE_NOTES === "1")
   void announceReleaseNotes(prisma, (chatId, text) => notifyQueue.add("send", { chatId, text }))
@@ -142,7 +142,11 @@ const announcer = new Worker<AnnounceJob>(
 );
 announcer.on("failed", (job, err) => console.error(`[announce] ${job?.data.announcementId} xato:`, err.message));
 // AI sarfi (tokenlar) bazaga: hisob-kitob bo'limi uchun
-setAiUsageSink((r) => prisma.aiUsage.create({ data: r }));
+setAiUsageSink(async (r) => {
+  await prisma.aiUsage.create({ data: r });
+  // OpenAI qoldiqni API orqali bermaydi: so'rov o'tsa, hisob tiklangan. Bir soat kutiladi: tugash chegarasida ba'zi so'rovlar o'tib turadi
+  if (r.provider === "openai") await alerts.reset("gpt", 3600_000);
+});
 
 const cronQueue = new Queue(CRON_QUEUE, { prefix: env.QUEUE_PREFIX, connection: redisConnection(env.REDIS_URL) });
 void cronQueue
@@ -159,7 +163,7 @@ const cron = new Worker(
     if (r.sent) console.log(`[cron] obuna eslatmalari: ${r.sent} ta yuborildi`);
     const purged = await purgeExpiredTrash(prisma, env.MEDIA_DIR);
     if (purged) console.log(`[cron] korzinka: ${purged} ta yozuv muddati o'tib butunlay o'chirildi`);
-    const ai = await watchEssayAi({ apiKey: essayAiSetup(env) ? env.DEEPSEEK_API_KEY : undefined, prisma, queue: essayQueue, alert, gate }).catch(
+    const ai = await watchEssayAi({ apiKey: essayAiSetup(env) ? env.DEEPSEEK_API_KEY : undefined, prisma, queue: essayQueue, alerts, gate }).catch(
       (e: Error) => {
         console.error("[cron] AI hisobini tekshirib bo'lmadi:", e.message);
         return null;
@@ -226,7 +230,7 @@ const essayAi = new Worker<AnyEssayAiJob>(
   async (job) => {
     gate.check();
     await gradeAnyEssay(job.data).catch((e: unknown) => {
-      throw pauseOnAccountError(e, alert, gate);
+      throw pauseOnAccountError(e, alerts, gate);
     });
   },
   // Qo'lyozma o'qish band modellarda bir necha daqiqa olishi mumkin
