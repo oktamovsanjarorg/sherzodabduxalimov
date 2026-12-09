@@ -122,6 +122,8 @@ export function useNav(): { sections: NavSection[]; tabs: NavItem[]; all: NavIte
   };
   const tabs = [
     ...only(can("STUDENTS"), students),
+    // Ota-onalar yozadi: telefonda ham bir bosishda (Telegram kabi)
+    ...only(can("PARENTS"), inbox),
     ...only(can("GROUPS"), attendance),
     ...only(can("PAYMENTS"), { ...pay, label: "To'lov" }),
     ...only(can("ESSAYS") || can("EXTERNAL"), grade),

@@ -20,7 +20,10 @@ export interface ChatMessageView {
   /** OUT: javob yozgan xodim («Ustoz» yoki ismi — admin panelda) */
   authorName: string | null;
   /** system: botning o'zi yuborgan xabar (davomat, natija, e'lon, salomlashuv) yoki odamning bot amali (/start, raqam) */
-  via: "bot" | "app" | "admin" | "system";
+  /** event: o'quvchining ilovadagi ishi (esse, test, dars, to'lov) — bazadagi tarixdan, Telegram «xizmat xabari» kabi */
+  via: "bot" | "app" | "admin" | "system" | "event";
+  /** Muammo: yetkazilmadi, botni bloklagan, AI xatosi, bot «hozir bo'lmadi» degan */
+  problem: boolean;
   createdAt: string;
 }
 
@@ -36,7 +39,11 @@ export interface ChatThreadRow {
   lastDirection: "IN" | "OUT";
   /** Javob kutayotgan xabarlar soni */
   waiting: number;
+  /** Oxirgi 7 kunda muammo bo'lgan */
+  problem: boolean;
 }
+
+export type ChatListFilter = "all" | "waiting" | "problems";
 
 /** Admin: «Yangi xabar» — istalgan odamni topish */
 export interface ChatPerson {

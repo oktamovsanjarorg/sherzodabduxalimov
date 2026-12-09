@@ -74,7 +74,7 @@ export class ChatController {
   @Perm("PARENTS")
   @Get("admin/chat")
   threads(@Query("q") q?: string, @Query("filter") filter?: string) {
-    return this.inbox.threads(q, filter === "waiting");
+    return this.inbox.threads(q, filter === "waiting" || filter === "problems" ? filter : "all");
   }
 
   @Perm("PARENTS")

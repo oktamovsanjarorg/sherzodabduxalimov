@@ -23,6 +23,9 @@ const HOURLY_LIMIT = 30;
 /** Shu vaqt ichida yozgan bo'lsa «yetkazildi» qayta aytilmaydi */
 const ACK_GAP_MS = 30 * 60_000;
 
+/** Botning «ishlamadi» javoblari (bot/src): ustoz «Muammolar»da ko'rsin */
+const BOT_TROUBLE = /bo'lmadi|Xatolik|yetkazib bo'lmadi|eskirgan|noto'g'ri/i;
+
 /** Belgi (emoji) bo'yicha qisqartirish: UTF-16 juftligi bo'linmaydi */
 export const cut = (s: string, n: number) => {
   const chars = Array.from(s);
@@ -44,6 +47,7 @@ export function toView(m: ChatMessage & { author?: { firstName: string; lastName
     mediaKind: isMediaKind(m.mediaKind) ? m.mediaKind : null,
     authorName: m.direction === "OUT" ? (author ?? "Ustoz") : null,
     via: m.via === "app" || m.via === "admin" || m.via === "system" ? m.via : "bot",
+    problem: m.problem,
     createdAt: m.createdAt.toISOString(),
   };
 }
@@ -82,6 +86,7 @@ export class ChatService {
         mediaFileId: media?.fileId ?? null,
         via: "system",
         handledAt: new Date(),
+        problem: direction === "OUT" && !!text && BOT_TROUBLE.test(text),
       },
     });
     return { ok: true };
