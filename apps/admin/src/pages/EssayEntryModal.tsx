@@ -1,11 +1,12 @@
 import { MAX_ESSAY_PAGES, type EssayEntryStudent } from "@onatili/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Camera, PenLine, Search, Sparkles, X } from "lucide-react";
+import { PenLine, Search, Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Field, Modal, Spinner } from "../components/ui";
 import { errMsg } from "../lib/api";
 import { entryApi } from "../lib/essay-entry-api";
 import { useToast } from "../lib/toast";
+import { PageButtons } from "../components/camera/PageButtons";
 
 /**
  * O'quvchining qog'ozdagi essesini offline testsiz kiritish: o'quvchi, mavzu, varoq rasmlari.
@@ -133,21 +134,12 @@ export function PhotoPick({ files, onChange }: { files: File[]; onChange: (f: Fi
           </div>
         ))}
       </div>
-      <label className={`btn-secondary btn-sm ${full ? "pointer-events-none opacity-50" : "cursor-pointer"}`}>
-        <Camera size={14} /> Varoq qo'shish
-        <input
-          type="file"
-          accept="image/*"
-          multiple
-          className="sr-only"
-          disabled={full}
-          onChange={(e) => {
-            const add = Array.from(e.target.files ?? []);
-            e.target.value = "";
-            onChange([...files, ...add].slice(0, MAX_ESSAY_PAGES));
-          }}
-        />
-      </label>
+      <PageButtons
+        max={MAX_ESSAY_PAGES - files.length}
+        disabled={full}
+        label="Varoq qo'shish"
+        onFiles={(add) => onChange([...files, ...add].slice(0, MAX_ESSAY_PAGES))}
+      />
       <p className="text-xs text-ink-3">Ko'pi bilan {MAX_ESSAY_PAGES} ta varoq, tartib bilan.</p>
     </div>
   );

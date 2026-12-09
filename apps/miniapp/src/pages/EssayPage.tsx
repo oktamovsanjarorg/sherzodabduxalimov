@@ -18,6 +18,7 @@ import { Bot, Clock, GraduationCap, ImagePlus, Lightbulb, Loader2, RotateCcw, Tr
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { CopyLine } from "../components/CopyLine";
+import { AddPageTile } from "../components/PhotoPicker";
 import { FullPage } from "../components/FullPage";
 import { VoiceNote } from "../components/VoiceNote";
 import { MarkedText, MarksLegend, PageOverlay } from "../components/Marked";
@@ -339,15 +340,14 @@ function PageThumb({ id, n, onRemove }: { id: string; n: number; onRemove?: () =
 
 function DraftPages({ e, onChange }: { e: MyEssayDetail; onChange: (e: MyEssayDetail) => void }) {
   const qc = useQueryClient();
-  const fileRef = useRef<HTMLInputElement>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // Rasm o'chirilganda tartib o'zgaradi: eski kesh tozalanadi
   const resetThumbs = () => qc.removeQueries({ queryKey: ["essay-page", e.id] });
 
-  const add = async (files: FileList | null) => {
+  const add = async (files: File[]) => {
     setErr(null);
-    if (!files?.length) return;
+    if (!files.length) return;
     setBusy(true);
     try {
       let last = e;
@@ -377,26 +377,8 @@ function DraftPages({ e, onChange }: { e: MyEssayDetail; onChange: (e: MyEssayDe
         {Array.from({ length: e.pages }, (_, n) => (
           <PageThumb key={`${n}-${e.pages}`} id={e.id} n={n} onRemove={() => remove.mutate(n)} />
         ))}
-        {e.pages < MAX_ESSAY_PAGES && (
-          <button
-            onClick={() => fileRef.current?.click()}
-            disabled={busy}
-            className="tap flex aspect-[3/4] flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-hint/30 text-hint"
-          >
-            {busy ? <Loader2 size={28} className="animate-spin" /> : <ImagePlus size={28} />}
-            <span className="px-2 text-center text-xs font-semibold">{busy ? "Yuklanmoqda…" : "Varoq rasmini qo'shish"}</span>
-          </button>
-        )}
+        {e.pages < MAX_ESSAY_PAGES && <AddPageTile busy={busy} remaining={MAX_ESSAY_PAGES - e.pages} again={e.pages > 0} onFiles={add} />}
       </div>
-      <input
-        ref={fileRef}
-        type="file"
-        accept="image/*"
-        multiple
-        aria-label="Esse varog'i rasmlari"
-        className="sr-only"
-        onChange={(x) => add(x.target.files).finally(() => (x.target.value = ""))}
-      />
       <p className="mt-2 px-1 text-xs text-hint">Varoqni yorug' joyda, tekis qilib, butun sahifa ko'rinadigan qilib suratga oling.</p>
       {err && <p className="mt-2 px-1 text-sm text-danger">{err}</p>}
       <button className="btn-primary mt-4" disabled={!e.pages || finish.isPending || busy} onClick={() => finish.mutate()}>

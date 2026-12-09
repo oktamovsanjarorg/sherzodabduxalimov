@@ -1,6 +1,6 @@
 import { MAX_ESSAY_PAGES, type EssayBatchCheckResult, type EssayBatchDetail, type EssayBatchRow, formatScore } from "@onatili/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Camera, ChevronRight, Megaphone, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronRight, Megaphone, Sparkles, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Badge, ConfirmButton, SearchBox, Spinner } from "../components/ui";
 import { errMsg } from "../lib/api";
@@ -9,6 +9,7 @@ import { batchApi } from "../lib/essay-entry-api";
 import { matches } from "../lib/search";
 import { useToast } from "../lib/toast";
 import { EssayDetailModal, scoreTone } from "./EssayDetail";
+import { PageButtons } from "../components/camera/PageButtons";
 
 /** «AI'ga yuborish» natijasi: yuborilmay qolganlarning sababi ham aytiladi */
 function checkMessage(r: EssayBatchCheckResult) {
@@ -214,23 +215,7 @@ function Row({ batchId, r, onOpen, onChanged }: { batchId: string; r: EssayBatch
       </button>
       {e?.ai != null && <Badge tone={scoreTone(e.ai)}>AI {formatScore(e.ai)}/24</Badge>}
       {e?.teacher != null && <Badge tone={scoreTone(e.teacher)}>Ustoz {formatScore(e.teacher)}/24</Badge>}
-      {!locked && (
-        <label className={`btn-secondary btn-sm ${full || upload.isPending ? "pointer-events-none opacity-50" : "cursor-pointer"}`}>
-          {upload.isPending ? <Spinner /> : <Camera size={14} />} Varoq
-          <input
-            type="file"
-            accept="image/*"
-            multiple
-            className="sr-only"
-            disabled={full || upload.isPending}
-            onChange={(ev) => {
-              const files = Array.from(ev.target.files ?? []);
-              ev.target.value = "";
-              if (files.length) upload.mutate(files);
-            }}
-          />
-        </label>
-      )}
+      {!locked && <PageButtons max={MAX_ESSAY_PAGES - (e?.pages ?? 0)} disabled={full} busy={upload.isPending} onFiles={(files) => upload.mutate(files)} />}
     </div>
   );
 }

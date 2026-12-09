@@ -11,6 +11,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-09-doc-camera",
+    title: "Esse varog'ini suratga olish uchun kamera",
+    items: [
+      "Esse varog'ini qo'shganda endi <b>«Varoq» (kamera)</b> tugmasi to'g'ridan-to'g'ri kamerani ochadi: Android'da galereya ochilib qolmaydi. Galereyadan yuklash ham bor.",
+      "Kamerada A4 ramka chiqadi va maslahat beradi: qorong'i bo'lsa, telefon qiyshiq bo'lsa aytadi. Ramka yashil bo'lganda suratga oling. Har suratni ko'rib, «Qayta olish» yoki «Qabul qilish» mumkin; bir necha varoqni ketma-ket olasiz.",
+      "Offline esse, guruh essesi, esse kiritish oynasida va o'quvchilarning botidagi esse yuborishda ishlaydi.",
+    ],
+  },
+  {
     id: "2026-12-09-finance",
     title: "Yangi bo'lim: Hisob-kitob",
     items: [
