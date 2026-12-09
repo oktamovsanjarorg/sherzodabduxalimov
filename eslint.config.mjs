@@ -59,6 +59,16 @@ export default tseslint.config(
       "react-hooks/exhaustive-deps": "warn",
       // React komponenti JSX qaytaradi: uzun bo'lishi tabiiy, lekin 150 dan oshsa bo'ling
       "max-lines-per-function": ["error", { max: 150, skipBlankLines: true, skipComments: true }],
+      // Effekt faqat tozalash funksiyasini qaytarishi mumkin. `() => el.scrollIntoView()` kabi qavssiz yozuv natijani qaytaradi:
+      // yangi Chrome'da bu Promise, React uni chaqirib butun panelni yiqitdi (2026-12-09, «Xabarlar» bo'sh ekran)
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "CallExpression[callee.name=/^use(Layout)?Effect$/] > ArrowFunctionExpression[body.type!='BlockStatement'][body.type!='ArrowFunctionExpression']",
+          message: "Effektni { } ichida yozing: qavssiz arrow natijani qaytaradi va React uni tozalash funksiyasi deb chaqiradi.",
+        },
+      ],
     },
   },
   {

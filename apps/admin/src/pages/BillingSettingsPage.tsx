@@ -101,7 +101,9 @@ function EssayPrice() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["essay-settings"], queryFn: api.essaySettings });
   const [v, setV] = useState("");
-  useEffect(() => setV(q.data?.priceUzs ? String(q.data.priceUzs) : ""), [q.data]);
+  useEffect(() => {
+    setV(q.data?.priceUzs ? String(q.data.priceUzs) : "");
+  }, [q.data]);
   const save = useMutation({
     mutationFn: () => api.saveEssaySettings(v ? Number(v) : null),
     onSuccess: () => {

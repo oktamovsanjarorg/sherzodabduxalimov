@@ -25,7 +25,14 @@ export function Segmented<T extends string>({
           <button
             key={k}
             type="button"
-            ref={value === k ? (el) => el?.scrollIntoView({ block: "nearest", inline: "nearest" }) : undefined}
+            ref={
+              value === k
+                ? (el) => {
+                    // Qaytarilmaydi: scrollIntoView Promise qaytarsa React 19 uni ref tozalovchisi deb chaqiradi
+                    el?.scrollIntoView({ block: "nearest", inline: "nearest" });
+                  }
+                : undefined
+            }
             onClick={() => onChange(k)}
             className={`h-9 whitespace-nowrap rounded-[10px] px-3.5 transition-all duration-200 sm:h-8 ${
               value === k ? "bg-surface text-ink shadow-[0_1px_3px_rgb(0_0_0/0.12),0_0_0_0.5px_rgb(0_0_0/0.04)] dark:bg-surface-4" : "text-ink-3 hover:text-ink"

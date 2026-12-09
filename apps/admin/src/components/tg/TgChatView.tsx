@@ -30,7 +30,10 @@ export function TgChatView({ userId }: { userId: string }) {
   });
   const done = useMutation({ mutationFn: () => chatApi.handled(userId), onSuccess: refresh, onError: (e) => toast(errMsg(e), "error") });
   const count = q.data?.messages.length ?? 0;
-  useEffect(() => end.current?.scrollIntoView({ block: "end" }), [count, userId]);
+  // Jingalak qavs shart: yangi Chrome'da scrollIntoView Promise qaytaradi, React uni tozalash funksiyasi deb chaqirib yiqiladi
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [count, userId]);
 
   const t = q.data;
   const u = t?.user;

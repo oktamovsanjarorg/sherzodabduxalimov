@@ -83,7 +83,10 @@ export function DocCamera({ max, onClose }: { max: number; onClose: (files: File
   const [busy, setBusy] = useState(false);
   const finish = (list = shots) => onClose(list.map((s) => s.file));
   useBackButton(() => finish());
-  useEffect(() => enterImmersive(), []);
+  // To'liq ekran: chiqishda avvalgi holatga qaytaruvchi funksiya qaytariladi
+  useEffect(() => {
+    return enterImmersive();
+  }, []);
 
   const shoot = async () => {
     setBusy(true);
