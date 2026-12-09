@@ -23,6 +23,8 @@ import { transcode } from "./media/transcode";
 import { NOTIFY_QUEUE, createNotifyQueue, type NotifyJob } from "./notify/notify.service";
 import { deleteTelegramMessage, editTelegramMessage, sendTelegramMessage, sendTelegramVoice } from "./notify/telegram";
 import { logBotOut, logNotifyFailure, logNotifyJob } from "./notify/chat-log";
+import { deepseekBalance } from "./ai/deepseek";
+import { setAiUsageSink } from "./ai/usage";
 import { ANNOUNCE_QUEUE, recordDelivery, recordFinalFailure, runAnnouncement, type AnnounceJob } from "./announce/announce-runner";
 
 const env = loadEnv();
@@ -139,6 +141,9 @@ const announcer = new Worker<AnnounceJob>(
   { connection: redisConnection(env.REDIS_URL), prefix: env.QUEUE_PREFIX, concurrency: 1 },
 );
 announcer.on("failed", (job, err) => console.error(`[announce] ${job?.data.announcementId} xato:`, err.message));
+// AI sarfi (tokenlar) bazaga: hisob-kitob bo'limi uchun
+setAiUsageSink((r) => prisma.aiUsage.create({ data: r }));
+
 const cronQueue = new Queue(CRON_QUEUE, { prefix: env.QUEUE_PREFIX, connection: redisConnection(env.REDIS_URL) });
 void cronQueue
   .upsertJobScheduler("subscription-reminders", { every: 3600_000 }, { name: "reminders", opts: { removeOnComplete: 50, removeOnFail: 50 } })
@@ -161,6 +166,11 @@ const cron = new Worker(
       },
     );
     if (ai?.requeued) console.log(`[cron] AI hisobi tiklandi ($${ai.balance}): ${ai.requeued} ta to'xtagan esse qayta tekshiruvga`);
+    // Hisob-kitob: DeepSeek qoldig'i soatiga bir marta (haqiqiy sarf shu qoldiq kamayishidan)
+    if (env.DEEPSEEK_API_KEY) {
+      const usd = await deepseekBalance(env.DEEPSEEK_API_KEY).catch(() => null);
+      if (usd !== null) await prisma.aiBalance.create({ data: { provider: "deepseek", usd } });
+    }
   },
   { connection: redisConnection(env.REDIS_URL), prefix: env.QUEUE_PREFIX, concurrency: 1 },
 );

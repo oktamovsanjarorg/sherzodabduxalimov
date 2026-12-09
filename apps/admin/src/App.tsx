@@ -18,6 +18,7 @@ import { BillingSettingsPage } from "./pages/BillingSettingsPage";
 import { PaymentsPage } from "./pages/PaymentsPage";
 import { StaffPage } from "./pages/StaffPage";
 import { BackupsPage } from "./pages/BackupsPage";
+import { FinancePage } from "./pages/FinancePage";
 import { ExternalTestPage, ExternalTestsPage } from "./pages/ExternalTestsPage";
 import { StudentDetailPage } from "./pages/StudentDetailPage";
 import { StudentsPage } from "./pages/StudentsPage";
@@ -81,6 +82,14 @@ export function App() {
           element={
             <Gate owner>
               <StaffPage />
+            </Gate>
+          }
+        />
+        <Route
+          path="finance"
+          element={
+            <Gate owner>
+              <FinancePage />
             </Gate>
           }
         />

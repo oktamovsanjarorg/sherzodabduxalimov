@@ -1,4 +1,5 @@
 import { request } from "node:https";
+import { recordAiUsage } from "./usage";
 import { locatePrompt, OCR_PROMPT, parseLocated, type LocatedPhrase } from "./handwriting";
 
 /**
@@ -30,7 +31,10 @@ function call(method: "GET" | "POST", path: string, apiKey: string, body?: objec
         res.on("data", (c) => (raw += c));
         res.on("end", () => {
           try {
-            resolve({ status: res.statusCode ?? 0, json: JSON.parse(raw) });
+            const json = JSON.parse(raw) as GeminiJson;
+            // Sarf hisobi: model nomi yo'ldan (/v1beta/models/<model>:generateContent)
+            if (res.statusCode === 200 && method === "POST") recordAiUsage("generativelanguage.googleapis.com", /models\/([^:/]+):/.exec(path)?.[1], json);
+            resolve({ status: res.statusCode ?? 0, json });
           } catch {
             resolve({ status: res.statusCode ?? 0, json: null });
           }

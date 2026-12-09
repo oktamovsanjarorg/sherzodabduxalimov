@@ -84,6 +84,7 @@ model User {
   invitesSent            StaffInvite[]
   followUpsWritten       PaymentFollowUp[]       @relation("FollowUpAuthor")
   trialUses              TrialUse[]
+  expensesAdded          Expense[]               @relation("ExpenseAuthor")
   announcements          Announcement[]          @relation("AnnouncementAuthor")
   announcementsReceived  AnnouncementRecipient[]
   goldCreated            GoldEssay[]             @relation("GoldCreator")
@@ -1045,4 +1046,57 @@ model ChatMessage {
   @@index([userId, createdAt])
   @@index([direction, handledAt])
   @@index([problem, createdAt])
+}
+
+/// Har bir AI so'rovi qancha token ishlatdi (provayder javobidagi usage). Narx ko'rsatishda sozlamadagi narxdan hisoblanadi
+model AiUsage {
+  id           String   @id @default(cuid())
+  /// openai | deepseek | gemini
+  provider     String
+  model        String
+  /// Kiruvchi tokenlar (keshdan o'qilganlar ham ichida)
+  inputTokens  Int
+  cachedTokens Int      @default(0)
+  /// Chiquvchi tokenlar (fikrlash tokenlari ham ichida)
+  outputTokens Int
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+/// AI hisobidagi qoldiq (provayder API'sidan, soatiga bir marta). Haqiqiy sarf: qoldiq kamayishlari yig'indisi
+model AiBalance {
+  id        String   @id @default(cuid())
+  provider  String
+  usd       Float
+  createdAt DateTime @default(now())
+
+  @@index([provider, createdAt])
+}
+
+enum ExpenseCategory {
+  AI
+  SERVER
+  ADS
+  SALARY
+  RENT
+  OTHER
+}
+
+/// Chiqim: ustoz qo'lda kiritadi (AI hisobini to'ldirish, server, reklama, maosh, ijara...)
+model Expense {
+  id          String          @id @default(cuid())
+  date        DateTime        @db.Date
+  category    ExpenseCategory
+  /// Summa valyutada (UZS yoki USD)
+  amount      Float
+  currency    String          @default("UZS")
+  /// AI to'ldirish bo'lsa: openai | deepseek | gemini
+  provider    String?
+  note        String?
+  createdById String?
+  createdBy   User?           @relation("ExpenseAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime        @default(now())
+
+  @@index([date])
 }

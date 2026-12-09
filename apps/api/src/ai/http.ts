@@ -1,4 +1,5 @@
 import { request } from "node:https";
+import { recordAiUsage } from "./usage";
 
 export interface HttpReply {
   status: number;
@@ -19,7 +20,10 @@ function send(method: "GET" | "POST", host: string, path: string, apiKey: string
       res.on("end", () => {
         const status = res.statusCode ?? 0;
         try {
-          resolve({ status, json: JSON.parse(Buffer.concat(parts).toString("utf8")) });
+          const json: unknown = JSON.parse(Buffer.concat(parts).toString("utf8"));
+          // Sarf hisobi: muvaffaqiyatli javobdagi tokenlar (model nomi so'rovdan)
+          if (status === 200 && body) recordAiUsage(host, (body as { model?: string }).model, json);
+          resolve({ status, json });
         } catch {
           resolve({ status, json: null });
         }
