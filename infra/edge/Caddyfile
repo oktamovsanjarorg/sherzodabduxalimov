@@ -1,3 +1,26 @@
+# Contabo `apps1`: 443 umumiy edge (repo apps1-edge, nginx) orqali PROXY protocol bilan keladi, shu tufayli
+# mijozning haqiqiy IP'si saqlanadi (so'rovlar chegarasi IP bo'yicha). HTTP/3 yo'q.
+{
+	servers :443 {
+		listener_wrappers {
+			proxy_protocol {
+				timeout 5s
+				allow 172.16.0.0/12
+			}
+			tls
+		}
+		protocols h1 h2
+	}
+	metrics {
+		per_host
+	}
+}
+
+# Metrikalar: faqat edge docker tarmog'ida (apps1-monitor o'qiydi), tashqariga chiqmaydi
+:9180 {
+	metrics
+}
+
 # Mini App (Telegram). Eski domen sherzodabduxalimov.uzbek-talim.uz shu yerga yo'naltiriladi
 app.sherzodabduxalimov.uz {
 	encode zstd gzip
@@ -28,16 +51,6 @@ sherzodabduxalimov.uzbek-talim.uz {
 	header -Server
 	redir /admin* https://admin.sherzodabduxalimov.uz{uri} permanent
 	redir https://app.sherzodabduxalimov.uz{uri} permanent
-}
-
-# Staging: /home/ubuntu/onatili-staging (scripts/staging.sh), web 172.18.0.1:18098 da. O'chiq bo'lsa 502 o'rniga yozuv
-staging.sherzodabduxalimov.uzbek-talim.uz {
-	encode zstd gzip
-	header -Server
-	reverse_proxy 172.18.0.1:18098
-	handle_errors {
-		respond "Staging o'chiq (noutbukdan: scripts/staging.sh deploy)" 503
-	}
 }
 
 # Ustozning profil sayti: /home/ubuntu/ustoz-site, konteyner ustoz-web

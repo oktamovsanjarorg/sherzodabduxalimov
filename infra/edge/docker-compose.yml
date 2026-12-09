@@ -1,23 +1,27 @@
-name: edge
+# Loyihaning HTTPS kirish nuqtasi. 80/443 portlari umumiy edge'da (apps1-edge), u domen bo'yicha
+# shu Caddy'ga (`onatili-caddy`) uzatadi. Sertifikatlar shu yerda (caddy_data).
+name: onatili-edge
 services:
   caddy:
     image: caddy:2-alpine
     container_name: edge-caddy
     restart: unless-stopped
     logging: { driver: json-file, options: { max-size: "20m", max-file: "5" } }
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Papka ulanadi (fayl emas): fayl almashtirilganda ham reload yangisini ko'radi
+      - ./:/etc/caddy:ro
       - caddy_data:/data
       - caddy_config:/config
-    networks: [edge]
+    networks:
+      onatili: {}
+      edge: { aliases: [onatili-caddy] }
+    deploy: { resources: { limits: { memory: 256M } } }
 volumes:
   caddy_data:
   caddy_config:
 networks:
-  edge:
+  onatili:
     external: true
     name: mb-platform_default
+  edge:
+    external: true

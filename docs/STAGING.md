@@ -1,5 +1,8 @@
 # Staging
 
+> **2026-12-09:** production Contabo'ga ko'chdi, staging ko'chirilmadi (2 haftadan beri o'chiq edi). Kerak bo'lsa yangi serverda
+> qaytadan quriladi: Caddy bloki, `apps1-edge` dagi domen va DNS. Quyidagi AWS manzillari eski holat.
+
 Staging **noutbukda** ishlaydi, tashqariga **teskari SSH tunnel** orqali chiqadi (2026-11-19 dan). Prod server faqat trafikni uzatadi: unda staging konteynerlari ishlamaydi, yuk deyarli yo'q. Har bir o'zgarish avval staging'da Telegram ichida sinaladi, keyin `main` ga tushadi. `main` ga tushgan narsa 2 daqiqada production'ga chiqadi ([DEPLOY.md](DEPLOY.md)).
 
 ```

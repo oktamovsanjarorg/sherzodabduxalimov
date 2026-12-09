@@ -2,7 +2,7 @@
 
 Avval o'zgarishni staging'da sinang: [STAGING.md](STAGING.md).
 
-Production serveri: AWS `t4g.medium` (ARM, 2 vCPU, 4 GB), `eu-central-1`, `63.186.202.165`.
+Production serveri (2026-12-09 dan): Contabo Cloud VPS 6 `apps1` (x86_64, 6 vCPU, 12 GB, bir nechta loyihaga umumiy), `77.216.231.250`. Kirish: `ssh apps1`, keyin `sudo -iu ubuntu`. Papkalar AWS'dagi bilan bir xil. Vaqt zonasi `Asia/Tashkent`.
 
 ## Qanday ishlaydi
 
@@ -22,14 +22,14 @@ Production faqat `/home/ubuntu/onatili-prod` dan ishga tushiriladi. Dev papkasid
 ## Git'da yo'q server fayllari
 
 - `docker-compose.override.yml`: worker CPU limiti, tashqi media volume, log limitlari.
-- `~/edge/`: `edge-caddy` (HTTPS, reverse proxy). Nusxasi repo'da: `infra/edge/`. Serverda o'zgartirsangiz, repo'dagini ham yangilang.
+- `~/edge/`: `edge-caddy` (HTTPS, reverse proxy; portlar umumiy `apps1-edge` da). Nusxasi repo'da: `infra/edge/`. Serverda o'zgartirsangiz, repo'dagini ham yangilang.
 - `~/ustoz-site/`: landing (`sherzodabduxalimov.uz`). Fayllari repo'da: `sites/landing/`.
 - `~/.onatili/auto-deploy.sh`: `scripts/auto-deploy.sh` nusxasi. Skript o'zgarsa, qo'lda yangilang.
 - `~/onatili-backups/backup.sh`: amaldagi zaxira skripti (`scripts/backup.sh` dan farq qiladi).
 
 ## Zaxira
 
-Har kuni 22:00 UTC (Toshkent 03:00): baza va media `~/onatili-backups` ga (14 kun) va S3 ga (90 kun) yoziladi. Xato bo'lsa, egalarga Telegram orqali ogohlantirish keladi. Jurnal: `~/onatili-backups/backup.log`.
+Har kuni 03:20 (Toshkent): baza va media `~/onatili-backups` ga (14 kun) va S3 ga (90 kun) yoziladi. S3 kaliti: `~/.aws/onatili.env` (IAM user `onatili-contabo-backup`, o'chirish huquqi yo'q). Xato bo'lsa, egalarga Telegram orqali ogohlantirish keladi. Jurnal: `~/onatili-backups/backup.log`.
 
 ## Qo'lda deploy
 
