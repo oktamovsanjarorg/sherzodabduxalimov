@@ -62,8 +62,8 @@ function tiles(d: ChildDetail): TileData[] {
       tab: "tests",
       Icon: FileSpreadsheet,
       label: "Oxirgi test",
-      value: last ? `${Math.round(last.percent)}%` : "—",
-      hint: last ? `${last.rank}-o'rin / ${last.participants}` : "hali yo'q",
+      value: last ? `${Math.round(last.percent)}%` : d.pendingTests.length ? "Kutilmoqda" : "—",
+      hint: last ? `${last.rank}-o'rin / ${last.participants}` : d.pendingTests.length ? "tekshirilmoqda" : "hali yo'q",
     },
     { tab: "payments", Icon: Wallet, label: "To'lov", ...pay },
   ];

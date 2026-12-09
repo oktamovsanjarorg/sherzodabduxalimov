@@ -43,5 +43,30 @@ describe("Ota-ona paneli: haqiqiy ma'lumotdagi holatlar (e2e)", () => {
     const d = (await app.inject({ method: "GET", url: `/api/me/children/${sps[0]!.id}`, headers: P })).json();
     expect(d.attendance.records.map((r: { grade: number | null }) => r.grade)).toEqual([4, null]);
     expect(d.attendance.month.avgGrade).toBe(4);
+
+    // E'lon qilinmagan test: natijasiz «tekshirilmoqda»; AI tekshirgan esse — AI taxmini yorlig'i bilan
+    const t = await prisma.externalTest.create({ data: { source: "CSV", code: "E2E-CV", title: "Yopiq mock", questionCount: 3 } });
+    await prisma.externalResult.create({
+      data: {
+        testId: t.id,
+        studentId: sps[0]!.id,
+        key: "name:x",
+        name: "X",
+        correct: 1,
+        wrong: 2,
+        blank: 0,
+        score: 1,
+        maxScore: 3,
+        percent: 33,
+        answers: "cww",
+      },
+    });
+    const e = await prisma.essay.create({ data: { userId: sps[0]!.userId, prompt: "Vatan", text: "...", status: "AI_CHECKED" } });
+    await prisma.essayReview.create({ data: { essayId: e.id, source: "AI", totalScore: 15, criteria: [] } });
+    const d2 = (await app.inject({ method: "GET", url: `/api/me/children/${sps[0]!.id}`, headers: P })).json();
+    expect(d2.tests).toEqual([]);
+    expect(d2.pendingTests).toMatchObject([{ title: "Yopiq mock" }]);
+    expect(d2.essays).toMatchObject([{ title: "Vatan", source: "ai", score: 15 }]);
+    await prisma.externalTest.delete({ where: { id: t.id } });
   });
 });

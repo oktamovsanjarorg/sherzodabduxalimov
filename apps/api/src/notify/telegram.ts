@@ -1,6 +1,15 @@
 import { request } from "node:https";
 
-export type TgResult = { ok: boolean; status: number; description?: string; retryAfter?: number; messageId?: number; fileId?: string; filePath?: string };
+export type TgResult = {
+  ok: boolean;
+  status: number;
+  description?: string;
+  retryAfter?: number;
+  messageId?: number;
+  fileId?: string;
+  voiceFileId?: string;
+  filePath?: string;
+};
 export type TgExtra = {
   /** Telegram file_id: rasm osti matni bilan yuboriladi */
   photo?: string;
@@ -23,7 +32,7 @@ function readResult(status: number, data: string): TgResult {
       ok: boolean;
       description?: string;
       parameters?: { retry_after?: number };
-      result?: { message_id?: number; photo?: { file_id: string }[]; file_path?: string } | true;
+      result?: { message_id?: number; photo?: { file_id: string }[]; voice?: { file_id: string }; file_path?: string } | true;
     };
     const r = typeof j.result === "object" ? j.result : undefined;
     return {
@@ -33,6 +42,7 @@ function readResult(status: number, data: string): TgResult {
       retryAfter: j.parameters?.retry_after,
       messageId: r?.message_id,
       fileId: r?.photo?.at(-1)?.file_id,
+      voiceFileId: r?.voice?.file_id,
       filePath: r?.file_path,
     };
   } catch {
@@ -85,7 +95,7 @@ export function sendTelegramMessage(
     return tgCall(
       botToken,
       "copyMessage",
-      JSON.stringify({ ...common, from_chat_id: extra.copy.fromChatId, message_id: extra.copy.messageId, ...(text ? { caption: text.slice(0, 1024) } : {}) }),
+      JSON.stringify({ ...common, from_chat_id: extra.copy.fromChatId, message_id: extra.copy.messageId, ...(text ? { caption: text } : {}) }),
     );
   if (extra.photo) return tgCall(botToken, "sendPhoto", JSON.stringify({ ...common, photo: extra.photo, caption: text }));
   const plain = () => tgCall(botToken, "sendMessage", JSON.stringify({ ...common, text, disable_web_page_preview: true }));

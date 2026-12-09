@@ -3,6 +3,7 @@ import { studentNameInput } from "@onatili/shared";
 import { internalKey } from "@onatili/shared/server";
 import { Bot, type Context, InlineKeyboard, Keyboard } from "grammy";
 import { registerInbox } from "./inbox";
+import { registerMirror } from "./mirror";
 import { registerStaff } from "./staff";
 
 // Serverda IPv6 ishlamaydi (ENETUNREACH), standart ulanish esa ETIMEDOUT bilan osilib qoladi.
@@ -16,6 +17,9 @@ if (!miniAppUrl?.startsWith("https://")) throw new Error("MINIAPP_URL https:// b
 
 const apiUrl = (process.env.API_INTERNAL_URL ?? "http://127.0.0.1:4100/api").replace(/\/$/, "");
 const bot = new Bot(token, { client: { baseFetchConfig: { agent: ipv4Agent } } });
+
+// Botning har bir jarayoni ustozning «Xabarlar» bo'limida ko'rinsin: boshqa ishlovchilardan OLDIN ulanadi
+registerMirror(bot, (path, body) => internal(path, body));
 
 const openAppKeyboard = () => new InlineKeyboard().webApp("📚 Ilovani ochish", miniAppUrl);
 

@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { MessageCircle } from "lucide-react";
+import { MessageCircle, PenSquare } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ChatThreadView } from "../components/ChatThreadView";
 import { Badge, Empty, PageHeader, Spinner } from "../components/ui";
-import { SearchBox } from "../components/ui-lists";
+import { NewChatModal } from "../components/NewChatModal";
+import { Chips, SearchBox } from "../components/ui-lists";
 import { chatApi } from "../lib/chat-api";
 import { fmtShortDateTime } from "../lib/format";
 
@@ -15,7 +16,9 @@ import { fmtShortDateTime } from "../lib/format";
 export function MessagesPage() {
   const { userId } = useParams();
   const [q, setQ] = useState("");
-  const list = useQuery({ queryKey: ["chat", "list", q], queryFn: () => chatApi.threads(q), refetchInterval: 15_000 });
+  const [filter, setFilter] = useState<"all" | "waiting">("all");
+  const [compose, setCompose] = useState(false);
+  const list = useQuery({ queryKey: ["chat", "list", q, filter], queryFn: () => chatApi.threads(q, filter === "waiting"), refetchInterval: 15_000 });
   const rows = list.data ?? [];
   const waiting = rows.filter((r) => r.waiting > 0).length;
 
@@ -23,14 +26,34 @@ export function MessagesPage() {
     <>
       <PageHeader
         title="Xabarlar"
-        subtitle="Ota-onalar va o'quvchilar botga yozgan xabarlar. Telegram'da kartaga «Reply» qilsangiz ham javob shu yerda ko'rinadi."
+        subtitle="Botdagi hamma yozishma: odamlar yozgani, bot yuborgani (🤖) va sizning javoblaringiz. Istalgan odamga «Yangi xabar» orqali yozing."
+        actions={
+          <button type="button" className="btn btn-primary" onClick={() => setCompose(true)}>
+            <PenSquare size={16} /> Yangi xabar
+          </button>
+        }
       />
+      {compose && <NewChatModal onClose={() => setCompose(false)} />}
       <div className="grid gap-4 md:grid-cols-[minmax(260px,340px)_1fr]">
         <section className={`card p-3 ${userId ? "hidden md:block" : ""}`}>
           <SearchBox value={q} onChange={setQ} placeholder="Ism yoki farzand" />
-          <p className="mt-3 px-1 text-xs font-semibold text-ink-3">{waiting ? `Javob kutmoqda: ${waiting}` : "Hammasiga javob berilgan"}</p>
+          <Chips
+            className="mt-3"
+            value={filter}
+            onChange={setFilter}
+            options={[
+              ["all", "Hammasi"],
+              ["waiting", `Javob kutmoqda${filter === "all" && waiting ? ` (${waiting})` : ""}`],
+            ]}
+          />
           {list.isPending && <Spinner className="m-4 text-ink-4" />}
-          {list.data && rows.length === 0 && <Empty Icon={MessageCircle} title="Xabar yo'q" hint="Ota-ona botga yozsa, shu yerda paydo bo'ladi." />}
+          {list.data && rows.length === 0 && (
+            <Empty
+              Icon={MessageCircle}
+              title={filter === "waiting" ? "Hammasiga javob berilgan" : "Xabar yo'q"}
+              hint="Ota-ona botga yozsa, shu yerda paydo bo'ladi."
+            />
+          )}
           <ul className="mt-2 max-h-[70vh] space-y-1 overflow-y-auto">
             {rows.map((r) => (
               <li key={r.userId}>
@@ -45,7 +68,7 @@ export function MessagesPage() {
                   {r.about && <span className="block truncate text-xs text-ink-3">{r.role === "PARENT" ? `Farzandi: ${r.about}` : r.about}</span>}
                   <span className="mt-0.5 flex items-center justify-between gap-2">
                     <span className={`truncate text-sm ${r.waiting ? "font-semibold text-ink" : "text-ink-3"}`}>
-                      {r.lastDirection === "OUT" ? "Siz: " : ""}
+                      {r.lastDirection === "OUT" && !r.lastText.startsWith("🤖") ? "Siz: " : ""}
                       {r.lastText}
                     </span>
                     {r.waiting > 0 && <Badge tone="amber">{r.waiting}</Badge>}

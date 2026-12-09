@@ -4,7 +4,9 @@ import { fullName } from "../advisor/facts";
 import { ENV, type Env } from "../config/env";
 import { downloadTelegramFile } from "../notify/telegram";
 import { PrismaService } from "../prisma/prisma.service";
+import { describeMany, searchPeople } from "./chat-people";
 import { ChatService, previewOf, type ChatMedia } from "./chat.service";
+import { userSearchWhere } from "../users/user-search";
 
 /** Bot yuboradigan xabar: matn yoki media (file_id), Reply bo'lsa — qaysi xabarga */
 export interface BotInboxBody {
@@ -56,33 +58,57 @@ export class ChatInboxService {
     return { status: r.ack ? "ack" : "ok" };
   }
 
-  /** Admin: suhbatlar, javob kutayotganlari birinchi */
-  async threads(q?: string): Promise<ChatThreadRow[]> {
-    const groups = await this.prisma.chatMessage.groupBy({ by: ["userId"], _max: { createdAt: true }, orderBy: { _max: { createdAt: "desc" } }, take: 300 });
+  /** Admin: suhbatlar (Telegram ro'yxati kabi, eng yangisi tepada). waiting: faqat javob kutayotganlar */
+  async threads(q?: string, waitingOnly = false): Promise<ChatThreadRow[]> {
+    const needle = q?.trim();
+    const match = needle ? userSearchWhere(needle) : null;
+    const groups = await this.prisma.chatMessage.groupBy({
+      by: ["userId"],
+      where: {
+        ...(waitingOnly ? { direction: "IN", handledAt: null } : {}),
+        ...(match ? { user: { OR: [match, { parentLinks: { some: { student: { user: match } } } }] } } : {}),
+      },
+      _max: { createdAt: true },
+      orderBy: { _max: { createdAt: "desc" } },
+      take: 300,
+    });
     const ids = groups.map((g) => g.userId);
-    const [waiting, lasts] = await Promise.all([
+    const [waiting, lasts, people] = await Promise.all([
       this.prisma.chatMessage.groupBy({ by: ["userId"], where: { userId: { in: ids }, direction: "IN", handledAt: null }, _count: true }),
-      this.prisma.chatMessage.findMany({ where: { userId: { in: ids } }, orderBy: { createdAt: "desc" }, distinct: ["userId"] }),
+      // Ko'rinish uchun odamlar yozgan oxirgi xabar (botning «yetkazildi»si savolni yashirmasin); bo'lmasa bot xabari
+      this.prisma.chatMessage
+        .findMany({ where: { userId: { in: ids }, via: { not: "system" } }, orderBy: { createdAt: "desc" }, distinct: ["userId"] })
+        .then(async (human) => {
+          const rest = ids.filter((id) => !human.some((m) => m.userId === id));
+          const sys = rest.length
+            ? await this.prisma.chatMessage.findMany({ where: { userId: { in: rest } }, orderBy: { createdAt: "desc" }, distinct: ["userId"] })
+            : [];
+          return [...human, ...sys];
+        }),
+      describeMany(this.prisma, ids),
     ]);
-    const rows = await Promise.all(
-      lasts.map(async (m): Promise<ChatThreadRow> => {
-        const who = await this.chat.describe(m.userId);
-        return {
+    const rows = lasts.flatMap((m): ChatThreadRow[] => {
+      const who = people.get(m.userId);
+      if (!who) return [];
+      return [
+        {
           userId: m.userId,
           name: who.name,
           role: who.role,
           about: who.about,
           lastText: previewOf(m).slice(0, 140),
-          lastAt: m.createdAt.toISOString(),
+          lastAt: (groups.find((g) => g.userId === m.userId)?._max.createdAt ?? m.createdAt).toISOString(),
           lastDirection: m.direction,
           waiting: waiting.find((w) => w.userId === m.userId)?._count ?? 0,
-        };
-      }),
-    );
-    const needle = q?.trim().toLowerCase();
-    return rows
-      .filter((r) => !needle || `${r.name} ${r.about ?? ""}`.toLowerCase().includes(needle))
-      .sort((a, b) => Number(b.waiting > 0) - Number(a.waiting > 0) || b.lastAt.localeCompare(a.lastAt));
+        },
+      ];
+    });
+    return rows.sort((a, b) => Number(b.waiting > 0) - Number(a.waiting > 0) || b.lastAt.localeCompare(a.lastAt));
+  }
+
+  /** «Yangi xabar»: istalgan odamni topish */
+  people(q: string) {
+    return searchPeople(this.prisma, q);
   }
 
   async thread(userId: string): Promise<ChatThread> {

@@ -4,6 +4,7 @@ import { internalKey } from "@onatili/shared/server";
 import { Queue } from "bullmq";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { redisConnection } from "../src/media/queue";
+import { logNotifyJob } from "../src/notify/chat-log";
 import { NOTIFY_QUEUE, type NotifyJob } from "../src/notify/notify.service";
 import { BOT_TOKEN, OWNER, createApp, login, parentTgId } from "./helpers";
 
@@ -62,7 +63,7 @@ describe("Yozishma: ota-ona ↔ ustoz (e2e)", () => {
   });
 
   it("ustoz kartaga Reply qiladi: javob ota-onaga ketadi, suhbat «javob berildi»", async () => {
-    const notice = await prisma.chatMessage.findFirstOrThrow({ where: { text: { startsWith: "Assalomu" } } });
+    const notice = await prisma.chatMessage.findFirstOrThrow({ where: { text: { startsWith: "Assalomu" }, user: { telegramId: BigInt(parentTg) } } });
     await prisma.staffNotice.create({ data: { kind: "msg", refId: notice.id, chatId: BigInt(TG.owner), messageId: 500 } });
     await queue.obliterate({ force: true });
     // Boshqa xabarga Reply: yozishma emas
@@ -93,6 +94,34 @@ describe("Yozishma: ota-ona ↔ ustoz (e2e)", () => {
     await req("POST", `/admin/chat/${parent.id}/handled`);
     expect((await req("GET", "/admin/chat")).json()[0].waiting).toBe(0);
     expect((await req("POST", "/me/chat", { text: "salom" })).statusCode).toBe(403);
+  });
+
+  it("bot ko'zgusi: bot xabarlari va amallar yozishmada, javob kutmaydi; ota-onaning o'ziga ko'rinmaydi", async () => {
+    const log = (payload: object) =>
+      app.inject({ method: "POST", url: "/api/internal/chat-log", headers: { "x-internal-key": internalKey(BOT_TOKEN) }, payload });
+    expect((await log({ telegramId: parentTg, direction: "IN", text: "/start" })).json()).toEqual({ ok: true });
+    expect((await log({ telegramId: parentTg, direction: "OUT", text: "Assalomu alaykum, Ota!" })).json()).toEqual({ ok: true });
+    // Ustozning o'z chati yozilmaydi
+    expect((await log({ telegramId: TG.owner, direction: "OUT", text: "karta" })).json()).toEqual({ ok: false });
+    const parent = await prisma.user.findUniqueOrThrow({ where: { telegramId: BigInt(parentTg) } });
+    const t = (await req("GET", `/admin/chat/${parent.id}`)).json();
+    expect(t.messages.slice(-2).map((m: { via: string; direction: string }) => `${m.via}:${m.direction}`)).toEqual(["system:IN", "system:OUT"]);
+    expect((await req("GET", "/admin/chat?filter=waiting")).json()).toEqual([]);
+    // Ro'yxatda bot xabari emas, odam yozgan oxirgi xabar
+    expect((await req("GET", "/admin/chat")).json()[0].lastText).toBe("Rahmat");
+    expect((await req("GET", "/me/chat", undefined, P)).json().messages.some((m: { via: string }) => m.via === "system")).toBe(false);
+
+    // Worker: navbatdan yuborilgan davomat xabari ham yoziladi; ustoz javobi (chatLogged) va kartalar qayta yozilmaydi
+    await logNotifyJob(prisma, { chatId: String(parentTg), text: "✅ <b>Aziz</b> darsga keldi", button: { text: "Ilovada ko'rish", webAppUrl: "https://x" } });
+    await logNotifyJob(prisma, { chatId: String(parentTg), text: "javob", chatLogged: true });
+    const after = (await req("GET", `/admin/chat/${parent.id}`)).json().messages;
+    expect(after.at(-1)).toMatchObject({ via: "system", direction: "OUT", text: "✅ Aziz darsga keldi\n[Ilovada ko'rish]" });
+  });
+
+  it("yangi xabar: odamni ism yoki farzand ismi bo'yicha topish (xodimlar chiqmaydi)", async () => {
+    const byChild = (await req("GET", "/admin/chat/people?q=Aziz")).json();
+    expect(byChild.map((p: { name: string; role: string }) => `${p.name}:${p.role}`)).toEqual(expect.arrayContaining(["Ota:PARENT", "Aziz:STUDENT"]));
+    expect((await req("GET", "/admin/chat/people?q=Ustoz")).json()).toEqual([]);
   });
 
   it("stiker qabul qilinmaydi; botga kirmagan odam — skip", async () => {

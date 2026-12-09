@@ -1,10 +1,11 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import type { ChatMessage } from "@onatili/db";
-import { CHAT_MEDIA_KINDS, CHAT_MEDIA_LABELS, type ChatMediaKind, type ChatMessageView } from "@onatili/shared";
+import { CHAT_MEDIA_KINDS, CHAT_MEDIA_LABELS, STAFF_ROLES, type ChatMediaKind, type ChatMessageView } from "@onatili/shared";
 import { fullName } from "../advisor/facts";
 import { NotifyService } from "../notify/notify.service";
 import { esc } from "../notify/telegram";
 import { PrismaService } from "../prisma/prisma.service";
+import { describeMany } from "./chat-people";
 
 export interface ChatMedia {
   kind: ChatMediaKind;
@@ -22,11 +23,17 @@ const HOURLY_LIMIT = 30;
 /** Shu vaqt ichida yozgan bo'lsa «yetkazildi» qayta aytilmaydi */
 const ACK_GAP_MS = 30 * 60_000;
 
+/** Belgi (emoji) bo'yicha qisqartirish: UTF-16 juftligi bo'linmaydi */
+export const cut = (s: string, n: number) => {
+  const chars = Array.from(s);
+  return chars.length > n ? `${chars.slice(0, n).join("")}…` : s;
+};
+
 export const isMediaKind = (k: unknown): k is ChatMediaKind => typeof k === "string" && (CHAT_MEDIA_KINDS as readonly string[]).includes(k);
 
 /** Ro'yxat va kartalarda xabarning qisqa ko'rinishi */
-export const previewOf = (m: Pick<ChatMessage, "text" | "mediaKind">) =>
-  m.text?.trim() || (isMediaKind(m.mediaKind) ? CHAT_MEDIA_LABELS[m.mediaKind] : "Xabar");
+export const previewOf = (m: Pick<ChatMessage, "text" | "mediaKind" | "via">) =>
+  (m.via === "system" ? "🤖 " : "") + (m.text?.trim() || (isMediaKind(m.mediaKind) ? CHAT_MEDIA_LABELS[m.mediaKind] : "Xabar"));
 
 export function toView(m: ChatMessage & { author?: { firstName: string; lastName: string | null; role: string } | null }, staffView: boolean): ChatMessageView {
   const author = m.author ? (staffView ? fullName(m.author) : m.author.role === "TEACHER" ? "Ustoz" : "Ustoz yordamchisi") : null;
@@ -36,7 +43,7 @@ export function toView(m: ChatMessage & { author?: { firstName: string; lastName
     text: m.text,
     mediaKind: isMediaKind(m.mediaKind) ? m.mediaKind : null,
     authorName: m.direction === "OUT" ? (author ?? "Ustoz") : null,
-    via: m.via === "app" || m.via === "admin" ? m.via : "bot",
+    via: m.via === "app" || m.via === "admin" || m.via === "system" ? m.via : "bot",
     createdAt: m.createdAt.toISOString(),
   };
 }
@@ -54,31 +61,30 @@ export class ChatService {
 
   /** Suhbat egasi kim: ota-ona (farzandlari bilan) yoki o'quvchi (guruhi bilan) */
   async describe(userId: string) {
-    const u = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        id: true,
-        firstName: true,
-        lastName: true,
-        username: true,
-        phone: true,
-        telegramId: true,
-        parentLinks: {
-          where: { status: { not: "REJECTED" } },
-          select: { student: { select: { id: true, group: { select: { name: true } }, user: { select: { firstName: true, lastName: true } } } } },
-        },
-        student: { select: { id: true, group: { select: { name: true } } } },
+    const u = (await describeMany(this.prisma, [userId])).get(userId);
+    if (!u) throw new NotFoundException("Foydalanuvchi topilmadi");
+    return u;
+  }
+
+  /**
+   * Botdagi har bir jarayon (ustoz panelda «bot hisobidan» ko'rishi uchun): bot yuborgan xabar yoki odamning amali.
+   * Xodimlarniki yozilmaydi. Javob kutmaydi (handledAt darhol)
+   */
+  async logSystem(telegramId: bigint | number | string, direction: "IN" | "OUT", text: string | null, media?: ChatMedia | null) {
+    const user = await this.prisma.user.findUnique({ where: { telegramId: BigInt(telegramId) }, select: { id: true, role: true } });
+    if (!user || STAFF_ROLES.includes(user.role) || (!text?.trim() && !media)) return { ok: false };
+    await this.prisma.chatMessage.create({
+      data: {
+        userId: user.id,
+        direction,
+        text: text?.trim().slice(0, 4000) || null,
+        mediaKind: media?.kind ?? null,
+        mediaFileId: media?.fileId ?? null,
+        via: "system",
+        handledAt: new Date(),
       },
     });
-    if (!u) throw new NotFoundException("Foydalanuvchi topilmadi");
-    const isParent = u.parentLinks.length > 0;
-    const students = isParent
-      ? u.parentLinks.map((l) => ({ studentId: l.student.id, name: fullName(l.student.user), groupName: l.student.group?.name ?? null }))
-      : u.student
-        ? [{ studentId: u.student.id, name: fullName(u), groupName: u.student.group?.name ?? null }]
-        : [];
-    const about = isParent ? students.map((s) => (s.groupName ? `${s.name}, ${s.groupName}` : s.name)).join("; ") : (students[0]?.groupName ?? null);
-    return { ...u, name: fullName(u), role: isParent ? ("PARENT" as const) : ("STUDENT" as const), students, about };
+    return { ok: true };
   }
 
   /** Ota-ona yoki o'quvchidan kelgan xabar: saqlanadi va ustozlarga yuboriladi. ack: «yetkazildi» deyish kerakmi */
@@ -103,12 +109,12 @@ export class ChatService {
     const who = await this.describe(msg.userId);
     const role = who.role === "PARENT" ? "ota-ona" : "o'quvchi";
     const head = `💬 <b>${esc(who.name)}</b> · ${role}${who.about ? `\n${esc(who.role === "PARENT" ? `Farzandi: ${who.about}` : `Guruh: ${who.about}`)}` : ""}`;
-    const body = msg.text ? `\n\n${esc(msg.text.slice(0, 3000))}` : "";
+    const copy = c.media && c.copy ? { copy: c.copy } : {};
+    // Media osti matni 1024 belgigacha: izoh HTML'gacha, belgi bo'yicha qisqartiriladi (aks holda emoji/&amp; bo'linib Telegram rad etadi)
+    const body = msg.text ? `\n\n${esc(cut(msg.text, copy.copy ? 600 : 3000))}` : "";
     const foot = `\n\n<i>↩️ Javob berish: shu xabarga «Ответить/Reply» qiling${msg.via === "app" ? " · ilovadan yozilgan" : ""}</i>`;
     const teachers = await this.prisma.user.findMany({ where: { role: "TEACHER", isBlocked: false, telegramId: { not: null } }, select: { telegramId: true } });
-    const copy = c.media && c.copy ? { copy: c.copy } : {};
-    // Media osti matni 1024 belgigacha: uzun izoh bo'lsa qisqartiriladi (to'liq matn admin panelda)
-    const text = copy.copy ? `${head}${body.slice(0, 1024 - head.length - foot.length - 10)}${foot}` : `${head}${body}${foot}`;
+    const text = `${head}${body}${foot}`;
     await Promise.all(teachers.map((t) => this.notify.sendChat(t.telegramId, text, copy, { kind: "msg", refId: msg.id }).catch(() => null)));
   }
 
@@ -127,8 +133,9 @@ export class ChatService {
       }),
       this.prisma.chatMessage.updateMany({ where: { userId, direction: "IN", handledAt: null }, data: { handledAt: new Date() } }),
     ]);
-    const html = `💬 <b>${label}</b>${text ? `\n\n${esc(text)}` : ""}\n\n<i>Javob yozish uchun shu yerga yozavering.</i>`;
-    await this.notify.sendChat(owner.telegramId, c.media && c.copy ? html.slice(0, 1024) : html, c.media && c.copy ? { copy: c.copy } : {});
+    const media = Boolean(c.media && c.copy);
+    const html = `💬 <b>${label}</b>${text ? `\n\n${esc(cut(text, media ? 800 : 3500))}` : ""}\n\n<i>Javob yozish uchun shu yerga yozavering.</i>`;
+    await this.notify.sendChat(owner.telegramId, html, media && c.copy ? { copy: c.copy } : {}, undefined, true);
     return { id: msg.id, name: fullName(owner) };
   }
 
@@ -147,7 +154,8 @@ export class ChatService {
   /** Suhbat xabarlari (eskisi birinchi) */
   async messages(userId: string, staffView: boolean, take = 200) {
     const rows = await this.prisma.chatMessage.findMany({
-      where: { userId },
+      // Ota-ona/o'quvchining o'ziga faqat yozishma: bot xabarlari ularda Telegram'da bor
+      where: { userId, ...(staffView ? {} : { via: { not: "system" } }) },
       orderBy: { createdAt: "desc" },
       take,
       include: { author: { select: { firstName: true, lastName: true, role: true } } },

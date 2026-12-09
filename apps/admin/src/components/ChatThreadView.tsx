@@ -29,7 +29,24 @@ function Media({ m }: { m: ChatMessageView }) {
   );
 }
 
+/** Botning o'zi yuborgan xabari yoki odamning bot amali (/start, raqam): ixcham, kulrang */
+function SystemLine({ m }: { m: ChatMessageView }) {
+  const out = m.direction === "OUT";
+  return (
+    <div className={`flex ${out ? "justify-end" : "justify-start"}`}>
+      <div className="max-w-[85%] rounded-xl border border-dashed border-line-strong bg-surface px-3 py-1.5 text-ink-3">
+        <Media m={m} />
+        {m.text && <p className="line-clamp-6 whitespace-pre-wrap break-words text-[13px] leading-snug">{m.text}</p>}
+        <p className="mt-0.5 text-right text-[11px] text-ink-4">
+          {out ? "🤖 Bot" : "⚙️ Amal"} · {fmtShortDateTime(m.createdAt)}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 function Bubble({ m }: { m: ChatMessageView }) {
+  if (m.via === "system") return <SystemLine m={m} />;
   const out = m.direction === "OUT";
   return (
     <div className={`flex ${out ? "justify-end" : "justify-start"}`}>
@@ -115,7 +132,8 @@ export function ChatThreadView({ userId }: { userId: string }) {
   if (q.isPending) return <Spinner className="text-ink-4" />;
   if (q.isError) return <p className="text-sm text-ink-3">{errMsg(q.error)}</p>;
   const t = q.data;
-  const last = t.messages.at(-1);
+  // Bot xabari javob kutmaydi: oxirgi «odam» xabariga qaraladi
+  const last = t.messages.filter((m) => m.via !== "system").at(-1);
   return (
     <div className="flex flex-col gap-3">
       <Header t={t} waiting={last?.direction === "IN"} />

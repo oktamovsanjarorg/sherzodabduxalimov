@@ -17,6 +17,13 @@ const inboxBody = z.object({
   unsupported: z.boolean().optional(),
 });
 
+const logBody = z.object({
+  telegramId: z.number().int().positive(),
+  direction: z.enum(["IN", "OUT"]),
+  text: z.string().max(5000).nullish(),
+  media: z.object({ kind: z.enum(CHAT_MEDIA_KINDS), fileId: z.string().min(1).max(300) }).nullish(),
+});
+
 @Controller()
 export class ChatController {
   constructor(
@@ -31,6 +38,16 @@ export class ChatController {
   @HttpCode(200)
   fromBot(@Body() b: unknown) {
     return this.inbox.fromBot(parse(inboxBody, b));
+  }
+
+  /** Bot: botdagi har bir jarayon (bot javoblari, /start, raqam ulashish, ism) — ustoz «Xabarlar»da ko'radi */
+  @Public()
+  @UseGuards(InternalGuard)
+  @Post("internal/chat-log")
+  @HttpCode(200)
+  log(@Body() b: unknown) {
+    const d = parse(logBody, b);
+    return this.chat.logSystem(d.telegramId, d.direction, d.text ?? null, d.media);
   }
 
   // ---- ota-ona va o'quvchi (Mini App) ----
@@ -56,8 +73,14 @@ export class ChatController {
   // ---- admin ----
   @Perm("PARENTS")
   @Get("admin/chat")
-  threads(@Query("q") q?: string) {
-    return this.inbox.threads(q);
+  threads(@Query("q") q?: string, @Query("filter") filter?: string) {
+    return this.inbox.threads(q, filter === "waiting");
+  }
+
+  @Perm("PARENTS")
+  @Get("admin/chat/people")
+  people(@Query("q") q?: string) {
+    return this.inbox.people(q ?? "");
   }
 
   @Perm("PARENTS")

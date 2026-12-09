@@ -21,6 +21,7 @@ const test = (title: string, percent: number, rank = 5, participants = 10): MyEx
 const base = (p: Partial<Pick<ChildDetail, "attendance" | "tests" | "payments">> = {}) => ({
   attendance: { month: { came: 0, total: 0, late: 0, absent: 0, avgGrade: null }, records: [] },
   tests: [],
+  pendingTests: [],
   essays: [],
   payments: { offline: null, subscription: null },
   ...p,
