@@ -42,6 +42,10 @@ const schema = z.object({
   // OpenAI kaliti bo'lmagandagina ishlatiladi: qo'lyozma esseni o'qish. Ikkala kalit ham bo'lmasa AI faqat yozilgan matnni tekshiradi
   GEMINI_API_KEY: z.preprocess((v) => (typeof v === "string" ? v.split("#")[0].trim() || undefined : v), z.string().optional()),
   GEMINI_MODEL: z.string().default("gemini-3.8-flash"),
+  // Ustozlarga rich message (Telegram Bot API 10.x). "0" — hammasi oddiy matnda (tezkor o'chirish)
+  TELEGRAM_RICH: z.preprocess(noComment, z.enum(["0", "1"]).catch("1").default("1")),
+  // Deploy'dan keyin yangiliklarni ustozlarga yuborish (src/release/notes.ts). Staging'da "0"
+  RELEASE_NOTES: z.preprocess(noComment, z.enum(["0", "1"]).catch("1").default("1")),
   // Mini App manzili: bot xabaridagi "Obunani uzaytirish" tugmasi uchun (bo'lmasa tugmasiz yuboriladi)
   MINIAPP_URL: z.string().url().startsWith("https://").optional().catch(undefined),
 });

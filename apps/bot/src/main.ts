@@ -2,6 +2,9 @@ import { Agent } from "node:https";
 import { studentNameInput } from "@onatili/shared";
 import { internalKey } from "@onatili/shared/server";
 import { Bot, type Context, InlineKeyboard, Keyboard } from "grammy";
+import { registerInbox } from "./inbox";
+import { registerMirror } from "./mirror";
+import { registerStaff } from "./staff";
 
 // Serverda IPv6 ishlamaydi (ENETUNREACH), standart ulanish esa ETIMEDOUT bilan osilib qoladi.
 // Shuning uchun Telegram API'ga faqat IPv4 orqali ulanamiz.
@@ -14,6 +17,9 @@ if (!miniAppUrl?.startsWith("https://")) throw new Error("MINIAPP_URL https:// b
 
 const apiUrl = (process.env.API_INTERNAL_URL ?? "http://127.0.0.1:4100/api").replace(/\/$/, "");
 const bot = new Bot(token, { client: { baseFetchConfig: { agent: ipv4Agent } } });
+
+// Botning har bir jarayoni ustozning «Xabarlar» bo'limida ko'rinsin: boshqa ishlovchilardan OLDIN ulanadi
+registerMirror(bot, (path, body) => internal(path, body));
 
 const openAppKeyboard = () => new InlineKeyboard().webApp("📚 Ilovani ochish", miniAppUrl);
 
@@ -102,9 +108,9 @@ bot.command("start", async (ctx) => {
   }
 
   // Botga kirgan har bir kishi admin panelda ko'rinadi. Xato bo'lsa ham salomlashuv chiqadi
-  const visit = await internal<{ needsName?: boolean }>("visit", fromOf(ctx.from)).catch((e) => {
+  const visit = await internal<{ needsName?: boolean; role?: string }>("visit", fromOf(ctx.from)).catch((e) => {
     console.error("visit:", redact(e));
-    return { needsName: false };
+    return { needsName: false, role: undefined };
   });
   // Ism-familiyasi hali yo'q: darhol so'raymiz. Ota-onalar botga faqat farzandining havolasi orqali keladi, ularga bu yerda izoh kerak emas
   if (visit.needsName) {
@@ -119,6 +125,14 @@ bot.command("start", async (ctx) => {
   }
 
   const name = ctx.from?.first_name ?? "";
+  if (visit.role === "PARENT") {
+    await ctx.reply(
+      `Assalomu alaykum, ${esc(name)}!\n\nFarzandingizning davomati, test va esse natijalari, to'lovlari — ilovada.\n\n` +
+        "💬 Ustozga savolingiz bo'lsa, shu yerga yozing (matn, rasm yoki ovozli xabar): xabaringiz ustozga yetadi, javob shu chatga keladi.",
+      { parse_mode: "HTML", reply_markup: new InlineKeyboard().webApp("👨‍👩‍👦 Farzandim", miniAppUrl) },
+    );
+    return;
+  }
   await ctx.reply(
     `Assalomu alaykum, ${name}!\n\n` +
       "Ona tili va adabiyot bo'yicha darslar, mavzulashtirilgan testlar va milliy sertifikat " +
@@ -280,39 +294,13 @@ bot.callbackQuery(/^me:(st|pa)$/, async (ctx) => {
   );
 });
 
-// Ustozga kelgan xabardagi tugmalar. Kim bosganini API tekshiradi
-interface ReviewReply {
-  toast: string;
-  alert?: boolean;
-  result?: string;
-  keyboard?: { text: string; data: string }[][] | null;
-}
+// Ustoz: /navbat va xabarlardagi tugmalar
+registerStaff(bot, internal, (e) => redact(e));
 
-bot.on("callback_query:data", async (ctx) => {
-  try {
-    const r = await internal<ReviewReply>("review", { telegramId: ctx.from.id, data: ctx.callbackQuery.data });
-    console.log(`[review] ${ctx.from.id} ${ctx.callbackQuery.data}: ${r.result ?? r.toast}`);
-    await ctx.answerCallbackQuery({ text: r.toast || undefined, show_alert: r.alert });
-    const message = ctx.callbackQuery.message;
-    if (r.result && message?.text) {
-      // Hal qilingan xabar bir qatorga qisqaradi: sarlavha (kim) + natija, tugmalarsiz. Chat tozalanadi
-      const head = message.text.split("\n")[0]!;
-      const entities = message.entities?.filter((e) => e.offset + e.length <= head.length);
-      await ctx.editMessageText(`${head}\n${r.result}`, { entities });
-    } else if (r.result) {
-      await ctx.editMessageReplyMarkup({ reply_markup: undefined }).catch(() => {});
-      await ctx.reply(r.result);
-    } else if (r.keyboard !== undefined) {
-      const rows = r.keyboard?.map((row) => row.map((b) => InlineKeyboard.text(b.text, b.data)));
-      await ctx.editMessageReplyMarkup({ reply_markup: rows ? InlineKeyboard.from(rows) : undefined });
-    }
-  } catch (e) {
-    console.error("review:", redact(e));
-    await ctx.answerCallbackQuery({ text: "Hozir bajarib bo'lmadi, admin paneldan urinib ko'ring.", show_alert: true }).catch(() => {});
-  }
-});
+bot.command("help", (ctx) => ctx.reply("Savolingiz bo'lsa, shu yerga yozing: xabaringiz ustozga yetadi. Ilovani ochish uchun /start bosing."));
 
-bot.command("help", (ctx) => ctx.reply("Savollar bo'lsa, ustozning yordamchisiga yozing. Ilovani ochish uchun /start bosing."));
+// Qolgan hamma xabar: ota-ona/o'quvchi yozgani ustozga, ustozning Reply'i egasiga. Oxirida turadi
+registerInbox(bot, internal, (e) => redact(e));
 
 // Xato xabarlarida URL bilan birga bot tokeni chiqmasligi uchun uni yashiramiz
 const redact = (e: unknown) => String(e instanceof Error ? e.message : e).replace(/bot\d+:[\w-]+/g, "bot***");
@@ -324,10 +312,21 @@ async function main() {
   await bot.api.setChatMenuButton({
     menu_button: { type: "web_app", text: "Ilova", web_app: { url: miniAppUrl! } },
   });
-  await bot.api.setMyCommands([
+  const common = [
     { command: "start", description: "Boshlash" },
     { command: "help", description: "Yordam" },
-  ]);
+  ];
+  await bot.api.setMyCommands(common);
+  // Ustozlar menyusida qo'shimcha /navbat. Xato bo'lsa ham bot ishga tushaveradi
+  await internal<{ chatIds: number[] }>("staff-chats", {})
+    .then(({ chatIds }) =>
+      Promise.all(
+        chatIds.map((chat_id) =>
+          bot.api.setMyCommands([{ command: "navbat", description: "Kutayotgan so'rovlar" }, ...common], { scope: { type: "chat", chat_id } }).catch(() => {}),
+        ),
+      ),
+    )
+    .catch((e) => console.error("staff-chats:", redact(e)));
   await bot.start({ onStart: (me) => console.log(`Bot ishga tushdi: @${me.username}`) });
 }
 

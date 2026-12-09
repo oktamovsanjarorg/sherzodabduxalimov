@@ -72,12 +72,28 @@ export class VoiceService implements OnModuleDestroy {
     return this.save(actorId, body, contentType, prev, { attemptId, questionId });
   }
 
+  /** Offline test essesi: ustoz ball qo'ygandan keyin. Test e'lon qilinmagan bo'lsa o'quvchiga e'londa yuboriladi */
+  async forExternal(actorId: string, resultId: string, body: unknown, contentType: string | undefined): Promise<VoiceView> {
+    const r = await this.prisma.externalResult.findUnique({ where: { id: resultId }, select: { essayScore: true, voice: true } });
+    if (!r) throw new NotFoundException("Natija topilmadi");
+    if (r.essayScore == null) throw new ConflictException("Avval esseni baholang");
+    return this.save(actorId, body, contentType, r.voice, { externalResultId: resultId });
+  }
+
+  /** Test e'lon qilinganda: shu testning hali yuborilmagan ovozli izohlari o'quvchilarga jo'natiladi */
+  async sendPublished(testId: string) {
+    const vs = await this.prisma.voiceNote.findMany({ where: { sentAt: null, status: { not: "FAILED" }, externalResult: { testId } }, select: { id: true } });
+    // Birinchi ish (o'girish) jobId = id bilan tugagan: navbat uni takror deb tashlab yubormasin
+    for (const v of vs) await this.queue.add("process", { voiceId: v.id }, { jobId: `${v.id}-pub-${Date.now()}` });
+    return vs.length;
+  }
+
   private async save(
     actorId: string,
     body: unknown,
     contentType: string | undefined,
     prev: { id: string; originalPath: string; oggPath: string | null; m4aPath: string | null } | null,
-    target: { essayId?: string; attemptId?: string; questionId?: string },
+    target: { essayId?: string; attemptId?: string; questionId?: string; externalResultId?: string },
   ): Promise<VoiceView> {
     if (!Buffer.isBuffer(body) || body.length < 1000) throw new BadRequestException("Ovozli yozuv bo'sh yoki juda qisqa");
     const ext = EXT[(contentType ?? "").split(";")[0].trim().toLowerCase()];
@@ -99,11 +115,24 @@ export class VoiceService implements OnModuleDestroy {
 
   /** Tinglash: esse egasi (o'quvchi) yoki xodim. Tayyor bo'lsa M4A, aks holda asl yozuv */
   async file(user: { sub: string; role: RoleName }, id: string): Promise<{ mime: string; data: Buffer }> {
-    const v = await this.prisma.voiceNote.findUnique({ where: { id }, include: { essay: { select: { userId: true } } } });
+    const v = await this.prisma.voiceNote.findUnique({
+      where: { id },
+      include: {
+        essay: { select: { userId: true } },
+        externalResult: { select: { student: { select: { userId: true } }, test: { select: { publishedAt: true } } } },
+      },
+    });
     if (!v) throw new NotFoundException("Ovozli izoh topilmadi");
     let owner = v.essay?.userId;
+    // Offline test: o'quvchi faqat test e'lon qilingach eshitadi
+    if (v.externalResult?.test.publishedAt) owner = v.externalResult.student?.userId;
     if (!owner && v.attemptId) owner = (await this.prisma.attempt.findUnique({ where: { id: v.attemptId }, select: { userId: true } }))?.userId;
-    if (owner !== user.sub && !STAFF_ROLES.includes(user.role)) throw new ForbiddenException("Ruxsat yo'q");
+    // Tasdiqlangan ota-ona ham farzandiga yozilgan izohni eshitadi
+    const parent =
+      owner && owner !== user.sub && user.role === "PARENT"
+        ? await this.prisma.parentLink.count({ where: { parentId: user.sub, status: "APPROVED", student: { userId: owner } } })
+        : 0;
+    if (owner !== user.sub && !parent && !STAFF_ROLES.includes(user.role)) throw new ForbiddenException("Ruxsat yo'q");
     const rel = v.m4aPath ?? v.originalPath;
     const data = await readFile(this.abs(rel)).catch(() => null);
     if (!data) throw new NotFoundException("Fayl topilmadi");

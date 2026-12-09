@@ -13,6 +13,7 @@ import { gradeOfflineEssayJob, markOfflineEssayFailed } from "./external/offline
 import { VOICE_QUEUE, type VoiceJob } from "./voice/queue";
 import { markVoiceFailed, processVoice } from "./voice/voice-runner";
 import { purgeExpiredTrash } from "./trash/trash.service";
+import { announceReleaseNotes } from "./release/announce-notes";
 import { readFile, rm } from "node:fs/promises";
 import { resolve } from "node:path";
 import { loadEnv } from "./config/env";
@@ -20,7 +21,10 @@ import { MediaPaths } from "./media/paths";
 import { VIDEO_QUEUE, redisConnection, type TranscodeJob } from "./media/queue";
 import { transcode } from "./media/transcode";
 import { NOTIFY_QUEUE, createNotifyQueue, type NotifyJob } from "./notify/notify.service";
-import { deleteTelegramMessage, sendTelegramMessage, sendTelegramVoice } from "./notify/telegram";
+import { deleteTelegramMessage, editTelegramMessage, sendTelegramMessage, sendTelegramVoice } from "./notify/telegram";
+import { logBotOut, logNotifyFailure, logNotifyJob } from "./notify/chat-log";
+import { deepseekBalance } from "./ai/deepseek";
+import { setAiUsageSink } from "./ai/usage";
 import { ANNOUNCE_QUEUE, recordDelivery, recordFinalFailure, runAnnouncement, type AnnounceJob } from "./announce/announce-runner";
 
 const env = loadEnv();
@@ -81,10 +85,20 @@ const notifier = new Worker<NotifyJob>(
   NOTIFY_QUEUE,
   async (job) => {
     const d = job.data;
+    const extra = env.TELEGRAM_RICH === "1" ? d.extra : { ...d.extra, rich: undefined };
     const r = d.deleteMessageId
       ? await deleteTelegramMessage(env.BOT_TOKEN, d.chatId, d.deleteMessageId)
-      : await sendTelegramMessage(env.BOT_TOKEN, d.chatId, d.text, d.button, d.keyboard, d.extra);
+      : d.editMessageId
+        ? await editTelegramMessage(env.BOT_TOKEN, d.chatId, d.editMessageId, d.text, extra?.rich)
+        : await sendTelegramMessage(env.BOT_TOKEN, d.chatId, d.text, d.button, d.keyboard, extra);
     if (r.ok || r.status === 403 || r.status === 400) await recordDelivery(prisma, job, r);
+    // Yozishma tarixi: bot shu odamga nima yuborgani (xato bo'lsa ham xabar yuborilishi to'xtamaydi)
+    if (r.ok) await logNotifyJob(prisma, d, r.fileId).catch((e: Error) => console.warn(`[chat-log] ${e.message}`));
+    if (r.ok && d.notice && r.messageId) {
+      await prisma.staffNotice
+        .create({ data: { kind: d.notice.kind, refId: d.notice.refId, chatId: BigInt(d.chatId), messageId: r.messageId } })
+        .catch(() => {});
+    }
     if (r.ok) {
       if (job.data.attendanceId) {
         await prisma.attendance.update({ where: { id: job.data.attendanceId }, data: { notifiedAt: new Date() } }).catch(() => {});
@@ -93,6 +107,7 @@ const notifier = new Worker<NotifyJob>(
     }
     // 403: foydalanuvchi botni bloklagan yoki hech qachon /start bosmagan: qayta urinish befoyda
     if (r.status === 403 || r.status === 400) {
+      await logNotifyFailure(prisma, d, r.status, r.description).catch(() => {});
       console.warn(`[notify] ${job.data.chatId}: ${r.status} ${r.description}`);
       return;
     }
@@ -110,6 +125,11 @@ const CRON_QUEUE = "billing-cron";
 const notifyQueue = createNotifyQueue(env.REDIS_URL, env.QUEUE_PREFIX);
 /** Egalarga AI hisobi haqida xabar (mablag' tugadi, kam qoldi) */
 const alert = ownerAlert(prisma, (chatId, text) => notifyQueue.add("send", { chatId, text }));
+// Deploy'dan keyin: platformadagi yangiliklar ustozlarga (staging'da o'chiq: RELEASE_NOTES=0)
+if (env.RELEASE_NOTES === "1")
+  void announceReleaseNotes(prisma, (chatId, text) => notifyQueue.add("send", { chatId, text }))
+    .then((n) => n && console.log(`[release] ${n} ta yangilik ustozlarga yuborildi`))
+    .catch((e) => console.error(`[release] ${e instanceof Error ? e.message : e}`));
 /** Hisob tiklangach to'xtagan esselarni qayta navbatga qo'yish uchun */
 const essayQueue = createEssayAiQueue(env.REDIS_URL, env.QUEUE_PREFIX);
 const gate = new PauseGate();
@@ -121,6 +141,9 @@ const announcer = new Worker<AnnounceJob>(
   { connection: redisConnection(env.REDIS_URL), prefix: env.QUEUE_PREFIX, concurrency: 1 },
 );
 announcer.on("failed", (job, err) => console.error(`[announce] ${job?.data.announcementId} xato:`, err.message));
+// AI sarfi (tokenlar) bazaga: hisob-kitob bo'limi uchun
+setAiUsageSink((r) => prisma.aiUsage.create({ data: r }));
+
 const cronQueue = new Queue(CRON_QUEUE, { prefix: env.QUEUE_PREFIX, connection: redisConnection(env.REDIS_URL) });
 void cronQueue
   .upsertJobScheduler("subscription-reminders", { every: 3600_000 }, { name: "reminders", opts: { removeOnComplete: 50, removeOnFail: 50 } })
@@ -143,6 +166,11 @@ const cron = new Worker(
       },
     );
     if (ai?.requeued) console.log(`[cron] AI hisobi tiklandi ($${ai.balance}): ${ai.requeued} ta to'xtagan esse qayta tekshiruvga`);
+    // Hisob-kitob: DeepSeek qoldig'i soatiga bir marta (haqiqiy sarf shu qoldiq kamayishidan)
+    if (env.DEEPSEEK_API_KEY) {
+      const usd = await deepseekBalance(env.DEEPSEEK_API_KEY).catch(() => null);
+      if (usd !== null) await prisma.aiBalance.create({ data: { provider: "deepseek", usd } });
+    }
   },
   { connection: redisConnection(env.REDIS_URL), prefix: env.QUEUE_PREFIX, concurrency: 1 },
 );
@@ -220,7 +248,10 @@ const voice = new Worker<VoiceJob>(
   VOICE_QUEUE,
   async (job) => {
     const r = await processVoice(prisma, env.MEDIA_DIR, job.data.voiceId, (chatId, ogg, caption, durationSec) =>
-      sendTelegramVoice(env.BOT_TOKEN, String(chatId), ogg, { caption, durationSec: durationSec ?? undefined }),
+      sendTelegramVoice(env.BOT_TOKEN, String(chatId), ogg, { caption, durationSec: durationSec ?? undefined }).then(async (r) => {
+        if (r.ok) await logBotOut(prisma, String(chatId), caption ?? "", { kind: "voice", fileId: r.voiceFileId }).catch(() => {});
+        return r;
+      }),
     );
     if (r) console.log(`[voice] ${job.data.voiceId}: ${r.durationSec ?? "?"} s, yuborildi`);
   },

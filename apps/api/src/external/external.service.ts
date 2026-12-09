@@ -27,8 +27,10 @@ import {
 import { ENV, type Env } from "../config/env";
 import { NotifyService } from "../notify/notify.service";
 import { esc } from "../notify/telegram";
+import { selfOrParent } from "../parents/child-access";
 import { PrismaService } from "../prisma/prisma.service";
 import { TrashService } from "../trash/trash.service";
+import { VoiceService, toVoiceView } from "../voice/voice.service";
 import type { StoredReview } from "./offline-essay-runner";
 
 const rasch = (i: ExternalTestInput) => (i.rasch ?? Prisma.DbNull) as Prisma.InputJsonValue | typeof Prisma.DbNull;
@@ -48,6 +50,7 @@ export class ExternalService {
     private readonly prisma: PrismaService,
     private readonly notify: NotifyService,
     private readonly trash: TrashService,
+    private readonly voices: VoiceService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -378,6 +381,8 @@ export class ExternalService {
     const now = new Date();
     await this.prisma.externalResult.updateMany({ where: { id: { in: rows.map((r) => r.id) } }, data: { notifiedAt: now } });
     await this.prisma.externalTest.update({ where: { id }, data: { notifiedAt: now } });
+    // Ustozning ovozli izohlari natija xabaridan keyin boradi
+    await this.voices.sendPublished(id);
     await this.prisma.auditLog.create({ data: { actorId, action: "external.notify", entity: "ExternalTest", entityId: id, meta: { students, parents } } });
     return { students, parents };
   }
@@ -462,10 +467,11 @@ export class ExternalService {
 
   async myDetail(userId: string, resultId: string): Promise<MyExternalResultDetail> {
     const r = await this.prisma.externalResult.findFirst({
-      where: { id: resultId, student: { userId }, test: { publishedAt: { not: null } } },
+      where: { id: resultId, student: selfOrParent(userId), test: { publishedAt: { not: null } } },
       include: {
         test: { select: { title: true, subject: true, takenAt: true, questionCount: true, rasch: true, sections: true } },
         essay: { select: { review: true, imageUrls: true, transcript: true } },
+        voice: true,
       },
     });
     if (!r) throw new NotFoundException("Natija topilmadi");
@@ -495,6 +501,7 @@ export class ExternalService {
       essaySpecial: review?.special ? ESSAY_SPECIAL[review.special].label : null,
       essayPages: r.essay?.imageUrls.length ?? 0,
       essayText: review ? (r.essay?.transcript ?? null) : null,
+      essayVoice: r.essayScore != null ? toVoiceView(r.voice) : null,
       questions: this.questionsOf(r.answers, r.testScore, r.test.rasch as unknown as ExternalRasch | null, r.test.sections as unknown as ExternalSection[]),
       wrong: r.wrong,
       blank: r.blank,

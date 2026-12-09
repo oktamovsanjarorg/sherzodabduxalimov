@@ -1,0 +1,108 @@
+import type { AttendanceStatusName } from "./attendance-types";
+import type { MyExternalResult } from "./external-types";
+
+/** Ota-ona: farzandlar ro'yxati (yengil) */
+export interface ChildView {
+  /** StudentProfile id: GET /me/children/:id */
+  id: string;
+  name: string;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  groupName: string | null;
+}
+
+export interface ChildAttendanceRecord {
+  date: string;
+  status: AttendanceStatusName;
+  grade: number | null;
+  note: string | null;
+}
+
+/** Esse natijasi. source "ai": AI taxmini, ustoz hali ko'rmagan (yakuniy baho emas) */
+export interface ChildEssay {
+  id: string;
+  source: "teacher" | "ai";
+  /** essay — bot/guruh essesi; test — offline test ichidagi yozma ish */
+  kind: "essay" | "test";
+  title: string;
+  score: number;
+  max: number;
+  date: string;
+  comment: string | null;
+  bands: { label: string; score: number; max: number; comment: string | null }[];
+  /** test bo'lsa: natija sahifasi (/external/:id) */
+  resultId: string | null;
+}
+
+export interface ChildPayments {
+  /** Offline guruh o'quvchisi */
+  offline: {
+    feeUzs: number | null;
+    /** Qaysi sanagacha to'langan (YYYY-MM-DD) */
+    coveredUntil: string | null;
+    /** To'lov kechikkan kunlar (bugun to'langan davrdan tashqarida bo'lsa) */
+    overdueDays: number | null;
+    history: { period: string; amountUzs: number; paidOn: string }[];
+  } | null;
+  /** Online obuna */
+  subscription: { planName: string; endsAt: string } | null;
+}
+
+export interface ChildDetail {
+  id: string;
+  name: string;
+  groupName: string | null;
+  schedule: string | null;
+  attendance: {
+    /** Oxirgi 30 kun */
+    month: { came: number; total: number; late: number; absent: number; avgGrade: number | null };
+    records: ChildAttendanceRecord[];
+  };
+  tests: MyExternalResult[];
+  /** Topshirilgan, lekin ustoz hali e'lon qilmagan testlar (natijasiz) */
+  pendingTests: { id: string; title: string; takenAt: string | null }[];
+  essays: ChildEssay[];
+  payments: ChildPayments;
+  highlights: ChildHighlight[];
+}
+
+export interface ChildHighlight {
+  tone: "good" | "warn" | "bad";
+  text: string;
+}
+
+/** Bugundan necha kun oldin: YYYY-MM-DD (UTC, sana ustunlari bilan bir xil) */
+const daysAgo = (today: string, n: number) => new Date(Date.parse(`${today}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * Ota-ona uchun eng muhim 3 belgi: ketma-ket kelmaganlik, to'lov kechikishi, test natijasi o'zgarishi.
+ * Qoida asosida (AI emas): faqat aniq ma'lumotdan. records va tests — eng yangisi birinchi
+ */
+export function childHighlights(d: Pick<ChildDetail, "attendance" | "tests" | "payments" | "essays">, today: string): ChildHighlight[] {
+  const out: ChildHighlight[] = [];
+  const recs = d.attendance.records;
+  let absentRow = 0;
+  for (const r of recs) {
+    if (r.status !== "ABSENT") break;
+    absentRow++;
+  }
+  if (absentRow >= 2) out.push({ tone: "bad", text: `Oxirgi ${absentRow} darsga sababsiz kelmadi` });
+  else if (absentRow === 1 && recs[0] && recs[0].date >= daysAgo(today, 7)) out.push({ tone: "warn", text: "Oxirgi darsga kelmadi" });
+  const late = recs.slice(0, 5).filter((r) => r.status === "LATE").length;
+  if (late >= 3) out.push({ tone: "warn", text: `Oxirgi 5 darsning ${late} tasiga kechikib keldi` });
+
+  const overdue = d.payments.offline?.overdueDays;
+  if (overdue && overdue > 0) out.push({ tone: overdue > 7 ? "bad" : "warn", text: `To'lov ${overdue} kun kechikmoqda` });
+
+  const [last, prev] = d.tests;
+  if (last && prev) {
+    const diff = Math.round(last.percent - prev.percent);
+    if (diff >= 10) out.push({ tone: "good", text: `Oxirgi test natijasi oldingisidan ${diff}% yuqori` });
+    if (diff <= -10) out.push({ tone: "warn", text: `Oxirgi test natijasi oldingisidan ${-diff}% past` });
+  }
+  if (last && last.rank <= 3 && last.participants >= 5) out.push({ tone: "good", text: `«${last.title}» testida ${last.rank}-o'rin` });
+
+  const m = d.attendance.month;
+  if (!out.some((h) => h.tone === "bad") && m.total >= 4 && m.came === m.total && m.late === 0)
+    out.push({ tone: "good", text: "So'nggi 30 kunda birorta darsni qoldirmadi" });
+  return out.slice(0, 3);
+}

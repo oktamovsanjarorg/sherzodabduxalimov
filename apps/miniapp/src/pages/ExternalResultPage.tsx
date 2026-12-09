@@ -1,9 +1,10 @@
 import { formatScore, milliyTotal, type MyExternalResultDetail } from "@onatili/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Award, Users } from "lucide-react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { ExternalEssaySheets } from "../components/ExternalEssaySheets";
 import { FullPage } from "../components/FullPage";
+import { VoiceNote } from "../components/VoiceNote";
 import { api } from "../lib/api";
 import { formatDate, useBackButton } from "../lib/hooks";
 
@@ -19,8 +20,8 @@ const CELL: Record<string, string> = {
 /** Offline testda topshirilgan test natijasi: bo'limlar, har savol, guruhdagi o'rin */
 export function ExternalResultPage() {
   const { id = "" } = useParams();
-  const navigate = useNavigate();
-  useBackButton(() => navigate("/stats"));
+  // Statistika va ota-ona panelidan ochiladi: qayerdan kelgan bo'lsa o'sha yerga
+  useBackButton();
   const q = useQuery({ queryKey: ["external", id], queryFn: () => api.myExternal(id) });
   const r = q.data;
   return (
@@ -153,10 +154,15 @@ function MilliyCard({ r }: { r: MyExternalResultDetail }) {
 
 /** Ustoz tasdiqlagan esse tahlili: har band bali va izohi, umumiy izoh */
 function EssayAnalysis({ r }: { r: MyExternalResultDetail }) {
-  if (!r.essayBands.length && !r.essaySpecial && !r.essayComment) return null;
+  if (!r.essayBands.length && !r.essaySpecial && !r.essayComment && !r.essayVoice) return null;
   return (
     <div className="mt-4">
       <p className="mb-1 text-sm font-bold">Esse tahlili (ustoz)</p>
+      {r.essayVoice && (
+        <div className="mb-2">
+          <VoiceNote voice={r.essayVoice} />
+        </div>
+      )}
       {r.essaySpecial && <p className="rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger">{r.essaySpecial}</p>}
       <div className="divide-y divide-hint/10">
         {r.essayBands.map((b) => (

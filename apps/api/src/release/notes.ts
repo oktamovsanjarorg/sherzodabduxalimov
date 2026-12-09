@@ -1,0 +1,67 @@
+/**
+ * Platformadagi yangiliklar: deploy'dan keyin ustozlarga (TEACHER) Telegram orqali bir marta boradi.
+ * Yangi funksiya qo'shilganda shu ro'yxatning BOSHIGA yozuv qo'shiladi. id o'zgarmaydi (qayta yuborilmasligi shunga bog'liq).
+ * Matn ustoz uchun: oddiy tilda, nima o'zgardi va qayerda topiladi. HTML: faqat <b>, <i>.
+ */
+export interface ReleaseNote {
+  id: string;
+  title: string;
+  items: string[];
+}
+
+export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    id: "2026-12-09-finance",
+    title: "Yangi bo'lim: Hisob-kitob",
+    items: [
+      "Menyuda <b>Tahlil → Hisob-kitob</b> (faqat sizga ko'rinadi): oyning kirimi, chiqimi va foydasi, oxirgi 6 oy diagrammasi.",
+      "<b>Chiqimlar</b>: server, reklama, maosh, ijara, AI hisobini to'ldirish — so'mda yoki dollarda yozasiz. Dollar Markaziy bank kursida hisoblanadi.",
+      "<b>AI hisoblari</b>: har bir AI (OpenAI, DeepSeek, Gemini) uchun qoldiq, bugun/7/30 kunlik sarf, qancha kunga yetishi. DeepSeek qoldig'i hisobdan avtomatik; OpenAI va Gemini uchun kabinetdagi qoldiqni bir marta kiriting.",
+    ],
+  },
+  {
+    id: "2026-12-09-telegram-inbox",
+    title: "«Xabarlar» endi Telegram'dek",
+    items: [
+      "<b>Xabarlar</b> bo'limi Telegram ko'rinishida: chapda hamma suhbatlar, o'ngda chat. Telefonda pastki menyuda ham bor.",
+      "Har bir odamning chatida botdagi butun jarayon: u yozgani, bot yuborgani (🤖), ilovadagi ishlari — esse yubordi, test ishladi, dars ochdi, to'lov cheki — o'tmishdagilari ham.",
+      "<b>⚠️ Muammolar</b> filtri: botni bloklaganlar, yetkazilmagan xabarlar, AI xatolari, botning «hozir bo'lmadi» javoblari. Qizil belgi bilan ko'rinadi.",
+    ],
+  },
+  {
+    id: "2026-12-09-group-essay-daily",
+    title: "Guruh o'quvchilari to'lov kechiksa ham esse tekshirtira oladi",
+    items: [
+      "Guruhga biriktirilgan o'quvchi to'lovi kechikkan bo'lsa ham botda <b>kuniga 1 ta</b> esseni AI'ga tekshirtira oladi (avval faqat bir marta mumkin edi).",
+      "Online va guruhsiz o'quvchilar uchun hech narsa o'zgarmadi. Siz «yopiq» qilgan o'quvchiga bu imtiyoz berilmaydi. To'lovi joyida o'quvchilar avvalgidek kuniga 2 ta.",
+    ],
+  },
+  {
+    id: "2026-12-09-bot-mirror",
+    title: "«Xabarlar» — botdagi hamma jarayon bir joyda",
+    items: [
+      "<b>Xabarlar</b> bo'limida endi har bir ota-ona va o'quvchi bilan botning butun yozishmasi ko'rinadi: bot yuborgan davomat, natija, e'lonlar (🤖 belgisi bilan), odam bosgan /start, raqam ulashish va hokazo.",
+      "<b>Yangi xabar</b> tugmasi: istalgan ota-ona yoki o'quvchini (ism, telefon yoki farzand ismi bo'yicha) topib, botdan yozing.",
+      "Ota-onalar ilovasida endi e'lon qilinmagan test ham «Tekshirilmoqda» bo'lib, AI tekshirgan esselar esa «AI taxmini · ustoz hali ko'rmagan» yorlig'i bilan ko'rinadi. Test natijalari siz <b>Offline testlar</b>da «Xabar yuborish»ni bosgandan keyin ochiladi.",
+    ],
+  },
+  {
+    id: "2026-12-09-parent-chat",
+    title: "Ota-onalar xabari endi yo'qolmaydi + yangi ota-ona paneli",
+    items: [
+      "Ota-ona (yoki o'quvchi) botga nima yozsa — matn, rasm, ovozli xabar, fayl — sizga shu botda karta bo'lib keladi. Javob berish: kartani bosib ushlab, <b>«Ответить / Reply»</b> qilib yozing (ovozli javob ham bo'ladi). Javob ota-onaga bot orqali boradi.",
+      "Hamma yozishmalar admin panelda: <b>Xabarlar</b> bo'limi. Javob kutayotganlar tepada va «Bugun» sahifasida ko'rinadi; javob shart bo'lmasa — «Javob shart emas».",
+      "Ota-onalar ilovasi yangilandi: farzandining 30 kunlik davomati, dars bahosi, offline test natijalari, siz baholagan esselar (izohingiz bilan) va to'lov holati. Ilovaning o'zidan ham sizga yozishi mumkin.",
+      "Eslatma: bu yangilanishdan oldin botga yozilgan xabarlar saqlanmagan — ularni tiklab bo'lmaydi.",
+    ],
+  },
+  {
+    id: "2026-12-07-offline-essay-voice",
+    title: "Offline esselarga ovozli izoh",
+    items: [
+      "Offline test essesini baholaganda endi ovozli izoh ham yozish mumkin: <b>Offline testlar → Esselar</b>, esse oynasida «Ovoz yozish» yoki «Fayl yuklash».",
+      "Natija hali e'lon qilinmagan bo'lsa ovoz o'quvchiga bormaydi. «Xabar yuborish» bosilganda Telegram'da ovozli xabar bo'lib boradi va ilovadagi natija sahifasida ham eshitiladi.",
+      "Baholangan essega keyin ham bahoni o'zgartirmasdan faqat ovoz yuborsa bo'ladi.",
+    ],
+  },
+];

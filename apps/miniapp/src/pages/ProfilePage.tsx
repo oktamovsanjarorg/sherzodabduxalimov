@@ -1,7 +1,7 @@
 import { formatDate } from "../lib/hooks";
 import { ROLE_LABELS } from "@onatili/shared";
 import { useQuery } from "@tanstack/react-query";
-import { BarChart3, CalendarCheck, ChevronRight, CreditCard, Settings, Users } from "lucide-react";
+import { BarChart3, CalendarCheck, ChevronRight, CreditCard, MessageCircle, Settings, Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { haptic } from "../lib/telegram";
@@ -30,6 +30,7 @@ export function ProfilePage() {
       hint: approved ? `${approved} ta tasdiqlangan` : pending ? "Tekshirilmoqda" : "Ulanmagan",
       to: "/parents",
     },
+    { Icon: MessageCircle, label: "Ustozga yozish", hint: "Savol, iltimos, xabar", to: "/chat" },
     { Icon: Settings, label: "Sozlamalar", hint: "Hisob, telefon, yordam", to: "/settings" },
   ];
 

@@ -71,7 +71,10 @@ describe("Offline test natijalari: CSV import (e2e)", () => {
 
     // Import qilingan natija hali yopiq: xodim tekshirib, «E'lon qilish»ni bosmaguncha
     const P = (await login(app, Number(parentTgId(TG.a)), "Ota")).headers;
-    const childTests = async () => (await req("GET", "/me/children", undefined, P)).json()[0].tests.map((t: { title: string }) => t.title);
+    const childTests = async () => {
+      const [c] = (await req("GET", "/me/children", undefined, P)).json();
+      return (await req("GET", `/me/children/${c.id}`, undefined, P)).json().tests.map((t: { title: string }) => t.title);
+    };
     expect(d.publishedAt).toBeNull();
     expect((await req("GET", "/me/external", undefined, A)).json()).toEqual([]);
     expect((await req("GET", `/me/external/${d.rows[0].id}`, undefined, A)).statusCode).toBe(404);
@@ -86,6 +89,8 @@ describe("Offline test natijalari: CSV import (e2e)", () => {
     const one = (await req("GET", `/me/external/${mine[0].id}`, undefined, A)).json();
     expect(one).toMatchObject({ answers: "ccwc", avgPercent: 75 });
     expect(await childTests()).toContain("Mock #3");
+    // Ota-ona farzandining natija sahifasini ham ochadi
+    expect((await req("GET", `/me/external/${mine[0].id}`, undefined, P)).json()).toMatchObject({ answers: "ccwc" });
     const texts = (await queue.getJobs(["waiting", "delayed"])).map((j) => j.data.text);
     expect(texts).toHaveLength(2);
     for (const t of texts) {

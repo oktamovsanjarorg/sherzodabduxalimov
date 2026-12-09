@@ -1,3 +1,5 @@
+import type { VoiceView } from "./essay-types";
+
 // ===================== Offline test natijalari =====================
 
 export type ExternalSourceName = "CSV";
@@ -187,6 +189,8 @@ export interface MyExternalResultDetail extends MyExternalResult {
   essayPages: number;
   /** Ustoz varoq bilan solishtirib tekshirgan esse matni (AI o'qigani ko'rsatilmaydi) */
   essayText: string | null;
+  /** Ustozning esse bo'yicha ovozli izohi */
+  essayVoice: VoiceView | null;
   /** Milliy sertifikat: har savoldan olingan ball (test bali taqsimoti) va bo'lim nomi */
   questions: { points: number; section: string | null }[] | null;
   wrong: number;

@@ -2,11 +2,11 @@ import { Inject, Injectable, OnModuleDestroy } from "@nestjs/common";
 import { Queue } from "bullmq";
 import { ENV, type Env } from "../config/env";
 import { redisConnection } from "../media/queue";
-import type { TgExtra } from "./telegram";
+import type { ButtonStyle, TgExtra } from "./telegram";
 
 export const NOTIFY_QUEUE = "telegram-notify";
 /** Xabar ostidagi tugmalar: bosilganda bot data'ni API'ga yuboradi (Telegram chegarasi: 64 bayt) */
-export type Keyboard = { text: string; data: string }[][];
+export type Keyboard = { text: string; data: string; style?: ButtonStyle }[][];
 
 export interface NotifyJob {
   chatId: string; // Telegram user id
@@ -22,6 +22,12 @@ export interface NotifyJob {
   recipientId?: string;
   /** "delete" ishi: shu xabarni Telegram'dan o'chirish */
   deleteMessageId?: number;
+  /** "edit" ishi: shu xabarni text / extra.rich bilan almashtirish, tugmalarsiz */
+  editMessageId?: number;
+  /** Ustozga hal qilinadigan karta: yuborilgach xabar id'si StaffNotice'ga yoziladi */
+  notice?: { kind: "st" | "pl" | "pay" | "msg"; refId: string };
+  /** Yozishmada allaqachon saqlangan (ustoz javobi): worker uni «bot xabari» sifatida qayta yozmaydi */
+  chatLogged?: boolean;
 }
 
 export function createNotifyQueue(redisUrl: string, prefix: string) {
@@ -58,9 +64,15 @@ export class NotifyService implements OnModuleDestroy {
   async sendApp(chatId: bigint | string | null, text: string, path: string, label = "Ilovada ko'rish") {
     return this.sendWithButton(chatId, text, this.appUrl ? { text: label, webAppUrl: `${this.appUrl}${path}` } : undefined);
   }
-  async sendKeyboard(chatId: bigint | string | null, text: string, keyboard?: Keyboard) {
+  /** rich: xodimlar uchun rich message (html); text esa zaxira (Telegram rich'ni rad etsa yoki TELEGRAM_RICH=0) */
+  async sendKeyboard(chatId: bigint | string | null, text: string, keyboard?: Keyboard, rich?: string, notice?: NotifyJob["notice"]) {
     if (chatId === null) return null;
-    return this.queue.add("send", { chatId: String(chatId), text, keyboard });
+    return this.queue.add("send", { chatId: String(chatId), text, keyboard, ...(rich ? { extra: { rich } } : {}), ...(notice ? { notice } : {}) });
+  }
+  /** Yozishma: matn yoki (copy bo'lsa) boshqa chatdagi media nusxasi; notice bo'lsa karta id'si saqlanadi */
+  async sendChat(chatId: bigint | string | null, text: string, extra: TgExtra = {}, notice?: NotifyJob["notice"], chatLogged = false) {
+    if (chatId === null) return null;
+    return this.queue.add("send", { chatId: String(chatId), text, extra, ...(notice ? { notice } : {}), ...(chatLogged ? { chatLogged } : {}) });
   }
   async sendWithButton(chatId: bigint | string | null, text: string, button?: NotifyJob["button"]) {
     if (chatId === null) return null;

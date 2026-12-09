@@ -13,6 +13,7 @@ import {
   ESSAY_AI_PAUSED,
   ESSAY_CANCELLED,
   AI_ESSAY_DAILY_LIMIT,
+  GROUP_AI_ESSAY_DAILY_LIMIT,
   ESSAY_MAX_SCORE,
   ESSAY_SPECIAL,
   countMarks,
@@ -153,18 +154,29 @@ export class EssaysService implements OnModuleDestroy {
     });
   }
 
+  /**
+   * AI esse qoidasi: to'liq ochiq — kuniga AI_ESSAY_DAILY_LIMIT; guruhdagi, lekin to'lovi kechikkan — kuniga 1 ta
+   * (umrbod sinovsiz); qolgan cheklanganlar (online, guruhsiz) — bir martalik sinov
+   */
+  private async aiPolicy(userId: string): Promise<{ limit: number; trial: boolean }> {
+    if (!(await this.access.trialState(userId)).limited) return { limit: AI_ESSAY_DAILY_LIMIT, trial: false };
+    if (await this.access.inOpenGroup(userId)) return { limit: GROUP_AI_ESSAY_DAILY_LIMIT, trial: false };
+    return { limit: AI_ESSAY_DAILY_LIMIT, trial: true };
+  }
+
   async config(userId: string): Promise<EssayConfig> {
-    const [used, price, card, me] = await Promise.all([
+    const [used, price, card, me, policy] = await Promise.all([
       this.aiUsedToday(userId),
       this.teacherPrice(),
       this.billing.card(),
       this.prisma.user.findUnique({ where: { id: userId }, select: { role: true } }),
+      this.aiPolicy(userId),
     ]);
     const staff = !!me && STAFF_ROLES.includes(me.role);
     return {
       aiEnabled: this.aiEnabled,
       aiPhotoEnabled: this.aiPhotoEnabled,
-      aiDailyLimit: AI_ESSAY_DAILY_LIMIT,
+      aiDailyLimit: policy.limit,
       aiUsedToday: used,
       teacherPriceUzs: price && card ? price : null,
       card,
@@ -180,10 +192,11 @@ export class EssaysService implements OnModuleDestroy {
   async create(userId: string, d: CreateEssayInput): Promise<MyEssayDetail> {
     if (d.mode === "AI") {
       if (!this.aiEnabled) throw new ConflictException("AI tekshiruvi hozircha o'chirilgan");
-      await this.assertAiLimit(userId);
+      const policy = await this.aiPolicy(userId);
+      await this.assertAiLimit(userId, policy.limit);
       if (!d.text && !this.aiPhotoEnabled) throw new ConflictException("AI hozircha faqat yozilgan matnni tekshira oladi");
       if (!d.text) await this.assertFewDrafts(userId);
-      await this.access.useTrial(userId, "ESSAY");
+      if (policy.trial) await this.access.useTrial(userId, "ESSAY");
       if (!d.text) {
         // Qo'lyozma: avval varoq rasmlari yuklanadi, keyin "finish"
         const e = await this.prisma.essay.create({ data: { userId, mode: "AI", prompt: d.prompt, status: "DRAFT" } });
@@ -240,7 +253,7 @@ export class EssaysService implements OnModuleDestroy {
     if (!e.imageUrls.length) throw new BadRequestException("Kamida bitta varoq rasmini yuklang");
     if (e.mode === "AI") {
       if (!this.aiPhotoEnabled) throw new ConflictException("AI hozircha qo'lyozmani o'qiy olmaydi");
-      await this.assertAiLimit(userId);
+      await this.assertAiLimit(userId, (await this.aiPolicy(userId)).limit);
       // Limit bugun yuborilganlar bo'yicha: qoralama yaratilgan kun emas
       await this.prisma.essay.update({ where: { id }, data: { status: "AI_CHECKING", createdAt: new Date() } });
       await this.enqueue(id);
@@ -253,11 +266,9 @@ export class EssaysService implements OnModuleDestroy {
     return this.detail(userId, id);
   }
 
-  private async assertAiLimit(userId: string) {
-    if ((await this.aiUsedToday(userId)) >= AI_ESSAY_DAILY_LIMIT)
-      throw new ConflictException(
-        `Bugungi bepul AI tekshiruvlar tugadi (kuniga ${AI_ESSAY_DAILY_LIMIT} ta). Ertaga yana urinib ko'ring yoki ustozga yuboring.`,
-      );
+  private async assertAiLimit(userId: string, limit: number) {
+    if ((await this.aiUsedToday(userId)) >= limit)
+      throw new ConflictException(`Bugungi bepul AI tekshiruvlar tugadi (kuniga ${limit} ta). Ertaga yana urinib ko'ring yoki ustozga yuboring.`);
   }
 
   /** Tugallanmagan qoralamalar to'planib qolmasin */
@@ -275,7 +286,7 @@ export class EssaysService implements OnModuleDestroy {
     if (e.status === "AI_FAILED" && awaitsRequeue(e)) throw new ConflictException(ESSAY_AI_PAUSED);
     if (!this.aiEnabled || (!e.text && !this.aiPhotoEnabled)) throw new ConflictException("AI tekshiruvi hozircha o'chirilgan");
     // Qayta urinish ham kunlik limitga kiradi: aks holda eski muvaffaqiyatsiz esselar orqali limit chetlab o'tiladi
-    if (e.status === "AI_FAILED") await this.assertAiLimit(userId);
+    if (e.status === "AI_FAILED") await this.assertAiLimit(userId, (await this.aiPolicy(userId)).limit);
     await this.prisma.essay.update({ where: { id }, data: { status: "AI_CHECKING", error: null, createdAt: new Date() } });
     await this.enqueue(id, `${id}-${Date.now()}`);
     return this.detail(userId, id);

@@ -41,6 +41,7 @@ const NewEssayPage = page(() => import("./pages/EssaysPage"), "NewEssayPage");
 const LessonPage = page(() => import("./pages/LessonPage"), "LessonPage");
 const MocksPage = page(() => import("./pages/MocksPage"), "MocksPage");
 const ParentHomePage = page(() => import("./pages/ParentHomePage"), "ParentHomePage");
+const ChatPage = page(() => import("./pages/ChatPage"), "ChatPage");
 const ParentPhonePage = lazy(() => import("./pages/ParentPhonePage").then((m) => ({ default: m.ParentPhonePage })));
 const ParentsPage = page(() => import("./pages/ParentsPage"), "ParentsPage");
 const MyAttendancePage = page(() => import("./pages/MyAttendancePage"), "MyAttendancePage");
@@ -91,7 +92,12 @@ export function App() {
   if (user?.role === "PARENT")
     return (
       <Suspense fallback={<Splash />}>
-        <ParentHomePage />
+        <Routes>
+          <Route index element={<ParentHomePage />} />
+          <Route path="chat" element={<ChatPage />} />
+          <Route path="external/:id" element={<ExternalResultPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
       </Suspense>
     );
   if (user?.needsName)
@@ -123,6 +129,7 @@ export function App() {
         <Route path="external/:id" element={<ExternalResultPage />} />
         <Route path="my-attendance" element={<MyAttendancePage />} />
         <Route path="settings" element={<SettingsPage />} />
+        <Route path="chat" element={<ChatPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>

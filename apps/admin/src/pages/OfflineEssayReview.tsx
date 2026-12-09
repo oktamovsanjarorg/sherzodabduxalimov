@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImageOff, RotateCcw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { AnnotationOverlay } from "../components/Annotate";
+import { OfflineEssayVoice } from "../components/OfflineEssayVoice";
 import { RubricForm, emptyRubric, rubricComments, rubricComplete, rubricTotal, type RubricValue } from "../components/RubricForm";
 import { ConfirmButton, Modal, Spinner } from "../components/ui";
 import { errMsg } from "../lib/api";
@@ -43,6 +44,7 @@ function Body({ d, onChanged, onClose }: { d: OfflineEssayDetail; onChanged: () 
   const qc = useQueryClient();
   const [rubric, setRubric] = useState<RubricValue>(() => initialRubric(d));
   const [comment, setComment] = useState(d.review?.comment ?? "");
+  const [voice, setVoice] = useState<Blob | null>(null);
   const [transcript, setTranscript] = useState<TranscriptValue>(() => ({ text: d.transcript ?? d.text ?? "", checked: !!d.transcript }));
   // Varoq o'chsa raqamlar suriladi: eski rasm keshda qolmasin
   const refresh = () => (
@@ -52,15 +54,23 @@ function Body({ d, onChanged, onClose }: { d: OfflineEssayDetail; onChanged: () 
   );
   const fail = (e: unknown) => toast(errMsg(e), "error");
   const confirm = useMutation({
-    mutationFn: () =>
-      offlineApi.confirm(d.resultId, {
+    mutationFn: async () => {
+      await offlineApi.confirm(d.resultId, {
         special: rubric.special,
         scores: rubric.special ? {} : definedScores(rubric),
         transcript: d.text && transcript.checked ? transcript.text : null,
         comment: comment.trim() || null,
         comments: rubric.special ? {} : rubricComments(rubric),
-      }),
-    onSuccess: () => (toast("Baho saqlandi va natijaga yozildi"), qc.invalidateQueries({ queryKey: ["offline-essay-agreement"] }), onChanged(), onClose()),
+      });
+      // Ovozli izoh ball saqlangandan keyin yuboriladi (server shuni talab qiladi)
+      if (voice) await offlineApi.uploadVoice(d.resultId, voice).catch((e) => toast(`Baho saqlandi, lekin ovoz yuklanmadi: ${errMsg(e)}`, "error"));
+    },
+    onSuccess: () => (
+      toast(`Baho saqlandi va natijaga yozildi${voice ? " · ovozli izoh bilan" : ""}`),
+      qc.invalidateQueries({ queryKey: ["offline-essay-agreement"] }),
+      onChanged(),
+      onClose()
+    ),
     onError: fail,
   });
   const recheck = useMutation({ mutationFn: () => offlineApi.check(d.testId, [d.resultId]), onSuccess: refresh, onError: fail });
@@ -110,6 +120,7 @@ function Body({ d, onChanged, onClose }: { d: OfflineEssayDetail; onChanged: () 
           maxLength={3000}
           onChange={(e) => setComment(e.target.value)}
         />
+        <OfflineEssayVoice d={d} value={voice} onChange={setVoice} />
         <button className="btn-primary w-full" disabled={!rubricComplete(rubric) || confirm.isPending} onClick={() => confirm.mutate()}>
           Saqlash: {formatScore(rubricTotal(rubric))}/24{d.essayScore != null ? ` (hozir ${formatScore(d.essayScore)})` : ""}
         </button>

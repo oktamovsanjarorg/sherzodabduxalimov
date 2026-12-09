@@ -10,6 +10,7 @@ import { StatsPage } from "./pages/StatsPage";
 import { TrashPage } from "./pages/TrashPage";
 import { EssaysPage } from "./pages/EssaysPage";
 import { ParentsPage } from "./pages/ParentsPage";
+import { MessagesPage } from "./pages/MessagesPage";
 import { LessonEditorPage } from "./pages/LessonEditorPage";
 import { LoginPage } from "./pages/LoginPage";
 import { QuestionsPage } from "./pages/QuestionsPage";
@@ -17,6 +18,7 @@ import { BillingSettingsPage } from "./pages/BillingSettingsPage";
 import { PaymentsPage } from "./pages/PaymentsPage";
 import { StaffPage } from "./pages/StaffPage";
 import { BackupsPage } from "./pages/BackupsPage";
+import { FinancePage } from "./pages/FinancePage";
 import { ExternalTestPage, ExternalTestsPage } from "./pages/ExternalTestsPage";
 import { StudentDetailPage } from "./pages/StudentDetailPage";
 import { StudentsPage } from "./pages/StudentsPage";
@@ -66,6 +68,8 @@ export function App() {
         <Route path="students/:id" element={gated("STUDENTS", <StudentDetailPage />)} />
         <Route path="attendance" element={gated("GROUPS", <AttendancePage />)} />
         <Route path="parents" element={gated("PARENTS", <ParentsPage />)} />
+        <Route path="messages" element={gated("PARENTS", <MessagesPage />)} />
+        <Route path="messages/:userId" element={gated("PARENTS", <MessagesPage />)} />
         <Route path="payments" element={gated("PAYMENTS", <PaymentsPage />)} />
         <Route path="billing" element={gated("BILLING", <BillingSettingsPage />)} />
         <Route path="announcements" element={gated("ANNOUNCE", <AnnouncementsPage />)} />
@@ -78,6 +82,14 @@ export function App() {
           element={
             <Gate owner>
               <StaffPage />
+            </Gate>
+          }
+        />
+        <Route
+          path="finance"
+          element={
+            <Gate owner>
+              <FinancePage />
             </Gate>
           }
         />

@@ -242,7 +242,13 @@ describe("Ota-ona va davomat (e2e)", () => {
     const children = (await req("GET", "/me/children", undefined, mom.headers)).json();
     expect(children).toHaveLength(1);
     expect(children[0]).toMatchObject({ name: "Aziz", status: "APPROVED", groupName: GROUP });
-    expect(children[0].recent[0].status).toBe("ABSENT");
+    const child = (await req("GET", `/me/children/${children[0].id}`, undefined, mom.headers)).json();
+    expect(child.attendance.records[0].status).toBe("ABSENT");
+    expect(child.attendance.month).toMatchObject({ total: 1, came: 0, absent: 1 });
+    expect(child.payments.offline).not.toBeNull();
+    // Boshqa o'quvchining sahifasi yopiq
+    const other = await prisma.studentProfile.findFirstOrThrow({ where: { id: { not: children[0].id } }, select: { id: true } });
+    expect((await req("GET", `/me/children/${other.id}`, undefined, mom.headers)).statusCode).toBe(404);
   });
 
   it("xabar matni: HTML ekranlanadi", () => {

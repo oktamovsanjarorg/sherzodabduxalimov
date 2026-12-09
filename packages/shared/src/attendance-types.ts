@@ -106,13 +106,3 @@ export interface AttendanceMonth {
   days: string[]; // davomat olingan kunlar
   rows: { student: AdminStudent; marks: Record<string, AttendanceStatusName>; grades: Record<string, number> }[];
 }
-
-/** Ota-ona ko'rinishi (Mini App) */
-export interface ChildView {
-  name: string;
-  status: "PENDING" | "APPROVED" | "REJECTED";
-  groupName: string | null;
-  recent: { date: string; status: AttendanceStatusName; grade: number | null; note: string | null }[];
-  /** Offline test natijalari (faqat tasdiqlangan ota-onaga) */
-  tests: import("./external-types").MyExternalResult[];
-}

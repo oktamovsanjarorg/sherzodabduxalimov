@@ -38,4 +38,5 @@ Testlar Postgres + Redis + env talab qiladi (`DATABASE_URL`, `REDIS_URL`, `BOT_T
 2. Commit xabari conventional (`feat(admin): ...`, `fix(api): ...`); husky + commitlint tekshiradi.
 3. PR → CI yashil → merge → prod server 2 daqiqa ichida o'zi deploy qiladi (`scripts/auto-deploy.sh`, health check o'tmasa avvalgi versiyaga qaytadi).
 4. Deploy'ni tekshirish: yangi bundle/route prodda borligini ko'rish. UI o'zgarishi — telefonda yoki WebKit iPhone emulyatsiyasida, Chromium yetarli emas.
-5. Tekshirilgan va tekshirib bo'lmaganini alohida ayting.
+5. Ustoz sezadigan yangi funksiya yoki o'zgarish bo'lsa — `apps/api/src/release/notes.ts` boshiga yozuv (oddiy tilda, qayerda topiladi). Deploy'dan keyin worker uni ustozlarga Telegram'da bir marta yuboradi.
+6. Tekshirilgan va tekshirib bo'lmaganini alohida ayting.

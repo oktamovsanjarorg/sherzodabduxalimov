@@ -3,7 +3,7 @@ import { JwtService, type JwtSignOptions } from "@nestjs/jwt";
 import { STAFF_ROLES, effectivePermissions, type AuthResponse, type Permission, type RoleName, type StaffList } from "@onatili/shared";
 import { createHash, randomBytes } from "node:crypto";
 import { ENV, type Env } from "../config/env";
-import { NotifyService, type Keyboard } from "../notify/notify.service";
+import { NotifyService, type Keyboard, type NotifyJob } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { UsersService } from "../users/users.service";
 
@@ -48,9 +48,9 @@ export class StaffService {
   }
 
   /** Egalarga (ustozlarga) bot orqali qisqa xabar: yangi o'quvchi, guruhga qo'shilish va h.k. */
-  async alertOwners(text: string, keyboard?: Keyboard) {
+  async alertOwners(text: string, keyboard?: Keyboard, rich?: string, notice?: NotifyJob["notice"]) {
     const owners = await this.prisma.user.findMany({ where: { role: "TEACHER", isBlocked: false, telegramId: { not: null } }, select: { telegramId: true } });
-    await Promise.all(owners.map((o) => this.notify.sendKeyboard(o.telegramId, text, keyboard).catch(() => null)));
+    await Promise.all(owners.map((o) => this.notify.sendKeyboard(o.telegramId, text, keyboard, rich, notice).catch(() => null)));
   }
 
   /** Bot: oddiy /start. Botga kirgan har bir kishi admin panelda ko'rinishi uchun yoziladi */
@@ -58,7 +58,7 @@ export class StaffService {
     const user = await this.upsertTelegramUser(tg, "bot");
     // Ota-ona havolasini ochgan odamdan o'quvchi ismi so'ralmaydi
     const parentInvite = user.role === "STUDENT" && !user.nameLocked ? await this.prisma.pendingParent.count({ where: { telegramId: BigInt(tg.id) } }) : 0;
-    return { ok: true, needsName: user.role === "STUDENT" && !user.nameLocked && !user.isBlocked && parentInvite === 0 };
+    return { ok: true, role: user.role, needsName: user.role === "STUDENT" && !user.nameLocked && !user.isBlocked && parentInvite === 0 };
   }
 
   /** upsertTelegramUser + yangi yaratilganmi */
