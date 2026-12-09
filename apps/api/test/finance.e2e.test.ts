@@ -54,6 +54,9 @@ describe("Hisob-kitob (e2e)", () => {
     const s = (await req("GET", `?month=${MONTH}`)).json();
     expect(s.usdRateSource).toBe("manual");
     expect(s.months.at(-1).byCategory).toMatchObject({ SERVER: 150000, AI: 120000 });
+    // Kirim faqat esse tekshiruvi to'lovlari (oylik to'lovlar bu yerda sanalmaydi)
+    expect(s.months.at(-1)).not.toHaveProperty("offline");
+    expect(typeof s.months.at(-1).essays).toBe("number");
     expect(
       (await req("PUT", `/expenses/${ai.id}`, { date: `${MONTH}-02`, category: "AI", amount: 20, currency: "USD", provider: "openai", note: "e2e ai" }))
         .statusCode,
@@ -73,6 +76,8 @@ describe("Hisob-kitob (e2e)", () => {
     const f = (await req("GET", "/ai")).json();
     const openai = f.providers.find((p: { provider: string }) => p.provider === "openai");
     expect(openai.balanceSource).toBe("estimate");
+    // Admin kalit yo'q: sarf tokenlardan
+    expect(openai.costSource).toBe("tokens");
     expect(openai.balance).toBeCloseTo(6, 4);
     expect(openai.today).toBeCloseTo(2, 4);
     expect(f.models.find((m: { model: string }) => m.model === "e2e-model")).toMatchObject({ requests: 1, usd: 2 });

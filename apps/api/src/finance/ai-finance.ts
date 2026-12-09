@@ -12,6 +12,7 @@ import {
   type ModelPrice,
 } from "@onatili/shared";
 import { deepseekBalance } from "../ai/deepseek";
+import { openaiDailyCosts } from "../ai/openai-costs";
 import type { Env } from "../config/env";
 import type { PrismaService } from "../prisma/prisma.service";
 import { pricesOf, usdRate } from "./finance-settings";
@@ -52,17 +53,39 @@ async function deepseekLive(key: string | undefined) {
   return usd;
 }
 
-/** Ustoz kiritgan qoldiq + keyingi to'ldirishlar − keyingi taxminiy sarf */
-async function estimate(prisma: PrismaService, p: AiProvider, s: FinanceSettings, rate: number | null, rows: UsageRow[], prices: Record<string, ModelPrice>) {
+type DayCost = Map<string, number | null>;
+
+/** Provayderning kunlik sarfi: tokenlardan (narx noma'lum kunda null) yoki OpenAI'da admin kalit bo'lsa haqiqiy */
+function costByDay(p: AiProvider, rows: UsageRow[], prices: Record<string, ModelPrice>, real: Map<string, number> | null): DayCost {
+  if (p === "openai" && real) return new Map(real);
+  const out: DayCost = new Map();
+  for (const r of rows.filter((x) => x.provider === p)) {
+    const c = rowCost(r, prices);
+    const cur = out.get(r.day);
+    out.set(r.day, c === null || cur === null ? null : (cur ?? 0) + c);
+  }
+  return out;
+}
+
+/** from kunidan buyon jami; narx noma'lum kun bo'lsa — null */
+function sumFrom(m: DayCost, from: string): number | null {
+  let t = 0;
+  for (const [day, v] of m) {
+    if (day < from) continue;
+    if (v === null) return null;
+    t += v;
+  }
+  return t;
+}
+
+/** Ustoz kiritgan qoldiq + keyingi to'ldirishlar − keyingi sarf (qoldiq kiritilgan kun to'liq sanaladi: ehtiyotkor baho) */
+async function estimate(prisma: PrismaService, p: AiProvider, s: FinanceSettings, rate: number | null, cost: DayCost) {
   const anchor = s.balances?.[p];
   if (!anchor) return null;
   const at = new Date(anchor.at);
   const tops = await prisma.expense.findMany({ where: { category: "AI", provider: p, createdAt: { gt: at } }, select: { amount: true, currency: true } });
   const topped = tops.reduce((sum, t) => sum + (t.currency === "USD" ? t.amount : rate ? t.amount / rate : 0), 0);
-  const fromDay = tkDay(at);
-  // Qoldiq kiritilgan kun to'liq sanaladi: kun ichidagi vaqtni ajratib bo'lmaydi (biroz ehtiyotkor baho)
-  const spent = rows.filter((r) => r.provider === p && r.day >= fromDay).reduce((sum, r) => sum + (rowCost(r, prices) ?? 0), 0);
-  return Math.max(0, anchor.usd + topped - spent);
+  return Math.max(0, anchor.usd + topped - (sumFrom(cost, tkDay(at)) ?? 0));
 }
 
 function configured(env: Env, p: AiProvider) {
@@ -72,13 +95,15 @@ function configured(env: Env, p: AiProvider) {
 }
 
 /** 30 kun: kunlik sarf provayder kesimida */
-function dailyCost(rows: UsageRow[], prices: Record<string, ModelPrice>, now: number): AiDay[] {
+function dailyCost(rows: UsageRow[], costs: Record<AiProvider, DayCost>, now: number): AiDay[] {
   return Array.from({ length: 30 }, (_, i) => {
     const day = tkDay(new Date(now - (29 - i) * DAY));
-    const rs = rows.filter((r) => r.day === day);
     const usd: AiDay["usd"] = {};
-    for (const r of rs) usd[r.provider as AiProvider] = (usd[r.provider as AiProvider] ?? 0) + (rowCost(r, prices) ?? 0);
-    return { day, usd, requests: rs.reduce((sum, r) => sum + r.requests, 0) };
+    for (const p of AI_PROVIDERS) {
+      const v = costs[p].get(day);
+      if (v) usd[p] = v;
+    }
+    return { day, usd, requests: rows.filter((r) => r.day === day).reduce((sum, r) => sum + r.requests, 0) };
   });
 }
 
@@ -110,67 +135,64 @@ function modelRows(rows: UsageRow[], prices: Record<string, ModelPrice>): AiMode
 
 function providerView(
   p: AiProvider,
-  isConfigured: boolean,
+  env: Env,
   balance: number | null,
   s: FinanceSettings,
-  cost: { today: number | null; last7: number | null; last30: number | null },
+  cost: DayCost,
+  days: string[],
   extra: { real30: number | null; requests30: number },
 ): AiProviderView {
+  const [today, d7, d30] = days;
+  const last7 = sumFrom(cost, d7);
   return {
     provider: p,
-    configured: isConfigured,
+    configured: configured(env, p),
     balance,
     balanceSource: balance === null ? null : p === "deepseek" ? "live" : "estimate",
     balanceAt: p === "deepseek" ? (balance === null ? null : new Date().toISOString()) : (s.balances?.[p]?.at ?? null),
-    ...cost,
+    costSource: p === "openai" && env.OPENAI_ADMIN_KEY ? "real" : "tokens",
+    today: sumFrom(cost, today),
+    last7,
+    last30: sumFrom(cost, d30),
     ...extra,
-    daysLeft: balance !== null && cost.last7 ? Math.floor(balance / (cost.last7 / 7)) : null,
+    daysLeft: balance !== null && last7 ? Math.floor(balance / (last7 / 7)) : null,
   };
 }
 
 export async function aiFinance(prisma: PrismaService, env: Env, s: FinanceSettings): Promise<AiFinance> {
   const prices = pricesOf(s);
   const now = Date.now();
-  const since = new Date(now - 30 * DAY);
-  const [rows, first, snaps, { rate }, live] = await Promise.all([
+  const [rows, first, snaps, { rate }, live, real] = await Promise.all([
     usageRows(prisma, new Date(now - 90 * DAY)),
     prisma.aiUsage.findFirst({ orderBy: { createdAt: "asc" }, select: { createdAt: true } }),
-    prisma.aiBalance.findMany({ where: { provider: "deepseek", createdAt: { gte: since } }, orderBy: { createdAt: "asc" }, select: { usd: true } }),
+    prisma.aiBalance.findMany({
+      where: { provider: "deepseek", createdAt: { gte: new Date(now - 30 * DAY) } },
+      orderBy: { createdAt: "asc" },
+      select: { usd: true },
+    }),
     usdRate(s),
     deepseekLive(env.DEEPSEEK_API_KEY),
+    openaiDailyCosts(env.OPENAI_ADMIN_KEY),
   ]);
-  const today = tkDay(new Date(now));
-  const d7 = tkDay(new Date(now - 6 * DAY));
-  const d30 = tkDay(new Date(now - 29 * DAY));
-  const sumCost = (p: AiProvider, from: string) => {
-    const rs = rows.filter((r) => r.provider === p && r.day >= from);
-    if (rs.some((r) => rowCost(r, prices) === null)) return null;
-    return rs.reduce((sum, r) => sum + (rowCost(r, prices) ?? 0), 0);
-  };
-
+  const days = [0, 6, 29].map((k) => tkDay(new Date(now - k * DAY)));
+  const costs = Object.fromEntries(AI_PROVIDERS.map((p) => [p, costByDay(p, rows, prices, real)])) as Record<AiProvider, DayCost>;
   const providers: AiProviderView[] = [];
   for (const p of AI_PROVIDERS) {
-    const balance = p === "deepseek" ? live : await estimate(prisma, p, s, rate, rows, prices);
-    providers.push(
-      providerView(
-        p,
-        configured(env, p),
-        balance,
-        s,
-        { today: sumCost(p, today), last7: sumCost(p, d7), last30: sumCost(p, d30) },
-        {
-          real30: p === "deepseek" && live !== null ? spentFromBalances([...snaps.map((x) => x.usd), live]) : null,
-          requests30: rows.filter((r) => r.provider === p && r.day >= d30).reduce((sum, r) => sum + r.requests, 0),
-        },
-      ),
-    );
+    const balance = p === "deepseek" ? live : await estimate(prisma, p, s, rate, costs[p]);
+    const real30 =
+      p === "deepseek" && live !== null
+        ? spentFromBalances([...snaps.map((x) => x.usd), live])
+        : p === "openai" && real
+          ? sumFrom(costs.openai, days[2])
+          : null;
+    const requests30 = rows.filter((r) => r.provider === p && r.day >= days[2]).reduce((sum, r) => sum + r.requests, 0);
+    providers.push(providerView(p, env, balance, s, costs[p], days, { real30, requests30 }));
   }
-
   return {
     providers,
-    days: dailyCost(rows, prices, now),
+    days: dailyCost(rows, costs, now),
     models: modelRows(
-      rows.filter((x) => x.day >= d30),
+      rows.filter((x) => x.day >= days[2]),
       prices,
     ),
     settings: { prices, usdRate: s.usdRate ?? null, balances: s.balances ?? {} },
