@@ -60,3 +60,12 @@ export function effectivePermissions(role: RoleName, permissions: readonly strin
 export function hasPermission(user: { role: RoleName; permissions?: readonly string[] | null }, p: Permission): boolean {
   return effectivePermissions(user.role, user.permissions).includes(p);
 }
+
+/** Xodim Mini App'ni kim ko'zi bilan ko'radi. Rol o'zgarmaydi: admin huquqlari saqlanadi, faqat ekran almashadi */
+export const STAFF_VIEWS = ["admin", "student", "parent"] as const;
+export type StaffView = (typeof STAFF_VIEWS)[number];
+export const STAFF_VIEW_LABELS: Record<StaffView, string> = { admin: "Admin", student: "O'quvchi", parent: "Ota-ona" };
+
+/** Ota-ona panelini istalgan o'quvchi bo'yicha ko'rish: panelda to'lovlar ham bor, shuning uchun ikkala ruxsat kerak */
+export const canPreviewParents = (user: { role: RoleName; permissions?: readonly string[] | null }) =>
+  hasPermission(user, "PARENTS") && hasPermission(user, "PAYMENTS");

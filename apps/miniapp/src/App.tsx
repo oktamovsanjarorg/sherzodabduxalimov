@@ -2,8 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppLayout } from "./components/AppLayout";
+import { StaffViewBar } from "./components/StaffViewBar";
 import { STAFF_ROLES } from "@onatili/shared";
 import { api, ApiError } from "./lib/api";
+import { useStaffView } from "./lib/staffView";
 import { getInitData, prepareAdminWindow, telegramLaunchParams } from "./lib/telegram";
 import { HomePage } from "./pages/HomePage";
 import { LessonsPage } from "./pages/LessonsPage";
@@ -57,6 +59,7 @@ export function App() {
   const setSession = useAuth((s) => s.setSession);
   const user = useAuth((s) => s.user);
   const blocked = useAuth((s) => s.blocked);
+  const staffView = useStaffView((s) => s.view);
   const [phoneSkipped, setPhoneSkipped] = useState(false);
 
   const session = useQuery({
@@ -80,8 +83,16 @@ export function App() {
       />
     );
   if (session.isError) return <FullScreen title="Kirishda xatolik" text={session.error.message} />;
-  // Ustoz va yordamchi: o'quvchi sahifasi emas, to'g'ridan-to'g'ri admin panel
-  if (user && STAFF_ROLES.includes(user.role)) return <StaffRedirect />;
+  // Ustoz va yordamchi: odatda to'g'ridan-to'g'ri admin panel; o'quvchi yoki ota-ona ko'rinishini o'zi tanlashi mumkin
+  if (user && STAFF_ROLES.includes(user.role)) {
+    if (staffView === "admin") return <StaffRedirect />;
+    return (
+      <>
+        <StaffViewBar />
+        {staffView === "parent" ? <ParentRoutes /> : <StudentRoutes />}
+      </>
+    );
+  }
   // Ota-ona havolasi orqali kelgan: raqam ilovaning o'zida so'raladi
   if (user?.pendingParentInvite && !phoneSkipped)
     return (
@@ -89,17 +100,7 @@ export function App() {
         <ParentPhonePage onSkip={() => setPhoneSkipped(true)} />
       </Suspense>
     );
-  if (user?.role === "PARENT")
-    return (
-      <Suspense fallback={<Splash />}>
-        <Routes>
-          <Route index element={<ParentHomePage />} />
-          <Route path="chat" element={<ChatPage />} />
-          <Route path="external/:id" element={<ExternalResultPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </Suspense>
-    );
+  if (user?.role === "PARENT") return <ParentRoutes />;
   if (user?.needsName)
     return (
       <Suspense fallback={<Splash />}>
@@ -107,6 +108,23 @@ export function App() {
       </Suspense>
     );
 
+  return <StudentRoutes />;
+}
+
+function ParentRoutes() {
+  return (
+    <Suspense fallback={<Splash />}>
+      <Routes>
+        <Route index element={<ParentHomePage />} />
+        <Route path="chat" element={<ChatPage />} />
+        <Route path="external/:id" element={<ExternalResultPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
+  );
+}
+
+function StudentRoutes() {
   return (
     <Suspense fallback={<Splash />}>
       <Routes>

@@ -27,7 +27,8 @@ import {
 import { ENV, type Env } from "../config/env";
 import { NotifyService } from "../notify/notify.service";
 import { esc } from "../notify/telegram";
-import { selfOrParent } from "../parents/child-access";
+import type { JwtUser } from "../auth/decorators";
+import { visibleStudent } from "../parents/child-access";
 import { PrismaService } from "../prisma/prisma.service";
 import { TrashService } from "../trash/trash.service";
 import { VoiceService, toVoiceView } from "../voice/voice.service";
@@ -465,9 +466,9 @@ export class ExternalService {
     return r && essayScore != null && r.total === essayScore ? r : null;
   }
 
-  async myDetail(userId: string, resultId: string): Promise<MyExternalResultDetail> {
+  async myDetail(user: JwtUser, resultId: string): Promise<MyExternalResultDetail> {
     const r = await this.prisma.externalResult.findFirst({
-      where: { id: resultId, student: selfOrParent(userId), test: { publishedAt: { not: null } } },
+      where: { id: resultId, student: visibleStudent(user), test: { publishedAt: { not: null } } },
       include: {
         test: { select: { title: true, subject: true, takenAt: true, questionCount: true, rasch: true, sections: true } },
         essay: { select: { review: true, imageUrls: true, transcript: true } },

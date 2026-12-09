@@ -1,11 +1,12 @@
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { PrismaClient } from "@onatili/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createApp, login, parentTgId } from "./helpers";
+import { OWNER, createApp, login, parentTgId } from "./helpers";
 
 const prisma = new PrismaClient();
+const STAFF = { owner: 900000906, assistant: 900000907 };
 const IDS = [900000901, 900000902, 900000903, 900000904, 900000905];
-const ALL = [...IDS.map(BigInt), ...IDS.map(parentTgId)];
+const ALL = [...IDS.map(BigInt), ...IDS.map(parentTgId), ...Object.values(STAFF).map(BigInt)];
 const GROUP = "E2E belgi guruhi";
 const day = (n: number) => new Date(Date.parse(new Date().toISOString().slice(0, 10)) - n * 86_400_000);
 
@@ -67,6 +68,36 @@ describe("Ota-ona paneli: haqiqiy ma'lumotdagi holatlar (e2e)", () => {
     expect(d2.tests).toEqual([]);
     expect(d2.pendingTests).toMatchObject([{ title: "Yopiq mock" }]);
     expect(d2.essays).toMatchObject([{ title: "Vatan", source: "ai", score: 15 }]);
+    await prisma.externalTest.delete({ where: { id: t.id } });
+  });
+
+  it("xodim ota-ona ko'rinishida istalgan o'quvchini ochadi; ruxsatsiz yordamchi, o'quvchi va begona ota-ona — yo'q", async () => {
+    const child = await login(app, IDS[1]!, "Previewbek");
+    const sp = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: child.userId } });
+    const t = await prisma.externalTest.create({ data: { source: "CSV", code: "E2E-PV", title: "Ochiq mock", questionCount: 1, publishedAt: new Date() } });
+    const base = { testId: t.id, key: "name:p", name: "P", correct: 1, wrong: 0, blank: 0, score: 1, maxScore: 1, percent: 100, answers: "c" };
+    const result = await prisma.externalResult.create({ data: { ...base, studentId: sp.id } });
+    const status = async (url: string, headers: Record<string, string>) => (await app.inject({ method: "GET", url: `/api${url}`, headers })).statusCode;
+    const URLS = ["/me/children-preview?q=Previewbek", `/me/children/${sp.id}`, `/me/external/${result.id}`];
+
+    const owner = await login(app, STAFF.owner, "Ega", OWNER);
+    const found = (await app.inject({ method: "GET", url: `/api${URLS[0]}`, headers: owner.headers })).json();
+    expect(found).toMatchObject([{ id: sp.id, status: "APPROVED" }]);
+    for (const u of URLS) expect(await status(u, owner.headers)).toBe(200);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: owner.userId } })).role).toBe("TEACHER");
+
+    const a = await login(app, STAFF.assistant, "Yordamchi");
+    const perms = (permissions: ("PARENTS" | "PAYMENTS")[]) => prisma.user.update({ where: { id: a.userId }, data: { role: "ASSISTANT", permissions } });
+    await perms(["PARENTS"]);
+    expect(await Promise.all(URLS.map((u) => status(u, a.headers)))).toEqual([403, 404, 404]);
+    await perms(["PARENTS", "PAYMENTS"]);
+    expect(await Promise.all(URLS.map((u) => status(u, a.headers)))).toEqual([200, 200, 200]);
+
+    const other = await login(app, IDS[2]!, "Boshqa");
+    const otherParent = await login(app, Number(parentTgId(IDS[2]!)), "Begona ota");
+    for (const h of [other.headers, otherParent.headers]) expect(await Promise.all(URLS.map((u) => status(u, h)))).toEqual([403, 404, 404]);
+    expect(await status("/me/app-url", other.headers)).toBe(403);
+    expect(await status("/me/app-url", owner.headers)).toBe(200);
     await prisma.externalTest.delete({ where: { id: t.id } });
   });
 });

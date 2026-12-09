@@ -111,6 +111,8 @@ export function initTelegram() {
     tg.setHeaderColor("secondary_bg_color");
     tg.setBackgroundColor("secondary_bg_color");
   }
+  // Admin paneldan qaytilganda pastki panel uning oq rangida qolmasin
+  if (supports("7.10")) tg.setBottomBarColor?.("bottom_bar_bg_color");
   tg.onEvent("themeChanged", applyTheme);
 }
 

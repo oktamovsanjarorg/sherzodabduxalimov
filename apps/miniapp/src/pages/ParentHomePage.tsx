@@ -1,14 +1,26 @@
+import { canPreviewParents, type ChildView } from "@onatili/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Clock, MessageCircle, Users } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { SafeTopBar } from "../components/AppLayout";
 import { ChildPanel } from "../components/parent/ChildPanel";
+import { PreviewSearch } from "../components/parent/PreviewSearch";
 import { Empty } from "../components/ui";
 import { api } from "../lib/api";
 import { useAuth } from "../store/auth";
 
 const KEY = "parent-child";
+
+const PREVIEW_KEY = "parent-preview";
+/** Natija sahifasidan qaytganda tanlangan o'quvchi yo'qolmasin */
+function readPreview(): ChildView | null {
+  try {
+    return JSON.parse(sessionStorage.getItem(PREVIEW_KEY) ?? "null") as ChildView | null;
+  } catch {
+    return null;
+  }
+}
 
 /** Ota-ona paneli: farzandni tanlash, uning xulosasi va bo'limlari; pastda — ustozga yozish */
 export function ParentHomePage() {
@@ -16,7 +28,11 @@ export function ParentHomePage() {
   const navigate = useNavigate();
   const children = useQuery({ queryKey: ["children"], queryFn: api.myChildren });
   const [picked, setPicked] = useState(() => localStorage.getItem(KEY));
-  const list = children.data ?? [];
+  // Xodim istalgan o'quvchini tanlab, uning ota-onasi ko'radigan panelni ochadi
+  const canPreview = canPreviewParents(user);
+  const [preview, setPreview] = useState<ChildView | null>(readPreview);
+  const own = children.data ?? [];
+  const list = canPreview && preview && !own.some((c) => c.id === preview.id) ? [...own, preview] : own;
   const current = list.find((c) => c.id === picked) ?? list[0];
   const pick = (id: string) => {
     setPicked(id);
@@ -29,8 +45,17 @@ export function ParentHomePage() {
       <main className="mx-auto max-w-md px-4 pb-32 pt-[calc(theme(spacing.safe-top)+16px)]">
         <p className="px-1 text-xs text-hint">Assalomu alaykum</p>
         <h1 className="mb-4 px-1 text-xl font-extrabold">{user.firstName}</h1>
+        {canPreview && (
+          <PreviewSearch
+            onPick={(c) => {
+              setPreview(c);
+              sessionStorage.setItem(PREVIEW_KEY, JSON.stringify(c));
+              pick(c.id);
+            }}
+          />
+        )}
         {children.isPending && <div className="skeleton h-40" />}
-        {children.data?.length === 0 && (
+        {children.data && !list.length && !canPreview && (
           <Empty Icon={Users} title="Hali farzand ulanmagan" hint="Farzandingiz ilovadagi «Ota-onam» bo'limidan yuborgan havolani oching." />
         )}
         {list.length > 1 && (

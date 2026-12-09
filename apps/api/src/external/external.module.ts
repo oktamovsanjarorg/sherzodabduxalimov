@@ -111,7 +111,7 @@ export class MyExternalController {
   }
 
   @Get(":id") one(@CurrentUser() u: JwtUser, @Param("id") id: string) {
-    return this.svc.myDetail(u.sub, id);
+    return this.svc.myDetail(u, id);
   }
 
   /** O'z esse varog'i (rasm) */
@@ -121,7 +121,7 @@ export class MyExternalController {
     @Param("n", ParseIntPipe) n: number,
     @Res() res: FastifyReply,
   ) {
-    const r = await this.essays.myPage(u.sub, id, n);
+    const r = await this.essays.myPage(u, id, n);
     return res.header("Content-Type", r.mime).header("Cache-Control", "private, no-store").send(r.data);
   }
 }

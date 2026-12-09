@@ -121,6 +121,8 @@ export interface TrashRow {
 }
 
 export const api = {
+  /** Mini App manzili: o'quvchi yoki ota-ona ko'rinishiga o'tish */
+  appUrl: () => request<{ url: string | null }>("/me/app-url"),
   users: (q: string) => request<AdminUserRow[]>(`/admin/users?${new URLSearchParams(q ? { q } : {})}`),
   roster: (groupId: string, q: string) =>
     request<RosterRow[]>(`/admin/roster?${new URLSearchParams({ ...(groupId ? { groupId } : {}), ...(q ? { q } : {}) })}`),

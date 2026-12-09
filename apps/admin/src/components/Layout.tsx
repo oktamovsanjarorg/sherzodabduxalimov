@@ -7,6 +7,7 @@ import { loadSession, saveSession, type Session } from "../lib/session";
 import { useTelegramBackButton } from "../lib/telegram";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { useNav, type NavItem, type NavSection } from "./nav-groups";
+import { ViewSwitch } from "./ViewSwitch";
 import { Count, Drawer, Logo, NavList, UserRow } from "./nav-ui";
 
 export function Layout() {
@@ -53,6 +54,7 @@ function Sidebar({ sections, user }: { sections: NavSection[]; user: Session["us
         <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">Ona tili</span>
       </div>
       <NavList sections={sections} />
+      <ViewSwitch />
       <UserRow user={user} />
     </aside>
   );

@@ -1,7 +1,8 @@
-import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Param, Post, Query, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, HttpCode, Param, Post, Query, UseGuards } from "@nestjs/common";
+import { canPreviewParents } from "@onatili/shared";
 import { z } from "zod";
 import { parse } from "../admin/zod";
-import { CurrentUser, Public, type JwtUser, Perm } from "../auth/decorators";
+import { CurrentUser, Public, type JwtUser, Perm, Roles } from "../auth/decorators";
 import { InternalGuard } from "../staff/internal.guard";
 import { ChildViewService } from "./child-view.service";
 import { ParentsService } from "./parents.service";
@@ -66,10 +67,18 @@ export class ParentsController {
     return this.parents.myChildren(u.sub);
   }
 
+  /** Xodimning «ota-ona ko'rinishi»: o'quvchini qidirib, uning ota-onasi ko'radigan panelni ochish uchun */
+  @Roles("TEACHER", "ASSISTANT")
+  @Get("me/children-preview")
+  preview(@CurrentUser() u: JwtUser, @Query("q") q?: string) {
+    if (!canPreviewParents(u)) throw new ForbiddenException("Buning uchun «Ota-onalar» va «To'lovlar» ruxsati kerak");
+    return this.childView.search(q);
+  }
+
   /** Ota-ona paneli: bitta farzand haqida hammasi (faqat tasdiqlangan ota-onaga) */
   @Get("me/children/:id")
   child(@CurrentUser() u: JwtUser, @Param("id") id: string) {
-    return this.childView.detail(u.sub, id);
+    return this.childView.detail(u, id);
   }
 
   // ---- admin ----
