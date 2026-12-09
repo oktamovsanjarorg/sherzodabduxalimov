@@ -7,7 +7,7 @@ import { Queue, Worker } from "bullmq";
 import { essayAi as essayAiSetup } from "./ai/essay/setup";
 import { ESSAY_AI_QUEUE, type AnyEssayAiJob, createEssayAiQueue } from "./ai/queue";
 import { runSubscriptionReminders } from "./billing/reminders";
-import { isPaused, ownerAlerts, PauseGate, pauseOnAccountError, watchEssayAi } from "./essays/ai-pause";
+import { isPaused, ownerAlerts, PauseGate, pauseOnAccountError, watchEssayAi, watchOpenaiBalance } from "./essays/ai-pause";
 import { gradeEssayJob, markEssayFailed } from "./essays/ai-runner";
 import { gradeOfflineEssayJob, markOfflineEssayFailed } from "./external/offline-essay-runner";
 import { VOICE_QUEUE, type VoiceJob } from "./voice/queue";
@@ -24,6 +24,7 @@ import { NOTIFY_QUEUE, createNotifyQueue, type NotifyJob } from "./notify/notify
 import { deleteTelegramMessage, editTelegramMessage, sendTelegramMessage, sendTelegramVoice } from "./notify/telegram";
 import { logBotOut, logNotifyFailure, logNotifyJob } from "./notify/chat-log";
 import { deepseekBalance } from "./ai/deepseek";
+import { openaiBalance } from "./finance/ai-finance";
 import { setAiUsageSink } from "./ai/usage";
 import { ANNOUNCE_QUEUE, recordDelivery, recordFinalFailure, runAnnouncement, type AnnounceJob } from "./announce/announce-runner";
 
@@ -145,7 +146,7 @@ announcer.on("failed", (job, err) => console.error(`[announce] ${job?.data.annou
 setAiUsageSink(async (r) => {
   await prisma.aiUsage.create({ data: r });
   // OpenAI qoldiqni API orqali bermaydi: so'rov o'tsa, hisob tiklangan. Bir soat kutiladi: tugash chegarasida ba'zi so'rovlar o'tib turadi
-  if (r.provider === "openai") await alerts.reset("gpt", 3600_000);
+  if (r.provider === "openai") await alerts.reset("gpt", ["empty", "key"], 3600_000);
 });
 
 const cronQueue = new Queue(CRON_QUEUE, { prefix: env.QUEUE_PREFIX, connection: redisConnection(env.REDIS_URL) });
@@ -170,6 +171,9 @@ const cron = new Worker(
       },
     );
     if (ai?.requeued) console.log(`[cron] AI hisobi tiklandi ($${ai.balance}): ${ai.requeued} ta to'xtagan esse qayta tekshiruvga`);
+    await watchOpenaiBalance(alerts, () => openaiBalance(prisma, env.OPENAI_ADMIN_KEY)).catch((e: Error) =>
+      console.error("[cron] OpenAI qoldig'ini tekshirib bo'lmadi:", e.message),
+    );
     // Hisob-kitob: DeepSeek qoldig'i soatiga bir marta (haqiqiy sarf shu qoldiq kamayishidan)
     if (env.DEEPSEEK_API_KEY) {
       const usd = await deepseekBalance(env.DEEPSEEK_API_KEY).catch(() => null);

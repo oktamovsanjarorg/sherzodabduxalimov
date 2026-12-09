@@ -4,7 +4,17 @@ import { UnrecoverableError, Worker } from "bullmq";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AiAccountError } from "../src/ai/account";
 import { createEssayAiQueue } from "../src/ai/queue";
-import { type AiAlerts, PAUSE_MARK, PauseGate, awaitsRequeue, isPaused, ownerAlerts, pauseOnAccountError, watchEssayAi } from "../src/essays/ai-pause";
+import {
+  type AiAlerts,
+  PAUSE_MARK,
+  PauseGate,
+  awaitsRequeue,
+  isPaused,
+  ownerAlerts,
+  pauseOnAccountError,
+  watchEssayAi,
+  watchOpenaiBalance,
+} from "../src/essays/ai-pause";
 import { markEssayFailed } from "../src/essays/ai-runner";
 import { redisConnection } from "../src/media/queue";
 
@@ -187,9 +197,22 @@ describe("AI hisobi to'xtaganda esse chala baholanmaydi (e2e)", () => {
     expect(r.filter(Boolean)).toHaveLength(1);
     expect(sent.filter((c) => c === String(TG.owner))).toHaveLength(1);
     expect(sent).not.toContain(String(TG.student));
-    await alerts.reset("gpt", 60_000);
+    await alerts.reset("gpt", ["empty"], 60_000);
     expect(await alerts.send("gpt", "empty", "tugadi")).toBe(false);
-    await alerts.reset("gpt");
+    await alerts.reset("gpt", ["low"]);
+    expect(await alerts.send("gpt", "empty", "tugadi")).toBe(false);
+    await alerts.reset("gpt", ["empty"]);
     expect(await alerts.send("gpt", "empty", "tugadi")).toBe(true);
+  });
+
+  it("OpenAI: hisoblangan qoldiq $1 ga tushganda bitta xabar; qoldiq noma'lum bo'lsa — jim", async () => {
+    await prisma.appSetting.deleteMany({ where: { key: { startsWith: "ai-alert:" } } });
+    const sent: string[] = [];
+    const alerts = ownerAlerts(prisma, async (chatId, text) => chatId === String(TG.owner) && sent.push(text));
+    for (const usd of [null, 6.7, 0.95, 0.4, 0]) await watchOpenaiBalance(alerts, async () => usd);
+    expect(sent).toEqual([expect.stringContaining("$0.95")]);
+    await watchOpenaiBalance(alerts, async () => 10);
+    await watchOpenaiBalance(alerts, async () => 0.8);
+    expect(sent).toHaveLength(2);
   });
 });

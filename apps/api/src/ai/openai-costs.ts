@@ -2,7 +2,8 @@ import { getJson } from "./http";
 
 /**
  * OpenAI haqiqiy sarfi (Costs API, admin kalit bilan): Toshkent emas, UTC kunlari bo'yicha, USD.
- * OpenAI qoldiqni API orqali bermaydi — shuning uchun faqat sarf. Bilib bo'lmasa — null
+ * OpenAI qoldiqni API orqali bermaydi — shuning uchun faqat sarf. Bilib bo'lmasa — null.
+ * 179 kun (API chegarasi 180 ta kun): qoldiq ancha oldin kiritilgan bo'lsa ham undan keyingi sarf to'liq ayrilsin
  */
 let cache: { at: number; days: Map<string, number> | null } | null = null;
 
@@ -10,7 +11,7 @@ interface CostsPage {
   data?: { start_time?: number; results?: { amount?: { value?: number; currency?: string } }[] }[];
 }
 
-export async function openaiDailyCosts(adminKey: string | undefined, days = 31): Promise<Map<string, number> | null> {
+export async function openaiDailyCosts(adminKey: string | undefined, days = 179): Promise<Map<string, number> | null> {
   if (!adminKey) return null;
   if (cache && Date.now() - cache.at < 10 * 60_000) return cache.days;
   const start = Math.floor((Date.now() - days * 86_400_000) / 1000);

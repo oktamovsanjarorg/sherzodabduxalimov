@@ -173,6 +173,13 @@ export function enterImmersive(): () => void {
   };
 }
 
+/** To'liq ekranli oynada: pastga surish Mini App'ni yopmasin. Qaytargan funksiya avvalgi holatni tiklaydi */
+export function holdVerticalSwipes(): () => void {
+  if (!tg || !isInTelegram || !supports("7.7") || tg.isVerticalSwipesEnabled === false) return () => {};
+  tg.disableVerticalSwipes?.();
+  return () => tg?.enableVerticalSwipes?.();
+}
+
 /** O'z raqamini ulashish: Telegram oynasi (6.9+) yoki eski klientlarda bot orqali */
 export function requestOwnPhone(botStartPhoneUrl: string): Promise<boolean> {
   return new Promise((resolve) => {
