@@ -32,7 +32,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     id: "2026-12-09-telegram-inbox",
     title: "«Xabarlar» endi Telegram'dek",
     items: [
-      "<b>Xabarlar</b> bo'limi Telegram ko'rinishida: chapda hamma suhbatlar, o'ngda chat. Telefonda pastki menyuda ham bor.",
+      "<b>Xabarlar</b> bo'limi Telegram ko'rinishida: chapda hamma suhbatlar, o'ngda chat.",
       "Har bir odamning chatida botdagi butun jarayon: u yozgani, bot yuborgani (🤖), ilovadagi ishlari — esse yubordi, test ishladi, dars ochdi, to'lov cheki — o'tmishdagilari ham.",
       "<b>⚠️ Muammolar</b> filtri: botni bloklaganlar, yetkazilmagan xabarlar, AI xatolari, botning «hozir bo'lmadi» javoblari. Qizil belgi bilan ko'rinadi.",
     ],
