@@ -19,7 +19,13 @@ export function htmlToText(html: string) {
  * Bot yuborgan xabar ota-ona/o'quvchi yozishmasiga «bot xabari» (via system) bo'lib yoziladi: ustoz «Xabarlar»da
  * botning shu odam bilan butun jarayonini ko'radi. Xodimlarga yuborilgani, o'chirish/tahrirlash va ustoz javobi (allaqachon saqlangan) yozilmaydi
  */
-export async function logBotOut(prisma: PrismaClient, chatId: string, text: string, media?: { kind: "photo" | "voice"; fileId?: string | null }) {
+export async function logBotOut(
+  prisma: PrismaClient,
+  chatId: string,
+  text: string,
+  media?: { kind: "photo" | "voice"; fileId?: string | null },
+  problem = false,
+) {
   const user = await prisma.user.findUnique({ where: { telegramId: BigInt(chatId) }, select: { id: true, role: true } });
   if (!user || STAFF_ROLES.includes(user.role)) return;
   const plain = htmlToText(text).slice(0, 4000);
@@ -33,8 +39,16 @@ export async function logBotOut(prisma: PrismaClient, chatId: string, text: stri
       mediaFileId: media?.fileId ?? null,
       via: "system",
       handledAt: new Date(),
+      problem,
     },
   });
+}
+
+/** Telegram rad etdi (403 — botni bloklagan, 400 — boshqa sabab): ustoz yozishmada qizil belgi bilan ko'radi */
+export async function logNotifyFailure(prisma: PrismaClient, d: NotifyJob, status: number, description?: string) {
+  if (d.deleteMessageId || d.editMessageId || d.notice) return;
+  const why = status === 403 ? "odam botni bloklagan yoki o'chirgan" : `Telegram rad etdi (${description ?? status})`;
+  await logBotOut(prisma, d.chatId, `⚠️ Yetkazilmadi: ${why}\n\n${d.text}`, undefined, true);
 }
 
 /** Navbatdagi xabar yuborilgach: yozishmaga kerakmi */

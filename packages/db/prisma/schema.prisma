@@ -1038,8 +1038,11 @@ model ChatMessage {
   via         String
   /// IN: xodim javob bergan yoki «javob shart emas» degan payt. null: javob kutmoqda
   handledAt   DateTime?
+  /// Muammo: xabar yetkazilmadi (botni bloklagan), bot xatosi. Ustoz «Muammolar» filtrida ko'radi
+  problem     Boolean       @default(false)
   createdAt   DateTime      @default(now())
 
   @@index([userId, createdAt])
   @@index([direction, handledAt])
+  @@index([problem, createdAt])
 }

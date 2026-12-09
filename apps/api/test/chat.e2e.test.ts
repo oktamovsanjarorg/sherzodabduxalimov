@@ -4,7 +4,7 @@ import { internalKey } from "@onatili/shared/server";
 import { Queue } from "bullmq";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { redisConnection } from "../src/media/queue";
-import { logNotifyJob } from "../src/notify/chat-log";
+import { logNotifyFailure, logNotifyJob } from "../src/notify/chat-log";
 import { NOTIFY_QUEUE, type NotifyJob } from "../src/notify/notify.service";
 import { BOT_TOKEN, OWNER, createApp, login, parentTgId } from "./helpers";
 
@@ -122,6 +122,34 @@ describe("Yozishma: ota-ona ↔ ustoz (e2e)", () => {
     const byChild = (await req("GET", "/admin/chat/people?q=Aziz")).json();
     expect(byChild.map((p: { name: string; role: string }) => `${p.name}:${p.role}`)).toEqual(expect.arrayContaining(["Ota:PARENT", "Aziz:STUDENT"]));
     expect((await req("GET", "/admin/chat/people?q=Ustoz")).json()).toEqual([]);
+  });
+
+  it("Telegram ko'rinishi: o'quvchining ilovadagi ishlari va muammolar chatda; «Muammolar» filtri", async () => {
+    const student = await prisma.user.findUniqueOrThrow({ where: { telegramId: BigInt(TG.student) } });
+    await prisma.essay.create({ data: { userId: student.id, prompt: "Vatan", text: "...", status: "AI_FAILED" } });
+    const t = (await req("GET", `/admin/chat/${student.id}`)).json();
+    const texts = t.messages.map((m: { text: string }) => m.text);
+    expect(texts).toEqual(expect.arrayContaining(["📝 Esse yubordi: «Vatan»", "⚠️ Esse AI tekshiruvida xato: «Vatan»", "👋 Botga kirdi"]));
+    expect(t.messages.find((m: { text: string }) => m.text.startsWith("⚠️"))).toMatchObject({ via: "event", problem: true });
+    // Yozmagan bo'lsa ham ilovada faol o'quvchi ro'yxatda bor; muammo belgisi bilan
+    const all = (await req("GET", "/admin/chat")).json();
+    expect(all.find((r: { userId: string }) => r.userId === student.id)).toMatchObject({ problem: true, lastText: "📝 Esse yubordi" });
+    expect((await req("GET", "/admin/chat?filter=problems")).json().map((r: { userId: string }) => r.userId)).toContain(student.id);
+
+    // Worker: Telegram rad etdi (botni bloklagan) — ota-ona chatida qizil belgi
+    await logNotifyFailure(prisma, { chatId: String(parentTg), text: "Davomat" }, 403);
+    const parent = await prisma.user.findUniqueOrThrow({ where: { telegramId: BigInt(parentTg) } });
+    const pm = (await req("GET", `/admin/chat/${parent.id}`)).json().messages.at(-1);
+    expect(pm).toMatchObject({ via: "system", problem: true });
+    expect(pm.text).toContain("botni bloklagan");
+    // Botning «hozir bo'lmadi» javobi ham muammo
+    await app.inject({
+      method: "POST",
+      url: "/api/internal/chat-log",
+      headers: { "x-internal-key": internalKey(BOT_TOKEN) },
+      payload: { telegramId: parentTg, direction: "OUT", text: "Hozir saqlab bo'lmadi, birozdan keyin qayta urinib ko'ring." },
+    });
+    expect((await req("GET", `/admin/chat/${parent.id}`)).json().messages.at(-1).problem).toBe(true);
   });
 
   it("stiker qabul qilinmaydi; botga kirmagan odam — skip", async () => {

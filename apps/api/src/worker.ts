@@ -22,7 +22,7 @@ import { VIDEO_QUEUE, redisConnection, type TranscodeJob } from "./media/queue";
 import { transcode } from "./media/transcode";
 import { NOTIFY_QUEUE, createNotifyQueue, type NotifyJob } from "./notify/notify.service";
 import { deleteTelegramMessage, editTelegramMessage, sendTelegramMessage, sendTelegramVoice } from "./notify/telegram";
-import { logBotOut, logNotifyJob } from "./notify/chat-log";
+import { logBotOut, logNotifyFailure, logNotifyJob } from "./notify/chat-log";
 import { ANNOUNCE_QUEUE, recordDelivery, recordFinalFailure, runAnnouncement, type AnnounceJob } from "./announce/announce-runner";
 
 const env = loadEnv();
@@ -105,6 +105,7 @@ const notifier = new Worker<NotifyJob>(
     }
     // 403: foydalanuvchi botni bloklagan yoki hech qachon /start bosmagan: qayta urinish befoyda
     if (r.status === 403 || r.status === 400) {
+      await logNotifyFailure(prisma, d, r.status, r.description).catch(() => {});
       console.warn(`[notify] ${job.data.chatId}: ${r.status} ${r.description}`);
       return;
     }

@@ -22,6 +22,7 @@ export function Layout() {
   // Telegram «Orqaga»: ☰ panel ochiq bo'lsa uni yopadi
   useTelegramBackButton(drawer ? closeDrawer : undefined);
   const title = all.find((i) => i.match.test(pathname))?.label ?? "Bugun";
+  const fullBleed = pathname.startsWith("/messages");
 
   return (
     // --sidebar-w: sahifadagi fixed panellar (masalan, Davomat «Saqlash») yon panelga tegmasin
@@ -30,7 +31,8 @@ export function Layout() {
       <TopBar title={title} onMenu={() => setDrawer(true)} />
       {drawer && <Drawer sections={sections} user={s.user} onClose={closeDrawer} />}
       <div className="md:pl-[248px]">
-        <main className="mx-auto w-full min-w-0 max-w-6xl px-4 pb-28 pt-4 sm:px-8 sm:pt-8 md:pb-12">
+        {/* «Xabarlar» Telegram kabi butun ekranni egallaydi (chekka va pastki bo'shliqsiz) */}
+        <main className={fullBleed ? "w-full min-w-0" : "mx-auto w-full min-w-0 max-w-6xl px-4 pb-28 pt-4 sm:px-8 sm:pt-8 md:pb-12"}>
           <Outlet key={permsKey} />
         </main>
       </div>
