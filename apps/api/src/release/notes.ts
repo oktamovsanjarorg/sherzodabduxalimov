@@ -11,6 +11,13 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-09-ai-balance-alerts",
+    title: "AI hisobi haqida eslatmalar kamaydi",
+    items: [
+      "DeepSeek hisobi bo'yicha endi faqat ikki marta xabar keladi: <b>$1 qolganda</b> va <b>mablag' tugaganda</b>. Har kungi takroriy eslatmalar yo'q. Qoldiqni istalgan payt <b>Hisob-kitob → AI hisoblari</b>da ko'rasiz.",
+    ],
+  },
+  {
     id: "2026-12-09-finance-expenses",
     title: "Hisob-kitob: chiqim nazorati va OpenAI qoldig'i",
     items: [

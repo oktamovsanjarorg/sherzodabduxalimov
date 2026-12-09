@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@onatili/db";
+import { Prisma, type PrismaClient } from "@onatili/db";
 import { ESSAY_AI_PAUSED } from "@onatili/shared";
 import { type Queue, UnrecoverableError } from "bullmq";
 import { AiAccountError, accountReason } from "../ai/account";
@@ -13,14 +13,23 @@ import { esc } from "../notify/telegram";
 export const PAUSE_MARK = "[hisob] ";
 export const isPaused = (message: string) => message.startsWith(PAUSE_MARK);
 
-/** Shundan kam qolsa egalarga ogohlantirish (USD) */
-export const LOW_BALANCE_USD = 3;
+/** Qoldiq shunga tushganda egalarga bir marta ogohlantirish (USD) */
+export const LOW_BALANCE_USD = 1;
 /** To'xtagan esselar shu qoldiqdan boshlab qayta yuboriladi: kam bo'lsa GPT bosqichlariga pul bekorga ketadi va yana to'xtaydi */
 const REQUEUE_MIN_USD = 1;
 const REQUEUE_BATCH = 30;
 const REQUEUE_WINDOW_MS = 7 * 86400_000;
 
-export type Alert = (key: string, text: string, ttlMs?: number) => Promise<boolean>;
+type Provider = AiAccountError["provider"];
+/** low — $1 qoldi, empty — mablag' tugadi, key — kalit yoki ruxsat xatosi */
+type AlertKind = "low" | "empty" | "key";
+
+export interface AiAlerts {
+  /** Bir holat haqida faqat bir marta yuboriladi (true — hozir yuborildi), hisob tiklanguncha takrorlanmaydi */
+  send(provider: Provider, kind: AlertKind, text: string): Promise<boolean>;
+  /** Hisob tiklandi: keyingi safar yana ogohlantiriladi. olderThanMs — faqat shundan eski belgilar */
+  reset(provider: Provider, olderThanMs?: number): Promise<unknown>;
+}
 
 /** To'xtagan esse hali avtomatik qayta navbatga qo'yiladi: o'quvchi o'zi qayta yubormaydi (har urinish GPT'ga pul sarflaydi) */
 export const awaitsRequeue = (e: { aiError: string | null; updatedAt: Date }) =>
@@ -47,17 +56,31 @@ export class PauseGate {
   }
 }
 
-/** Egalarga (TEACHER) Telegram xabari. Bir xil kalitli xabar ttl ichida qayta yuborilmaydi (worker jarayoni xotirasida) */
-export function ownerAlert(prisma: PrismaClient, send: (chatId: string, text: string) => Promise<unknown>): Alert {
-  const last = new Map<string, number>();
-  return async (key, text, ttlMs = 6 * 3600_000) => {
-    const now = Date.now();
-    const prev = last.get(key);
-    if (prev !== undefined && now - prev < ttlMs) return false;
-    last.set(key, now);
-    const owners = await prisma.user.findMany({ where: { role: "TEACHER", isBlocked: false, telegramId: { not: null } }, select: { telegramId: true } });
-    for (const o of owners) await send(String(o.telegramId), text);
-    return true;
+const alertKey = (provider: Provider, kind: AlertKind | "") => `ai-alert:${provider}:${kind}`;
+
+/**
+ * Egalarga (TEACHER) Telegram xabari. Yuborilgani AppSetting'da belgilanadi: worker qayta ishga tushsa (deploy) ham takrorlanmaydi,
+ * unique kalit tufayli bir vaqtda yiqilgan bir nechta esse ham bitta xabar beradi.
+ */
+export function ownerAlerts(prisma: PrismaClient, send: (chatId: string, text: string) => Promise<unknown>): AiAlerts {
+  return {
+    async send(provider, kind, text) {
+      // Tugagani aytilgan bo'lsa, «oz qoldi» ortiqcha
+      if (kind === "low" && (await prisma.appSetting.count({ where: { key: alertKey(provider, "empty") } }))) return false;
+      try {
+        await prisma.appSetting.create({ data: { key: alertKey(provider, kind), value: { sentAt: new Date().toISOString() } } });
+      } catch (e) {
+        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return false; // allaqachon yuborilgan
+        throw e;
+      }
+      const owners = await prisma.user.findMany({ where: { role: "TEACHER", isBlocked: false, telegramId: { not: null } }, select: { telegramId: true } });
+      for (const o of owners) await send(String(o.telegramId), text);
+      return true;
+    },
+    reset: (provider, olderThanMs = 0) =>
+      prisma.appSetting.deleteMany({
+        where: { key: { startsWith: alertKey(provider, "") }, ...(olderThanMs ? { updatedAt: { lt: new Date(Date.now() - olderThanMs) } } : {}) },
+      }),
   };
 }
 
@@ -65,7 +88,7 @@ export function ownerAlert(prisma: PrismaClient, send: (chatId: string, text: st
  * Worker vazifasining xatosi. Hisob xatosi qayta urinilmaydi (har urinish GPT bosqichlariga pul sarflaydi va baribir yiqiladi),
  * egalarga sababi bilan xabar boradi. Boshqa xatolar o'zgarmaydi: odatdagidek qayta uriniladi.
  */
-export function pauseOnAccountError(e: unknown, alert: Alert, gate?: PauseGate): unknown {
+export function pauseOnAccountError(e: unknown, alerts: AiAlerts, gate?: PauseGate): unknown {
   if (!(e instanceof AiAccountError)) return e;
   gate?.trip(e);
   const text =
@@ -73,7 +96,8 @@ export function pauseOnAccountError(e: unknown, alert: Alert, gate?: PauseGate):
     "O'quvchilar esselari chala baholanmaydi: kutib turadi va hisob tiklangach bir soat ichida o'zi qayta tekshiriladi. " +
     "Offline test esselarini keyin «AI'ga yuborish» bilan qayta yuboring.\n\n" +
     `<i>${esc(e.message.slice(0, 200))}</i>`;
-  void alert(`account-${e.provider}-${e.status}`, text).catch((err: Error) => console.error("[essay-ai] ogohlantirish yuborilmadi:", err.message));
+  const kind = e.status === 401 || e.status === 403 ? "key" : "empty";
+  void alerts.send(e.provider, kind, text).catch((err: Error) => console.error("[essay-ai] ogohlantirish yuborilmadi:", err.message));
   return new UnrecoverableError(PAUSE_MARK + e.message);
 }
 
@@ -110,19 +134,20 @@ export function balanceText(usd: number): string {
     : `💳 DeepSeek hisobida <b>$${usd.toFixed(2)}</b> qoldi. Tugasa esse tekshiruvi to'xtaydi: oldindan to'ldirib qo'ying.`;
 }
 
-/** Har soat: qoldiq kam bo'lsa — ogohlantirish (kuniga bir marta); yetarli bo'lsa — to'xtagan esselar qayta navbatga */
+/** Har soat: $1 qolganda va tugaganda — bittadan ogohlantirish; yetarli bo'lsa — to'xtagan esselar qayta navbatga */
 export async function watchEssayAi(opts: {
   apiKey: string | undefined;
   prisma: PrismaClient;
   queue: Queue<AnyEssayAiJob>;
-  alert: Alert;
+  alerts: AiAlerts;
   gate?: PauseGate;
   balance?: (apiKey: string) => Promise<number | null>;
 }): Promise<{ balance: number | null; requeued: number }> {
   if (!opts.apiKey) return { balance: null, requeued: 0 };
   const balance = await (opts.balance ?? deepseekBalance)(opts.apiKey).catch(() => null);
   if (balance === null) return { balance, requeued: 0 };
-  if (balance < LOW_BALANCE_USD) await opts.alert("deepseek-balance", balanceText(balance), 24 * 3600_000);
+  if (balance > LOW_BALANCE_USD) await opts.alerts.reset("deepseek");
+  else await opts.alerts.send("deepseek", balance <= 0 ? "empty" : "low", balanceText(balance));
   if (balance < REQUEUE_MIN_USD) return { balance, requeued: 0 };
   opts.gate?.clear();
   const requeued = await requeuePaused(opts.prisma, opts.queue);
