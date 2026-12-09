@@ -202,6 +202,8 @@ export const ESSAY_CANCELLED = "Qayta yuborishingiz yoki esseni o'chirishingiz m
 export const ESSAY_AI_PAUSED = "AI tekshiruvi vaqtincha to'xtadi. Ustozga xabar berildi: tiklangach essengiz o'zi qayta tekshiriladi.";
 export const NO_ESSAY_ERROR = "Rasmda esse matni topilmadi. Varoqni yorug' joyda, tekis va aniq qilib suratga oling.";
 export const AI_ESSAY_DAILY_LIMIT = 2;
+/** Guruhdagi o'quvchi to'lovi kechiksa (cheklangan rejim) ham kuniga shuncha AI esse tekshirtira oladi: esse to'lov sababli to'xtab qolmasin */
+export const GROUP_AI_ESSAY_DAILY_LIMIT = 1;
 export const ESSAY_STATUS_LABELS: Record<EssayStatusName, string> = {
   DRAFT: "Qoralama",
   AWAITING_PAYMENT: "To'lov kutilmoqda",
