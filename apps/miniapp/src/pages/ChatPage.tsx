@@ -21,7 +21,10 @@ export function ChatPage() {
     },
   });
   const count = chat.data?.messages.length ?? 0;
-  useEffect(() => end.current?.scrollIntoView({ block: "end" }), [count]);
+  // Jingalak qavs shart: yangi Chrome'da scrollIntoView Promise qaytaradi, React uni tozalash funksiyasi deb chaqirib yiqiladi
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [count]);
   const msgs = chat.data?.messages ?? [];
 
   const composer = (

@@ -196,7 +196,9 @@ function Stat({ label, value, tone, className = "" }: { label: string; value: st
 function FeeEditor({ groupId, fee, defaultFee, onSaved }: { groupId: string; fee: number | null; defaultFee: number | null; onSaved: () => void }) {
   const toast = useToast();
   const [v, setV] = useState(fee ? String(fee) : "");
-  useEffect(() => setV(fee ? String(fee) : ""), [fee, groupId]);
+  useEffect(() => {
+    setV(fee ? String(fee) : "");
+  }, [fee, groupId]);
   const save = useMutation({
     mutationFn: () => api.setGroupFee(groupId, v ? Number(v) : null),
     onSuccess: () => {
