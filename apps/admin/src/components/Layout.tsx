@@ -54,7 +54,9 @@ function Sidebar({ sections, user }: { sections: NavSection[]; user: Session["us
         <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">Ona tili</span>
       </div>
       <NavList sections={sections} />
-      <ViewSwitch />
+      <div className="px-3 pb-1">
+        <ViewSwitch />
+      </div>
       <UserRow user={user} />
     </aside>
   );
