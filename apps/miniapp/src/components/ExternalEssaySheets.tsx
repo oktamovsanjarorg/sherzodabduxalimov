@@ -2,6 +2,7 @@ import type { MyExternalResultDetail } from "@onatili/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../lib/api";
+import { PageViewer } from "./PageViewer";
 
 /** Offline test essesi: o'quvchining o'z varoqlari (rasm) va ustoz tekshirgan matn */
 export function ExternalEssaySheets({ r }: { r: MyExternalResultDetail }) {
@@ -44,9 +45,9 @@ function Sheet({ id, n }: { id: string; n: number }) {
         <span className="block px-3 py-1.5 text-xs text-hint">{n + 1}-varoq · kattalashtirish uchun bosing</span>
       </button>
       {full && (
-        <div className="fixed inset-0 z-50 overflow-auto bg-black/90" onClick={() => setFull(false)}>
-          <div className="mx-auto w-[200%] max-w-none sm:w-full sm:max-w-3xl">{page}</div>
-        </div>
+        <PageViewer title={`${n + 1}-varoq`} onClose={() => setFull(false)}>
+          {page}
+        </PageViewer>
       )}
     </>
   );

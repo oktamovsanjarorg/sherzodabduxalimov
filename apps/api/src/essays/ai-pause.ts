@@ -27,8 +27,8 @@ type AlertKind = "low" | "empty" | "key";
 export interface AiAlerts {
   /** Bir holat haqida faqat bir marta yuboriladi (true — hozir yuborildi), hisob tiklanguncha takrorlanmaydi */
   send(provider: Provider, kind: AlertKind, text: string): Promise<boolean>;
-  /** Hisob tiklandi: keyingi safar yana ogohlantiriladi. olderThanMs — faqat shundan eski belgilar */
-  reset(provider: Provider, olderThanMs?: number): Promise<unknown>;
+  /** Hisob tiklandi: shu holatlar haqida keyingi safar yana ogohlantiriladi. olderThanMs — faqat shundan eski belgilar */
+  reset(provider: Provider, kinds: AlertKind[], olderThanMs?: number): Promise<unknown>;
 }
 
 /** To'xtagan esse hali avtomatik qayta navbatga qo'yiladi: o'quvchi o'zi qayta yubormaydi (har urinish GPT'ga pul sarflaydi) */
@@ -56,7 +56,7 @@ export class PauseGate {
   }
 }
 
-const alertKey = (provider: Provider, kind: AlertKind | "") => `ai-alert:${provider}:${kind}`;
+const alertKey = (provider: Provider, kind: AlertKind) => `ai-alert:${provider}:${kind}`;
 
 /**
  * Egalarga (TEACHER) Telegram xabari. Yuborilgani AppSetting'da belgilanadi: worker qayta ishga tushsa (deploy) ham takrorlanmaydi,
@@ -77,9 +77,9 @@ export function ownerAlerts(prisma: PrismaClient, send: (chatId: string, text: s
       for (const o of owners) await send(String(o.telegramId), text);
       return true;
     },
-    reset: (provider, olderThanMs = 0) =>
+    reset: (provider, kinds, olderThanMs = 0) =>
       prisma.appSetting.deleteMany({
-        where: { key: { startsWith: alertKey(provider, "") }, ...(olderThanMs ? { updatedAt: { lt: new Date(Date.now() - olderThanMs) } } : {}) },
+        where: { key: { in: kinds.map((k) => alertKey(provider, k)) }, ...(olderThanMs ? { updatedAt: { lt: new Date(Date.now() - olderThanMs) } } : {}) },
       }),
   };
 }
@@ -146,10 +146,27 @@ export async function watchEssayAi(opts: {
   if (!opts.apiKey) return { balance: null, requeued: 0 };
   const balance = await (opts.balance ?? deepseekBalance)(opts.apiKey).catch(() => null);
   if (balance === null) return { balance, requeued: 0 };
-  if (balance > LOW_BALANCE_USD) await opts.alerts.reset("deepseek");
+  if (balance > LOW_BALANCE_USD) await opts.alerts.reset("deepseek", ["low", "empty", "key"]);
   else await opts.alerts.send("deepseek", balance <= 0 ? "empty" : "low", balanceText(balance));
   if (balance < REQUEUE_MIN_USD) return { balance, requeued: 0 };
   opts.gate?.clear();
   const requeued = await requeuePaused(opts.prisma, opts.queue);
   return { balance, requeued };
+}
+
+/**
+ * Har soat: OpenAI qoldig'i $1 ga tushganda bitta ogohlantirish. Qoldiq hisoblab topiladi (kiritilgan summa − haqiqiy sarf),
+ * shuning uchun «tugadi» deyilmaydi: uni faqat OpenAI'ning o'z xatosi bildiradi (pauseOnAccountError).
+ */
+export async function watchOpenaiBalance(alerts: AiAlerts, balance: () => Promise<number | null>): Promise<void> {
+  const usd = await balance();
+  if (usd === null) return;
+  if (usd > LOW_BALANCE_USD) await alerts.reset("gpt", ["low"]);
+  else
+    await alerts.send(
+      "gpt",
+      "low",
+      `💳 OpenAI hisobida taxminan <b>$${usd.toFixed(2)}</b> qoldi. Tugasa esse tekshiruvi to'xtaydi: oldindan to'ldirib qo'ying.\n\n` +
+        "To'ldirgach, yangi qoldiqni <b>Hisob-kitob → AI hisoblari</b>da kiriting.",
+    );
 }

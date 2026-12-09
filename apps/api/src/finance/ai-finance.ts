@@ -1,4 +1,4 @@
-import { Prisma } from "@onatili/db";
+import { Prisma, type PrismaClient } from "@onatili/db";
 import {
   AI_PROVIDERS,
   spentFromBalances,
@@ -15,7 +15,7 @@ import { deepseekBalance } from "../ai/deepseek";
 import { openaiDailyCosts } from "../ai/openai-costs";
 import type { Env } from "../config/env";
 import type { PrismaService } from "../prisma/prisma.service";
-import { pricesOf, usdRate } from "./finance-settings";
+import { loadFinanceSettings, pricesOf, usdRate } from "./finance-settings";
 
 const DAY = 86_400_000;
 const TZ = 5 * 3600_000;
@@ -79,13 +79,21 @@ function sumFrom(m: DayCost, from: string): number | null {
 }
 
 /** Ustoz kiritgan qoldiq + keyingi to'ldirishlar − keyingi sarf (qoldiq kiritilgan kun to'liq sanaladi: ehtiyotkor baho) */
-async function estimate(prisma: PrismaService, p: AiProvider, s: FinanceSettings, rate: number | null, cost: DayCost) {
+async function estimate(prisma: PrismaClient, p: AiProvider, s: FinanceSettings, rate: number | null, cost: DayCost) {
   const anchor = s.balances?.[p];
   if (!anchor) return null;
   const at = new Date(anchor.at);
   const tops = await prisma.expense.findMany({ where: { category: "AI", provider: p, createdAt: { gt: at } }, select: { amount: true, currency: true } });
   const topped = tops.reduce((sum, t) => sum + (t.currency === "USD" ? t.amount : rate ? t.amount / rate : 0), 0);
   return Math.max(0, anchor.usd + topped - (sumFrom(cost, tkDay(at)) ?? 0));
+}
+
+/** OpenAI qoldig'i: ustoz kiritgan summa − haqiqiy sarf. Qoldiq kiritilmagan yoki haqiqiy sarf noma'lum bo'lsa — null (taxmin bilan ogohlantirilmaydi) */
+export async function openaiBalance(prisma: PrismaClient, adminKey: string | undefined): Promise<number | null> {
+  const s = await loadFinanceSettings(prisma);
+  if (!s.balances?.openai) return null;
+  const real = await openaiDailyCosts(adminKey);
+  return real && estimate(prisma, "openai", s, (await usdRate(s)).rate, real);
 }
 
 function configured(env: Env, p: AiProvider) {

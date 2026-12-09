@@ -1,10 +1,11 @@
 import { DEFAULT_PRICES, financeSettingsInput, type FinanceSettings, type ModelPrice } from "@onatili/shared";
+import type { PrismaClient } from "@onatili/db";
 import type { PrismaService } from "../prisma/prisma.service";
 import { cbuUsdRate } from "./usd-rate";
 
 const KEY = "finance";
 
-export async function loadFinanceSettings(prisma: PrismaService): Promise<FinanceSettings> {
+export async function loadFinanceSettings(prisma: PrismaClient): Promise<FinanceSettings> {
   const row = await prisma.appSetting.findUnique({ where: { key: KEY } });
   const r = financeSettingsInput.safeParse(row?.value ?? {});
   return r.success ? r.data : {};

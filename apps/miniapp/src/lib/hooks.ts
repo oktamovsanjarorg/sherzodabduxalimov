@@ -2,6 +2,9 @@ import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { isInTelegram, tg } from "./telegram";
 
+/** Ochiq ekranlar ketma-ketligi: "orqaga" faqat eng ustidagisiga tegishli (sahifa ustida varoq ochiq bo'lsa — varoq yopiladi) */
+const backStack: symbol[] = [];
+
 /** Ichki sahifalarda Telegram'ning "orqaga" tugmasini ko'rsatadi */
 export function useBackButton(onBack?: () => void) {
   const navigate = useNavigate();
@@ -11,12 +14,19 @@ export function useBackButton(onBack?: () => void) {
   useEffect(() => {
     const back = tg?.BackButton;
     if (!back || !isInTelegram) return;
-    const handler = () => (cb.current ? cb.current() : navigate(-1));
+    const me = Symbol("back");
+    backStack.push(me);
+    const handler = () => {
+      if (backStack.at(-1) !== me) return;
+      if (cb.current) cb.current();
+      else navigate(-1);
+    };
     back.show();
     back.onClick(handler);
     return () => {
       back.offClick(handler);
-      back.hide();
+      backStack.splice(backStack.indexOf(me), 1);
+      if (!backStack.length) back.hide();
     };
   }, [navigate]);
 }

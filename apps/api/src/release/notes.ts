@@ -11,6 +11,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-10-essay-zoom",
+    title: "O'quvchi esse varog'ini kattalashtirib ko'radi",
+    items: [
+      "O'quvchi esse natijasida istalgan varoqni bosib <b>to'liq ekranda</b> ochadi va ikki barmoq bilan yoki + tugmasi bilan kattalashtiradi. Bot orqali yuborilgan esselarda ham, offline test esselarida ham ishlaydi.",
+      "OpenAI hisobida ham taxminan <b>$1 qolganda</b> bir marta xabar keladi. Hisob to'g'ri chiqishi uchun to'ldirgach yangi qoldiqni <b>Hisob-kitob → AI hisoblari</b>da kiriting.",
+    ],
+  },
+  {
     id: "2026-12-09-ai-balance-alerts",
     title: "AI hisobi haqida eslatmalar kamaydi",
     items: [
