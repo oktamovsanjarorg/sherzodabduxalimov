@@ -157,9 +157,12 @@ export function Drawer({ sections, user, onClose }: { sections: NavSection[]; us
           </button>
         </div>
         <NavList sections={sections} />
-        <ViewSwitch />
-        <div className="border-t border-line px-4 py-3">
-          <button className="btn w-full bg-surface text-red-700 hover:bg-red-50" onClick={logout}>
+        <div className="flex items-center border-t border-line px-3 py-1.5">
+          <ViewSwitch />
+          <button
+            className="ml-auto flex h-9 items-center gap-1 whitespace-nowrap rounded-lg px-1.5 text-[13px] font-medium text-red-700 hover:bg-red-50"
+            onClick={logout}
+          >
             <LogOut size={16} /> Chiqish
           </button>
         </div>

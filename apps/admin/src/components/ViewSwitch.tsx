@@ -27,15 +27,19 @@ export function ViewSwitch() {
     }
   };
   return (
-    <div className="border-t border-line px-4 py-3">
-      <p className="mb-2 text-[12px] font-semibold text-ink-4">Ilovani ko'rish</p>
-      <div className="flex gap-2">
-        {VIEWS.map(({ view, Icon }) => (
-          <button key={view} type="button" className="btn flex-1 bg-surface px-2 text-ink-2" disabled={busy} onClick={() => void go(view)}>
-            <Icon size={16} /> {STAFF_VIEW_LABELS[view]}
-          </button>
-        ))}
-      </div>
+    <div className="flex items-center gap-0.5" role="group" aria-label="Ilovani ko'rish">
+      {VIEWS.map(({ view, Icon }) => (
+        <button
+          key={view}
+          type="button"
+          className="flex h-9 items-center gap-1 whitespace-nowrap rounded-lg px-1.5 text-[13px] font-medium text-ink-2 hover:bg-surface-3/70 hover:text-ink disabled:opacity-50"
+          disabled={busy}
+          onClick={() => void go(view)}
+          title={`Ilovani ko'rish: ${STAFF_VIEW_LABELS[view]}`}
+        >
+          <Icon size={16} className="text-ink-3" /> {STAFF_VIEW_LABELS[view]}
+        </button>
+      ))}
     </div>
   );
 }
