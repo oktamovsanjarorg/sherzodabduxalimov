@@ -11,6 +11,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-09-group-essay-daily",
+    title: "Guruh o'quvchilari to'lov kechiksa ham esse tekshirtira oladi",
+    items: [
+      "Guruhga biriktirilgan o'quvchi to'lovi kechikkan bo'lsa ham botda <b>kuniga 1 ta</b> esseni AI'ga tekshirtira oladi (avval faqat bir marta mumkin edi).",
+      "Online va guruhsiz o'quvchilar uchun hech narsa o'zgarmadi. Siz «yopiq» qilgan o'quvchiga bu imtiyoz berilmaydi. To'lovi joyida o'quvchilar avvalgidek kuniga 2 ta.",
+    ],
+  },
+  {
     id: "2026-12-09-bot-mirror",
     title: "«Xabarlar» — botdagi hamma jarayon bir joyda",
     items: [

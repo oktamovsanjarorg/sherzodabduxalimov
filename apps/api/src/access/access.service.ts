@@ -43,6 +43,12 @@ export class AccessService {
     return p?.group?.isActive ? { id: p.group.id, name: p.group.name } : null;
   }
 
+  /** Faol guruhga biriktirilgan va ustoz «yopiq» qilmagan o'quvchi (online va guruhsizlar emas) */
+  async inOpenGroup(userId: string): Promise<boolean> {
+    const p = await this.prisma.studentProfile.findUnique({ where: { userId }, select: { accessMode: true, group: { select: { isActive: true } } } });
+    return !!p?.group?.isActive && p.accessMode !== "CLOSED";
+  }
+
   /** Bitta so'rov ichida qayta-qayta ishlatish uchun: "pullik kontent ochiqmi?" */
   async canAccessPaid(user: JwtUser): Promise<boolean> {
     if (this.isStaff(user.role)) return true;
