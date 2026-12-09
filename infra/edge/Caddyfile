@@ -21,7 +21,7 @@
 	metrics
 }
 
-# Mini App (Telegram). Eski domen sherzodabduxalimov.uzbek-talim.uz shu yerga yo'naltiriladi
+# Mini App (Telegram)
 app.sherzodabduxalimov.uz {
 	encode zstd gzip
 
@@ -44,13 +44,6 @@ app.sherzodabduxalimov.uz {
 			roll_keep 5
 		}
 	}
-}
-
-# Eski domen: hamma narsa yangisiga (eski xabarlardagi tugmalar ham ishlaydi)
-sherzodabduxalimov.uzbek-talim.uz {
-	header -Server
-	redir /admin* https://admin.sherzodabduxalimov.uz{uri} permanent
-	redir https://app.sherzodabduxalimov.uz{uri} permanent
 }
 
 # Ustozning profil sayti: /home/ubuntu/ustoz-site, konteyner ustoz-web
