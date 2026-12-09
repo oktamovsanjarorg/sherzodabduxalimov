@@ -26,6 +26,7 @@ import { TestsModule } from "./tests/tests.module";
 import { ReviewModule } from "./review/review.module";
 import { UsersModule } from "./users/users.module";
 import { ChatModule } from "./chat/chat.module";
+import { FinanceModule } from "./finance/finance.module";
 
 @Global()
 @Module({})
@@ -67,6 +68,7 @@ export class AppModule {
         AnnounceModule,
         GoldModule,
         ChatModule,
+        FinanceModule,
       ],
       controllers: [HealthController],
     };

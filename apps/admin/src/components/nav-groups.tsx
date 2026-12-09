@@ -3,6 +3,7 @@ import {
   BookOpen,
   CalendarCheck,
   ChartColumn,
+  Calculator,
   ClipboardCheck,
   ClipboardList,
   DatabaseBackup,
@@ -88,6 +89,8 @@ export function useNav(): { sections: NavSection[]; tabs: NavItem[]; all: NavIte
       items: [
         ...only(can("STATS"), { to: "/stats", label: "Statistika", Icon: ChartColumn, match: /^\/stats/ }),
         ...only(can("STATS"), { to: "/advisor", label: "Yordamchi", Icon: Sparkles, match: /^\/advisor/ }),
+        // Pul: faqat ega
+        ...only(owner, { to: "/finance", label: "Hisob-kitob", Icon: Calculator, match: /^\/finance/ }),
       ],
     },
     {

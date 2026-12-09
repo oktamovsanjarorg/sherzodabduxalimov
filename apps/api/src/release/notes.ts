@@ -11,6 +11,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-09-finance",
+    title: "Yangi bo'lim: Hisob-kitob",
+    items: [
+      "Menyuda <b>Tahlil → Hisob-kitob</b> (faqat sizga ko'rinadi): oyning kirimi, chiqimi va foydasi, oxirgi 6 oy diagrammasi.",
+      "<b>Chiqimlar</b>: server, reklama, maosh, ijara, AI hisobini to'ldirish — so'mda yoki dollarda yozasiz. Dollar Markaziy bank kursida hisoblanadi.",
+      "<b>AI hisoblari</b>: har bir AI (OpenAI, DeepSeek, Gemini) uchun qoldiq, bugun/7/30 kunlik sarf, qancha kunga yetishi. DeepSeek qoldig'i hisobdan avtomatik; OpenAI va Gemini uchun kabinetdagi qoldiqni bir marta kiriting.",
+    ],
+  },
+  {
     id: "2026-12-09-telegram-inbox",
     title: "«Xabarlar» endi Telegram'dek",
     items: [
