@@ -17,9 +17,10 @@ export interface ChildAttendanceRecord {
   note: string | null;
 }
 
-/** Ustoz baholagan esse (AI bahosi ko'rsatilmaydi: yakuniy baho ustozniki) */
+/** Esse natijasi. source "ai": AI taxmini, ustoz hali ko'rmagan (yakuniy baho emas) */
 export interface ChildEssay {
   id: string;
+  source: "teacher" | "ai";
   /** essay — bot/guruh essesi; test — offline test ichidagi yozma ish */
   kind: "essay" | "test";
   title: string;
@@ -57,6 +58,8 @@ export interface ChildDetail {
     records: ChildAttendanceRecord[];
   };
   tests: MyExternalResult[];
+  /** Topshirilgan, lekin ustoz hali e'lon qilmagan testlar (natijasiz) */
+  pendingTests: { id: string; title: string; takenAt: string | null }[];
   essays: ChildEssay[];
   payments: ChildPayments;
   highlights: ChildHighlight[];

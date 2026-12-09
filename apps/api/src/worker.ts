@@ -22,6 +22,7 @@ import { VIDEO_QUEUE, redisConnection, type TranscodeJob } from "./media/queue";
 import { transcode } from "./media/transcode";
 import { NOTIFY_QUEUE, createNotifyQueue, type NotifyJob } from "./notify/notify.service";
 import { deleteTelegramMessage, editTelegramMessage, sendTelegramMessage, sendTelegramVoice } from "./notify/telegram";
+import { logBotOut, logNotifyJob } from "./notify/chat-log";
 import { ANNOUNCE_QUEUE, recordDelivery, recordFinalFailure, runAnnouncement, type AnnounceJob } from "./announce/announce-runner";
 
 const env = loadEnv();
@@ -89,6 +90,8 @@ const notifier = new Worker<NotifyJob>(
         ? await editTelegramMessage(env.BOT_TOKEN, d.chatId, d.editMessageId, d.text, extra?.rich)
         : await sendTelegramMessage(env.BOT_TOKEN, d.chatId, d.text, d.button, d.keyboard, extra);
     if (r.ok || r.status === 403 || r.status === 400) await recordDelivery(prisma, job, r);
+    // Yozishma tarixi: bot shu odamga nima yuborgani (xato bo'lsa ham xabar yuborilishi to'xtamaydi)
+    if (r.ok) await logNotifyJob(prisma, d, r.fileId).catch((e: Error) => console.warn(`[chat-log] ${e.message}`));
     if (r.ok && d.notice && r.messageId) {
       await prisma.staffNotice
         .create({ data: { kind: d.notice.kind, refId: d.notice.refId, chatId: BigInt(d.chatId), messageId: r.messageId } })
@@ -234,7 +237,10 @@ const voice = new Worker<VoiceJob>(
   VOICE_QUEUE,
   async (job) => {
     const r = await processVoice(prisma, env.MEDIA_DIR, job.data.voiceId, (chatId, ogg, caption, durationSec) =>
-      sendTelegramVoice(env.BOT_TOKEN, String(chatId), ogg, { caption, durationSec: durationSec ?? undefined }),
+      sendTelegramVoice(env.BOT_TOKEN, String(chatId), ogg, { caption, durationSec: durationSec ?? undefined }).then(async (r) => {
+        if (r.ok) await logBotOut(prisma, String(chatId), caption ?? "", { kind: "voice", fileId: r.voiceFileId }).catch(() => {});
+        return r;
+      }),
     );
     if (r) console.log(`[voice] ${job.data.voiceId}: ${r.durationSec ?? "?"} s, yuborildi`);
   },

@@ -43,9 +43,30 @@ export function AttendanceSection({ d }: { d: ChildDetail }) {
 }
 
 export function TestsSection({ d }: { d: ChildDetail }) {
-  const navigate = useNavigate();
-  if (!d.tests.length)
+  if (!d.tests.length && !d.pendingTests.length)
     return <Empty Icon={FileSpreadsheet} title="Hali test natijasi yo'q" hint="Ustoz offline test natijalarini e'lon qilganda shu yerda chiqadi." />;
+  return (
+    <>
+      {d.pendingTests.length > 0 && (
+        <ul className="card mb-3 divide-y divide-hint/10 py-1">
+          {d.pendingTests.map((t) => (
+            <li key={t.id} className="flex items-center gap-3 py-2.5">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold">{t.title}</span>
+                <span className="block text-xs text-hint">{t.takenAt ? `${formatDate(t.takenAt)} · ` : ""}natija ustoz tekshirgach chiqadi</span>
+              </span>
+              <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-600">Tekshirilmoqda</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {d.tests.length > 0 && <TestList d={d} />}
+    </>
+  );
+}
+
+function TestList({ d }: { d: ChildDetail }) {
+  const navigate = useNavigate();
   return (
     <ul className="card divide-y divide-hint/10 py-1">
       {d.tests.map((t) => (
@@ -83,8 +104,9 @@ function EssayItem({ e }: { e: ChildEssay }) {
           <span className="block text-xs text-hint">
             {e.kind === "test" ? "Offline test yozma ishi" : "Esse"} · {formatDate(e.date)}
           </span>
+          {e.source === "ai" && <span className="mt-1 block text-xs font-semibold text-amber-600">AI taxmini · ustoz hali ko'rmagan</span>}
         </span>
-        <span className={`rounded-full px-2.5 py-1 text-xs font-extrabold ${pctTone((e.score / e.max) * 100)}`}>
+        <span className={`rounded-full px-2.5 py-1 text-xs font-extrabold ${e.source === "ai" ? "bg-hint/15 text-hint" : pctTone((e.score / e.max) * 100)}`}>
           {formatScore(e.score)}/{e.max}
         </span>
         {detail && <ChevronDown size={16} className={`mt-1 text-hint transition-transform ${open ? "rotate-180" : ""}`} />}
@@ -115,7 +137,8 @@ function EssayItem({ e }: { e: ChildEssay }) {
 }
 
 export function EssaysSection({ d }: { d: ChildDetail }) {
-  if (!d.essays.length) return <Empty Icon={PenLine} title="Hali baholangan esse yo'q" hint="Ustoz baholagan esselar va ustoz izohi shu yerda ko'rinadi." />;
+  if (!d.essays.length)
+    return <Empty Icon={PenLine} title="Hali baholangan esse yo'q" hint="Farzandingiz yozgan esselar, ustoz bahosi va izohi shu yerda ko'rinadi." />;
   return (
     <ul className="space-y-2">
       {d.essays.map((e) => (

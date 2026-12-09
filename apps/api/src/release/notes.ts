@@ -11,6 +11,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-09-bot-mirror",
+    title: "«Xabarlar» — botdagi hamma jarayon bir joyda",
+    items: [
+      "<b>Xabarlar</b> bo'limida endi har bir ota-ona va o'quvchi bilan botning butun yozishmasi ko'rinadi: bot yuborgan davomat, natija, e'lonlar (🤖 belgisi bilan), odam bosgan /start, raqam ulashish va hokazo.",
+      "<b>Yangi xabar</b> tugmasi: istalgan ota-ona yoki o'quvchini (ism, telefon yoki farzand ismi bo'yicha) topib, botdan yozing.",
+      "Ota-onalar ilovasida endi e'lon qilinmagan test ham «Tekshirilmoqda» bo'lib, AI tekshirgan esselar esa «AI taxmini · ustoz hali ko'rmagan» yorlig'i bilan ko'rinadi. Test natijalari siz <b>Offline testlar</b>da «Xabar yuborish»ni bosgandan keyin ochiladi.",
+    ],
+  },
+  {
     id: "2026-12-09-parent-chat",
     title: "Ota-onalar xabari endi yo'qolmaydi + yangi ota-ona paneli",
     items: [

@@ -1,34 +1,15 @@
 import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
-import {
-  ESSAY_MAX_SCORE,
-  ESSAY_RUBRIC,
-  childHighlights,
-  periodLabel,
-  tashkentToday,
-  type ChildDetail,
-  type ChildEssay,
-  type ChildPayments,
-} from "@onatili/shared";
+import { childHighlights, periodLabel, tashkentToday, type ChildDetail, type ChildPayments } from "@onatili/shared";
 import { fullName } from "../advisor/facts";
 import { defaultMonthlyFee, effectiveFee } from "../billing/fee";
 import { coverage, effective, ymdOf } from "../billing/offline-period";
-import { visibleToStudent } from "../essays/visibility";
 import { ExternalService } from "../external/external.service";
-import type { StoredReview } from "../external/offline-essay-runner";
 import { PrismaService } from "../prisma/prisma.service";
+import { childEssays, pendingTests } from "./child-essays";
 
 const DAY = 86_400_000;
-/** Offline test essesi 24 ballik mezon bo'yicha */
-const TEST_ESSAY_MAX = 24;
 /** Shuncha va undan ko'p o'quvchiga bir kunda faqat «1» qo'yilgan bo'lsa — bu baho emas, belgi */
 const MARK_ONLY_MIN = 5;
-
-interface Criterion {
-  label?: string;
-  score?: number;
-  max?: number;
-  comment?: string | null;
-}
 
 /**
  * Ota-ona paneli: bitta farzand haqida hamma narsa — davomat, offline testlar, ustoz baholagan esselar, to'lov holati.
@@ -55,10 +36,11 @@ export class ChildViewService {
       },
     });
     if (!sp) throw new NotFoundException("Farzand topilmadi");
-    const [attendance, tests, essays, payments] = await Promise.all([
+    const [attendance, tests, pending, essays, payments] = await Promise.all([
       this.attendance(studentId),
       this.external.forStudent(studentId, 20, { publishedOnly: true }),
-      this.essays(studentId, sp.userId),
+      pendingTests(this.prisma, studentId),
+      childEssays(this.prisma, studentId, sp.userId),
       this.payments(studentId, sp.userId, sp.group, sp.startedOn),
     ]);
     const base = { attendance, tests, essays, payments };
@@ -68,6 +50,7 @@ export class ChildViewService {
       groupName: sp.group?.name ?? null,
       schedule: sp.group?.schedule ?? null,
       ...base,
+      pendingTests: pending,
       highlights: childHighlights(base, tashkentToday()),
     };
   }
@@ -116,67 +99,6 @@ export class ChildViewService {
       _count: { grade: true },
     });
     return new Set(days.filter((d) => d._count.grade >= MARK_ONLY_MIN && d._min.grade === 1 && d._max.grade === 1).map((d) => `${d.groupId}|${ymdOf(d.date)}`));
-  }
-
-  /** Ustoz baholagan esselar: bot/guruh essesi (ustoz bahosi) va offline test ichidagi yozma ish */
-  private async essays(studentId: string, userId: string): Promise<ChildEssay[]> {
-    const [own, tests] = await Promise.all([
-      this.prisma.essay.findMany({
-        where: { userId, ...visibleToStudent, reviews: { some: { source: "TEACHER" } } },
-        orderBy: { createdAt: "desc" },
-        take: 20,
-        select: {
-          id: true,
-          prompt: true,
-          createdAt: true,
-          reviews: { where: { source: "TEACHER" }, orderBy: { createdAt: "desc" }, take: 1, select: { totalScore: true, feedback: true, criteria: true } },
-        },
-      }),
-      this.prisma.externalResult.findMany({
-        where: { studentId, essayScore: { not: null }, test: { publishedAt: { not: null } } },
-        orderBy: { test: { takenAt: "desc" } },
-        take: 20,
-        select: { id: true, essayScore: true, submittedAt: true, test: { select: { title: true, takenAt: true } }, essay: { select: { review: true } } },
-      }),
-    ]);
-    const fromOwn = own.flatMap((e): ChildEssay[] => {
-      const r = e.reviews[0];
-      if (!r) return [];
-      const crit = Array.isArray(r.criteria) ? (r.criteria as Criterion[]) : [];
-      return [
-        {
-          id: e.id,
-          kind: "essay",
-          title: e.prompt,
-          score: r.totalScore,
-          max: ESSAY_MAX_SCORE,
-          date: e.createdAt.toISOString(),
-          comment: r.feedback,
-          bands: crit.map((c) => ({ label: c.label ?? "", score: c.score ?? 0, max: c.max ?? 0, comment: c.comment ?? null })),
-          resultId: null,
-        },
-      ];
-    });
-    const fromTests = tests.map((t): ChildEssay => {
-      const rv = t.essay?.review as StoredReview | null | undefined;
-      // Ustoz tahlili faqat natijadagi ball aynan shu tahlildan bo'lsa ko'rsatiladi
-      const shown = rv && rv.total === t.essayScore ? rv : null;
-      return {
-        id: t.id,
-        kind: "test",
-        title: t.test.title,
-        score: t.essayScore ?? 0,
-        max: TEST_ESSAY_MAX,
-        date: (t.submittedAt ?? t.test.takenAt ?? new Date(0)).toISOString(),
-        comment: shown?.comment ?? null,
-        bands:
-          shown && !shown.special
-            ? ESSAY_RUBRIC.map((c) => ({ label: c.label, score: shown.scores[c.key] ?? 0, max: c.max, comment: shown.comments?.[c.key] ?? null }))
-            : [],
-        resultId: t.id,
-      };
-    });
-    return [...fromOwn, ...fromTests].sort((a, b) => b.date.localeCompare(a.date));
   }
 
   private async payments(studentId: string, userId: string, group: { monthlyFeeUzs: number | null } | null, startedOn: Date | null): Promise<ChildPayments> {

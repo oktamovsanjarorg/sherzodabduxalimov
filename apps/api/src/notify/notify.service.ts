@@ -26,6 +26,8 @@ export interface NotifyJob {
   editMessageId?: number;
   /** Ustozga hal qilinadigan karta: yuborilgach xabar id'si StaffNotice'ga yoziladi */
   notice?: { kind: "st" | "pl" | "pay" | "msg"; refId: string };
+  /** Yozishmada allaqachon saqlangan (ustoz javobi): worker uni «bot xabari» sifatida qayta yozmaydi */
+  chatLogged?: boolean;
 }
 
 export function createNotifyQueue(redisUrl: string, prefix: string) {
@@ -68,9 +70,9 @@ export class NotifyService implements OnModuleDestroy {
     return this.queue.add("send", { chatId: String(chatId), text, keyboard, ...(rich ? { extra: { rich } } : {}), ...(notice ? { notice } : {}) });
   }
   /** Yozishma: matn yoki (copy bo'lsa) boshqa chatdagi media nusxasi; notice bo'lsa karta id'si saqlanadi */
-  async sendChat(chatId: bigint | string | null, text: string, extra: TgExtra = {}, notice?: NotifyJob["notice"]) {
+  async sendChat(chatId: bigint | string | null, text: string, extra: TgExtra = {}, notice?: NotifyJob["notice"], chatLogged = false) {
     if (chatId === null) return null;
-    return this.queue.add("send", { chatId: String(chatId), text, extra, ...(notice ? { notice } : {}) });
+    return this.queue.add("send", { chatId: String(chatId), text, extra, ...(notice ? { notice } : {}), ...(chatLogged ? { chatLogged } : {}) });
   }
   async sendWithButton(chatId: bigint | string | null, text: string, button?: NotifyJob["button"]) {
     if (chatId === null) return null;

@@ -19,7 +19,8 @@ export interface ChatMessageView {
   mediaKind: ChatMediaKind | null;
   /** OUT: javob yozgan xodim («Ustoz» yoki ismi — admin panelda) */
   authorName: string | null;
-  via: "bot" | "app" | "admin";
+  /** system: botning o'zi yuborgan xabar (davomat, natija, e'lon, salomlashuv) yoki odamning bot amali (/start, raqam) */
+  via: "bot" | "app" | "admin" | "system";
   createdAt: string;
 }
 
@@ -35,6 +36,15 @@ export interface ChatThreadRow {
   lastDirection: "IN" | "OUT";
   /** Javob kutayotgan xabarlar soni */
   waiting: number;
+}
+
+/** Admin: «Yangi xabar» — istalgan odamni topish */
+export interface ChatPerson {
+  userId: string;
+  name: string;
+  role: "PARENT" | "STUDENT";
+  about: string | null;
+  username: string | null;
 }
 
 export interface ChatThread {

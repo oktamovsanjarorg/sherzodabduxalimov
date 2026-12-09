@@ -1,10 +1,12 @@
-import type { ChatThread, ChatThreadRow } from "@onatili/shared";
+import type { ChatPerson, ChatThread, ChatThreadRow } from "@onatili/shared";
 import { loadSession } from "./session";
 import { ApiError, json, request } from "./api";
 
 /** Yozishma (ota-ona va o'quvchilar bilan) API'si */
 export const chatApi = {
-  threads: (q = "") => request<ChatThreadRow[]>(`/admin/chat${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ""}`),
+  threads: (q = "", waiting = false) =>
+    request<ChatThreadRow[]>(`/admin/chat?${new URLSearchParams({ ...(q.trim() ? { q: q.trim() } : {}), ...(waiting ? { filter: "waiting" } : {}) })}`),
+  people: (q: string) => request<ChatPerson[]>(`/admin/chat/people?q=${encodeURIComponent(q.trim())}`),
   thread: (userId: string) => request<ChatThread>(`/admin/chat/${userId}`),
   reply: (userId: string, text: string) => request<ChatThread>(`/admin/chat/${userId}/reply`, json("POST", { text })),
   handled: (userId: string) => request<{ ok: true }>(`/admin/chat/${userId}/handled`, json("POST")),

@@ -3,6 +3,7 @@
  * ustoz esa o'sha kartaga Reply qilib javob beradi. Hamma qaror API'da (internal/inbox)
  */
 import type { Bot, Context } from "grammy";
+import { inboxed } from "./mirror";
 
 type Internal = <T>(path: string, body: object) => Promise<T>;
 type Media = { kind: "photo" | "voice" | "video" | "document" | "audio"; fileId: string };
@@ -30,6 +31,7 @@ export function registerInbox(bot: Bot, internal: Internal, redact: (e: unknown)
     const m = ctx.message;
     if (ctx.chat.type !== "private" || m.text?.startsWith("/")) return;
     const media = mediaOf(m);
+    inboxed.add(ctx);
     try {
       const r = await internal<{ status: string; name?: string }>("inbox", {
         telegramId: ctx.from.id,
