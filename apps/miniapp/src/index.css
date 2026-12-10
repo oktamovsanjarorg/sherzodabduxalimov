@@ -3,26 +3,41 @@
 @tailwind utilities;
 
 @layer base {
-  /* JS ishga tushguncha ham sahifa to'g'ri ranglarda chiqishi uchun */
+  /* Fon admin paneldagi yashil bilan bir xil. --c-surface va --c-section o'zgarsa, lib/telegram.ts dagi CHROME ham o'zgaradi */
   :root {
-    --c-bg: 255 255 255;
-    --c-surface: 243 244 246;
-    --c-section: 255 255 255;
-    --c-text: 17 24 39;
-    --c-hint: 107 114 128;
+    --c-bg: 251 253 251;
+    --c-surface: 219 231 222;
+    --c-section: 251 253 251;
+    --c-text: 21 32 29;
+    --c-hint: 76 90 84;
     --c-link: 15 118 110;
     --c-danger: 220 38 38;
+    --c-danger-text: 185 28 28;
+    --c-success: 22 140 66;
+    --c-success-text: 22 101 52;
     /* Brend: landing bilan bir xil to'q yashil va oltin */
     --c-brand: 13 74 66;
-    --c-gold: 154 114 41;
+    --c-brand-text: 13 74 66;
+    --c-gold: 127 93 31;
     --brand-soft-alpha: 0.1;
   }
-  /* Telegram tungi rejimi: to'q yashil qora fonda ko'rinmaydi, shuning uchun ochroq.
-     #23907c: oq matn bilan ~4:1, qorong'i fon bilan ~4:1 kontrast */
+  /* Tungi rejim: to'q yashil fon. Tugma foni (--c-brand) oq matn bilan o'qiladi, yozuv va belgilar (--c-brand-text) undan ochroq */
   [data-scheme="dark"] {
-    --c-brand: 35 144 124;
+    --c-bg: 18 48 42;
+    --c-surface: 10 33 29;
+    --c-section: 18 48 42;
+    --c-text: 241 245 242;
+    --c-hint: 155 179 170;
+    --c-link: 95 200 178;
+    --c-danger: 220 60 60;
+    --c-danger-text: 248 136 136;
+    --c-success: 22 140 66;
+    --c-success-text: 74 222 128;
+    --c-brand: 26 116 100;
+    --c-brand-text: 95 200 178;
     --c-gold: 233 207 150;
-    --brand-soft-alpha: 0.18;
+    --brand-soft-alpha: 0.22;
+    color-scheme: dark;
   }
   html,
   body,

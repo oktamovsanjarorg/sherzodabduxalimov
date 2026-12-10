@@ -389,11 +389,6 @@
       "count": 1
     }
   },
-  "apps/miniapp/src/lib/telegram.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    }
-  },
   "apps/miniapp/src/main.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1

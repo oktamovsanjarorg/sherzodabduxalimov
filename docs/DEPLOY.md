@@ -10,7 +10,7 @@ Production serveri (2026-12-09 dan): Contabo Cloud VPS 6 `apps1` (x86_64, 6 vCPU
 2. Serverdagi cron har 2 daqiqada `~/.onatili/auto-deploy.sh` ni ishga tushiradi. U `origin/main` ni tekshiradi. Yangi commit bo'lsa, GitHub API orqali CI natijasini so'raydi: "Build, typecheck, test" va "Docker images" ikkalasi yashil bo'lsagina `scripts/deploy.sh` ni chaqiradi. CI hali ishlayotgan bo'lsa, kutadi. CI qizil bo'lsa, commit o'tkazib yuboriladi (`.deploy/auto.log` da yoziladi).
 3. `scripts/deploy.sh` ish tartibi (`/home/ubuntu/onatili-prod`):
    - `git checkout <sha>`;
-   - CI qurgan image'larni GHCR'dan oladi; topilmasa serverda `docker compose build`, keyin `up -d`. GHCR paketlari **public** bo'lishi kerak (serverda registry kaliti yo'q);
+   - CI qurgan image'larni GHCR'dan oladi (5 marta urinadi), keyin `up -d --no-build`. **Serverda build qilinmaydi**: image olinmasa deploy to'xtaydi va eski versiya ishlab turaveradi. Shoshilinch holatda qo'lda: `BUILD_ON_SERVER=1 scripts/deploy.sh <sha>`. GHCR paketlari **public** bo'lishi kerak (serverda registry kaliti yo'q);
    - health check (nginx → api);
    - muvaffaqiyatsiz bo'lsa, **avvalgi commit'ga qaytaradi**.
    - Jurnallar: `.deploy/auto.log` va `.deploy/deploy.log`.

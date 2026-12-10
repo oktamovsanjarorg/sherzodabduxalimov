@@ -51,19 +51,35 @@ health() {
   return 1
 }
 
-# Image'larni CI quradi (GHCR, teg = commit): build serverni band qilmaydi.
-# Topilmasa (CI ulgurmagan, GHCR yopiq yoki javob bermadi) avvalgidek shu yerda quriladi.
+# Image'larni CI quradi (GHCR, teg = commit). Serverda build QILINMAYDI: CPU'ni 90% ga chiqarib, qo'shni saytlarni sekinlashtiradi.
+# Image olinmasa deploy to'xtaydi, eski versiya ishlab turaveradi. Shoshilinch holatda (GHCR ishlamasa) qo'lda:
+#   BUILD_ON_SERVER=1 scripts/deploy.sh <sha>
 REGISTRY="${REGISTRY:-ghcr.io/oktamovsanjarorg}"
+pull() {
+  for _ in 1 2 3 4 5; do
+    if timeout 300 docker pull --quiet "$1" >/dev/null; then return 0; fi
+    sleep "${PULL_WAIT:-30}"
+  done
+  return 1
+}
+
 images() {
   local sha t
   sha="$(git rev-parse HEAD)"
+  if [[ -z "${BUILD_ON_SERVER:-}" ]]; then
+    for t in app web; do
+      pull "$REGISTRY/onatili-$t:$sha" || { echo "!!! Image olinmadi: onatili-$t:${sha:0:7}"; return 1; }
+    done
+  fi
+  # Hozirgi versiya saqlanadi: qaytarish registry'ga ham, build'ga ham bog'liq bo'lmasin
   for t in app web; do
-    if ! timeout 300 docker pull --quiet "$REGISTRY/onatili-$t:$sha" >/dev/null 2>&1; then
-      echo "Tayyor image yo'q (onatili-$t:${sha:0:7}), serverda quriladi"
-      docker compose build --pull=false api web
-      return
-    fi
+    docker tag "onatili-$t:latest" "onatili-$t:prev" || echo "Avvalgi image yo'q: onatili-$t"
   done
+  if [[ -n "${BUILD_ON_SERVER:-}" ]]; then
+    echo "BUILD_ON_SERVER: serverda quriladi"
+    docker compose build --pull=false api web
+    return
+  fi
   for t in app web; do
     docker tag "$REGISTRY/onatili-$t:$sha" "onatili-$t:latest" || return
     # Faqat GHCR tegi olinadi: eski versiya keyin "docker image prune" bilan tozalansin
@@ -73,8 +89,18 @@ images() {
 }
 
 up() {
-  images && docker compose up -d --remove-orphans
+  docker compose up -d --no-build --remove-orphans
 }
+
+restore() {
+  docker tag onatili-app:prev onatili-app:latest && docker tag onatili-web:prev onatili-web:latest
+}
+
+if ! images; then
+  git checkout --quiet --detach "$PREV"
+  echo "=== $(date -Is) deploy to'xtatildi, ${PREV:0:7} ishlab turibdi"
+  exit 1
+fi
 
 if up && health; then
   echo "$NEW" > "$DIR/.deploy/current"
@@ -87,5 +113,5 @@ fi
 
 echo "!!! Health check o'tmadi. ${PREV:0:7} ga qaytarilmoqda"
 git checkout --quiet --detach "$PREV"
-up && health && echo "=== Qaytarildi: ${PREV:0:7}" || echo "!!! Qaytarish ham muvaffaqiyatsiz, qo'lda tekshiring"
+restore && up && health && echo "=== Qaytarildi: ${PREV:0:7}" || echo "!!! Qaytarish ham muvaffaqiyatsiz, qo'lda tekshiring"
 exit 1

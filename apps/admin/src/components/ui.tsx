@@ -1,5 +1,5 @@
 import { Inbox, Loader2, X, type LucideIcon } from "lucide-react";
-import { cloneElement, isValidElement, useEffect, useId, useState, type ReactElement, type ReactNode } from "react";
+import { cloneElement, isValidElement, useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from "react";
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   // Ilovalardagi «katta sarlavha»: qalin, zich; izoh ostida xira
@@ -164,16 +164,19 @@ export function ConfirmButton({
   title?: string;
 }) {
   const [ask, setAsk] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (!ask) return;
+    // Telefonda amallar qatori suriladi: «Ha / Yo'q» ekran chetida qolib ketmasin
+    box.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
     const t = setTimeout(() => setAsk(false), 4000);
     return () => clearTimeout(t);
   }, [ask]);
   return ask ? (
-    <span className="inline-flex items-center gap-1">
-      <span className="animate-fade-in text-xs font-semibold text-red-600">{label}</span>
+    <span ref={box} className="inline-flex max-w-[calc(100vw-2rem)] items-center gap-1">
+      <span className="min-w-0 animate-fade-in text-xs font-semibold text-red-600">{label}</span>
       <button
-        className="btn-sm btn animate-pop-in bg-red-600 text-white hover:bg-red-700"
+        className="btn-sm btn shrink-0 animate-pop-in bg-red-600 text-white hover:bg-red-700"
         onClick={() => {
           setAsk(false);
           onConfirm();
@@ -181,7 +184,7 @@ export function ConfirmButton({
       >
         Ha
       </button>
-      <button className="btn-ghost btn-sm" onClick={() => setAsk(false)}>
+      <button className="btn-ghost btn-sm shrink-0" onClick={() => setAsk(false)}>
         Yo'q
       </button>
     </span>

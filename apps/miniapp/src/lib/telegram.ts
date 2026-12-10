@@ -58,48 +58,27 @@ export const tg: TgWebApp | undefined = window.Telegram?.WebApp;
 /** Telegram ichida ochilganmi (initData bo'sh bo'lmasa) */
 export const isInTelegram = Boolean(tg?.initData);
 
-/** Mavzu ranglari: Telegram bermasa, shu qiymatlar ishlatiladi */
-const LIGHT: Required<ThemeParams> = {
-  bg_color: "#ffffff",
-  secondary_bg_color: "#f3f4f6",
-  section_bg_color: "#ffffff",
-  text_color: "#111827",
-  hint_color: "#6b7280",
-  link_color: "#0f766e",
-  destructive_text_color: "#dc2626",
-};
-
-const VARS: Record<keyof ThemeParams, string> = {
-  bg_color: "--c-bg",
-  secondary_bg_color: "--c-surface",
-  section_bg_color: "--c-section",
-  text_color: "--c-text",
-  hint_color: "--c-hint",
-  link_color: "--c-link",
-  destructive_text_color: "--c-danger",
-};
-
-function hexToRgb(hex: string): string | null {
-  const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
-  if (!m) return null;
-  let h = m[1];
-  if (h.length === 3) h = [...h].map((c) => c + c).join("");
-  const n = parseInt(h, 16);
-  return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`;
-}
-
 /**
- * Ranglarni "r g b" ko'rinishida CSS o'zgaruvchilariga yozamiz, Tailwind ularni `rgb(var(--c) / a)` qilib ishlatadi.
- * color-mix() ishlatilmaydi, chunki Telegram Desktop'ning eski webview'lari uni qo'llamaydi.
+ * Ilova foni brendniki, o'quvchining Telegram mavzusidan olinmaydi (aks holda ko'k Telegram'da ilova ham ko'k chiqadi).
+ * Telegram'dan faqat kunduzgi/tungi rejim olinadi. Qolgan ranglar index.css'da; page va bar o'sha yerdagi
+ * --c-surface va --c-section bilan bir xil bo'lishi shart (Telegram paneli ilova foniga ulanib ketadi).
  */
+const CHROME = {
+  light: { page: "#dbe7de", bar: "#fbfdfb" },
+  dark: { page: "#0a211d", bar: "#12302a" },
+} as const;
+
 function applyTheme() {
-  const params = tg?.themeParams ?? {};
-  const root = document.documentElement.style;
-  for (const key of Object.keys(VARS) as (keyof ThemeParams)[]) {
-    const rgb = hexToRgb(params[key] ?? "") ?? hexToRgb(LIGHT[key])!;
-    root.setProperty(VARS[key], rgb);
+  const scheme = tg?.colorScheme === "dark" ? "dark" : "light";
+  document.documentElement.dataset.scheme = scheme;
+  if (!tg) return;
+  const { page, bar } = CHROME[scheme];
+  // Tepa panelga aniq rang berish 6.9 dan; eskisida Telegram mavzusidagi rang qoladi
+  if (supports("6.1")) {
+    tg.setHeaderColor(supports("6.9") ? page : "secondary_bg_color");
+    tg.setBackgroundColor(page);
   }
-  document.documentElement.dataset.scheme = tg?.colorScheme ?? "light";
+  if (supports("7.10")) tg.setBottomBarColor?.(bar);
 }
 
 export function initTelegram() {
@@ -107,12 +86,6 @@ export function initTelegram() {
   if (!tg) return;
   tg.ready();
   tg.expand();
-  if (supports("6.1")) {
-    tg.setHeaderColor("secondary_bg_color");
-    tg.setBackgroundColor("secondary_bg_color");
-  }
-  // Admin paneldan qaytilganda pastki panel uning oq rangida qolmasin
-  if (supports("7.10")) tg.setBottomBarColor?.("bottom_bar_bg_color");
   tg.onEvent("themeChanged", applyTheme);
 }
 
