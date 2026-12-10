@@ -315,7 +315,7 @@ export function ReviewModal({ essay, onClose }: { essay: AdminHwEssay; onClose: 
           </div>
           <RubricForm comments value={rubric} onChange={setRubric} aiHint={ai ? Object.fromEntries(ai.criteria.map((c) => [c.key, c.score])) : undefined} />
           <textarea
-            className="input min-h-[100px] py-2 text-sm"
+            className="input min-h-[100px] py-2 text-[16px] sm:text-sm"
             placeholder="Taqriz: umumiy xulosa va maslahat (o'quvchiga boradi)"
             value={feedback}
             onChange={(e) => setFeedback(e.target.value)}

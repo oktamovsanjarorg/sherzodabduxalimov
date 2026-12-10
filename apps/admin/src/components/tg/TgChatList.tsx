@@ -27,7 +27,7 @@ export function TgChatList({ active, onCompose }: { active?: string; onCompose: 
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Qidirish"
-            className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none"
+            className="min-w-0 flex-1 bg-transparent text-[16px] sm:text-[15px] text-ink outline-none"
           />
           {q && (
             <button type="button" aria-label="Tozalash" onClick={() => setQ("")}>

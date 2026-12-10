@@ -419,7 +419,7 @@ export function PassageModal({
           <input className="input" placeholder="Masalan: Matn: Merkuriy (18–22)" value={title} onChange={(e) => setTitle(e.target.value)} />
         </Field>
         <Field label="Matn" hint="Formatlash: # sarlavha, **qalin**, *kursiv*. Har bir she'r qatorini yangi qatorga yozing.">
-          <textarea className="textarea min-h-[300px] font-mono text-[13px]" value={body} onChange={(e) => setBody(e.target.value)} />
+          <textarea className="textarea min-h-[300px] font-mono text-[16px] sm:text-[13px]" value={body} onChange={(e) => setBody(e.target.value)} />
         </Field>
       </div>
     </Modal>

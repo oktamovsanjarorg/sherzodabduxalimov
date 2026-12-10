@@ -269,7 +269,7 @@ function DayView({ groupId, date, q, onClear }: { groupId: string; date: string;
                     )}
                     {showNote && (
                       <input
-                        className="input h-9 min-w-0 flex-1 basis-48 text-sm"
+                        className="input h-9 min-w-0 flex-1 basis-48"
                         placeholder={cur.status === "PRESENT" ? "Izoh (masalan: faol edi, uy vazifasi yo'q)" : "Sabab (masalan: kasal)"}
                         maxLength={300}
                         value={cur.note}

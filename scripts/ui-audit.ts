@@ -7,11 +7,12 @@
  * yoki CHROMIUM_PATH=/yo'l/chrome.
  *
  * Ishlatish: pnpm ui:audit [miniapp|admin|all]
+ * AUDIT_BROWSER=webkit — iPhone dvigateli (Arch'da mcr.microsoft.com/playwright:v1.56.1-noble ichida).
  * Sahifalar orasida ichki navigatsiya qilinadi: auth rate limit (30/daq) ga urilmaslik uchun.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { chromium, type Browser, type Page } from "playwright-core";
+import { chromium, webkit, type Browser, type Page } from "playwright-core";
 import { signInitData } from "@onatili/shared/server";
 
 const API = process.env.AUDIT_API ?? "http://127.0.0.1:4100/api";
@@ -36,6 +37,7 @@ const MINI_ROUTES = [
   "/parents",
   "/my-attendance",
   "/settings",
+  "/chat",
 ];
 const ADMIN_ROUTES = [
   "/",
@@ -56,7 +58,9 @@ const ADMIN_ROUTES = [
   "/external",
   "/backups",
   "/trash",
-  "/advisor",
+  "/messages",
+  "/announcements",
+  "/finance",
 ];
 
 // Telegram'ning standart mavzulari (Android)
@@ -88,6 +92,8 @@ interface Row {
   scheme: Scheme;
   width: number;
   overflow: number;
+  /** Telefonda: shrifti 16px dan kichik (iOS zoom qiladi) yoki balandligi siqilgan maydonlar */
+  badInputs: string[];
   axe: { id: string; impact: string | null; help: string; n: number; sample: string[] }[];
   errors: string[];
 }
@@ -124,11 +130,25 @@ function tgMock(data: string, scheme: Scheme) {
   })();`;
 }
 
+/** readOnly, checkbox va fayl maydonlari hisobga olinmaydi; keng ekranda tekshirilmaydi */
+function findBadInputs(page: Page) {
+  return page.evaluate(() => {
+    if (window.innerWidth >= 640) return [];
+    const skip = ["checkbox", "radio", "file", "hidden", "range", "color"];
+    return [...document.querySelectorAll<HTMLInputElement>("input, textarea, select")]
+      .filter((el) => el.offsetParent && !el.readOnly && !skip.includes(el.type))
+      .map((el) => ({ el, font: parseFloat(getComputedStyle(el).fontSize), h: el.offsetHeight }))
+      .filter((x) => x.font < 16 || x.h < 24)
+      .map((x) => `${x.el.getAttribute("aria-label") ?? x.el.getAttribute("placeholder") ?? x.el.tagName} (${x.font}px, balandlik ${x.h})`);
+  });
+}
+
 async function auditPage(page: Page, file: string) {
   await page.waitForLoadState("networkidle").catch(() => {});
   await page.waitForTimeout(600);
   await page.screenshot({ path: file, fullPage: true });
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  const badInputs = await findBadInputs(page);
   await page.addScriptTag({ content: AXE });
   const axe = await page.evaluate(async () => {
     const w = window as unknown as {
@@ -148,7 +168,7 @@ async function auditPage(page: Page, file: string) {
       sample: v.nodes.slice(0, 3).map((x) => `${x.target.join(" ")} :: ${x.any[0]?.message ?? ""}`),
     }));
   });
-  return { overflow, axe };
+  return { overflow, badInputs, axe };
 }
 
 async function run(
@@ -211,7 +231,8 @@ async function main() {
     for (const tab of ["", "?tab=results", "?tab=attendance", "?tab=billing", "?tab=parents", "?tab=activity", "?tab=settings"])
       EXTRA_ADMIN.push(`/students/${roster[0].studentId}${tab}`);
 
-  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+  const engine = process.env.AUDIT_BROWSER === "webkit" ? webkit : chromium;
+  const browser = await engine.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
   const report: Row[] = [];
   try {
     if (which !== "admin")
@@ -233,7 +254,12 @@ async function main() {
   const overflow = report.filter((r) => r.overflow > 0);
   console.log(`\n${report.length} sahifa · axe: ${axeTotal} · xato: ${errTotal} · toshish: ${overflow.length}`);
   for (const r of report) {
-    const issues = [...r.axe.map((a) => `axe ${a.id} (${a.n})`), ...r.errors, ...(r.overflow > 0 ? [`toshish ${r.overflow}px`] : [])];
+    const issues = [
+      ...r.axe.map((a) => `axe ${a.id} (${a.n})`),
+      ...r.errors,
+      ...r.badInputs.map((b) => `maydon: ${b}`),
+      ...(r.overflow > 0 ? [`toshish ${r.overflow}px`] : []),
+    ];
     if (issues.length) console.log(`  ${r.app} ${r.width} ${r.scheme} ${r.route}: ${issues.join("; ")}`);
   }
   console.log(`Skrinshotlar: ${out}`);

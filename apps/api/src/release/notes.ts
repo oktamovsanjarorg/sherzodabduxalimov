@@ -11,6 +11,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-10-phone-inputs",
+    title: "Telefonda yozish maydonlari qulaylashdi",
+    items: [
+      "Admin panelda yozish maydonlarining harflari telefonda kattaroq bo'ldi: iPhone'da maydonni bosganda sahifa o'zi kattalashib ketmasligi kerak.",
+      "<b>O'quvchi → Sozlamalar</b>dagi bloklash sababi va o'chirishni tasdiqlash maydonlari telefonda siqilib qolmaydi.",
+    ],
+  },
+  {
     id: "2026-12-10-view-switch",
     title: "Ilovani o'quvchi va ota-ona ko'zi bilan ko'rish",
     items: [

@@ -197,7 +197,7 @@ function Block({ s }: { s: StudentDetail }) {
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
             aria-label="Bloklash sababi"
-            className="input h-10 flex-1 text-sm sm:h-9"
+            className="input h-10 sm:h-9 sm:flex-1"
             placeholder="Sabab (ixtiyoriy, o'quvchiga ko'rinadi)"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
@@ -248,7 +248,7 @@ function Delete({ s, isTeacher }: { s: StudentDetail; isTeacher: boolean }) {
       <div className="flex flex-col gap-2 sm:flex-row">
         <input
           aria-label="O'chirishni tasdiqlash"
-          className="input h-10 flex-1 text-sm sm:h-9"
+          className="input h-10 sm:h-9 sm:flex-1"
           placeholder={`Tasdiqlash uchun "${first}" deb yozing`}
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
