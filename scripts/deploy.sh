@@ -51,9 +51,29 @@ health() {
   return 1
 }
 
+# Image'larni CI quradi (GHCR, teg = commit): build serverni band qilmaydi.
+# Topilmasa (CI ulgurmagan, GHCR yopiq yoki javob bermadi) avvalgidek shu yerda quriladi.
+REGISTRY="${REGISTRY:-ghcr.io/oktamovsanjarorg}"
+images() {
+  local sha t
+  sha="$(git rev-parse HEAD)"
+  for t in app web; do
+    if ! timeout 300 docker pull --quiet "$REGISTRY/onatili-$t:$sha" >/dev/null 2>&1; then
+      echo "Tayyor image yo'q (onatili-$t:${sha:0:7}), serverda quriladi"
+      docker compose build --pull=false api web
+      return
+    fi
+  done
+  for t in app web; do
+    docker tag "$REGISTRY/onatili-$t:$sha" "onatili-$t:latest" || return
+    # Faqat GHCR tegi olinadi: eski versiya keyin "docker image prune" bilan tozalansin
+    docker image rm "$REGISTRY/onatili-$t:$sha" >/dev/null || true
+  done
+  echo "CI qurgan image'lar olindi (${sha:0:7})"
+}
+
 up() {
-  docker compose build --pull=false api web
-  docker compose up -d --remove-orphans
+  images && docker compose up -d --remove-orphans
 }
 
 if up && health; then
