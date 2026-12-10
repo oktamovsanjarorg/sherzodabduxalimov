@@ -55,7 +55,7 @@ export function HomePage() {
           className="card tap mt-5 flex w-full items-center gap-3 border-transparent bg-brand text-left text-white"
         >
           <span className="min-w-0 flex-1">
-            <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#e9cf96]">{s?.lastLesson ? "Davom ettirish" : "Boshlash"}</span>
+            <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#f7e7c0]">{s?.lastLesson ? "Davom ettirish" : "Boshlash"}</span>
             <span className="mt-1 block truncate font-display text-lg font-medium leading-tight">
               {s?.lastLesson ? `${s.lastLesson.topicTitle} · ${s.lastLesson.title}` : "Birinchi darsni ochish"}
             </span>

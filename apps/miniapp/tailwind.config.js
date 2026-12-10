@@ -1,5 +1,5 @@
 /**
- * Ranglar Telegram mavzusidan olinadi (src/lib/telegram.ts → --c-* o'zgaruvchilari, "r g b" formatida).
+ * Ranglar src/index.css'dagi --c-* o'zgaruvchilaridan olinadi ("r g b" formatida), kunduzgi/tungi rejim: src/lib/telegram.ts.
  * Bu yondashuv shaffoflik modifikatorlarini (bg-hint/15) har qanday webview'da ishlatish imkonini beradi.
  */
 const c = (name) => `rgb(var(--c-${name}) / <alpha-value>)`;
@@ -24,8 +24,10 @@ export default {
         // Brend ranglari ham o'zgaruvchida: tungi rejimda (data-scheme="dark") ochroq variant, index.css
         brand: { DEFAULT: c("brand"), soft: "rgb(var(--c-brand) / var(--brand-soft-alpha))" },
         gold: c("gold"),
-        success: "rgb(22 163 74 / <alpha-value>)",
+        success: c("success"),
       },
+      // Yozuv va belgilar uchun: tungi rejimda tugma fonidan ochroq
+      textColor: { brand: c("brand-text"), danger: c("danger-text"), success: c("success-text") },
       borderRadius: { card: "16px" },
       spacing: {
         // Telegram to'liq ekran rejimida tizim paneli va Telegram tugmalari egallagan joy

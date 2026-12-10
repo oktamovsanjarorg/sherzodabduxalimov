@@ -11,6 +11,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-10-miniapp-brand-colors",
+    title: "O'quvchi va ota-ona ilovasi yashil rangga o'tdi",
+    items: [
+      "Ilova foni endi admin paneldagi kabi <b>yashil</b>: oldin o'quvchining Telegram mavzusiga qarab ko'k yoki kulrang chiqardi. Tungi rejimda fon to'q yashil, mayda izohlar aniqroq o'qiladi.",
+      "Admin panelda o'chirishni tasdiqlash savoli telefonda to'liq ko'rinadi: <b>«Ha» va «Yo'q»</b> ekrandan chiqib ketmaydi.",
+    ],
+  },
+  {
     id: "2026-12-10-phone-inputs",
     title: "Telefonda yozish maydonlari qulaylashdi",
     items: [
