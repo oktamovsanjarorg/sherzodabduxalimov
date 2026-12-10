@@ -299,7 +299,7 @@ function BulkModal({ groupId: initial, onClose }: { groupId: string; onClose: ()
         </Field>
         <Field label="Ro'yxat" hint="Har qatorda bitta o'quvchi: «Ism Familiya, telefon». Telefon ixtiyoriy. Excel yoki Telegram'dan nusxalab qo'yish mumkin.">
           <textarea
-            className="input min-h-[220px] py-2 font-mono text-sm"
+            className="input min-h-[220px] py-2 font-mono text-[16px] sm:text-sm"
             placeholder={"Aziz Karimov, 90 123 45 67\nMadina Aliyeva, 91 234 56 78\nJasur Toshmatov"}
             value={text}
             onChange={(e) => setText(e.target.value)}

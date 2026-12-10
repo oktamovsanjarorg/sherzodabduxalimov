@@ -113,7 +113,7 @@ function Row({ u, groups }: { u: AdminUserRow; groups: AdminGroup[] }) {
           {u.waiting.includes("TEACHER") ? (
             // Tasdiqlash bitta tugma: online yoki darhol guruhga
             <select
-              className="btn-primary btn-sm h-10 w-auto min-w-[160px] cursor-pointer appearance-none px-4 text-sm sm:h-9"
+              className="btn-primary btn-sm h-10 w-auto min-w-[160px] cursor-pointer appearance-none px-4 text-[16px] sm:h-9 sm:text-sm"
               aria-label="Tasdiqlash"
               disabled={busy}
               value=""

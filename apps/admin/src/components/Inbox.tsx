@@ -209,12 +209,7 @@ function Newcomer({ s, groups }: { s: NewcomerRow; groups: AdminGroup[] }) {
       <div className="flex flex-wrap items-center gap-2">
         {groups.length > 0 && (
           <div className="flex">
-            <select
-              className="input h-9 rounded-r-none border-r-0 py-0 text-sm"
-              value={groupId}
-              onChange={(e) => setGroupId(e.target.value)}
-              aria-label="Guruh"
-            >
+            <select className="input h-9 rounded-r-none border-r-0 py-0" value={groupId} onChange={(e) => setGroupId(e.target.value)} aria-label="Guruh">
               {groups.map((g) => (
                 <option key={g.id} value={g.id}>
                   {g.name}

@@ -189,7 +189,7 @@ export function PageAnnotator({ src, value, onChange }: { src: string; value: Pa
             </button>
           ))}
           <input
-            className="input h-8 w-56 text-xs"
+            className="input h-8 w-56 text-[16px] sm:text-xs"
             placeholder="To'g'risi / izoh (ixtiyoriy)"
             value={note}
             onChange={(e) => setNote(e.target.value)}
@@ -295,7 +295,7 @@ export function TextAnnotator({ text, value, onChange }: { text: string; value: 
               </button>
             ))}
             <input
-              className="input h-7 w-44 text-xs"
+              className="input h-8 w-44 text-[16px] sm:h-7 sm:text-xs"
               placeholder="To'g'risi (ixtiyoriy)"
               value={note}
               onChange={(e) => setNote(e.target.value)}

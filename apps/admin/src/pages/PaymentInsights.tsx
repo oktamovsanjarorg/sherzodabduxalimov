@@ -166,7 +166,7 @@ function FeeMissing({ d }: { d: Insights }) {
               {g.name} <span className="font-normal text-ink-3">· {g.students} o'quvchi</span>
             </span>
             <input
-              className="input h-9 w-40 text-sm"
+              className="input h-9 w-40"
               inputMode="numeric"
               placeholder="Masalan: 300 000"
               value={vals[g.groupId] ?? ""}
@@ -367,9 +367,9 @@ function Debtor({ x, month }: { x: DebtorRow; month: string }) {
       {form ? (
         <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-surface-2 p-2">
           <b className="text-xs">{FOLLOW_UP_LABELS[form]}:</b>
-          {form === "PROMISE" && <input type="date" className="input h-8 w-40 text-sm" value={date} onChange={(e) => setDate(e.target.value)} />}
+          {form === "PROMISE" && <input type="date" className="input h-8 w-40" value={date} onChange={(e) => setDate(e.target.value)} />}
           <input
-            className="input h-8 min-w-0 flex-1 basis-48 text-sm"
+            className="input h-8 min-w-0 flex-1 basis-48"
             placeholder={
               form === "REASON" ? "Masalan: oilaviy qiyinchilik, keyingi oy to'laydi" : form === "CALL" ? "Nima dedi? (ixtiyoriy)" : "Izoh (ixtiyoriy)"
             }

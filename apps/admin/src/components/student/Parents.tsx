@@ -75,7 +75,7 @@ export function StudentParents({ s }: { s: StudentDetail }) {
                 <div className="mt-2 flex gap-2">
                   <input
                     aria-label="Rad etish sababi"
-                    className="input h-10 flex-1 text-sm sm:h-9"
+                    className="input h-10 min-w-0 flex-1 sm:h-9"
                     autoFocus
                     placeholder="Sabab (o'quvchiga boradi)"
                     value={reason}
