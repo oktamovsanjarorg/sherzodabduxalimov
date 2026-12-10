@@ -6,11 +6,11 @@ Production serveri (2026-12-09 dan): Contabo Cloud VPS 6 `apps1` (x86_64, 6 vCPU
 
 ## Qanday ishlaydi
 
-1. `main` ga push bo'ladi. GitHub Actions faqat tekshiradi (build, typecheck, testlar, docker image), serverga ulanmaydi.
+1. `main` ga push bo'ladi. GitHub Actions tekshiradi (build, typecheck, testlar) va docker image'larni GHCR'ga chiqaradi (`ghcr.io/oktamovsanjarorg/onatili-app|web:<sha>`), serverga ulanmaydi.
 2. Serverdagi cron har 2 daqiqada `~/.onatili/auto-deploy.sh` ni ishga tushiradi. U `origin/main` ni tekshiradi. Yangi commit bo'lsa, GitHub API orqali CI natijasini so'raydi: "Build, typecheck, test" va "Docker images" ikkalasi yashil bo'lsagina `scripts/deploy.sh` ni chaqiradi. CI hali ishlayotgan bo'lsa, kutadi. CI qizil bo'lsa, commit o'tkazib yuboriladi (`.deploy/auto.log` da yoziladi).
 3. `scripts/deploy.sh` ish tartibi (`/home/ubuntu/onatili-prod`):
    - `git checkout <sha>`;
-   - `docker compose build`, keyin `up -d`;
+   - CI qurgan image'larni GHCR'dan oladi; topilmasa serverda `docker compose build`, keyin `up -d`. GHCR paketlari **public** bo'lishi kerak (serverda registry kaliti yo'q);
    - health check (nginx → api);
    - muvaffaqiyatsiz bo'lsa, **avvalgi commit'ga qaytaradi**.
    - Jurnallar: `.deploy/auto.log` va `.deploy/deploy.log`.

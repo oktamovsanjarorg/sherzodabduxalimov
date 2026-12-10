@@ -28,10 +28,14 @@ services:
       - "127.0.0.1:5434:5432"
     volumes:
       - onatili_pg:/var/lib/postgresql/data
+    # start_interval: ishga tushishda tez-tez, keyin 30 s da (har tekshiruv yangi jarayon: serverga yuk)
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U onatili"]
-      interval: 5s
-      retries: 10
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      start_interval: 2s
+      retries: 3
 
   redis:
     image: redis:7-alpine
@@ -59,9 +63,11 @@ services:
       postgres: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4100/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
-      interval: 15s
-      start_period: 30s
-      retries: 5
+      interval: 30s
+      timeout: 10s
+      start_period: 90s
+      start_interval: 3s
+      retries: 3
 
   worker:
     image: onatili-app
