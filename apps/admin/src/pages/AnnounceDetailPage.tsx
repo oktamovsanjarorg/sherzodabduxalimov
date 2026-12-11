@@ -4,7 +4,8 @@ import { ArrowLeft, BellOff, Copy, Pencil, RotateCcw, Trash2, Undo2 } from "luci
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { TelegramPreview } from "../components/announce/TelegramPreview";
-import { Badge, Chips, ConfirmButton, PageHeader, SearchBox, Spinner } from "../components/ui";
+import { Badge, Chips, ConfirmButton, PageHeader, SearchBox } from "../components/ui";
+import { LogoLoader } from "../components/LogoLoader";
 import { errMsg } from "../lib/api";
 import { announceApi } from "../lib/announce-api";
 import { fmtDateTime, fmtShortDateTime, plainText } from "../lib/format";
@@ -26,7 +27,7 @@ export function AnnounceDetailPage() {
     queryFn: () => announceApi.get(id!),
     refetchInterval: (s) => (s.state.data && (s.state.data.status === "SCHEDULED" || s.state.data.stats.pending > 0) ? 3000 : false),
   });
-  if (q.isPending) return <Spinner className="text-ink-4" />;
+  if (q.isPending) return <LogoLoader small className="py-24" />;
   if (q.isError) return <p className="text-sm text-red-600">{errMsg(q.error)}</p>;
   return <Detail a={q.data} />;
 }

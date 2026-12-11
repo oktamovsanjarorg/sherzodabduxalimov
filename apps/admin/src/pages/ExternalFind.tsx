@@ -3,7 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Badge, NoMatch, Spinner } from "../components/ui";
+import { Badge, NoMatch } from "../components/ui";
+import { LogoLoader } from "../components/LogoLoader";
 import { api } from "../lib/api";
 import { fmtDate } from "../lib/format";
 
@@ -27,7 +28,7 @@ export function StudentFind({ q, noTests, onClear }: { q: string; noTests: boole
   const ready = term.length >= 2;
   const res = useQuery({ queryKey: ["external-find", term], queryFn: () => api.externalFind(term), enabled: ready });
   if (!q.trim()) return null;
-  if (noTests && (term !== q.trim() || (ready && res.isPending))) return <Spinner className="text-ink-4" />;
+  if (noTests && (term !== q.trim() || (ready && res.isPending))) return <LogoLoader small className="py-24" />;
   if (!res.data?.length || !ready) return noTests ? <NoMatch q={q} onClear={onClear} /> : null;
   return (
     <section className="mt-4">

@@ -1,10 +1,11 @@
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
+import { bootPlugin } from "../../packages/shared/src/brand";
 
 export default defineConfig({
   base: "/admin/",
-  plugins: [react()],
+  plugins: [react(), bootPlugin],
   resolve: {
     alias: { "@onatili/shared": fileURLToPath(new URL("../../packages/shared/src/index.ts", import.meta.url)) },
   },

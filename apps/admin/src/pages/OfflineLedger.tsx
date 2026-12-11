@@ -4,6 +4,7 @@ import { Bell, Check, ChevronLeft, ChevronRight, Phone, Undo2, Users } from "luc
 import { useEffect, useState } from "react";
 import { PayDialog } from "../components/PayDialog";
 import { Badge, Empty, Spinner } from "../components/ui";
+import { LogoLoader } from "../components/LogoLoader";
 import { matches } from "../lib/search";
 import { api, errMsg } from "../lib/api";
 import { fmtShortDateTime, fmtYmd } from "../lib/format";
@@ -46,7 +47,7 @@ export function OfflineLedgerView({ q = "", onClearSearch }: { q?: string; onCle
     onError: (e) => toast(errMsg(e), "error"),
   });
 
-  if (groups.isPending) return <Spinner className="text-ink-4" />;
+  if (groups.isPending) return <LogoLoader small className="py-24" />;
   if (!active.length)
     return (
       <Empty

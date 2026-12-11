@@ -4,6 +4,7 @@ import { CheckCheck, MessageSquare, Plus, Send } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Empty, NoMatch, PageHeader, SearchBox, Spinner, Segmented } from "../components/ui";
+import { LogoLoader } from "../components/LogoLoader";
 import { matches } from "../lib/search";
 import { api, errMsg } from "../lib/api";
 import { useToast } from "../lib/toast";
@@ -175,7 +176,7 @@ function DayView({ groupId, date, q, onClear }: { groupId: string; date: string;
     onError: (e) => toast(errMsg(e), "error"),
   });
 
-  if (day.isPending) return <Spinner className="text-ink-4" />;
+  if (day.isPending) return <LogoLoader small className="py-24" />;
   if (day.isError) return <p className="text-sm text-red-600">{errMsg(day.error)}</p>;
   if (day.data.rows.length === 0) return <Empty title="Guruhda o'quvchi yo'q" hint="«Guruhlar» tugmasi orqali o'quvchilarni qo'shing." />;
 

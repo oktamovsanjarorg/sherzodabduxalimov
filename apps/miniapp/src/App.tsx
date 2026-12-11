@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppLayout } from "./components/AppLayout";
 import { PARENT_TABS } from "./components/BottomNav";
+import { LogoLoader } from "./components/LogoLoader";
 import { StaffViewBar } from "./components/StaffViewBar";
 import { STAFF_ROLES } from "@onatili/shared";
 import { api, ApiError } from "./lib/api";
@@ -160,11 +161,7 @@ function StudentRoutes() {
 }
 
 function Splash() {
-  return (
-    <div className="flex h-full items-center justify-center">
-      <div className="h-10 w-10 animate-spin rounded-full border-4 border-brand-soft border-t-brand" />
-    </div>
-  );
+  return <LogoLoader className="h-full" />;
 }
 
 function FullScreen({ title, text }: { title: string; text: string }) {
@@ -189,21 +186,21 @@ function StaffRedirect() {
     const extra = telegramLaunchParams();
     window.location.replace(extra ? `${link.data.url}&${extra}` : link.data.url);
   }, [link.data, windowReady]);
-  // Admin panelning kirish sahifasi bilan bir xil to'q yashil fon: o'tish paytida ekran "sakramaydi"
+  // Admin panelning yuklanish ekrani bilan bir xil (yorug' fon, logo): o'tish paytida ekran "sakramaydi"
   return (
-    <div className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-[#0b3b36] p-6 text-center text-white">
+    <div className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-[#dbe7de] p-6 text-center text-[#14302a]">
       {link.isError ? (
         <>
           <p className="text-lg font-extrabold">Admin panelni ochib bo'lmadi</p>
-          <p className="text-sm text-white/70">{link.error.message}. Botga /admin deb yozib ham kirishingiz mumkin.</p>
-          <button className="rounded-xl bg-white px-5 py-3 font-bold text-[#0b3b36]" onClick={() => link.refetch()}>
+          <p className="text-sm opacity-70">{link.error.message}. Botga /admin deb yozib ham kirishingiz mumkin.</p>
+          <button className="rounded-xl bg-[#0d4a42] px-5 py-3 font-bold text-white" onClick={() => link.refetch()}>
             Qayta urinish
           </button>
         </>
       ) : (
         <>
-          <div className="h-10 w-10 animate-spin rounded-full border-4 border-white/20 border-t-white" />
-          <p className="text-sm text-white/70">Admin panel ochilmoqda…</p>
+          <LogoLoader className="fixed inset-0" />
+          <p className="sr-only">Admin panel ochilmoqda…</p>
         </>
       )}
     </div>

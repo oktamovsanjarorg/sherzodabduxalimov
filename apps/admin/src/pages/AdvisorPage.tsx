@@ -2,7 +2,7 @@ import { ADVICE_AREA_LABELS, type Advice, type AdviceArea } from "@onatili/share
 import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2 } from "lucide-react";
 import { AREA_ICON, AdviceItem, LEVEL, useAdvice, useReconcileAdvice } from "../components/Advisor";
-import { Spinner } from "../components/ui";
+import { LogoLoader } from "../components/LogoLoader";
 import { api, errMsg } from "../lib/api";
 import { fmtDateTime } from "../lib/format";
 import { can } from "../lib/session";
@@ -18,7 +18,7 @@ export function AdvisorPage() {
   const q = useQuery({ queryKey: ["advisor"], queryFn: api.advisor });
   useReconcileAdvice(q.data?.advice, "platform");
   const adv = useAdvice(q.data?.advice ?? [], "platform");
-  if (q.isPending) return <Spinner className="text-ink-4" />;
+  if (q.isPending) return <LogoLoader small className="py-24" />;
   if (q.isError) return <p className="text-sm text-red-600">{errMsg(q.error)}</p>;
   const d = q.data;
   const isTeacher = can("PAYMENTS");

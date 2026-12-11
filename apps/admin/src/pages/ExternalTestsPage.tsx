@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { GradeSwitch } from "../components/nav-ui";
 import { Badge, Chips, ConfirmButton, Empty, Modal, NoMatch, PageHeader, SearchBox, Segmented, Spinner } from "../components/ui";
+import { LogoLoader } from "../components/LogoLoader";
 import { matches } from "../lib/search";
 import { api, errMsg } from "../lib/api";
 import { fmtDate } from "../lib/format";
@@ -154,7 +155,7 @@ export function ExternalTestPage() {
   });
   const [essayOpen, setEssayOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
-  if (q.isPending) return <Spinner className="text-ink-4" />;
+  if (q.isPending) return <LogoLoader small className="py-24" />;
   if (q.isError) return <p className="text-sm text-red-600">{errMsg(q.error)}</p>;
   const t = q.data;
   const waiting = t.rows.filter((r) => r.student && !r.notifiedAt).length;

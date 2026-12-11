@@ -4,6 +4,7 @@ import { ArrowDown, ArrowLeft, ArrowUp, Plus, Search, Trash2, X } from "lucide-r
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Badge, ConfirmButton, Field, Modal, PageHeader, Spinner, Toggle, MobileBar } from "../components/ui";
+import { LogoLoader } from "../components/LogoLoader";
 import { api, errMsg } from "../lib/api";
 import { plainText } from "../lib/format";
 import { useToast } from "../lib/toast";
@@ -13,7 +14,7 @@ export function TestEditorPage() {
   const { id = "" } = useParams();
   const isNew = id === "new";
   const test = useQuery({ queryKey: ["test", id], queryFn: () => api.test(id), enabled: !isNew });
-  if (!isNew && test.isPending) return <Spinner className="text-ink-4" />;
+  if (!isNew && test.isPending) return <LogoLoader small className="py-24" />;
   if (!isNew && test.isError) return <p className="text-sm text-red-600">{errMsg(test.error)}</p>;
   return <Editor key={id} initial={isNew ? null : test.data!} />;
 }

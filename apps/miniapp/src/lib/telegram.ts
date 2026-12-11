@@ -219,8 +219,8 @@ export function telegramLaunchParams(): string {
   return p.toString();
 }
 
-const ADMIN_NAVY = "#0b3b36";
-const ADMIN_PAGE = "#f6f3ec";
+/** Admin sahifa foni (yorug'): panel va yuklanish ekrani bir rangda */
+const ADMIN_PAGE = "#dbe7de";
 
 /**
  * Xodim admin panelga o'tishidan oldin: telefonda fullscreen'dan chiqamiz (Telegram o'zining tepa panelini ko'rsatadi,
@@ -231,7 +231,7 @@ export async function prepareAdminWindow(): Promise<void> {
   if (!tg || !isInTelegram) return;
   try {
     if (supports("6.9")) {
-      tg.setHeaderColor(ADMIN_NAVY);
+      tg.setHeaderColor(ADMIN_PAGE);
       tg.setBackgroundColor(ADMIN_PAGE);
     }
     if (supports("7.10")) tg.setBottomBarColor?.("#ffffff");
