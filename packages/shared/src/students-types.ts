@@ -31,6 +31,19 @@ export interface RosterRow {
   blocked: boolean;
 }
 
+export interface StudentContactView {
+  relation: ContactRelation;
+  name: string | null;
+  phone: string;
+}
+export interface StudentInfo {
+  birthDate: string | null;
+  school: string | null;
+  address: string | null;
+  note: string | null;
+  contacts: StudentContactView[];
+}
+
 export interface StudentDetail extends RosterRow {
   createdAt: string;
   blockedReason: string | null;
@@ -39,6 +52,8 @@ export interface StudentDetail extends RosterRow {
   /** Ota-onaga yuboriladigan havola */
   parentInviteUrl: string;
   parentList: { id: string; name: string; phone: string | null; relation: string | null; status: "PENDING" | "APPROVED" | "REJECTED" }[];
+  /** Ustoz kiritgan qo'shimcha ma'lumot va yaqinlarining raqamlari: faqat xodimlarga */
+  info: StudentInfo;
   attendance: {
     counts: Record<AttendanceStatusName, number>;
     recent: { date: string; status: AttendanceStatusName; grade: number | null; note: string | null; groupName: string | null }[];
@@ -100,6 +115,45 @@ export const studentCreateInput = z.object({
 export type StudentCreateInput = z.infer<typeof studentCreateInput>;
 
 export const studentUpdateInput = studentCreateInput.partial();
+
+export const CONTACT_RELATIONS = ["Otasi", "Onasi", "Boshqa"] as const;
+export type ContactRelation = (typeof CONTACT_RELATIONS)[number];
+export const MAX_CONTACTS = 5;
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .nullish()
+    .transform((v) => v || null);
+
+/** Qo'shimcha ma'lumot: har safar to'liq yuboriladi (raqamlar ro'yxati ham almashtiriladi) */
+export const studentInfoInput = z.object({
+  birthDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Sana noto'g'ri")
+    .refine((v) => !Number.isNaN(Date.parse(v)) && v >= "1940-01-01" && Date.parse(v) < Date.now(), "Tug'ilgan sana noto'g'ri")
+    .nullish()
+    .transform((v) => v || null),
+  school: optionalText(120),
+  address: optionalText(200),
+  note: optionalText(1000),
+  contacts: z
+    .array(
+      z.object({
+        relation: z.enum(CONTACT_RELATIONS),
+        name: optionalText(120),
+        phone: z
+          .string()
+          .trim()
+          .max(30)
+          .refine((v) => v.replace(/\D/g, "").length >= 9, "Ota-ona raqamini to'liq yozing (masalan, 90 123 45 67)"),
+      }),
+    )
+    .max(MAX_CONTACTS, `Ko'pi bilan ${MAX_CONTACTS} ta raqam`),
+});
+export type StudentInfoInput = z.infer<typeof studentInfoInput>;
 
 const realName = (message: string) =>
   z

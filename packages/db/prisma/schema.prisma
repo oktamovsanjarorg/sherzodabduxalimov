@@ -133,6 +133,12 @@ model StudentProfile {
   acceptedAt      DateTime?
   /// O'qishni boshlagan sana: birinchi to'lov davri shundan boshlanadi. Ustoz kiritadi
   startedOn       DateTime?         @db.Date
+  /// Qo'shimcha ma'lumot: ustoz kiritadi, faqat xodimlarga ko'rinadi
+  birthDate       DateTime?         @db.Date
+  school          String? // maktab yoki ish joyi, sinf
+  address         String?
+  note            String?
+  contacts        StudentContact[]
   parents         ParentLink[]
   attendance      Attendance[]
   offlinePayments OfflinePayment[]
@@ -157,6 +163,22 @@ model PendingParent {
   telegramId BigInt   @id
   code       String
   createdAt  DateTime @default(now())
+}
+
+/// Ota-ona yoki yaqinining raqami: ustoz qo'lda kiritadi (qo'ng'iroq uchun). Botga ulanish emas, u ParentLink'da
+model StudentContact {
+  id        String         @id @default(cuid())
+  studentId String
+  student   StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  /// Otasi, Onasi, Boshqa
+  relation  String
+  name      String?
+  phone     String
+  /// Ustoz kiritgan tartib
+  order     Int            @default(0)
+  createdAt DateTime       @default(now())
+
+  @@index([studentId])
 }
 
 /// O'quvchi va ota-ona bog'lanishi. Ota-ona bot orqali o'z raqamini ulashadi, ustoz/yordamchi tasdiqlaydi.

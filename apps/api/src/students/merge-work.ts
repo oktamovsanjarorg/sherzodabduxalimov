@@ -19,5 +19,14 @@ export async function moveStudentWork(tx: Prisma.TransactionClient, ph: Side, re
   await tx.essay.updateMany({ where: { userId: ph.userId }, data: { userId: real.userId } });
   await tx.externalResult.updateMany({ where: { studentId: ph.studentId }, data: { studentId: real.studentId } });
   await tx.paymentFollowUp.updateMany({ where: { studentId: ph.studentId }, data: { studentId: real.studentId } });
+  await moveStudentInfo(tx, ph, real);
   return graded;
+}
+
+/** Ustoz qo'lda kiritgan qo'shimcha ma'lumot va ota-ona raqamlari; bo'sh joylar haqiqiy hisobdagini o'chirmaydi */
+async function moveStudentInfo(tx: Prisma.TransactionClient, ph: Side, real: Side) {
+  const p = await tx.studentProfile.findUniqueOrThrow({ where: { id: ph.studentId }, select: { birthDate: true, school: true, address: true, note: true } });
+  const filled = Object.fromEntries(Object.entries(p).filter(([, v]) => v !== null));
+  await tx.studentProfile.update({ where: { id: real.studentId }, data: filled });
+  await tx.studentContact.updateMany({ where: { studentId: ph.studentId }, data: { studentId: real.studentId } });
 }

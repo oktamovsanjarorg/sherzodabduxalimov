@@ -119,6 +119,28 @@ describe("O'quvchilar: botsiz kiritish, ro'yxat, karta, hisobni bog'lash (e2e)",
     expect((await req("DELETE", `/admin/students/${aziz.studentId}?force=1`, undefined, A)).statusCode).toBe(409);
   });
 
+  it("ustoz ism, qo'shimcha ma'lumot va ota-ona raqamini qo'lda kiritadi va tahrirlaydi", async () => {
+    const { studentId } = (await req("GET", `/admin/roster?q=${TAG}Aziz`)).json()[0];
+    const url = `/admin/students/${studentId}/info`;
+    const info = { birthDate: "2009-03-15", school: "12-maktab, 10-sinf", address: "Chilonzor", note: "Esseda faol" };
+    const contacts = [
+      { relation: "Onasi", name: "Dilorom", phone: "90 111 00 77" },
+      { relation: "Otasi", name: null, phone: "+998901110078" },
+    ];
+    const saved = (await req("PUT", url, { ...info, contacts })).json();
+    expect(saved.info).toEqual({ ...info, contacts: [{ ...contacts[0], phone: "+998901110077" }, contacts[1]] });
+    // Yordamchi (STUDENTS ruxsati) ham tahrirlaydi, to'lov ma'lumotini baribir ko'rmaydi
+    const second = await req("PUT", url, { ...info, contacts: [contacts[0]] }, A);
+    expect(second.json()).toMatchObject({ billing: null, info: { contacts: [{ phone: "+998901110077" }] } });
+    // Xato kiritilsa, avvalgisi saqlanib qoladi
+    expect((await req("PUT", url, { contacts: [{ relation: "Otasi", phone: "123" }] })).statusCode).toBe(400);
+    expect((await req("PUT", url, { birthDate: "2999-01-01", contacts: [] })).statusCode).toBe(400);
+    expect((await req("PUT", "/admin/students/yoq/info", { contacts: [] })).statusCode).toBe(404);
+    const renamed = (await req("PATCH", `/admin/students/${studentId}`, { firstName: `${TAG}Aziz`, lastName: "Karimov" })).json();
+    expect(renamed).toMatchObject({ name: `${TAG}Aziz Karimov`, info: { school: info.school } });
+    expect(renamed.info.contacts).toHaveLength(1);
+  });
+
   it("o'quvchi botda telefonini ulashsa, qo'lda kiritilgan yozuv uning hisobiga o'tadi", async () => {
     const before = (await req("GET", `/admin/roster?q=${TAG}Aziz`)).json()[0];
     // Ustoz kiritib baholagan esse: botga ulanganda o'chib ketmasin, o'quvchiga xabar borsin
@@ -141,6 +163,8 @@ describe("O'quvchilar: botsiz kiritish, ro'yxat, karta, hisobni bog'lash (e2e)",
     const d = (await req("GET", `/admin/students/${after[0].studentId}`)).json();
     expect(d.attendance.counts.PRESENT).toBe(1);
     expect(d.inviteUrl).toBeNull();
+    // Ustoz kiritgan qo'shimcha ma'lumot va ota-ona raqami ham birga o'tadi
+    expect(d.info).toMatchObject({ school: "12-maktab, 10-sinf", birthDate: "2009-03-15", contacts: [{ relation: "Onasi", phone: "+998901110077" }] });
     const moved = await prisma.essay.findUniqueOrThrow({ where: { id: essay.id }, include: { user: { select: { telegramId: true } } } });
     expect(moved.user.telegramId).toBe(BigInt(TG.phoneUser));
     const sent = (await notifyQ.getJobs(["waiting", "delayed", "prioritized"])).map((j) => j.data);

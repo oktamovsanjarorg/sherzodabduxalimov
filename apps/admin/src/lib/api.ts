@@ -17,6 +17,7 @@ import type {
   TextMark,
   RosterRow,
   StudentCreateInput,
+  StudentInfoInput,
   StudentDetail,
   AdminHwEssay,
   AdminEssayStats,
@@ -131,6 +132,7 @@ export const api = {
   bulkStudents: (groupId: string | null, text: string) =>
     request<{ added: number; skipped: { line: string; reason: string }[] }>("/admin/students/bulk", json("POST", { groupId, text })),
   updateStudent: (id: string, d: Partial<StudentCreateInput>) => request<StudentDetail>(`/admin/students/${id}`, json("PATCH", d)),
+  saveStudentInfo: (id: string, d: StudentInfoInput) => request<StudentDetail>(`/admin/students/${id}/info`, json("PUT", d)),
   deleteStudent: (id: string, force = false) => request(`/admin/students/${id}${force ? "?force=1" : ""}`, json("DELETE")),
   setStudentAccess: (id: string, mode: "AUTO" | "FREE" | "CLOSED") => request<StudentDetail>(`/admin/students/${id}/access`, json("PATCH", { mode })),
   blockStudent: (id: string, blocked: boolean, reason: string | null) =>

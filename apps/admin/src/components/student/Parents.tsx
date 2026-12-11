@@ -5,6 +5,7 @@ import { useState } from "react";
 import { api, errMsg } from "../../lib/api";
 import { useToast } from "../../lib/toast";
 import { Badge, ConfirmButton } from "../ui";
+import { ParentContacts } from "./Info";
 import { CopyField, Section } from "./shared";
 
 /** Ota-onalar: tasdiqlash/rad etish va ulash havolasi */
@@ -29,7 +30,8 @@ export function StudentParents({ s }: { s: StudentDetail }) {
   });
   return (
     <div className="space-y-4">
-      <Section title="Ulangan ota-onalar">
+      <ParentContacts s={s} />
+      <Section title="Botga ulangan ota-onalar">
         <div className="space-y-2">
           {s.parentList.length === 0 && <p className="text-sm text-ink-3">Hali hech kim ulanmagan. Pastdagi havolani ota-onaga yuboring.</p>}
           {s.parentList.map((p) => (
