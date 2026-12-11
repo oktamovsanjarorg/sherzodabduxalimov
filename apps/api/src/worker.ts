@@ -4,7 +4,7 @@
  */
 import { PrismaClient } from "@onatili/db";
 import { Queue, Worker } from "bullmq";
-import { essayAi as essayAiSetup } from "./ai/essay/setup";
+import { essayAi as essayAiSetup, gptOnly } from "./ai/essay/setup";
 import { ESSAY_AI_QUEUE, type AnyEssayAiJob, createEssayAiQueue } from "./ai/queue";
 import { runSubscriptionReminders } from "./billing/reminders";
 import { isPaused, ownerAlerts, PauseGate, pauseOnAccountError, watchEssayAi, watchOpenaiBalance } from "./essays/ai-pause";
@@ -167,6 +167,7 @@ const cron = new Worker(
     const ai = await watchEssayAi({
       apiKey: essayAiSetup(env) ? env.DEEPSEEK_API_KEY : undefined,
       routerKey: env.OPENROUTER_API_KEY,
+      gptOnly: gptOnly(env) && !!essayAiSetup(env),
       prisma,
       queue: essayQueue,
       alerts,
@@ -175,7 +176,7 @@ const cron = new Worker(
       console.error("[cron] AI hisobini tekshirib bo'lmadi:", e.message);
       return null;
     });
-    if (ai?.requeued) console.log(`[cron] AI hisobi tiklandi ($${ai.balance}): ${ai.requeued} ta to'xtagan esse qayta tekshiruvga`);
+    if (ai?.requeued) console.log(`[cron] AI hisobi tiklandi: ${ai.requeued} ta to'xtagan esse qayta tekshiruvga`);
     await watchOpenaiBalance(alerts, () => openaiBalance(prisma, env.OPENAI_ADMIN_KEY)).catch((e: Error) =>
       console.error("[cron] OpenAI qoldig'ini tekshirib bo'lmadi:", e.message),
     );

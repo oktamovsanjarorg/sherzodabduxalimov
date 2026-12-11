@@ -37,6 +37,7 @@ export interface ModelPrice {
  */
 export const DEFAULT_PRICES: Record<string, ModelPrice> = {
   "gpt-6-luna": { input: 0.1, cached: 0.01, output: 0.5 },
+  "gpt-5.6-luna": { input: 0.2, cached: 0.02, output: 1.2 },
   "deepseek-flash": { input: 0.15, cached: 0.003, output: 0.6 },
   "deepseek/deepseek-v4.1-flash": { input: 0.15, cached: 0.02, output: 0.2 },
   "gemini-3.8-flash": { input: 0.75, cached: 0.075, output: 3.75 },
