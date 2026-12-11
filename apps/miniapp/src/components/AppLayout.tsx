@@ -1,14 +1,14 @@
 import { Outlet } from "react-router-dom";
-import { BottomNav } from "./BottomNav";
+import { BottomNav, STUDENT_TABS, type NavTab } from "./BottomNav";
 
-export function AppLayout() {
+export function AppLayout({ tabs = STUDENT_TABS }: { tabs?: NavTab[] }) {
   return (
     <div className="flex min-h-full flex-col">
       <SafeTopBar />
       <main className="flex-1 px-4 pb-28 pt-[calc(theme(spacing.safe-top)+16px)]">
         <Outlet />
       </main>
-      <BottomNav />
+      <BottomNav tabs={tabs} />
     </div>
   );
 }

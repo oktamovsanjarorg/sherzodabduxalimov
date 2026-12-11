@@ -404,7 +404,7 @@ function QuestionMap({
         style={{ paddingBottom: "max(16px, var(--tg-safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px))" }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mx-auto max-w-md">
+        <div className="mx-auto page-w">
           <div className="mb-3 flex items-center justify-between">
             <p className="font-extrabold">
               Javob berilgan: {answered} / {questions.length}

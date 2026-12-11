@@ -10,7 +10,7 @@ export function FullPage({ children, bottom }: { children: ReactNode; bottom?: R
   return (
     <div className="min-h-full">
       <SafeTopBar />
-      <main className={`mx-auto max-w-md px-4 pt-[calc(theme(spacing.safe-top)+16px)] ${bottom ? "pb-32" : "pb-10"}`}>
+      <main className={`mx-auto page-w px-4 pt-[calc(theme(spacing.safe-top)+16px)] ${bottom ? "pb-32" : "pb-10"}`}>
         {/* Telegram'dan tashqarida (brauzerda) BackButton yo'q, shuning uchun o'zimizniki */}
         {!isInTelegram && (
           <button onClick={() => navigate(-1)} className="tap -ml-1 mb-2 flex h-9 items-center gap-1 pr-2 text-sm font-semibold text-hint">
@@ -24,7 +24,7 @@ export function FullPage({ children, bottom }: { children: ReactNode; bottom?: R
           className="fixed inset-x-0 bottom-0 z-20 border-t border-hint/15 bg-section/95 px-4 pt-3 backdrop-blur"
           style={{ paddingBottom: "max(12px, var(--tg-safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px))" }}
         >
-          <div className="mx-auto max-w-md">{bottom}</div>
+          <div className="mx-auto page-w">{bottom}</div>
         </div>
       )}
     </div>

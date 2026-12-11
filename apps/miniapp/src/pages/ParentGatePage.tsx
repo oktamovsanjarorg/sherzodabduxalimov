@@ -28,7 +28,7 @@ export function ParentGatePage() {
   const active = list.filter((p) => p.status !== "REJECTED");
 
   return (
-    <div className="mx-auto max-w-md">
+    <div className="mx-auto page-w">
       <Step n={1} done={hasPhone} title="Telefon raqamingiz" hint={hasPhone ? user!.phone! : "Telegram'dagi raqamingiz ulashiladi"}>
         {!hasPhone && (
           <button

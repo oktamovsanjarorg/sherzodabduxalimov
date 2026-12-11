@@ -86,7 +86,44 @@ export function initTelegram() {
   if (!tg) return;
   tg.ready();
   tg.expand();
+  openDesktopFullscreen();
   tg.onEvent("themeChanged", applyTheme);
+}
+
+/** To'liq ekranga o'tish tugashi: admin panelga shu holat bilan o'tiladi */
+let fullscreenPending: Promise<void> = Promise.resolve();
+
+/** Telegram'ning kompyuter ilovalari: Windows/Linux (tdesktop), macOS, Unigram. Telegram Web kirmaydi: brauzer o'zi ruxsat bermaydi */
+const isTelegramDesktop = () => isInTelegram && /^(tdesktop|macos|unigram)$/.test(tg?.platform ?? "");
+
+/**
+ * Kompyuterda ilova kichik oynada emas, butun ekranda ochiladi. Bir ochilishda bir marta so'raladi:
+ * foydalanuvchi to'liq ekrandan chiqsa, sahifa yangilanganda yana majburlanmaydi.
+ */
+function openDesktopFullscreen() {
+  if (!tg || !isTelegramDesktop() || !supports("8.0") || tg.isFullscreen) return;
+  try {
+    if (sessionStorage.getItem("desktop-fullscreen")) return;
+    sessionStorage.setItem("desktop-fullscreen", "1");
+    fullscreenPending = waitFullscreenChange();
+    tg.requestFullscreen?.();
+  } catch {
+    /* eski klient yoki sessionStorage yopiq */
+  }
+}
+/** Telegram javob bermasa ham 800 ms dan ko'p kutilmaydi */
+function waitFullscreenChange(): Promise<void> {
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      tg?.offEvent?.("fullscreenChanged", done);
+      tg?.offEvent?.("fullscreenFailed", done);
+      resolve();
+    };
+    const timer = setTimeout(done, 800);
+    tg?.onEvent("fullscreenChanged", done);
+    tg?.onEvent("fullscreenFailed", done);
+  });
 }
 
 export function getInitData(): string | undefined {
@@ -186,34 +223,25 @@ const ADMIN_NAVY = "#0b3b36";
 const ADMIN_PAGE = "#f6f3ec";
 
 /**
- * Xodim admin panelga o'tishidan oldin: fullscreen'dan chiqamiz (Telegram o'zining tepa panelini ko'rsatadi,
- * admin uning ostidan boshlanadi: ✕ / ⋯ tugmalari ustma-ust tushmaydi), panel rangini admin sarlavhasiga
- * moslaymiz (surish o'chirilmaydi: o'quvchi ilovasi kabi). Bular shu (Mini App) sahifada aniq ishlaydi va
- * keyingi sahifaga ham saqlanib qoladi. Fullscreen'dan chiqish tugashini 800ms gacha kutamiz.
+ * Xodim admin panelga o'tishidan oldin: telefonda fullscreen'dan chiqamiz (Telegram o'zining tepa panelini ko'rsatadi,
+ * admin uning ostidan boshlanadi: ✕ / ⋯ tugmalari ustma-ust tushmaydi), kompyuterda esa to'liq ekran saqlanadi.
+ * Panel rangini admin sarlavhasiga moslaymiz. Bular shu (Mini App) sahifada aniq ishlaydi va keyingi sahifaga ham saqlanib qoladi.
  */
-export function prepareAdminWindow(): Promise<void> {
-  return new Promise((resolve) => {
-    if (!tg || !isInTelegram) return resolve();
-    try {
-      if (supports("6.9")) {
-        tg.setHeaderColor(ADMIN_NAVY);
-        tg.setBackgroundColor(ADMIN_PAGE);
-      }
-      if (supports("7.10")) tg.setBottomBarColor?.("#ffffff");
-      if (tg.isFullscreen && supports("8.0") && tg.exitFullscreen) {
-        const done = () => {
-          clearTimeout(timer);
-          tg.offEvent?.("fullscreenChanged", done);
-          resolve();
-        };
-        const timer = setTimeout(done, 800);
-        tg.onEvent("fullscreenChanged", done);
-        tg.exitFullscreen();
-        return;
-      }
-    } catch {
-      /* eski Telegram klienti */
+export async function prepareAdminWindow(): Promise<void> {
+  if (!tg || !isInTelegram) return;
+  try {
+    if (supports("6.9")) {
+      tg.setHeaderColor(ADMIN_NAVY);
+      tg.setBackgroundColor(ADMIN_PAGE);
     }
-    resolve();
-  });
+    if (supports("7.10")) tg.setBottomBarColor?.("#ffffff");
+    if (isTelegramDesktop()) await fullscreenPending;
+    else if (tg.isFullscreen && supports("8.0") && tg.exitFullscreen) {
+      const changed = waitFullscreenChange();
+      tg.exitFullscreen();
+      await changed;
+    }
+  } catch {
+    /* eski Telegram klienti */
+  }
 }

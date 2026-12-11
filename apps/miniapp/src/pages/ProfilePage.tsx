@@ -1,10 +1,9 @@
 import { formatDate } from "../lib/hooks";
-import { ROLE_LABELS } from "@onatili/shared";
 import { useQuery } from "@tanstack/react-query";
-import { BarChart3, CalendarCheck, ChevronRight, CreditCard, MessageCircle, Settings, Users } from "lucide-react";
+import { BarChart3, CalendarCheck, CreditCard, MessageCircle, Settings, Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { MenuList, ProfileCard } from "../components/ProfileCard";
 import { api } from "../lib/api";
-import { haptic } from "../lib/telegram";
 import { useAuth } from "../store/auth";
 
 export function ProfilePage() {
@@ -35,44 +34,15 @@ export function ProfilePage() {
   ];
 
   return (
-    <div className="mx-auto max-w-md">
-      <div className="card flex flex-col items-center gap-1 py-6 text-center">
-        {user.photoUrl ? (
-          <img src={user.photoUrl} alt="" className="h-16 w-16 rounded-full object-cover" />
-        ) : (
-          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-brand text-2xl font-bold text-white">{user.firstName[0]}</span>
-        )}
-        <h1 className="mt-2 text-2xl leading-none">
-          {user.firstName} {user.lastName ?? ""}
-        </h1>
-        <p className="text-sm text-hint">
-          {user.username ? `@${user.username} · ` : ""}
-          {ROLE_LABELS[user.role]}
-        </p>
+    <div className="mx-auto page-w">
+      <ProfileCard user={user} role={user.role}>
         <span className={`mt-2 rounded-full px-3 py-1 text-xs font-bold ${sub ? "bg-brand-soft text-brand" : "bg-hint/15 text-hint"}`}>
           {sub ? `Obuna faol: ${sub.planName}` : "Obuna olinmagan"}
         </span>
+      </ProfileCard>
+      <div className="mt-4">
+        <MenuList items={items.map(({ to, ...i }) => ({ ...i, key: to, onClick: () => navigate(to) }))} />
       </div>
-      <ul className="card mt-4 divide-y divide-hint/15 p-0">
-        {items.map(({ Icon, label, hint, to }) => (
-          <li key={label}>
-            <button
-              className="tap flex min-h-[60px] w-full items-center gap-3 px-4 py-2 text-left"
-              onClick={() => {
-                haptic();
-                navigate(to);
-              }}
-            >
-              <Icon size={20} className="shrink-0 text-brand" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold">{label}</span>
-                <span className="block truncate text-xs text-hint">{hint}</span>
-              </span>
-              <ChevronRight size={18} className="text-hint" />
-            </button>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

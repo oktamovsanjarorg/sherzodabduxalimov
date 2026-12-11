@@ -12,7 +12,7 @@ export function LessonsPage() {
   const courses = useQuery({ queryKey: ["courses"], queryFn: api.courses });
 
   return (
-    <div className="mx-auto max-w-md">
+    <div className="mx-auto page-w">
       <p className="px-1 text-[11px] font-bold uppercase tracking-[0.16em] text-hint">Kurs</p>
       <h1 className="px-1 text-[1.7rem] leading-none">Videodarslar</h1>
       <p className="mb-4 mt-2 px-1 text-sm text-hint">Mavzular bo'yicha</p>

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, ClipboardCheck, FileText, ListChecks, PlayCircle } from "lucide-react";
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { HelloHeader } from "../components/HelloHeader";
 import { TrialBanner } from "../components/TrialBanner";
 import { Badge, QuickAction, SectionTitle } from "../components/ui";
 import { api } from "../lib/api";
@@ -28,21 +29,12 @@ export function HomePage() {
   };
 
   return (
-    <div className="mx-auto max-w-md">
-      <header className="flex items-center gap-3 px-1">
-        {user.photoUrl ? (
-          <img src={user.photoUrl} alt="" className="h-11 w-11 rounded-full object-cover ring-1 ring-hint/20" />
-        ) : (
-          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand font-display text-lg text-white">{user.firstName[0]}</span>
-        )}
-        <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-hint">Xush kelibsiz</p>
-          <h1 className="truncate text-[1.65rem] leading-none">{user.firstName}</h1>
-        </div>
+    <div className="mx-auto page-w">
+      <HelloHeader user={user}>
         <button className="-my-2.5 py-2.5" onClick={go("/subscribe")}>
           {sub ? <Badge>Obuna faol</Badge> : user.offlineGroup ? <Badge>Offline guruh</Badge> : <Badge>Obuna olish</Badge>}
         </button>
-      </header>
+      </HelloHeader>
 
       <TrialBanner user={user} />
 
@@ -65,7 +57,7 @@ export function HomePage() {
       )}
 
       <SectionTitle>Tezkor kirish</SectionTitle>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <QuickAction Icon={PlayCircle} label="Videodarslar" hint="Mavzular bo'yicha" onClick={go("/lessons")} />
         <QuickAction Icon={ListChecks} label="Mavzu testlari" hint="Mustahkamlash" onClick={go("/tests")} />
         <QuickAction Icon={ClipboardCheck} label="Mock test" hint="Milliy sertifikat" onClick={go("/mocks")} />
