@@ -51,32 +51,29 @@ health() {
   return 1
 }
 
-# Image'larni CI quradi (GHCR, teg = commit). Serverda build QILINMAYDI: CPU'ni 90% ga chiqarib, qo'shni saytlarni sekinlashtiradi.
-# Image olinmasa deploy to'xtaydi, eski versiya ishlab turaveradi. Shoshilinch holatda (GHCR ishlamasa) qo'lda:
-#   BUILD_ON_SERVER=1 scripts/deploy.sh <sha>
+# Image'larni CI quradi (GHCR, teg = commit): odatda serverda build bo'lmaydi.
+# GHCR javob bermasa shu yerda quriladi (CPU qisqa vaqt 80-90% ga chiqadi, bu qabul qilingan: 2026-12-10).
 REGISTRY="${REGISTRY:-ghcr.io/oktamovsanjarorg}"
 pull() {
-  for _ in 1 2 3 4 5; do
+  for _ in 1 2 3; do
     if timeout 300 docker pull --quiet "$1" >/dev/null; then return 0; fi
-    sleep "${PULL_WAIT:-30}"
+    sleep 10
   done
   return 1
 }
 
 images() {
-  local sha t
+  local sha t ready=1
   sha="$(git rev-parse HEAD)"
-  if [[ -z "${BUILD_ON_SERVER:-}" ]]; then
-    for t in app web; do
-      pull "$REGISTRY/onatili-$t:$sha" || { echo "!!! Image olinmadi: onatili-$t:${sha:0:7}"; return 1; }
-    done
-  fi
+  for t in app web; do
+    pull "$REGISTRY/onatili-$t:$sha" || { echo "Image olinmadi: onatili-$t:${sha:0:7}"; ready=""; break; }
+  done
   # Hozirgi versiya saqlanadi: qaytarish registry'ga ham, build'ga ham bog'liq bo'lmasin
   for t in app web; do
     docker tag "onatili-$t:latest" "onatili-$t:prev" || echo "Avvalgi image yo'q: onatili-$t"
   done
-  if [[ -n "${BUILD_ON_SERVER:-}" ]]; then
-    echo "BUILD_ON_SERVER: serverda quriladi"
+  if [[ -z "$ready" ]]; then
+    echo "Serverda quriladi"
     docker compose build --pull=false api web
     return
   fi

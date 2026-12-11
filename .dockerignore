@@ -2,6 +2,13 @@
 **/dist
 **/.turbo
 .env
+.env.*
+!.env.example
+eval-data
 **/.env.local
 .git
 coverage
+.claude
+.ui-audit
+.playwright-mcp
+**/.media
