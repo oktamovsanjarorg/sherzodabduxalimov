@@ -27,7 +27,7 @@ export function PaymentInsightsView({ month }: { month: string }) {
       <Headline d={d} />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi
-          label="Shu oy davrlari uchun kerak"
+          label="Shu oy uchun kerak"
           value={d.total.expectedUzs || d.total.complete ? sum(d.total.expectedUzs) : "—"}
           hint={
             d.total.complete

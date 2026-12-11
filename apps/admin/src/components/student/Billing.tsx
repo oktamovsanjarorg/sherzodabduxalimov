@@ -16,8 +16,8 @@ const date = fmtDate;
 
 function feeText(b: NonNullable<StudentDetail["billing"]>): string {
   if (b.ownFeeUzs === 0) return "Bepul o'qiydi";
-  if (b.ownFeeUzs) return `Chegirma narxi: oyiga ${formatSum(b.ownFeeUzs)} so'm`;
-  return b.groupFeeUzs ? `Guruh narxi: oyiga ${formatSum(b.groupFeeUzs)} so'm` : "Guruhga oylik narx yozilmagan";
+  if (b.ownFeeUzs) return `Chegirma: ${formatSum(b.ownFeeUzs)} so'm/oy`;
+  return b.groupFeeUzs ? `${formatSum(b.groupFeeUzs)} so'm/oy` : "Guruhga oylik narx yozilmagan";
 }
 
 /** To'lovlar: offline oylar, online obuna, chek orqali to'lovlar (faqat egaga) */
@@ -48,7 +48,7 @@ export function StudentBilling({ s }: { s: StudentDetail }) {
             {s.payState && <PayStateBadge state={s.payState} />}
             <span className="min-w-0 flex-1">{feeText(b)}</span>
             <button className="btn-secondary btn-sm" onClick={() => setPricing(true)}>
-              Narxini o'zgartirish
+              Narxi
             </button>
           </div>
         )}

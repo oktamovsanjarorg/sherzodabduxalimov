@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import { api, errMsg } from "../../lib/api";
 import { fmtYmd } from "../../lib/format";
 import { useToast } from "../../lib/toast";
-import { Badge } from "../ui";
+import { Badge, ConfirmButton } from "../ui";
 import { PayStateBadge } from "./PayStateBadge";
 
 interface Actions {
@@ -87,15 +87,9 @@ function RowButtons({ r, month, onPay, onFee, onChanged }: { r: OfflineLedgerRow
         Narxi
       </button>
       {r.paid ? (
-        <button
-          className="btn-ghost btn-sm"
-          title="To'lov belgisini olib tashlash"
-          aria-label="To'lov belgisini olib tashlash"
-          disabled={unmark.isPending}
-          onClick={() => unmark.mutate()}
-        >
+        <ConfirmButton label="To'lov o'chsinmi?" title="To'lov belgisini olib tashlash" className="btn-ghost btn-sm" onConfirm={() => unmark.mutate()}>
           <Undo2 size={14} />
-        </button>
+        </ConfirmButton>
       ) : (
         r.state !== "FREE" && (
           <button className="btn-primary btn-sm" onClick={onPay}>

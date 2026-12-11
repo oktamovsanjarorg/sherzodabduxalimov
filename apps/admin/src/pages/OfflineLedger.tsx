@@ -98,7 +98,7 @@ export function OfflineLedgerView({ q = "", onClearSearch }: { q?: string; onCle
         <>
           <div className="mb-3 grid grid-cols-2 gap-2 sm:max-w-lg">
             <Stat label="Shu oyda qo'lga tushdi" value={`${formatSum(l.totals.receivedUzs)} so'm`} />
-            <Stat label="Shu oy davrlari uchun" value={`${formatSum(l.totals.sumUzs)} so'm`} />
+            <Stat label="Shu oy uchun to'langan" value={`${formatSum(l.totals.sumUzs)} so'm`} />
           </div>
           <div className="mb-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Holat bo'yicha">
             {FILTERS.map(([id, label, states]) => {
