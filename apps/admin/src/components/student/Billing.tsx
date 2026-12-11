@@ -25,7 +25,7 @@ export function StudentBilling({ s }: { s: StudentDetail }) {
   const toast = useToast();
   const qc = useQueryClient();
   const b = s.billing!;
-  const [paying, setPaying] = useState(false);
+  const [paying, setPaying] = useState<string | null>(null);
   const [pricing, setPricing] = useState(false);
   const refreshAll = () => {
     qc.invalidateQueries({ queryKey: ["student", s.studentId] });
@@ -90,7 +90,7 @@ export function StudentBilling({ s }: { s: StudentDetail }) {
                       <span className="shrink-0 whitespace-nowrap">
                         <Badge tone={s.payState === "DEBTOR" ? "red" : "gray"}>to'lanmagan</Badge>
                       </span>
-                      <button className="btn-primary btn-sm" onClick={() => setPaying(true)}>
+                      <button className="btn-primary btn-sm" onClick={() => setPaying(m.month)}>
                         To'ladi
                       </button>
                     </>
@@ -99,7 +99,7 @@ export function StudentBilling({ s }: { s: StudentDetail }) {
               ))}
             </div>
             <p className="mt-1 text-xs text-ink-3">«To'ladi»da davr (o'quvchining o'z sanasidan) va pul olingan kun tanlanadi.</p>
-            {paying && <PayDialog studentId={s.studentId} onClose={() => setPaying(false)} onDone={refreshAll} />}
+            {paying && <PayDialog studentId={s.studentId} month={paying} onClose={() => setPaying(null)} onDone={refreshAll} />}
           </div>
         )}
         <div>

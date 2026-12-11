@@ -11,6 +11,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-12-window-and-month-pay",
+    title: "Oynani o'zingiz kattalashtirasiz; to'lov aynan tanlangan oyga yoziladi",
+    items: [
+      "Kompyuterda yuqorida <b>kattalashtirish / kichraytirish</b> tugmasi bor (klaviaturada <b>F11</b>). Ilova oynani o'zi o'zgartirmaydi.",
+      "O'quvchi sahifasida oy yonidagi «To'ladi» endi <b>aynan o'sha oyni</b> ochadi. Oldin noyabrni bossangiz ham keyingi oy qo'yilib ketardi.",
+      "Davr hali boshlanmagan bo'lsa, oyna ogohlantiradi. Oldindan yozilgan to'lovlar o'quvchi sahifasida ko'rinadi, xato bo'lsa «Qaytarish» bilan olib tashlaysiz.",
+    ],
+  },
+  {
     id: "2026-12-11-payment-truth",
     title: "To'lovlar: endi hamma sahifada bir xil va aniq",
     items: [

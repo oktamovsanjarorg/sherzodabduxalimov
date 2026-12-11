@@ -1,4 +1,14 @@
-import { addDays, daysBetween, defaultPeriodEnd, formatSum, PAY_GRACE_DAYS, periodEndFor, periodMonths, shortDate, tashkentToday } from "@onatili/shared";
+import {
+  daysBetween,
+  defaultPeriodEnd,
+  formatSum,
+  PAY_GRACE_DAYS,
+  periodEndFor,
+  periodMonths,
+  periodStartInMonth,
+  shortDate,
+  tashkentToday,
+} from "@onatili/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { useState } from "react";
@@ -12,7 +22,7 @@ import { useToast } from "../lib/toast";
  * va qachon to'lagani. To'lov davr boshidan keyin bo'lsa, kechikkan deb belgilanadi.
  * Hamma joyda (To'lovlar, o'quvchi kartasi, qarzdorlar, Hammasi) shu bitta oyna ishlatiladi.
  */
-export function PayDialog({ studentId, onClose, onDone }: { studentId: string; onClose: () => void; onDone: () => void }) {
+export function PayDialog({ studentId, month, onClose, onDone }: { studentId: string; month?: string; onClose: () => void; onDone: () => void }) {
   const info = useQuery({ queryKey: ["offline-next", studentId], queryFn: () => api.offlineNextPeriod(studentId), gcTime: 0 });
   return (
     <Modal title="To'lovni belgilash" onClose={onClose}>
@@ -21,7 +31,7 @@ export function PayDialog({ studentId, onClose, onDone }: { studentId: string; o
       ) : info.isError ? (
         <p className="text-sm font-semibold text-red-600">{errMsg(info.error)}</p>
       ) : (
-        <Form studentId={studentId} info={info.data} onClose={onClose} onDone={onDone} />
+        <Form studentId={studentId} info={info.data} month={month} onClose={onClose} onDone={onDone} />
       )}
     </Modal>
   );
@@ -29,14 +39,16 @@ export function PayDialog({ studentId, onClose, onDone }: { studentId: string; o
 
 type NextInfo = Awaited<ReturnType<typeof api.offlineNextPeriod>>;
 
-function Form({ studentId, info, onClose, onDone }: { studentId: string; info: NextInfo; onClose: () => void; onDone: () => void }) {
+function Form({ studentId, info, month, onClose, onDone }: { studentId: string; info: NextInfo; month?: string; onClose: () => void; onDone: () => void }) {
   const toast = useToast();
   const today = tashkentToday();
   const fee = info.feeUzs ?? 0;
   const [amount, setAmount] = useState(fee ? String(fee) : "");
   const [note, setNote] = useState("Naqd");
-  const [start, setStart] = useState(info.nextPeriodStart);
-  const [end, setEnd] = useState(defaultPeriodEnd(info.nextPeriodStart));
+  // Aniq oy qatoridan ochilgan bo'lsa, davr shu oyda boshlanadi: navbatdagi (kelajakdagi) davr indamay qo'yilib ketmasin
+  const initial = month ? periodStartInMonth(month, info.nextPeriodStart, info.startedOn) : info.nextPeriodStart;
+  const [start, setStart] = useState(initial);
+  const [end, setEnd] = useState(defaultPeriodEnd(initial));
   const [paidOn, setPaidOn] = useState(today);
   const sum = Number(amount || 0);
   const months = start && end ? periodMonths(start, end) : null;
@@ -50,6 +62,7 @@ function Form({ studentId, info, onClose, onDone }: { studentId: string; info: N
     if (start && Number.isInteger(n) && n >= 1 && n <= 12) setEnd(periodEndFor(start, n));
   };
   const late = start && paidOn ? Math.max(0, daysBetween(start, paidOn)) : 0;
+  const ahead = !!start && start > today;
   const badRange = !!start && !!end && end < start;
   const tooSmall = sum > 0 && sum < 1000;
   const bad = !start || !end || !paidOn || badRange || paidOn > today || tooSmall || (!sum && !fee);
@@ -68,7 +81,7 @@ function Form({ studentId, info, onClose, onDone }: { studentId: string; info: N
         <b>{info.name}</b>
         {fee ? ` · oylik ${formatSum(fee)} so'm` : ""}
       </p>
-      <p className="mb-4 text-xs text-ink-3">{startHint(info)}</p>
+      <p className="mb-4 text-xs text-ink-3">{startHint(info, initial === info.nextPeriodStart)}</p>
       <Field label="Necha oyga">
         <div className="flex gap-2">
           {[1, 2, 3].map((n) => (
@@ -104,8 +117,10 @@ function Form({ studentId, info, onClose, onDone }: { studentId: string; info: N
         </Field>
       </div>
       <AmountHint sum={sum} fee={fee} months={months} tooSmall={tooSmall} />
-      {!!start && start > addDays(today, 62) && (
-        <p className="mt-3 text-xs font-semibold text-red-600">Davr boshi {fmtYmd(start)}: ancha keyingi sana. Yilini tekshiring.</p>
+      {ahead && (
+        <p className="mt-3 rounded-lg border border-red-500/20 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+          Bu davr hali boshlanmagan: {fmtYmd(start)} dan. Oldindan to'lov bo'lmasa, davr boshini to'g'rilang.
+        </p>
       )}
       {late > PAY_GRACE_DAYS && (
         <p className="mt-3 rounded-lg border border-amber-500/20 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
@@ -130,7 +145,8 @@ function Form({ studentId, info, onClose, onDone }: { studentId: string; info: N
           Bekor qilish
         </button>
         <button className="btn-primary" disabled={save.isPending || bad} onClick={() => save.mutate()}>
-          <Check size={16} /> To'ladi{sum ? ` · ${formatSum(sum)}` : ""}
+          <Check size={16} /> {ahead ? "Oldindan to'ladi" : "To'ladi"}
+          {sum ? ` · ${formatSum(sum)}` : ""}
         </button>
       </div>
     </>
@@ -140,8 +156,10 @@ function Form({ studentId, info, onClose, onDone }: { studentId: string; info: N
 const chip = (on: boolean) =>
   `h-10 rounded-full border px-4 text-sm font-semibold sm:h-9 sm:px-3 ${on ? "border-brand bg-brand text-white" : "border-line text-ink-2 hover:bg-surface-2"}`;
 
-function startHint(info: NextInfo) {
+function startHint(info: NextInfo, isNext: boolean) {
   const started = `O'qishni boshlagan: ${info.startedOn ? fmtYmd(info.startedOn) : "kiritilmagan"}. `;
+  if (!isNext)
+    return `${started}Davr tanlangan oy bo'yicha qo'yildi${info.coveredUntil ? `, oxirgi to'langan davr ${shortDate(info.coveredUntil)} gacha` : ""}.`;
   if (info.coveredUntil) return `${started}Oxirgi to'langan davr ${shortDate(info.coveredUntil)} gacha edi: yangi davr keyingi kundan boshlandi.`;
   if (info.startedOn) return `${started}Hali to'lamagan: birinchi davr o'qishni boshlagan kundan qo'yildi.`;
   return `${started}Davr boshini o'zi boshlagan kundan qo'ying (o'quvchi sahifasida sanani kiritsangiz, keyingi safar o'zi qo'yiladi).`;

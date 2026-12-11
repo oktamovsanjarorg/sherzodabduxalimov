@@ -105,6 +105,18 @@ describe("offline to'lov holati hamma ekranda bir xil (e2e)", () => {
     expect(totals.sumUzs).toBe(expiredNow);
   });
 
+  it("to'lov oynasi: sanasi yo'q o'quvchida davr birinchi darsidan; oldindan to'lov kartada ko'rinadi", async () => {
+    const first = addDays(today, -12);
+    const a = await prisma.attendance.create({ data: { groupId, studentId: id.noStart, date: dateCol(first), status: "PRESENT" } });
+    expect((await req("GET", `/admin/offline-payments/student/${id.noStart}`)).json().nextPeriodStart).toBe(first);
+    const ahead = addDays(today, 60);
+    const p = await pay("noStart", ahead, addDays(ahead, 30), today);
+    const months = (await req("GET", `/admin/students/${id.noStart}`)).json().billing.offlineMonths;
+    expect(months[0]).toMatchObject({ month: ahead.slice(0, 7), paid: true, paymentMonth: ahead.slice(0, 7) });
+    await prisma.offlinePayment.delete({ where: { id: p.id } });
+    await prisma.attendance.delete({ where: { id: a.id } });
+  });
+
   it("chegirma narxi to'lov oynasiga va qarzga o'tadi", async () => {
     await req("PATCH", `/admin/offline-payments/students/${id.old}/fee`, { feeUzs: 250_000 });
     expect((await req("GET", `/admin/offline-payments/student/${id.old}`)).json().feeUzs).toBe(250_000);

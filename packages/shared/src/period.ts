@@ -31,6 +31,18 @@ export const periodEndFor = (start: string, months: number) => addDays(addMonths
 /** Davr oxiri: boshidan bir oy keyingi sanadan bir kun oldin (05.11 -> 04.12) */
 export const defaultPeriodEnd = (start: string) => periodEndFor(start, 1);
 
+/**
+ * Tanlangan oy («noyabr» qatoridagi «To'ladi») uchun davr boshi: o'quvchining o'z kuni bilan, lekin aynan shu oyda.
+ * next — navbatdagi davr boshi, startedOn — o'qishni boshlagan kun (undan oldin davr boshlanmaydi)
+ */
+export function periodStartInMonth(month: string, next: string, startedOn: string | null): string {
+  if (next.slice(0, 7) === month) return next;
+  const { start, end } = monthBounds(month);
+  const own = `${month}-${(startedOn ?? next).slice(8, 10)}`;
+  const day = own > end ? end : own;
+  return startedOn && startedOn > day && startedOn <= end ? startedOn : day < start ? start : day;
+}
+
 /** Davr necha to'liq oyga teng (1..12); teng bo'lmasa null (masalan, 15 kunlik) */
 export function periodMonths(start: string, end: string): number | null {
   for (let n = 1; n <= 12; n++) if (periodEndFor(start, n) === end) return n;

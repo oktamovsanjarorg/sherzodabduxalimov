@@ -653,6 +653,8 @@ export class StudentsService {
       orderBy: { endsAt: "desc" },
       include: { plan: { select: { name: true } } },
     });
+    // Oldindan to'langan davrlar ham ko'rinadi: xato kiritilgani bo'lsa, ustoz shu yerdan qaytara oladi
+    const futureMonths = offline.map((x) => x.month).filter((m) => m > month);
     const percents = attempts.map((a) => pct(a.score, a.maxScore));
     const row = this.toRow({ ...sp, parents: sp.parents.filter((p) => p.status !== "REJECTED") } as unknown as RosterProfile, isTeacher);
     return {
@@ -693,7 +695,7 @@ export class StudentsService {
         ? {
             // Qo'shilgan oydan oldingilari ko'rsatilmaydi (o'shanda hali o'quvchi bo'lmagan)
             offlineMonths: sp.group
-              ? months
+              ? [...futureMonths, ...months]
                   .filter(
                     (m) => m >= (sp.startedOn ? sp.startedOn.toISOString().slice(0, 7) : currentMonth(sp.createdAt)) || offline.some((x) => x.month === m),
                   )
