@@ -19,14 +19,36 @@
     <!-- Kod yuklanguncha sahifa fonidagi ekran (yorug'/qorong'i rejimga mos, "chaqnash" bo'lmasin). React uni almashtiradi -->
     <div id="root"><div id="boot"></div></div>
     <script>
-      // Telegram Mini App ichida ochilgan bo'lsa (ilova havolasi #tgWebApp... parametrlari bilan keladi), Telegram skriptini yuklaymiz (head'da emas: yuqoridagi ekran darhol chiqsin).
+      // Telegram Mini App ichida ochilgan bo'lsa (ilova havolasi #tgWebApp... parametrlari bilan keladi), Telegram skriptini yuklaymiz.
+      // Fonda (async): telegram.org sekin yoki javobsiz bo'lsa ham panel ochiladi, main.tsx uni ko'pi bilan bir necha soniya kutadi.
       // Oddiy brauzerda yuklanmaydi. Belgi sessiya davomida saqlanadi (sahifa yangilansa ham)
       (function () {
         try {
           if (/tgWebApp/.test(location.hash)) sessionStorage.setItem("onatili-in-tg", "1");
-          if (sessionStorage.getItem("onatili-in-tg")) document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>');
+          if (!sessionStorage.getItem("onatili-in-tg")) return;
+          var s = document.createElement("script");
+          s.src = "https://telegram.org/js/telegram-web-app.js";
+          s.async = true;
+          window.__tgScript = new Promise(function (done) {
+            s.onload = s.onerror = done;
+          });
+          document.head.appendChild(s);
         } catch (e) {}
       })();
+      // Kod umuman ishga tushmasa (internet uzildi, eski brauzer), logo cheksiz turib qolmasin: qayta yuklash tugmasi
+      setTimeout(function () {
+        var boot = document.getElementById("boot");
+        if (!boot || document.getElementById("boot-retry")) return;
+        var box = document.createElement("div");
+        box.id = "boot-retry";
+        box.style.cssText = "position:fixed;left:0;right:0;bottom:15%;text-align:center;font:600 15px system-ui,sans-serif;color:#14302a";
+        box.innerHTML =
+          '<p style="margin:0 0 12px">Panel ochilmadi</p><button style="border:0;border-radius:12px;padding:12px 20px;background:#0d4a42;color:#fff;font:inherit">Qayta yuklash</button>';
+        box.querySelector("button").onclick = function () {
+          location.reload();
+        };
+        boot.appendChild(box);
+      }, 15000);
     </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
