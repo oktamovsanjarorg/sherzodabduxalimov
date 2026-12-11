@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
-import { ESSAY_MAX_SCORE, NAME_MATCH_THRESHOLD, importFileKind, importFileMismatch, milliyTotal, nameMatchScore, parseEssayTable } from "@onatili/shared";
+import { ESSAY_MAX_SCORE, NAME_MATCH_THRESHOLD, milliyTotal, nameMatchScore, parseEssayTable } from "@onatili/shared";
 import { PrismaService } from "../prisma/prisma.service";
-import { readXlsx } from "./xlsx-read";
+import { importTable } from "./import-table";
 
 /**
  * Offline Milliy sertifikat testining yozma ishi (esse): ustoz 24 ballik mezon bo'yicha kiritadi,
@@ -48,17 +48,7 @@ export class ExternalEssayService {
    * har fayl qatori bitta natijaga; platformadagi o'quvchi ismi ham tekshiriladi.
    */
   async fromFile(testId: string, d: { fileName: string; base64: string }) {
-    const kind = importFileKind(d.fileName);
-    if ("error" in kind) throw new BadRequestException(kind.error);
-    const buf = Buffer.from(d.base64, "base64");
-    const bad = importFileMismatch(buf, kind.kind);
-    if (bad) throw new BadRequestException(bad);
-    let table: string[][];
-    try {
-      table = kind.kind === "xlsx" ? readXlsx(buf) : csvRows(buf.toString("utf8"));
-    } catch (e) {
-      throw new BadRequestException(e instanceof Error ? e.message : "Faylni o'qib bo'lmadi");
-    }
+    const table = importTable(d);
     const parsed = parseEssayTable(table);
     if (!parsed.rows.length) throw new BadRequestException("Faylda ism va ball topilmadi: bir ustunda ism, bitta ustunda ball bo'lsin");
     const results = await this.prisma.externalResult.findMany({
@@ -94,11 +84,4 @@ export class ExternalEssayService {
       bad: parsed.bad,
     };
   }
-}
-
-/** Oddiy CSV/TSV: ajratgich birinchi qatordan */
-function csvRows(text: string): string[][] {
-  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
-  const sep = (lines[0] ?? "").includes(";") ? ";" : (lines[0] ?? "").includes("\t") ? "\t" : ",";
-  return lines.map((l) => l.split(sep).map((c) => c.replace(/^"|"$/g, "").trim()));
 }

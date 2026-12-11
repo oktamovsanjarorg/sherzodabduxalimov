@@ -1,9 +1,11 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query, UseGuards } from "@nestjs/common";
 import {
+  contactsBulkInput,
+  contactsPreviewInput,
   studentAccessInput,
   studentBlockInput,
   studentBulkInput,
-  studentCreateInput,
+  studentNewInput,
   studentInfoInput,
   studentNameInput,
   studentUpdateInput,
@@ -13,6 +15,7 @@ import { parse } from "../admin/zod";
 import { CurrentUser, Public, type JwtUser, Perm, can } from "../auth/decorators";
 import { InternalGuard } from "../staff/internal.guard";
 import { UsersService } from "../users/users.service";
+import { StudentContactsService } from "./student-contacts.service";
 import { StudentInfoService } from "./student-info.service";
 import { StudentsService } from "./students.service";
 
@@ -63,7 +66,7 @@ export class StudentsController {
   }
 
   @Post("students") create(@CurrentUser() u: JwtUser, @Body() b: unknown) {
-    return this.svc.create(u.sub, parse(studentCreateInput, b));
+    return this.svc.create(u.sub, parse(studentNewInput, b));
   }
 
   @Post("students/bulk") @HttpCode(200) bulk(@CurrentUser() u: JwtUser, @Body() b: unknown) {
@@ -106,6 +109,21 @@ export class StudentsController {
 
   @Post("students/:id/invite") @HttpCode(200) invite(@Param("id") id: string) {
     return this.svc.resetInvite(id);
+  }
+}
+
+/** Ota-ona raqamlari ro'yxat bilan (matn, Excel yoki CSV) */
+@Perm("STUDENTS")
+@Controller("admin/student-contacts")
+export class StudentContactsController {
+  constructor(private readonly svc: StudentContactsService) {}
+
+  @Post("preview") @HttpCode(200) preview(@Body() b: unknown) {
+    return this.svc.preview(parse(contactsPreviewInput, b));
+  }
+
+  @Post() @HttpCode(200) add(@CurrentUser() u: JwtUser, @Body() b: unknown) {
+    return this.svc.add(u.sub, parse(contactsBulkInput, b));
   }
 }
 

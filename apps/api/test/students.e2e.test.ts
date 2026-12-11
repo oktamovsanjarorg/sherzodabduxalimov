@@ -141,6 +141,55 @@ describe("O'quvchilar: botsiz kiritish, ro'yxat, karta, hisobni bog'lash (e2e)",
     expect(renamed.info.contacts).toHaveLength(1);
   });
 
+  describe("ota-ona raqamlari ro'yxat bilan", () => {
+    type Preview = { rows: { name: string; sure: boolean; candidates: { studentId: string; name: string; fresh: number }[] }[]; unread: string[] };
+    const preview = async (payload: object, headers = H) => await req("POST", "/admin/student-contacts/preview", payload, headers);
+
+    it("aniq mos kelganini topadi, bir xil ismlilarni tanlashga qoldiradi; saqlamaydi", async () => {
+      for (const phone of ["90 111 00 61", "90 111 00 62"])
+        await req("POST", "/admin/students", {
+          firstName: `${TAG}Egizak`,
+          lastName: "Nomdosh",
+          phone,
+          contacts: [{ relation: "Otasi", phone: "90 111 00 63" }],
+        });
+      const r = await preview({
+        text: `Karimov ${TAG}Aziz onasi 90 111 00 77, otasi 90 111 00 78\n${TAG}Egizak Nomdosh 90 111 00 79\nZzyqw Vvbnx 901110080\nraqamsiz`,
+      });
+      expect(r.statusCode).toBe(200);
+      const d = r.json() as Preview;
+      expect(d.rows[0]).toMatchObject({ sure: true, candidates: [{ name: `${TAG}Aziz Karimov`, fresh: 1 }] });
+      expect(d.rows[1]).toMatchObject({ sure: false, candidates: [{ fresh: 1 }, { fresh: 1 }] });
+      expect(d.rows[2]).toMatchObject({ sure: false, candidates: [] });
+      expect(d.unread).toEqual(["raqamsiz"]);
+      expect((await req("GET", `/admin/students/${d.rows[0]!.candidates[0]!.studentId}`)).json().info.contacts).toHaveLength(1);
+    });
+
+    it("Excel'dan nusxalangan CSV fayl ham o'qiladi", async () => {
+      const csv = `Ism;Telefon;Onasi tel\n${TAG}Aziz Karimov;901110001;901110081`;
+      const r = await preview({ file: { fileName: "ota-ona.csv", base64: Buffer.from(csv).toString("base64") } }, A);
+      expect((r.json() as Preview).rows).toMatchObject([{ sure: true, phones: [{ relation: "Onasi", phone: "901110081" }] }]);
+      expect((await preview({ file: { fileName: "a.pdf", base64: "AAAA" } })).statusCode).toBe(400);
+    });
+
+    it("saqlash: borlari yoniga qo'shadi, takror va o'quvchining o'z raqami o'tkaziladi; raqam bo'yicha topiladi", async () => {
+      const row = (await req("GET", `/admin/roster?q=${TAG}Aziz`)).json()[0];
+      const contacts = ["901110077", "+998901110001", "90 111 00 78"].map((phone) => ({ relation: "Otasi", phone }));
+      const save = async () => (await req("POST", "/admin/student-contacts", { items: [{ studentId: row.studentId, contacts }] })).json();
+      expect(await save()).toEqual({ students: 1, added: 1, skipped: 2 });
+      expect(await save()).toEqual({ students: 0, added: 0, skipped: 3 });
+      const found = (await req("GET", "/admin/roster?q=901110078")).json();
+      expect(found).toMatchObject([{ studentId: row.studentId, parents: { contacts: 2 } }]);
+    });
+
+    it("o'quvchi ro'yxatida ikkinchi raqam ota-onasiniki", async () => {
+      await req("POST", "/admin/students/bulk", { groupId: null, text: `${TAG}Ikkiraqam Test, 90 111 00 64, 90 111 00 65` });
+      const [row] = (await req("GET", `/admin/roster?q=${TAG}Ikkiraqam`)).json();
+      const d = (await req("GET", `/admin/students/${row.studentId}`)).json();
+      expect(d).toMatchObject({ phone: "+998901110064", info: { contacts: [{ relation: "Ota-ona", phone: "+998901110065" }] } });
+    });
+  });
+
   it("o'quvchi botda telefonini ulashsa, qo'lda kiritilgan yozuv uning hisobiga o'tadi", async () => {
     const before = (await req("GET", `/admin/roster?q=${TAG}Aziz`)).json()[0];
     // Ustoz kiritib baholagan esse: botga ulanganda o'chib ketmasin, o'quvchiga xabar borsin
@@ -164,7 +213,7 @@ describe("O'quvchilar: botsiz kiritish, ro'yxat, karta, hisobni bog'lash (e2e)",
     expect(d.attendance.counts.PRESENT).toBe(1);
     expect(d.inviteUrl).toBeNull();
     // Ustoz kiritgan qo'shimcha ma'lumot va ota-ona raqami ham birga o'tadi
-    expect(d.info).toMatchObject({ school: "12-maktab, 10-sinf", birthDate: "2009-03-15", contacts: [{ relation: "Onasi", phone: "+998901110077" }] });
+    expect(d.info).toMatchObject({ school: "12-maktab, 10-sinf", birthDate: "2009-03-15", contacts: [{ phone: "+998901110077" }, { phone: "+998901110078" }] });
     const moved = await prisma.essay.findUniqueOrThrow({ where: { id: essay.id }, include: { user: { select: { telegramId: true } } } });
     expect(moved.user.telegramId).toBe(BigInt(TG.phoneUser));
     const sent = (await notifyQ.getJobs(["waiting", "delayed", "prioritized"])).map((j) => j.data);

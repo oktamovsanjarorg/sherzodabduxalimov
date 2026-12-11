@@ -68,15 +68,18 @@ function tiles(s: StudentDetail): { label: string; value: string; hint: string; 
         },
   ];
   if (s.billing) out.push(billingTile(s));
-  const p = s.parents;
-  out.push({
-    label: "Ota-ona",
-    value: p.approved ? `${p.approved} ta` : "Yo'q",
-    hint: p.pending ? `${p.pending} ta tasdiq kutmoqda` : p.approved ? "Xabarlar boradi" : "Havolani yuboring",
-    tone: p.pending ? "warn" : p.approved ? "good" : "bad",
-    tab: "parents",
-  });
+  out.push(parentTile(s));
   return out;
+}
+
+/** Botga ulangani (xabar boradi) va faqat raqami borligi (qo'ng'iroq) — ikki xil holat */
+function parentTile(s: StudentDetail): ReturnType<typeof tiles>[number] {
+  const p = s.parents;
+  const base = { label: "Ota-ona", tab: "parents" as const };
+  if (p.pending) return { ...base, value: p.approved ? `${p.approved} ta` : "So'rov bor", hint: `${p.pending} ta tasdiq kutmoqda`, tone: "warn" };
+  if (p.approved) return { ...base, value: `${p.approved} ta`, hint: "Xabarlar boradi", tone: "good" };
+  if (p.contacts) return { ...base, value: "Raqami bor", hint: "Botga ulanmagan", tone: "warn" };
+  return { ...base, value: "Yo'q", hint: "Raqam yoki havola kerak", tone: "bad" };
 }
 
 function billingTile(s: StudentDetail): ReturnType<typeof tiles>[number] {
@@ -98,14 +101,12 @@ function ConnectCard({ s }: { s: StudentDetail }) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["student", s.studentId] }),
   });
   return (
-    <div className="card border-amber-500/25 bg-amber-50 p-4 sm:p-5">
-      <p className="font-bold">O'quvchi hali botga kirmagan</p>
-      <p className="mt-1 text-sm text-ink-2">
-        Davomat va to'lovlarni hozirdan belgilayverishingiz mumkin. Ilovadan foydalanishi uchun u botga kirib <b>telefon raqamini ulashsa</b> (
-        {s.phone ?? "raqam kiritilmagan"}) yoki quyidagi <b>shaxsiy havolani</b> bossa, hisobi shu yozuvga avtomatik bog'lanadi.
+    <div className="card border-amber-500/25 bg-amber-50 p-4">
+      <p className="text-sm">
+        <b>Hali botga kirmagan.</b> Shu havolani o'quvchiga yuboring:
       </p>
       {s.inviteUrl ? (
-        <div className="mt-3">
+        <div className="mt-2">
           <CopyField value={s.inviteUrl} />
         </div>
       ) : (
@@ -113,6 +114,13 @@ function ConnectCard({ s }: { s: StudentDetail }) {
           Shaxsiy havola yaratish
         </button>
       )}
+      <details className="mt-2 text-xs text-ink-2">
+        <summary className="cursor-pointer font-semibold">Bu nima uchun kerak?</summary>
+        <p className="mt-1">
+          Havolani bossa yoki botda telefonini ulashsa ({s.phone ?? "hozir raqami kiritilmagan"}), hisobi shu yozuvga o'zi bog'lanadi. Davomat va to'lovni
+          hozirdan belgilayverasiz.
+        </p>
+      </details>
     </div>
   );
 }

@@ -66,9 +66,13 @@ function editDistance(a: string, b: string) {
 function tokenSimilarity(a: string, b: string) {
   if (a === b) return 1;
   const [short, long] = a.length < b.length ? [a, b] : [b, a];
-  const edit = 1 - editDistance(a, b) / long.length;
   // Aziz va Azizbek: to'liq va qisqa ism
-  return short.length >= 3 && long.startsWith(short) ? Math.max(edit, 0.85) : edit;
+  const prefix = short.length >= 3 && long.startsWith(short);
+  // Uzunlik farqining o'zi MIN_TOKEN'dan pastga tushirsa, masofani hisoblash shart emas (katta ro'yxatlarda tezlik)
+  const most = short.length / long.length;
+  if (!prefix && most < MIN_TOKEN) return most;
+  const edit = 1 - editDistance(a, b) / long.length;
+  return prefix ? Math.max(edit, 0.85) : edit;
 }
 
 const MIN_TOKEN = 0.7;
@@ -80,8 +84,11 @@ export const NAME_MATCH_THRESHOLD = 0.8;
  * familiyasi bir xil, ismi boshqa odamlar (aka-uka) taklif qilinmaydi.
  */
 export function nameMatchScore(a: string, b: string): number {
-  const left = nameTokens(a);
-  const right = nameTokens(b);
+  return tokensMatchScore(nameTokens(a), nameTokens(b));
+}
+
+/** Ko'p ismni solishtirishda so'zlarga bir marta ajratish uchun (nameTokens) */
+export function tokensMatchScore(left: string[], right: string[]): number {
   if (!left.length || !right.length) return 0;
   const pairs = left.flatMap((x, i) => right.map((y, j) => ({ i, j, s: tokenSimilarity(x, y) }))).sort((p, q) => q.s - p.s);
   const usedLeft = new Set<number>();

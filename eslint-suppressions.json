@@ -156,11 +156,6 @@
       "count": 1
     }
   },
-  "apps/admin/src/pages/StudentsPage.tsx": {
-    "max-lines": {
-      "count": 1
-    }
-  },
   "apps/admin/src/pages/TestEditorPage.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2

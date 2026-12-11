@@ -1,10 +1,13 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import type { Prisma } from "@onatili/db";
-import { type ContactRelation, normUzPhone, type StudentInfo, type StudentInfoInput } from "@onatili/shared";
+import { type ContactRelation, normUzPhone, type StudentContactInput, type StudentInfo, type StudentInfoInput } from "@onatili/shared";
 import { PrismaService } from "../prisma/prisma.service";
 
 /** Kartada qo'shimcha ma'lumotni o'qish uchun (StudentsService.detail) */
 export const contactsInclude = { orderBy: { order: "asc" } } satisfies Prisma.StudentProfile$contactsArgs;
+
+export const contactRows = (list: StudentContactInput[]) =>
+  list.map((c, order) => ({ relation: c.relation, name: c.name, phone: normUzPhone(c.phone) ?? c.phone, order }));
 
 type InfoRow = {
   birthDate: Date | null;
@@ -41,7 +44,7 @@ export class StudentInfoService {
         note: d.note,
         contacts: {
           deleteMany: {},
-          create: d.contacts.map((c, order) => ({ relation: c.relation, name: c.name, phone: normUzPhone(c.phone) ?? c.phone, order })),
+          create: contactRows(d.contacts),
         },
       },
     });
