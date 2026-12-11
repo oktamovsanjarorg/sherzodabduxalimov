@@ -1,4 +1,4 @@
-import type { StudentDetail } from "@onatili/shared";
+import { phoneKey, type StudentDetail } from "@onatili/shared";
 import { Pencil, Phone, Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Badge } from "../ui";
@@ -63,12 +63,10 @@ export function StudentInfoCard({ s }: { s: StudentDetail }) {
   );
 }
 
-const last9 = (p: string | null) => (p ?? "").replace(/\D/g, "").slice(-9);
-
 /** Qo'lda kiritilgan raqamlar: bosilsa qo'ng'iroq. Shu raqam botda ham ulangan bo'lsa, belgi chiqadi */
 export function ContactList({ s }: { s: StudentDetail }) {
   if (!s.info.contacts.length) return null;
-  const linked = new Set(s.parentList.filter((p) => p.status === "APPROVED" && p.phone).map((p) => last9(p.phone)));
+  const linked = new Set(s.parentList.filter((p) => p.status === "APPROVED" && p.phone).map((p) => phoneKey(p.phone)));
   return (
     <ul className="space-y-2">
       {s.info.contacts.map((c, i) => (
@@ -79,10 +77,31 @@ export function ContactList({ s }: { s: StudentDetail }) {
               <Phone size={13} /> {c.phone}
             </a>
           </span>
-          {linked.has(last9(c.phone)) && <Badge tone="green">botda ulangan</Badge>}
+          {linked.has(phoneKey(c.phone)) && <Badge tone="green">botda ulangan</Badge>}
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Karta tepasida: ota-onaga bir bosishda qo'ng'iroq. Qo'lda kiritilgan va botga ulangan raqamlar, takrorsiz */
+export function ParentCalls({ s }: { s: StudentDetail }) {
+  const linked = s.parentList.flatMap((p) => (p.status === "APPROVED" && p.phone ? [{ relation: p.relation ?? "Ota-ona", phone: p.phone }] : []));
+  const known = new Set(s.info.contacts.map((c) => phoneKey(c.phone)));
+  const calls = [...s.info.contacts, ...linked.filter((p) => !known.has(phoneKey(p.phone)))];
+  return (
+    <div className="mt-2 flex flex-wrap gap-2">
+      {calls.map((c) => (
+        <a key={c.phone} data-button href={`tel:${c.phone}`} className="btn btn-sm bg-brand-soft text-brand-dark hover:bg-surface-4">
+          <Phone size={13} /> {c.relation} <span className="tabular-nums max-sm:hidden">{c.phone}</span>
+        </a>
+      ))}
+      {!calls.length && (
+        <EditButton s={s} addContact className="btn-secondary btn-sm">
+          <Plus size={13} /> Ota-ona raqami
+        </EditButton>
+      )}
+    </div>
   );
 }
 

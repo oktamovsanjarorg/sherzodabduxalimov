@@ -1,7 +1,8 @@
 import { PARENT_FLAG_LABELS, type AdminParentLink } from "@onatili/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Check, Phone, ShieldCheck, Users, X } from "lucide-react";
+import { AlertTriangle, Check, ListPlus, Phone, ShieldCheck, Users, X } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Badge, ConfirmButton, Empty, Modal, NoMatch, PageHeader, SearchBox, Spinner, Chips } from "../components/ui";
 import { matches } from "../lib/search";
 import { api, errMsg } from "../lib/api";
@@ -26,6 +27,11 @@ export function ParentsPage() {
       <PageHeader
         title="Ota-onalar"
         subtitle="O'quvchi yuborgan havola orqali ota-ona botda o'z raqamini ulashadi. Raqamga qo'ng'iroq qilib, haqiqatan ota-onasi ekanini tekshiring."
+        actions={
+          <Link to="/students?add=phones" className="btn-secondary">
+            <ListPlus size={16} /> Raqamlarni ro'yxat bilan kiritish
+          </Link>
+        }
       />
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Chips

@@ -4,7 +4,7 @@ import { ArrowLeft, Pencil, Phone } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { StudentBilling } from "../components/student/Billing";
-import { EditButton } from "../components/student/Info";
+import { EditButton, ParentCalls } from "../components/student/Info";
 import { StudentOverview, type StudentTab } from "../components/student/Overview";
 import { StudentParents } from "../components/student/Parents";
 import { StudentActivity, StudentAttendance, StudentResults } from "../components/student/Records";
@@ -110,6 +110,7 @@ function Header({ s }: { s: StudentDetail }) {
           )}
           {s.username && <span>@{s.username}</span>}
         </p>
+        <ParentCalls s={s} />
         <p className="mt-1.5 flex flex-wrap gap-1.5">
           {s.telegramLinked ? <Badge tone="green">botda</Badge> : <Badge tone="amber">botga kirmagan</Badge>}
           {s.blocked && <Badge tone="red">bloklangan</Badge>}

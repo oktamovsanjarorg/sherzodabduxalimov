@@ -13,7 +13,9 @@ import {
   type AdminUserRow,
   type AttendanceStatusName,
   type RosterRow,
-  type StudentCreateInput,
+  type StudentNewInput,
+  type StudentUpdateInput,
+  phoneKey,
   type StudentDetail,
   type NewcomerRow,
   type DuplicateRow,
@@ -23,23 +25,21 @@ import { AccessService, isFullAccess } from "../access/access.service";
 import { ENV, type Env } from "../config/env";
 import { ExternalService } from "../external/external.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { fullName } from "../common/full-name";
 import { userSearchWhere } from "../users/user-search";
 import { TrashService } from "../trash/trash.service";
 import { defaultMonthlyFee, effectiveFee } from "../billing/fee";
 import { effective, paidNowWhere, pickPayment, referenceDate } from "../billing/offline-period";
 import { NotifyService, type Keyboard } from "../notify/notify.service";
 import { moveStudentWork } from "./merge-work";
-import { contactsInclude, infoView } from "./student-info.service";
+import { contactRows, contactsInclude, infoView } from "./student-info.service";
 import { esc } from "../notify/telegram";
 import { staffCardHtml } from "../notify/rich";
 import { StaffNoticeService } from "../notify/staff-notice.service";
 import { StaffService, type TelegramProfile } from "../staff/staff.service";
 
 const DAY = 86_400_000;
-const fullName = (u: { firstName: string; lastName: string | null }) => [u.firstName, u.lastName].filter(Boolean).join(" ");
 const code = () => randomBytes(6).toString("base64url");
-/** Telefonlarni solishtirish: oxirgi 9 raqam (998 prefiksi bilan va prefikssiz yozilganlar mos keladi) */
-const phoneKey = (p: string | null | undefined) => (p ?? "").replace(/\D/g, "").slice(-9);
 const pct = (score: number | null, max: number | null) => (score !== null && max ? Math.round((score / max) * 100) : 0);
 
 const rosterInclude = (month: string, since: Date) =>
@@ -62,6 +62,7 @@ const rosterInclude = (month: string, since: Date) =>
     },
     group: { select: { id: true, name: true, isActive: true, monthlyFeeUzs: true } },
     parents: { where: { status: { in: ["PENDING", "APPROVED"] } }, select: { status: true } },
+    _count: { select: { contacts: true } },
     // "To'langan" = bugungi sana to'lov davriga tushadi (davr o'quvchining o'z sanasidan, oy bilan mos tushmaydi)
     offlinePayments: { where: paidNowWhere(referenceDate(month)), select: { id: true } },
     attendance: { where: { date: { gte: since } }, select: { status: true } },
@@ -96,7 +97,7 @@ export class StudentsService {
   // ---------------- Ro'yxat ----------------
 
   async roster(opts: { groupId?: string; q?: string }, isTeacher: boolean): Promise<RosterRow[]> {
-    const search = userSearchWhere(opts.q);
+    const search = userSearchWhere(opts.q, { contacts: true });
     const where: Prisma.StudentProfileWhereInput = {
       user: {
         role: "STUDENT",
@@ -115,7 +116,7 @@ export class StudentsService {
 
   /** O'quvchilar → Hammasi: botga kirgan har bir kishi va qo'lda kiritilgan o'quvchilar (xodimlarsiz), eng yangisi birinchi */
   async allUsers(q: string | undefined, isTeacher: boolean): Promise<AdminUserRow[]> {
-    const search = userSearchWhere(q);
+    const search = userSearchWhere(q, { contacts: true });
     const rows = await this.prisma.user.findMany({
       where: {
         role: { in: ["STUDENT", "PARENT"] },
@@ -187,7 +188,11 @@ export class StudentsService {
       phone: r.user.phone,
       group: r.group ? { id: r.group.id, name: r.group.name } : null,
       telegramLinked: r.user.telegramId !== null,
-      parents: { approved: r.parents.filter((p) => p.status === "APPROVED").length, pending: r.parents.filter((p) => p.status === "PENDING").length },
+      parents: {
+        approved: r.parents.filter((p) => p.status === "APPROVED").length,
+        pending: r.parents.filter((p) => p.status === "PENDING").length,
+        contacts: r._count.contacts,
+      },
       // Obuna (to'lov) ma'lumoti faqat egaga
       subscriptionEndsAt: isTeacher ? (r.user.subscriptions[0]?.endsAt.toISOString() ?? null) : null,
       paidThisMonth: isTeacher && r.group ? r.offlinePayments.length > 0 : null,
@@ -218,7 +223,7 @@ export class StudentsService {
     if (same) throw new ConflictException(`Bu telefon raqami bilan o'quvchi bor: ${fullName(same)}`);
   }
 
-  async create(actorId: string, d: StudentCreateInput) {
+  async create(actorId: string, d: StudentNewInput) {
     await this.mustGroup(d.groupId);
     const phone = normUzPhone(d.phone);
     await this.assertPhoneFree(phone);
@@ -238,6 +243,7 @@ export class StudentsService {
             mode: d.groupId ? "OFFLINE" : "ONLINE",
             acceptedAt: new Date(),
             startedOn: dateCol(d.startedOn ?? tashkentToday()),
+            contacts: { create: contactRows(d.contacts) },
           },
         },
       },
@@ -265,7 +271,9 @@ export class StudentsService {
         continue;
       }
       try {
-        await this.create(actorId, { ...p, groupId, startedOn: null });
+        const { parentPhone, ...student } = p;
+        const contacts = parentPhone ? [{ relation: "Ota-ona" as const, name: null, phone: parentPhone }] : [];
+        await this.create(actorId, { ...student, contacts, groupId, startedOn: null });
         added.push([p.firstName, p.lastName].filter(Boolean).join(" "));
       } catch (e) {
         skipped.push({ line, reason: e instanceof Error ? e.message : "Xato" });
@@ -274,7 +282,7 @@ export class StudentsService {
     return { added: added.length, skipped };
   }
 
-  async update(actorId: string, studentId: string, d: Partial<StudentCreateInput>) {
+  async update(actorId: string, studentId: string, d: StudentUpdateInput) {
     const sp = await this.prisma.studentProfile.findUnique({ where: { id: studentId }, include: { user: true } });
     if (!sp) throw new NotFoundException("O'quvchi topilmadi");
     if (d.groupId !== undefined) await this.mustGroup(d.groupId);

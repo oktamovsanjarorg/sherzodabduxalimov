@@ -4,6 +4,7 @@ import { FileUp } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { Modal, Spinner } from "../components/ui";
 import { api, errMsg } from "../lib/api";
+import { fileBase64 } from "../lib/file-base64";
 import { useToast } from "../lib/toast";
 import { norm } from "./ExternalMilliy";
 
@@ -42,12 +43,7 @@ export function EssayModal({ t, onClose, onDone }: { t: ExternalTestDetail; onCl
     onError: (e) => toast(errMsg(e), "error"),
   });
   const upload = useMutation({
-    mutationFn: async (f: File) => {
-      const bytes = new Uint8Array(await f.arrayBuffer());
-      let bin = "";
-      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-      return api.externalEssayFile(t.id, { fileName: f.name, base64: btoa(bin) });
-    },
+    mutationFn: async (f: File) => api.externalEssayFile(t.id, await fileBase64(f)),
     onSuccess: (r) => {
       setFromFile(r);
       setV((p) => ({ ...p, ...Object.fromEntries(r.items.map((i) => [i.resultId, formatScore(i.score24)])) }));

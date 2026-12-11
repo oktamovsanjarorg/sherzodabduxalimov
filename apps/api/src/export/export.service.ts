@@ -32,6 +32,7 @@ export class ExportService {
           group: { select: { name: true } },
           user: { select: { firstName: true, lastName: true, phone: true, username: true, telegramId: true, isBlocked: true, blockedReason: true } },
           parents: { select: { status: true, phone: true, relation: true, parent: { select: { firstName: true, lastName: true } } } },
+          contacts: { orderBy: { order: "asc" }, select: { relation: true, name: true, phone: true } },
           _count: { select: { attendance: true } },
         },
       }),
@@ -109,6 +110,7 @@ export class ExportService {
           { header: "Botga ulangan", width: 13 },
           { header: "Tasdiqlangan", width: 13 },
           { header: "Ota-ona", width: 40 },
+          { header: "Ota-ona raqamlari (qo'lda)", width: 40 },
           { header: "Davomat yozuvlari", width: 10 },
           { header: "Ilovaga kirish", width: 13 },
           { header: "Bloklangan", width: 24 },
@@ -124,6 +126,7 @@ export class ExportService {
           s.parents
             .map((p) => `${fullName(p.parent)}${p.relation ? ` (${p.relation})` : ""}${p.phone ? ` ${p.phone}` : ""} — ${PARENT_STATUS[p.status]}`)
             .join("; "),
+          s.contacts.map((c) => `${[c.relation, c.name].filter(Boolean).join(" ")}: ${c.phone}`).join("; "),
           s._count.attendance,
           ACCESS[s.accessMode] ?? s.accessMode,
           s.user.isBlocked ? `ha${s.user.blockedReason ? `: ${s.user.blockedReason}` : ""}` : "",

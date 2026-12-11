@@ -11,6 +11,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-11-parent-phones-list",
+    title: "Ota-ona raqamlarini ro'yxat bilan kiritish",
+    items: [
+      "Hamma ota-ona raqamini <b>bir yo'la</b> kiritasiz: O'quvchilar → «Ro'yxat bilan» → <b>«Ota-ona raqamlari»</b>. Excel faylni tanlang yoki ro'yxatni joylang. Avval kimga mos kelgani ko'rsatiladi, bir xil ismlilarni o'zingiz tanlaysiz.",
+      "Yangi o'quvchi qo'shayotganda ota-ona raqamini ham darhol yozasiz.",
+      "O'quvchi kartasining tepasida <b>ota-onasiga qo'ng'iroq</b> tugmasi bor.",
+      "Notanish raqam qo'ng'iroq qilsa, O'quvchilar bo'limidagi qidiruvga yozing: ota-onasining raqami bo'yicha ham o'quvchi topiladi.",
+    ],
+  },
+  {
     id: "2026-12-11-student-info",
     title: "O'quvchi ma'lumotlarini to'liq tahrirlash",
     items: [

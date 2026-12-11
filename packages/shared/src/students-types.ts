@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { AttendanceStatusName } from "./attendance-types";
 import type { PaymentStatusName } from "./billing-types";
+import { type ContactRelation, MAX_CONTACTS, studentContactInput } from "./student-contacts";
 
 // ===================== O'quvchilar (admin: hammasi bitta joyda) =====================
 
@@ -13,7 +14,8 @@ export interface RosterRow {
   group: { id: string; name: string } | null;
   /** Botga kirganmi (Telegram hisobi bog'langan) */
   telegramLinked: boolean;
-  parents: { approved: number; pending: number };
+  /** contacts: ustoz qo'lda kiritgan raqamlar soni (botga ulanish emas) */
+  parents: { approved: number; pending: number; contacts: number };
   /** Online obuna tugash sanasi */
   subscriptionEndsAt: string | null;
   /** Offline: joriy oy to'langanmi (faqat egaga; guruhsizlarda null) */
@@ -112,13 +114,13 @@ export const studentCreateInput = z.object({
     .nullish()
     .transform((v) => v || null),
 });
-export type StudentCreateInput = z.infer<typeof studentCreateInput>;
+export type StudentUpdateInput = Partial<z.infer<typeof studentCreateInput>>;
 
 export const studentUpdateInput = studentCreateInput.partial();
 
-export const CONTACT_RELATIONS = ["Otasi", "Onasi", "Boshqa"] as const;
-export type ContactRelation = (typeof CONTACT_RELATIONS)[number];
-export const MAX_CONTACTS = 5;
+/** Yangi o'quvchi: ota-ona raqami ham birga yozilishi mumkin */
+export const studentNewInput = studentCreateInput.extend({ contacts: z.array(studentContactInput).max(MAX_CONTACTS).default([]) });
+export type StudentNewInput = z.infer<typeof studentNewInput>;
 
 const optionalText = (max: number) =>
   z
@@ -139,19 +141,7 @@ export const studentInfoInput = z.object({
   school: optionalText(120),
   address: optionalText(200),
   note: optionalText(1000),
-  contacts: z
-    .array(
-      z.object({
-        relation: z.enum(CONTACT_RELATIONS),
-        name: optionalText(120),
-        phone: z
-          .string()
-          .trim()
-          .max(30)
-          .refine((v) => v.replace(/\D/g, "").length >= 9, "Ota-ona raqamini to'liq yozing (masalan, 90 123 45 67)"),
-      }),
-    )
-    .max(MAX_CONTACTS, `Ko'pi bilan ${MAX_CONTACTS} ta raqam`),
+  contacts: z.array(studentContactInput).max(MAX_CONTACTS, `Ko'pi bilan ${MAX_CONTACTS} ta raqam`),
 });
 export type StudentInfoInput = z.infer<typeof studentInfoInput>;
 
@@ -182,19 +172,24 @@ export const studentBulkInput = z.object({
   text: z.string().max(20_000),
 });
 
-/** "Aziz Karimov, 90 123 45 67" -> { firstName, lastName, phone } */
-export function parseStudentLine(line: string): { firstName: string; lastName: string | null; phone: string | null } | null {
+/** "Aziz Karimov, 90 123 45 67" -> { firstName, lastName, phone }. Ikkinchi raqam bo'lsa, u ota-onasiniki */
+export function parseStudentLine(line: string): {
+  firstName: string;
+  lastName: string | null;
+  phone: string | null;
+  parentPhone?: string;
+} | null {
   const t = line.replace(/^\s*\d+[.)]\s*/, "").trim(); // "1. Aziz ..." raqamlarini olib tashlash
   if (!t) return null;
-  const m = t.match(/(\+?\d[\d\s()-]{6,}\d)/);
-  const phone = m ? m[1] : null;
-  const name = (m ? t.replace(m[1], "") : t)
+  const phones = [...t.matchAll(/\+?\d[\d ()-]{6,}\d/g)].map((m) => m[0]);
+  const name = phones
+    .reduce((s, p) => s.replace(p, " "), t)
     .replace(/[,;\t|]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
   if (name.length < 2) return null;
-  const [firstName, ...rest] = name.split(" ");
-  return { firstName, lastName: rest.join(" ") || null, phone };
+  const [firstName = "", ...rest] = name.split(" ");
+  return { firstName, lastName: rest.join(" ") || null, phone: phones[0] ?? null, ...(phones[1] ? { parentPhone: phones[1] } : {}) };
 }
 
 /** O'zbekiston raqami: "90 123 45 67" -> "+998901234567" */
