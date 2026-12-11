@@ -2,7 +2,7 @@ import { Prisma, type PrismaClient } from "@onatili/db";
 import { ESSAY_AI_PAUSED } from "@onatili/shared";
 import { type Queue, UnrecoverableError } from "bullmq";
 import { AiAccountError, accountReason } from "../ai/account";
-import { deepseekBalance } from "../ai/deepseek";
+import { reviewerBalance } from "../ai/deepseek";
 import type { AnyEssayAiJob } from "../ai/queue";
 import { esc } from "../notify/telegram";
 
@@ -128,15 +128,16 @@ export async function requeuePaused(prisma: PrismaClient, queue: Queue<AnyEssayA
   return n;
 }
 
-export function balanceText(usd: number): string {
+export function balanceText(usd: number, name = "DeepSeek"): string {
   return usd <= 0
-    ? `💳 <b>DeepSeek hisobida mablag' tugagan</b> ($${usd.toFixed(2)}). Esse tekshiruvi ishlamaydi: hisobni to'ldiring.`
-    : `💳 DeepSeek hisobida <b>$${usd.toFixed(2)}</b> qoldi. Tugasa esse tekshiruvi to'xtaydi: oldindan to'ldirib qo'ying.`;
+    ? `💳 <b>${name} hisobida mablag' tugagan</b> ($${usd.toFixed(2)}). Esse tekshiruvi ishlamaydi: hisobni to'ldiring.`
+    : `💳 ${name} hisobida <b>$${usd.toFixed(2)}</b> qoldi. Tugasa esse tekshiruvi to'xtaydi: oldindan to'ldirib qo'ying.`;
 }
 
 /** Har soat: $1 qolganda va tugaganda — bittadan ogohlantirish; yetarli bo'lsa — to'xtagan esselar qayta navbatga */
 export async function watchEssayAi(opts: {
   apiKey: string | undefined;
+  routerKey?: string;
   prisma: PrismaClient;
   queue: Queue<AnyEssayAiJob>;
   alerts: AiAlerts;
@@ -144,10 +145,10 @@ export async function watchEssayAi(opts: {
   balance?: (apiKey: string) => Promise<number | null>;
 }): Promise<{ balance: number | null; requeued: number }> {
   if (!opts.apiKey) return { balance: null, requeued: 0 };
-  const balance = await (opts.balance ?? deepseekBalance)(opts.apiKey).catch(() => null);
+  const balance = await (opts.balance ?? ((key) => reviewerBalance(key, opts.routerKey)))(opts.apiKey).catch(() => null);
   if (balance === null) return { balance, requeued: 0 };
   if (balance > LOW_BALANCE_USD) await opts.alerts.reset("deepseek", ["low", "empty", "key"]);
-  else await opts.alerts.send("deepseek", balance <= 0 ? "empty" : "low", balanceText(balance));
+  else await opts.alerts.send("deepseek", balance <= 0 ? "empty" : "low", balanceText(balance, opts.routerKey ? "DeepSeek va OpenRouter" : undefined));
   if (balance < REQUEUE_MIN_USD) return { balance, requeued: 0 };
   opts.gate?.clear();
   const requeued = await requeuePaused(opts.prisma, opts.queue);

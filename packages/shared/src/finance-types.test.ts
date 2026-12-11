@@ -5,7 +5,7 @@ describe("hisob-kitob", () => {
   it("token narxi: keshdan o'qilgani arzon, narx yo'q — null", () => {
     const p = DEFAULT_PRICES["deepseek-flash"];
     // 1 mln kirish (200k keshdan), 500k chiqish
-    expect(usageCost({ inputTokens: 1_000_000, cachedTokens: 200_000, outputTokens: 500_000 }, p)).toBeCloseTo(0.8 * 0.14 + 0.2 * 0.0028 + 0.5 * 0.28, 6);
+    expect(usageCost({ inputTokens: 1_000_000, cachedTokens: 200_000, outputTokens: 500_000 }, p)).toBeCloseTo(0.8 * 0.15 + 0.2 * 0.003 + 0.5 * 0.6, 6);
     expect(usageCost({ inputTokens: 10, cachedTokens: 0, outputTokens: 10 }, undefined)).toBeNull();
   });
   it("qoldiqdan haqiqiy sarf: to'ldirish sarf emas", () => {
