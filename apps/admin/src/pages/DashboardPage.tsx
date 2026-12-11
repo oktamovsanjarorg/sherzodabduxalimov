@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { AdviceList, useReconcileAdvice } from "../components/Advisor";
 import { TodoList } from "../components/TodoList";
-import { Spinner } from "../components/ui";
+import { LogoLoader } from "../components/LogoLoader";
 import { api, errMsg } from "../lib/api";
 import { can } from "../lib/session";
 import { todoItems } from "../lib/todo";
@@ -17,7 +17,7 @@ const today = (d = new Date()) => `${WEEKDAYS[d.getDay()]}, ${d.getDate()}-${MON
 export function DashboardPage() {
   const d = useQuery({ queryKey: ["dashboard"], queryFn: api.dashboard, refetchInterval: 30_000 });
 
-  if (d.isPending) return <Spinner className="text-ink-4" />;
+  if (d.isPending) return <LogoLoader small className="py-24" />;
   if (d.isError) return <p className="text-sm text-red-600">{errMsg(d.error)}</p>;
   const x = d.data;
   return (

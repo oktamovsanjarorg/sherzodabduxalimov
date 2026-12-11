@@ -31,3 +31,4 @@ export * from "./parent-types";
 export * from "./finance-types";
 export * from "./doc-capture";
 export * from "./pan-zoom";
+export * from "./brand";

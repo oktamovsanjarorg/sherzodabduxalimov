@@ -4,6 +4,7 @@ import { AlertTriangle, BellRing, Bot, Check, ChevronRight, MessageSquare, Phone
 import { Fragment, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Badge, Spinner } from "../components/ui";
+import { LogoLoader } from "../components/LogoLoader";
 import { PayDialog } from "../components/PayDialog";
 import { AiText } from "../components/AiText";
 import { api, errMsg } from "../lib/api";
@@ -16,7 +17,7 @@ const sum = (n: number) => `${formatSum(n)} so'm`;
 /** To'lovlar tahlili: kim to'lashi kerak edi, qancha tushdi, prognoz, kim to'lamayapti va ular bilan ishlash */
 export function PaymentInsightsView({ month }: { month: string }) {
   const q = useQuery({ queryKey: ["payment-insights", month], queryFn: () => api.paymentInsights(month) });
-  if (q.isPending) return <Spinner className="text-ink-4" />;
+  if (q.isPending) return <LogoLoader small className="py-24" />;
   if (q.isError) return <p className="text-sm text-red-600">{errMsg(q.error)}</p>;
   const d = q.data;
   return (

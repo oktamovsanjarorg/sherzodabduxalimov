@@ -11,6 +11,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-11-student-info",
+    title: "O'quvchi ma'lumotlarini to'liq tahrirlash",
+    items: [
+      "O'quvchi kartasida ism yonida <b>«Tahrirlash»</b> tugmasi bor: ism, familiya va telefon shu yerda o'zgaradi.",
+      "<b>Ota-ona raqamini</b> endi o'zingiz kiritasiz (o'quvchi → Ota-ona → «Raqam kiritish»), bosilsa qo'ng'iroq ochiladi. Davomat va natija xabarlari avvalgidek faqat botga ulangan ota-onaga boradi.",
+      "Tug'ilgan sana, maktab, manzil va izoh ham yoziladi. Ularni faqat ustoz va yordamchilar ko'radi.",
+      "Ilova va admin panel ochilayotganda platforma <b>logosi</b> chiqadi.",
+    ],
+  },
+  {
     id: "2026-12-11-desktop-parent-profile",
     title: "Kompyuterda to'liq ekran, ota-onaga profil, tezroq ochilish",
     items: [

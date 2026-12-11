@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowLeft, CheckCircle2, Film, RefreshCw, Trash2, Upload
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ConfirmButton, Field, PageHeader, Spinner, Toggle, MobileBar } from "../components/ui";
+import { LogoLoader } from "../components/LogoLoader";
 import { api, errMsg } from "../lib/api";
 import { useToast } from "../lib/toast";
 import { formatBytes, uploadVideo, type UploadProgress } from "../lib/uploader";
@@ -17,7 +18,7 @@ export function LessonEditorPage() {
     refetchInterval: (q) => (q.state.data?.video?.status === "PROCESSING" ? 3000 : false),
   });
 
-  if (lesson.isPending) return <Spinner className="text-ink-4" />;
+  if (lesson.isPending) return <LogoLoader small className="py-24" />;
   if (lesson.isError) return <p className="text-sm text-red-600">{errMsg(lesson.error)}</p>;
   return (
     <Editor

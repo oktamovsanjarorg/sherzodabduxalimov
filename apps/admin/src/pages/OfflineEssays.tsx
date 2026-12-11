@@ -3,7 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, ClipboardList, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Badge, Empty, NoMatch, SearchBox, Spinner } from "../components/ui";
+import { Badge, Empty, NoMatch, SearchBox } from "../components/ui";
+import { LogoLoader } from "../components/LogoLoader";
 import { errMsg } from "../lib/api";
 import { fmtDate } from "../lib/format";
 import { offlineApi } from "../lib/offline-essay-api";
@@ -22,7 +23,7 @@ export function OfflineEssays() {
   // Offline test sahifasidagi «Varoqlar va baholash» shu testni ochadi
   const [params] = useSearchParams();
   const [picked, setPicked] = useState<string | null>(params.get("test"));
-  if (tests.isPending) return <Spinner className="text-ink-4" />;
+  if (tests.isPending) return <LogoLoader small className="py-24" />;
   if (tests.isError) return <p className="text-sm text-red-600">{errMsg(tests.error)}</p>;
   if (!tests.data.length)
     return (
@@ -75,7 +76,7 @@ function TestEssays({ testId }: { testId: string }) {
     onSuccess: (r) => (toast(r.queued ? `${r.queued} ta esse AI'ga yuborildi` : "Yuboriladigan yangi esse yo'q"), refresh()),
     onError: (e) => toast(errMsg(e), "error"),
   });
-  if (t.isPending) return <Spinner className="text-ink-4" />;
+  if (t.isPending) return <LogoLoader small className="py-24" />;
   if (t.isError) return <p className="text-sm text-red-600">{errMsg(t.error)}</p>;
   const d = t.data;
   const ready = d.rows.filter((r) => r.pages > 0 && (r.status === "DRAFT" || r.status === "FAILED")).length;

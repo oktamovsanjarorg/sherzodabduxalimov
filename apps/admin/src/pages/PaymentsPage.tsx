@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { OfflineLedgerView } from "./OfflineLedger";
 import { Badge, ConfirmButton, Empty, Field, Modal, PageHeader, Spinner, Segmented } from "../components/ui";
+import { LogoLoader } from "../components/LogoLoader";
 import { matches } from "../lib/search";
 import { api, errMsg } from "../lib/api";
 import { fmtDate, fmtShortDateTime } from "../lib/format";
@@ -88,7 +89,7 @@ export function PaymentsPage() {
 
 function PaymentList({ status, q, onClearSearch }: { status: PaymentStatusName; q: string; onClearSearch: () => void }) {
   const list = useQuery({ queryKey: ["payments", status], queryFn: () => api.payments(status) });
-  if (list.isPending) return <Spinner className="text-ink-4" />;
+  if (list.isPending) return <LogoLoader small className="py-24" />;
   if (!list.data?.length)
     return (
       <Empty
@@ -329,7 +330,7 @@ function Subscribers({ q, onClearSearch }: { q: string; onClearSearch: () => voi
     },
     onError: (e) => toast(errMsg(e), "error"),
   });
-  if (subs.isPending) return <Spinner className="text-ink-4" />;
+  if (subs.isPending) return <LogoLoader small className="py-24" />;
   const soon = Date.now() + 7 * 86_400_000;
   // Bir o'quvchining ketma-ket obunalaridan oxirgisi "tugash sanasi" hisoblanadi
   const lastEnd = new Map<string, number>();

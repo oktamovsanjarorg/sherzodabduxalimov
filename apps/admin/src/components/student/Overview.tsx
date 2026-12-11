@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react";
 import { api } from "../../lib/api";
 import { fmtDate } from "../../lib/format";
 import { StudentAdvisor } from "../StudentAdvisor";
+import { StudentInfoCard } from "./Info";
 import { CopyField, Section } from "./shared";
 
 export type StudentTab = "overview" | "results" | "attendance" | "billing" | "parents" | "activity" | "settings";
@@ -17,7 +18,7 @@ export function StudentOverview({ s, open }: { s: StudentDetail; open: (t: Stude
       {!s.telegramLinked && <ConnectCard s={s} />}
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         {tiles(s).map((t) => (
-          <button key={t.label} className="card tap p-3 text-left transition hover:border-brand" onClick={() => open(t.tab)}>
+          <button key={t.label} className="card p-3 text-left transition hover:border-brand" onClick={() => open(t.tab)}>
             <p className="flex items-center justify-between text-xs font-bold text-ink-3">
               {t.label} <ChevronRight size={14} className="text-ink-4" />
             </p>
@@ -28,6 +29,7 @@ export function StudentOverview({ s, open }: { s: StudentDetail; open: (t: Stude
           </button>
         ))}
       </div>
+      <StudentInfoCard s={s} />
       <Section title="Yo'nalish va tavsiyalar" hint="Kuchli va zaif tomonlari natijalaridan hisoblanadi">
         <StudentAdvisor id={s.studentId} />
       </Section>

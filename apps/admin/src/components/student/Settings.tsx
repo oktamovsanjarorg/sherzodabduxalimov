@@ -1,12 +1,13 @@
 import type { StudentDetail } from "@onatili/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, errMsg } from "../../lib/api";
 import { can } from "../../lib/session";
 import { useToast } from "../../lib/toast";
-import { Field, Modal } from "../ui";
+import { Field } from "../ui";
+import { EditButton } from "./Info";
 import { Section } from "./shared";
 
 /** Sozlamalar: guruh, boshlagan sana, ilovaga kirish, bloklash, o'chirish. Kirish va bloklash faqat egaga */
@@ -36,7 +37,6 @@ function useRefresh(s: StudentDetail) {
 function Basics({ s }: { s: StudentDetail }) {
   const toast = useToast();
   const refresh = useRefresh(s);
-  const [editing, setEditing] = useState(false);
   const groups = useQuery({ queryKey: ["groups"], queryFn: api.groups });
   const save = useMutation({
     mutationFn: (d: { groupId?: string | null; startedOn?: string | null }) => api.updateStudent(s.studentId, d),
@@ -74,56 +74,10 @@ function Basics({ s }: { s: StudentDetail }) {
           />
         </Field>
       </div>
-      <button className="btn-secondary btn-sm mt-3" onClick={() => setEditing(true)}>
-        Ism va telefonni tahrirlash
-      </button>
-      {editing && <EditModal s={s} onClose={() => setEditing(false)} onDone={() => refresh()} />}
+      <EditButton s={s} className="btn-secondary btn-sm mt-3">
+        <Pencil size={13} /> Ism, telefon va boshqa ma'lumotlar
+      </EditButton>
     </Section>
-  );
-}
-
-function EditModal({ s, onClose, onDone }: { s: StudentDetail; onClose: () => void; onDone: () => void }) {
-  const toast = useToast();
-  const [first, ...rest] = s.name.split(" ");
-  const [d, setD] = useState({ firstName: first, lastName: rest.join(" "), phone: s.phone ?? "" });
-  const save = useMutation({
-    mutationFn: () => api.updateStudent(s.studentId, { firstName: d.firstName.trim(), lastName: d.lastName.trim() || null, phone: d.phone.trim() || null }),
-    onSuccess: () => {
-      toast("Saqlandi");
-      onDone();
-      onClose();
-    },
-    onError: (e) => toast(errMsg(e), "error"),
-  });
-  return (
-    <Modal
-      title="O'quvchini tahrirlash"
-      onClose={onClose}
-      footer={
-        <>
-          <button className="btn-secondary" onClick={onClose}>
-            Bekor qilish
-          </button>
-          <button className="btn-primary" disabled={d.firstName.trim().length < 2 || save.isPending} onClick={() => save.mutate()}>
-            Saqlash
-          </button>
-        </>
-      }
-    >
-      <div className="space-y-4">
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Ism">
-            <input className="input" value={d.firstName} onChange={(e) => setD({ ...d, firstName: e.target.value })} />
-          </Field>
-          <Field label="Familiya">
-            <input className="input" value={d.lastName} onChange={(e) => setD({ ...d, lastName: e.target.value })} />
-          </Field>
-        </div>
-        <Field label="Telefon">
-          <input className="input" inputMode="tel" value={d.phone} onChange={(e) => setD({ ...d, phone: e.target.value })} />
-        </Field>
-      </div>
-    </Modal>
   );
 }
 

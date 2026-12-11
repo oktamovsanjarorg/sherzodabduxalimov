@@ -8,6 +8,7 @@ import { MessageEditor } from "../components/announce/MessageEditor";
 import { SendDialog } from "../components/announce/SendDialog";
 import { TelegramPreview } from "../components/announce/TelegramPreview";
 import { Field, MobileBar, PageHeader, Spinner, Toggle } from "../components/ui";
+import { LogoLoader } from "../components/LogoLoader";
 import { errMsg } from "../lib/api";
 import { announceApi } from "../lib/announce-api";
 import { useToast } from "../lib/toast";
@@ -127,7 +128,7 @@ export function AnnounceComposerPage() {
     onError: (e) => toast(errMsg(e), "error"),
   });
 
-  if (id && existing.isPending) return <Spinner className="text-ink-4" />;
+  if (id && existing.isPending) return <LogoLoader small className="py-24" />;
   const busy = draft.isPending || send.isPending || upload.isPending;
   const tooLong = !!f.photoFileId && f.text.length > ANNOUNCE_CAPTION_MAX;
   const ready = f.text.trim().length > 0 && !tooLong && (kind === "none" || (!!f.buttonText?.trim() && !!f.buttonUrl));

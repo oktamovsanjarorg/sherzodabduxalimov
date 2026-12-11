@@ -1,14 +1,16 @@
 import type { StudentDetail } from "@onatili/shared";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Phone } from "lucide-react";
+import { ArrowLeft, Pencil, Phone } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { StudentBilling } from "../components/student/Billing";
+import { EditButton } from "../components/student/Info";
 import { StudentOverview, type StudentTab } from "../components/student/Overview";
 import { StudentParents } from "../components/student/Parents";
 import { StudentActivity, StudentAttendance, StudentResults } from "../components/student/Records";
 import { StudentSettings } from "../components/student/Settings";
-import { Badge, Spinner, Avatar } from "../components/ui";
+import { Badge, Avatar } from "../components/ui";
+import { LogoLoader } from "../components/LogoLoader";
 import { api, errMsg } from "../lib/api";
 
 /**
@@ -19,7 +21,7 @@ export function StudentDetailPage() {
   const { id = "" } = useParams();
   const [params, setParams] = useSearchParams();
   const q = useQuery({ queryKey: ["student", id], queryFn: () => api.student(id) });
-  if (q.isPending) return <Spinner className="text-ink-4" />;
+  if (q.isPending) return <LogoLoader small className="py-24" />;
   if (q.isError) return <p className="text-sm text-red-600">{errMsg(q.error)}</p>;
   const s = q.data;
   const tabs = tabsOf(s);
@@ -66,7 +68,7 @@ function Tabs({ tabs, tab, open }: { tabs: Tab[]; tab: StudentTab; open: (t: Stu
             key={t.id}
             onClick={() => open(t.id)}
             aria-current={tab === t.id ? "page" : undefined}
-            className={`tap relative whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-bold transition ${tab === t.id ? "bg-surface text-ink shadow-sm" : "text-ink-3 hover:text-ink"}`}
+            className={`relative whitespace-nowrap rounded-lg px-3.5 py-2.5 sm:py-2 text-sm font-bold transition ${tab === t.id ? "bg-surface text-ink shadow-sm" : "text-ink-3 hover:text-ink"}`}
           >
             {t.label}
             {t.alert && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-red-500" aria-label="diqqat talab qiladi" />}
@@ -93,7 +95,7 @@ function tabsOf(s: StudentDetail): Tab[] {
 
 function Header({ s }: { s: StudentDetail }) {
   return (
-    <div className="card flex items-center gap-4 p-4 sm:p-5">
+    <div className="card flex items-start gap-4 p-4 sm:items-center sm:p-5">
       <Avatar name={s.name} size={60} />
       <div className="min-w-0 flex-1">
         <h1 className="break-words text-xl font-bold">{s.name}</h1>
@@ -116,6 +118,9 @@ function Header({ s }: { s: StudentDetail }) {
           {!s.hasAccess && s.accessMode === "AUTO" && <Badge>darslar yopiq</Badge>}
         </p>
       </div>
+      <EditButton s={s} className="btn-secondary btn-sm shrink-0">
+        <Pencil size={14} /> <span className="max-sm:sr-only">Tahrirlash</span>
+      </EditButton>
     </div>
   );
 }

@@ -29,6 +29,7 @@ import { defaultMonthlyFee, effectiveFee } from "../billing/fee";
 import { effective, paidNowWhere, pickPayment, referenceDate } from "../billing/offline-period";
 import { NotifyService, type Keyboard } from "../notify/notify.service";
 import { moveStudentWork } from "./merge-work";
+import { contactsInclude, infoView } from "./student-info.service";
 import { esc } from "../notify/telegram";
 import { staffCardHtml } from "../notify/rich";
 import { StaffNoticeService } from "../notify/staff-notice.service";
@@ -599,6 +600,7 @@ export class StudentsService {
       include: {
         ...rosterInclude(month, new Date(Date.now() - 30 * DAY)),
         parents: { orderBy: { createdAt: "asc" }, include: { parent: { select: { firstName: true, lastName: true } } } },
+        contacts: contactsInclude,
       },
     });
     if (!sp || !sp.user) throw new NotFoundException("O'quvchi topilmadi");
@@ -647,6 +649,7 @@ export class StudentsService {
       ...row,
       createdAt: sp.createdAt.toISOString(),
       blockedReason: sp.user.blockedReason,
+      info: infoView(sp),
       externalResults: await this.external.forStudent(studentId, 20),
       activity: {
         botJoinedAt: sp.user.botJoinedAt?.toISOString() ?? null,

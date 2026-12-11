@@ -1,17 +1,29 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
-import { studentAccessInput, studentBlockInput, studentBulkInput, studentCreateInput, studentNameInput, studentUpdateInput } from "@onatili/shared";
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query, UseGuards } from "@nestjs/common";
+import {
+  studentAccessInput,
+  studentBlockInput,
+  studentBulkInput,
+  studentCreateInput,
+  studentInfoInput,
+  studentNameInput,
+  studentUpdateInput,
+} from "@onatili/shared";
 import { z } from "zod";
 import { parse } from "../admin/zod";
 import { CurrentUser, Public, type JwtUser, Perm, can } from "../auth/decorators";
 import { InternalGuard } from "../staff/internal.guard";
 import { UsersService } from "../users/users.service";
+import { StudentInfoService } from "./student-info.service";
 import { StudentsService } from "./students.service";
 
 /** Ustoz va yordamchi: o'quvchilar ro'yxati va kartasi. To'lov ma'lumotlari faqat egaga */
 @Perm("STUDENTS")
 @Controller("admin")
 export class StudentsController {
-  constructor(private readonly svc: StudentsService) {}
+  constructor(
+    private readonly svc: StudentsService,
+    private readonly info: StudentInfoService,
+  ) {}
 
   @Perm("STUDENTS", "EXTERNAL")
   @Get("roster")
@@ -65,6 +77,12 @@ export class StudentsController {
 
   @Patch("students/:id") update(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() b: unknown) {
     return this.svc.update(u.sub, id, parse(studentUpdateInput, b));
+  }
+
+  /** Qo'shimcha ma'lumot va ota-ona raqamlari (qo'lda) */
+  @Put("students/:id/info") async saveInfo(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() b: unknown) {
+    await this.info.save(u.sub, id, parse(studentInfoInput, b));
+    return this.svc.detail(id, can(u, "PAYMENTS"));
   }
 
   @Delete("students/:id") remove(@CurrentUser() u: JwtUser, @Param("id") id: string, @Query("force") force?: string) {

@@ -9,7 +9,7 @@ import { useTelegramBackButton } from "../lib/telegram";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { useNav, type NavItem, type NavSection } from "./nav-groups";
 import { ViewSwitch } from "./ViewSwitch";
-import { Spinner } from "./ui";
+import { LogoLoader } from "./LogoLoader";
 import { Count, Drawer, Logo, NavList, UserRow } from "./nav-ui";
 
 export function Layout() {
@@ -42,13 +42,7 @@ export function Layout() {
         {/* «Xabarlar» Telegram kabi butun ekranni egallaydi (chekka va pastki bo'shliqsiz) */}
         <main className={fullBleed ? "w-full min-w-0" : "mx-auto w-full min-w-0 max-w-6xl px-4 pb-28 pt-4 sm:px-8 sm:pt-8 md:pb-12"}>
           <ErrorBoundary resetKey={pathname}>
-            <Suspense
-              fallback={
-                <div className="flex justify-center py-24 text-brand">
-                  <Spinner />
-                </div>
-              }
-            >
+            <Suspense fallback={<LogoLoader small className="py-24" />}>
               <Outlet key={permsKey} />
             </Suspense>
           </ErrorBoundary>

@@ -7,36 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>Ona tili</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <style>
-      /* Kod yuklanguncha ko'rinadigan ekran. Ranglar src/index.css bilan bir xil */
-      #boot {
-        --bg: #dbe7de;
-        --fg: #0d4a42;
-        position: fixed;
-        inset: 0;
-        display: grid;
-        place-items: center;
-        background: var(--bg);
-      }
-      #boot.dark {
-        --bg: #0a211d;
-        --fg: #5fc8b2;
-      }
-      #boot::after {
-        content: "";
-        width: 36px;
-        height: 36px;
-        border-radius: 50%;
-        border: 4px solid var(--fg);
-        border-top-color: transparent;
-        animation: boot 0.8s linear infinite;
-      }
-      @keyframes boot {
-        to {
-          transform: rotate(360deg);
-        }
-      }
-    </style>
+    <!-- Yuklanish ekrani (logo) uslubi va rasmi: packages/shared/src/brand.ts, build paytida qo'yiladi -->
   </head>
   <body>
     <div id="root"><div id="boot"></div></div>
@@ -45,7 +16,7 @@
       try {
         var p = new URLSearchParams(location.hash.slice(1)).get("tgWebAppThemeParams");
         var c = p && parseInt(JSON.parse(p).bg_color.slice(1), 16);
-        if (p && ((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255) < 384) document.getElementById("boot").className = "dark";
+        if (p && ((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255) < 384) document.getElementById("boot").classList.add("dark");
       } catch (e) {}
     </script>
     <!-- head'da emas: telegram.org sekin javob bersa ham yuqoridagi ekran darhol chiqadi. Ilova kodi (module) bundan keyin ishlaydi -->

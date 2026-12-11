@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ChevronRight, Megaphone, Sparkles, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Badge, ConfirmButton, SearchBox, Spinner } from "../components/ui";
+import { LogoLoader } from "../components/LogoLoader";
 import { errMsg } from "../lib/api";
 import { fmtShortDateTime } from "../lib/format";
 import { batchApi } from "../lib/essay-entry-api";
@@ -42,7 +43,7 @@ export function GroupEssayBatch({ id, onBack }: { id: string; onBack: () => void
     onSuccess: () => (qc.invalidateQueries({ queryKey: ["essay-batches"] }), onBack()),
     onError: (e) => toast(errMsg(e), "error"),
   });
-  if (q.isPending) return <Spinner className="text-ink-4" />;
+  if (q.isPending) return <LogoLoader small className="py-24" />;
   if (q.isError) return <p className="text-sm text-red-600">{errMsg(q.error)}</p>;
   const d = q.data;
   const ready = d.rows.filter(
