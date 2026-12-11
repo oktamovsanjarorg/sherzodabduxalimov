@@ -111,7 +111,7 @@ export function ChildPanel({ id }: { id: string }) {
           })}
         </ul>
       )}
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
         {tiles(d).map((t) => (
           <Tile key={t.label} t={t} onClick={() => open(t.tab)} />
         ))}

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppLayout } from "./components/AppLayout";
+import { PARENT_TABS } from "./components/BottomNav";
 import { StaffViewBar } from "./components/StaffViewBar";
 import { STAFF_ROLES } from "@onatili/shared";
 import { api, ApiError } from "./lib/api";
@@ -43,6 +44,7 @@ const NewEssayPage = page(() => import("./pages/EssaysPage"), "NewEssayPage");
 const LessonPage = page(() => import("./pages/LessonPage"), "LessonPage");
 const MocksPage = page(() => import("./pages/MocksPage"), "MocksPage");
 const ParentHomePage = page(() => import("./pages/ParentHomePage"), "ParentHomePage");
+const ParentProfilePage = page(() => import("./pages/ParentProfilePage"), "ParentProfilePage");
 const ChatPage = page(() => import("./pages/ChatPage"), "ChatPage");
 const ParentPhonePage = lazy(() => import("./pages/ParentPhonePage").then((m) => ({ default: m.ParentPhonePage })));
 const ParentsPage = page(() => import("./pages/ParentsPage"), "ParentsPage");
@@ -115,7 +117,10 @@ function ParentRoutes() {
   return (
     <Suspense fallback={<Splash />}>
       <Routes>
-        <Route index element={<ParentHomePage />} />
+        <Route element={<AppLayout tabs={PARENT_TABS} />}>
+          <Route index element={<ParentHomePage />} />
+          <Route path="profile" element={<ParentProfilePage />} />
+        </Route>
         <Route path="chat" element={<ChatPage />} />
         <Route path="external/:id" element={<ExternalResultPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -59,6 +59,10 @@ h1 {
 
 /* @layer components ichida: shunda utility klasslar (bg-brand va h.k.) ularni bosib keta oladi */
 @layer components {
+  /* Sahifa eni: telefonda bitta ustun, kompyuterda to'liq ekranda kengroq */
+  .page-w {
+    @apply max-w-md md:max-w-2xl lg:max-w-4xl;
+  }
   .card {
     @apply rounded-card border border-hint/15 bg-section p-4;
   }

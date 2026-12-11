@@ -15,7 +15,7 @@ export function MessagesPage() {
   const { userId } = useParams();
   const [compose, setCompose] = useState(false);
   return (
-    <div className="flex h-[calc(100dvh-3rem-3.5rem-var(--safe-top)-var(--safe-bottom))] min-h-0 md:h-dvh">
+    <div className="flex h-[calc(100dvh-3rem-3.5rem-var(--safe-top)-var(--safe-bottom))] min-h-0 md:h-[calc(100dvh-var(--safe-top))]">
       {compose && <NewChatModal onClose={() => setCompose(false)} />}
       <aside className={`min-h-0 w-full border-r border-line md:block md:w-[360px] md:shrink-0 ${userId ? "hidden" : "block"}`}>
         <TgChatList active={userId} onCompose={() => setCompose(true)} />

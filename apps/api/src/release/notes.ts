@@ -11,6 +11,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-11-desktop-parent-profile",
+    title: "Kompyuterda to'liq ekran, ota-onaga profil, tezroq ochilish",
+    items: [
+      "Telegram'ning kompyuter ilovasida platforma endi <b>to'liq ekranda</b> ochiladi (Telegram'ning yangi versiyasi kerak).",
+      "Ota-ona ilovasida pastki menyu paydo bo'ldi: <b>Ustozga yozish, Farzandim, Profil</b>. Profilda barcha farzandlari ro'yxati bor.",
+      "Admin panel birinchi ochilishda ikki barobar kam ma'lumot yuklaydi, kutish paytida bo'sh ekran o'rniga yuklanish belgisi chiqadi.",
+    ],
+  },
+  {
     id: "2026-12-10-miniapp-brand-colors",
     title: "O'quvchi va ota-ona ilovasi yashil rangga o'tdi",
     items: [

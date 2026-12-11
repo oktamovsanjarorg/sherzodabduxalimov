@@ -1,13 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { Menu } from "lucide-react";
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { Suspense, useCallback, useEffect, useState, type CSSProperties } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { api } from "../lib/api";
+import { preloadPages } from "../lib/lazy-page";
 import { loadSession, saveSession, type Session } from "../lib/session";
 import { useTelegramBackButton } from "../lib/telegram";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { useNav, type NavItem, type NavSection } from "./nav-groups";
 import { ViewSwitch } from "./ViewSwitch";
+import { Spinner } from "./ui";
 import { Count, Drawer, Logo, NavList, UserRow } from "./nav-ui";
 
 export function Layout() {
@@ -20,6 +22,9 @@ export function Layout() {
   if (me.data && permsKey !== (s.user.permissions?.join(",") ?? "")) saveSession({ ...s, user: me.data });
   const { sections, tabs, all } = useNav();
   const [drawer, setDrawer] = useState(false);
+  useEffect(() => {
+    void preloadPages();
+  }, []);
   const closeDrawer = useCallback(() => setDrawer(false), []);
   // Telegram «Orqaga»: ☰ panel ochiq bo'lsa uni yopadi
   useTelegramBackButton(drawer ? closeDrawer : undefined);
@@ -32,11 +37,20 @@ export function Layout() {
       <Sidebar sections={sections} user={s.user} />
       <TopBar title={title} onMenu={() => setDrawer(true)} />
       {drawer && <Drawer sections={sections} user={s.user} onClose={closeDrawer} />}
-      <div className="md:pl-[248px]">
+      {/* Kompyuterda to'liq ekran: tepadagi Telegram tugmalari kontentni yopmasin (telefonda buni TopBar qiladi) */}
+      <div className="md:pl-[248px] md:pt-[var(--safe-top)]">
         {/* «Xabarlar» Telegram kabi butun ekranni egallaydi (chekka va pastki bo'shliqsiz) */}
         <main className={fullBleed ? "w-full min-w-0" : "mx-auto w-full min-w-0 max-w-6xl px-4 pb-28 pt-4 sm:px-8 sm:pt-8 md:pb-12"}>
           <ErrorBoundary resetKey={pathname}>
-            <Outlet key={permsKey} />
+            <Suspense
+              fallback={
+                <div className="flex justify-center py-24 text-brand">
+                  <Spinner />
+                </div>
+              }
+            >
+              <Outlet key={permsKey} />
+            </Suspense>
           </ErrorBoundary>
         </main>
       </div>
@@ -48,7 +62,7 @@ export function Layout() {
 /** Kompyuter: chapda doim ochiq yon panel (yig'ilmaydi — foydalanuvchi qarori) */
 function Sidebar({ sections, user }: { sections: NavSection[]; user: Session["user"] }) {
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] sidebar-tone flex-col border-r border-line bg-sidebar md:flex">
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] sidebar-tone flex-col border-r border-line bg-sidebar pt-[var(--safe-top)] md:flex">
       <div className="flex h-16 shrink-0 items-center gap-2.5 px-4">
         <Logo />
         <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">Ona tili</span>
