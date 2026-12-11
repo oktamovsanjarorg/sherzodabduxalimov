@@ -15,7 +15,7 @@ export class AuthService {
     private readonly staff: StaffService,
   ) {}
 
-  async loginWithTelegram(initData: string): Promise<AuthResponse> {
+  async loginWithTelegram(initData: string, withAdminLink = false): Promise<AuthResponse> {
     let tg;
     try {
       tg = validateInitData(initData, this.env.BOT_TOKEN, this.env.INIT_DATA_MAX_AGE_SEC).user;
@@ -32,6 +32,7 @@ export class AuthService {
       });
 
     const token = await this.jwt.signAsync({ sub: user.id, role: user.role });
-    return { token, expiresIn: this.env.JWT_TTL, user: await this.users.me(user.id) };
+    const adminUrl = withAdminLink ? await this.staff.loginLinkFor(user.id) : null;
+    return { token, expiresIn: this.env.JWT_TTL, user: await this.users.me(user.id), ...(adminUrl ? { adminUrl } : {}) };
   }
 }

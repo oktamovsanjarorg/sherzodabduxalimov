@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { PERMISSIONS, ROLES } from "./roles";
 
-export const authTelegramBody = z.object({ initData: z.string().min(1) });
+/** admin: xodim bo'lsa javobga admin panel havolasi ham qo'shilsin (alohida so'rovsiz, tezroq) */
+export const authTelegramBody = z.object({ initData: z.string().min(1), admin: z.boolean().optional() });
 export type AuthTelegramBody = z.infer<typeof authTelegramBody>;
 
 export const meSchema = z.object({
@@ -44,4 +45,6 @@ export interface AuthResponse {
   token: string;
   expiresIn: string;
   user: Me;
+  /** Xodim uchun bir martalik admin panel havolasi (so'ralgan bo'lsa) */
+  adminUrl?: string;
 }

@@ -27,6 +27,10 @@ Production faqat `/home/ubuntu/onatili-prod` dan ishga tushiriladi. Dev papkasid
 - `~/.onatili/auto-deploy.sh`: `scripts/auto-deploy.sh` nusxasi. Skript o'zgarsa, qo'lda yangilang.
 - `~/onatili-backups/backup.sh`: amaldagi zaxira skripti (`scripts/backup.sh` dan farq qiladi).
 
+## Telegram skripti nusxasi
+
+`telegram-web-app.js` o'z serverimizdan beriladi, shunda `telegram.org` javob bermasa ham ilova va admin panel ochiladi. Fayl: `apps/miniapp/public/assets/telegram-web-app-<xesh>.js` (admin'da unga symlink). Telegram yangi imkoniyat chiqarsa va u kerak bo'lsa: `https://telegram.org/js/telegram-web-app.js` ni yangi xeshli nom bilan saqlang (`/assets/` 1 yil keshlanadi, shuning uchun nom o'zgarishi shart), ikkala `index.html` va symlink'ni yangilang.
+
 ## Zaxira
 
 Har kuni 03:20 (Toshkent): baza va media `~/onatili-backups` ga (14 kun) va S3 ga (90 kun) yoziladi. S3 kaliti: `~/.aws/onatili.env` (IAM user `onatili-contabo-backup`, o'chirish huquqi yo'q). Xato bo'lsa, egalarga Telegram orqali ogohlantirish keladi. Jurnal: `~/onatili-backups/backup.log`.

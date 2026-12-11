@@ -7,11 +7,18 @@ export const LOGO_SVG = `<svg class="boot-logo" viewBox="112 112 800 800" aria-h
 /** Logo ostidagi chiziq: yuklanish davom etayotgani */
 export const BOOT_INNER = `${LOGO_SVG}<i class="boot-bar"></i>`;
 
+/** To'liq ekranli yuklanish: 12 soniyada ham ochilmasa chiqish yo'li. Faqat CSS: ilova kodi umuman yuklanmasa ham ishlaydi */
+export const BOOT_SCREEN = `${BOOT_INNER}<div class="boot-slow"><p>Sekin ochilyapti. Kutib turing yoki qayta yuklang.</p><button type="button" onclick="location.reload()">Qayta yuklash</button></div>`;
+
 /** Shapkaning popugi tebranadi, ostida chiziq yuradi. --boot-d: React davom ettirganda harakat boshidan boshlanmasin */
 const BOOT_CSS = `
 .boot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px}
-#boot{position:fixed;inset:0;background:#dbe7de;color:#2f7a5b}
-#boot.dark{background:#0a211d;color:#5fc8b2}
+/* Standart: admin panel. Mini App o'z ranglarini --boot-bg/--boot-fg bilan beradi (apps/miniapp/index.html) */
+.boot-screen{position:fixed;inset:0;background:var(--boot-bg,#dbe7de);color:var(--boot-fg,#2f7a5b)}
+.boot-slow{position:absolute;left:24px;right:24px;bottom:12%;text-align:center;font:500 14px/1.4 system-ui,sans-serif;animation:boot-late .3s 12s both}
+.boot-slow p{margin:0 0 12px}
+.boot-slow button{border:0;border-radius:12px;padding:12px 20px;background:#0d4a42;color:#fff;font:inherit;font-weight:600}
+@keyframes boot-late{from{opacity:0;pointer-events:none}to{opacity:1;pointer-events:auto}}
 .boot-logo{display:block;width:96px;height:96px}
 .boot-tassel{transform-origin:371.2px 486.4px;animation:boot-swing 1.1s ease-in-out var(--boot-d,0s) infinite alternate}
 .boot-bar{display:block;position:relative;overflow:hidden;width:96px;height:4px;border-radius:4px;background:color-mix(in srgb,currentColor 22%,transparent)}
@@ -30,5 +37,7 @@ const BOOT_CSS = `
 export const bootPlugin = {
   name: "onatili-boot",
   transformIndexHtml: (html: string) =>
-    html.replace("</head>", `<style>${BOOT_CSS}</style></head>`).replace('<div id="boot"></div>', `<div id="boot" class="boot">${BOOT_INNER}</div>`),
+    html
+      .replace("</head>", `<style>${BOOT_CSS}</style></head>`)
+      .replace('<div id="boot"></div>', `<div id="boot" class="boot boot-screen">${BOOT_SCREEN}</div>`),
 };

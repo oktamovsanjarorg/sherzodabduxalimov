@@ -66,19 +66,32 @@ export const isInTelegram = Boolean(tg?.initData);
 const CHROME = {
   light: { page: "#f3f4f6", bar: "#ffffff" },
   dark: { page: "#111418", bar: "#1c2026" },
+  // Xodim admin panelga o'tyapti: Telegram paneli ham boshidanoq admin rangida
+  staff: { page: "#dbe7de", bar: "#ffffff" },
 } as const;
+
+/** index.html qo'ygan belgi: xodim, admin panelga o'tadi */
+let openingAdmin = document.documentElement.dataset.boot === "staff";
 
 function applyTheme() {
   const scheme = tg?.colorScheme === "dark" ? "dark" : "light";
   document.documentElement.dataset.scheme = scheme;
+  document.documentElement.dataset.boot = openingAdmin ? "staff" : scheme;
   if (!tg) return;
-  const { page, bar } = CHROME[scheme];
+  const { page, bar } = CHROME[openingAdmin ? "staff" : scheme];
   // Tepa panelga aniq rang berish 6.9 dan; eskisida Telegram mavzusidagi rang qoladi
   if (supports("6.1")) {
     tg.setHeaderColor(supports("6.9") ? page : "secondary_bg_color");
     tg.setBackgroundColor(page);
   }
   if (supports("7.10")) tg.setBottomBarColor?.(bar);
+}
+
+/** Admin panelga o'tish boshlandi yoki bekor bo'ldi (xodim emas, o'quvchi ko'rinishi): yuklanish ekrani va Telegram paneli rangi */
+export function setOpeningAdmin(on: boolean) {
+  if (openingAdmin === on) return;
+  openingAdmin = on;
+  applyTheme();
 }
 
 export function initTelegram() {
@@ -219,9 +232,6 @@ export function telegramLaunchParams(): string {
   return p.toString();
 }
 
-/** Admin sahifa foni (yorug'): panel va yuklanish ekrani bir rangda */
-const ADMIN_PAGE = "#dbe7de";
-
 /**
  * Xodim admin panelga o'tishidan oldin: telefonda fullscreen'dan chiqamiz (Telegram o'zining tepa panelini ko'rsatadi,
  * admin uning ostidan boshlanadi: ✕ / ⋯ tugmalari ustma-ust tushmaydi), kompyuterda esa to'liq ekran saqlanadi.
@@ -230,11 +240,7 @@ const ADMIN_PAGE = "#dbe7de";
 export async function prepareAdminWindow(): Promise<void> {
   if (!tg || !isInTelegram) return;
   try {
-    if (supports("6.9")) {
-      tg.setHeaderColor(ADMIN_PAGE);
-      tg.setBackgroundColor(ADMIN_PAGE);
-    }
-    if (supports("7.10")) tg.setBottomBarColor?.("#ffffff");
+    setOpeningAdmin(true);
     if (isTelegramDesktop()) await fullscreenPending;
     else if (tg.isFullscreen && supports("8.0") && tg.exitFullscreen) {
       const changed = waitFullscreenChange();

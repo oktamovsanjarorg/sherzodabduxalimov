@@ -120,10 +120,25 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 const post = <T>(path: string, body?: unknown) => request<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
 
+/** Ochilishdagi so'rovlar cheksiz osilib qolmasin: 15 soniyadan keyin uziladi va qayta uriniladi */
+async function postWithin<T>(path: string, body?: unknown, ms = 15_000): Promise<T> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  try {
+    return await request<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body), signal: ctrl.signal });
+  } catch (e) {
+    if (e instanceof ApiError) throw e;
+    throw new Error("Internet sekin yoki uzilgan", { cause: e });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export const api = {
-  loginTelegram: (initData: string) => post<AuthResponse>("/auth/telegram", { initData }),
+  /** admin: xodimga admin panel havolasi shu javobning o'zida keladi */
+  loginTelegram: (initData: string, admin: boolean) => postWithin<AuthResponse>("/auth/telegram", { initData, admin }),
   /** Xodim uchun bir martalik admin panel havolasi */
-  adminLink: () => post<{ url: string }>("/me/admin-link"),
+  adminLink: () => postWithin<{ url: string }>("/me/admin-link"),
   me: () => request<Me>("/me"),
   setMyName: (d: { firstName: string; lastName: string }) => post<Me>("/me/name", d),
   renameMe: (d: { firstName: string; lastName: string }) => request<Me>("/me/name", { method: "PUT", body: JSON.stringify(d) }),

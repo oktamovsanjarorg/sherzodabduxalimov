@@ -2,7 +2,7 @@ import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { PrismaClient } from "@onatili/db";
 import { internalKey } from "@onatili/shared/server";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { BOT_TOKEN, OWNER, createApp, login } from "./helpers";
+import { BOT_TOKEN, OWNER, createApp, initData, login } from "./helpers";
 
 const prisma = new PrismaClient();
 const IDS = [900000201, 900000202, 900000203].map(BigInt);
@@ -69,6 +69,22 @@ describe("Xodimlar va admin kirishi (e2e)", () => {
 
     const student = await login(app, 900000203, "O'quvchi");
     expect((await inject({ method: "POST", url: "/api/me/admin-link", headers: student.headers })).statusCode).toBe(403);
+  });
+
+  it("Mini App ochilganda admin havolasi kirish javobining o'zida keladi, faqat xodimga va faqat so'ralganda", async () => {
+    const enter = async (id: number, username: string | undefined, admin?: boolean) =>
+      (
+        await inject({
+          method: "POST",
+          url: "/api/auth/telegram",
+          payload: { initData: initData({ id, first_name: "Ega", ...(username ? { username } : {}) }), ...(admin === undefined ? {} : { admin }) },
+        })
+      ).json();
+    const { adminUrl } = await enter(900000201, OWNER, true);
+    const auth = await inject({ method: "POST", url: "/api/auth/admin-link", payload: { token: adminUrl.split("#t=")[1] } });
+    expect(auth.json().user.role).toBe("TEACHER");
+    expect(await enter(900000201, OWNER)).not.toHaveProperty("adminUrl");
+    expect(await enter(900000203, undefined, true)).not.toHaveProperty("adminUrl");
   });
 
   it("muddati o'tgan havola ishlamaydi", async () => {

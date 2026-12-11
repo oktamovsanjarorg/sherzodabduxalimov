@@ -1,0 +1,1 @@
+../../../miniapp/public/assets/telegram-web-app-baa788a6.js

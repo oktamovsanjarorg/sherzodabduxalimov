@@ -31,7 +31,7 @@ export function LoginPage() {
       .finally(() => setBusy(false));
   }, [navigate]);
 
-  if (busy) return <LogoLoader className="fixed inset-0 bg-page" />;
+  if (busy) return <LogoLoader screen />;
   return (
     <div className="flex min-h-screen items-center justify-center bg-page p-6">
       <div className="card w-full max-w-md animate-pop-in p-8 text-center shadow-raised">
