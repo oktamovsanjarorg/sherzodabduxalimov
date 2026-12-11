@@ -36,10 +36,11 @@ export interface ChildEssay {
 export interface ChildPayments {
   /** Offline guruh o'quvchisi */
   offline: {
+    /** 0 — bepul o'qiydi */
     feeUzs: number | null;
     /** Qaysi sanagacha to'langan (YYYY-MM-DD) */
     coveredUntil: string | null;
-    /** To'lov kechikkan kunlar (bugun to'langan davrdan tashqarida bo'lsa) */
+    /** To'lov kechikkan kunlar: oldingi davri tugab, muhlat ham o'tgan bo'lsa */
     overdueDays: number | null;
     history: { period: string; amountUzs: number; paidOn: string }[];
   } | null;

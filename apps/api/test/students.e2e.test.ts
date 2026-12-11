@@ -79,9 +79,9 @@ describe("O'quvchilar: botsiz kiritish, ro'yxat, karta, hisobni bog'lash (e2e)",
     const list = (await req("GET", `/admin/roster?groupId=${groupId}`)).json();
     expect(list).toHaveLength(4);
     const aziz = list.find((r: { name: string }) => r.name === `${TAG}Aziz Karimov`);
-    expect(aziz).toMatchObject({ phone: "+998901110001", telegramLinked: false, group: { name: `${TAG} 1-guruh` }, paidThisMonth: false });
+    expect(aziz).toMatchObject({ phone: "+998901110001", telegramLinked: false, group: { name: `${TAG} 1-guruh` }, payState: "NEW" });
     // Yordamchiga to'lov ma'lumoti ko'rinmaydi
-    expect((await req("GET", `/admin/roster?groupId=${groupId}`, undefined, A)).json()[0].paidThisMonth).toBeNull();
+    expect((await req("GET", `/admin/roster?groupId=${groupId}`, undefined, A)).json()[0].payState).toBeNull();
     // Qidiruv
     expect((await req("GET", `/admin/roster?q=${encodeURIComponent("Madina")}`)).json().some((r: { name: string }) => r.name.includes("Madina"))).toBe(true);
   });
@@ -207,7 +207,7 @@ describe("O'quvchilar: botsiz kiritish, ro'yxat, karta, hisobni bog'lash (e2e)",
     expect(r.json().status).toBe("merged");
     const after = (await req("GET", `/admin/roster?groupId=${groupId}`)).json().filter((x: { phone: string }) => x.phone === "+998901110001");
     expect(after).toHaveLength(1); // ikki nusxa emas
-    expect(after[0]).toMatchObject({ name: `${TAG}Aziz Karimov`, telegramLinked: true, group: { id: groupId }, paidThisMonth: true });
+    expect(after[0]).toMatchObject({ name: `${TAG}Aziz Karimov`, telegramLinked: true, group: { id: groupId }, payState: "PAID" });
     expect(after[0].studentId).not.toBe(before.studentId);
     const d = (await req("GET", `/admin/students/${after[0].studentId}`)).json();
     expect(d.attendance.counts.PRESENT).toBe(1);

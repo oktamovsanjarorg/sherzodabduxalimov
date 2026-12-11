@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { debtMonths, offlinePayState } from "./offline-status";
+
+const s = (p: Partial<Parameters<typeof offlinePayState>[0]> = {}) => ({ coveredUntil: null, startedOn: null, feeUzs: 500_000, ...p });
+
+describe("offline to'lov holati", () => {
+  it("to'langan davrning oxirgi kuni ham to'langan, ertasidan muhlat", () => {
+    const x = s({ coveredUntil: "2026-12-10" });
+    expect(offlinePayState(x, "2026-12-10")).toEqual({ state: "PAID", days: 0 });
+    expect(offlinePayState(x, "2026-12-11")).toEqual({ state: "DUE", days: 1 });
+  });
+
+  it("5 kun muhlat: 5-kuni hali qarzdor emas, 6-kuni qarzdor", () => {
+    expect(offlinePayState(s({ coveredUntil: "2026-12-10" }), "2026-12-15").state).toBe("DUE");
+    expect(offlinePayState(s({ coveredUntil: "2026-12-10" }), "2026-12-16")).toEqual({ state: "DEBTOR", days: 6 });
+    expect(offlinePayState(s({ startedOn: "2026-12-05" }), "2026-12-10").state).toBe("NEW");
+    expect(offlinePayState(s({ startedOn: "2026-12-05" }), "2026-12-11").state).toBe("DEBTOR");
+  });
+
+  it("birinchi darsga kelgan yoki hali boshlamagan o'quvchi qarzdor emas", () => {
+    expect(offlinePayState(s({ startedOn: "2026-12-11" }), "2026-12-11")).toEqual({ state: "NEW", days: 0 });
+    expect(offlinePayState(s({ startedOn: "2026-12-20" }), "2026-12-11")).toEqual({ state: "NEW", days: 0 });
+  });
+
+  it("bepul o'quvchi hech qachon qarzdor emas; sanasi yo'q o'quvchi alohida", () => {
+    expect(offlinePayState(s({ feeUzs: 0, coveredUntil: "2026-01-01" }), "2026-12-11").state).toBe("FREE");
+    expect(offlinePayState(s(), "2026-12-11").state).toBe("NO_START");
+    // Narxi noma'lum bo'lsa ham holat hisoblanadi
+    expect(offlinePayState(s({ feeUzs: null, startedOn: "2026-11-01" }), "2026-12-11").state).toBe("DEBTOR");
+  });
+
+  it("qarz oylari", () => {
+    expect([6, 31, 32, 62, 63].map(debtMonths)).toEqual([1, 1, 2, 2, 3]);
+  });
+});

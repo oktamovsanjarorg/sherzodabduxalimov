@@ -11,6 +11,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-11-payment-truth",
+    title: "To'lovlar: endi hamma sahifada bir xil va aniq",
+    items: [
+      "<b>Qarzdor</b> — to'lov kunidan 5 kun o'tib ham to'lamagan o'quvchi. Yangi kelgan va davri endi tugaganlar «Kutilmoqda» bo'lib alohida turadi. To'lovlar, Tahlil va Statistikada son bir xil.",
+      "Bepul o'qiydiganga endi 1 so'm yozish shart emas: To'lovlar → Offline → o'quvchi yonidagi <b>«Narxi» → «Bepul»</b>. Chegirma narxi ham shu yerda. Bepul o'quvchi qarzdorlarga qo'shilmaydi, unga eslatma bormaydi.",
+      "Eslatmadan oldin <b>kimlarga borishi ko'rinadi</b>: keraksizini belgidan chiqarasiz.",
+      "<b>«Shu oyda qo'lga tushdi»</b> — pul olingan kun bo'yicha haqiqiy tushum. Pulni oldinroq olgan bo'lsangiz, «Pul olingan kun»ni to'g'rilab kiriting.",
+      "Iltimos, har guruhda <b>«Qarzdor»</b> va <b>«Sanasi yo'q»</b> ro'yxatini bir marta ko'rib chiqing: to'laganlarni kiriting, bepullarini belgilang, ketganlarini guruhdan chiqaring.",
+    ],
+  },
+  {
     id: "2026-12-11-desktop-window",
     title: "Kompyuterda ilova yana oddiy oynada ochiladi",
     items: [

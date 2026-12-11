@@ -60,7 +60,7 @@ export class AccessService {
     return sub || group !== null;
   }
 
-  /** To'lov: faol obuna yoki shu oy uchun belgilangan offline to'lov. Cheklangan rejim shu holatlarga qarab hisoblanadi */
+  /** To'lov: faol obuna, shu oy uchun belgilangan offline to'lov yoki bepul o'quvchi (narxi 0). Cheklangan rejim shu holatlarga qarab hisoblanadi */
   async trialState(userId: string) {
     const u = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -70,6 +70,7 @@ export class AccessService {
           select: {
             accessMode: true,
             acceptedAt: true,
+            feeUzs: true,
             // Bugungi sana to'lov davriga tushsa, to'langan (davr o'quvchining o'z sanasidan, oy bilan mos tushmaydi)
             offlinePayments: { where: paidNowWhere(), select: { id: true } },
             _count: { select: { parents: { where: { status: "APPROVED" } } } },
@@ -78,7 +79,7 @@ export class AccessService {
       },
     });
     if (!u || this.isStaff(u.role)) return { limited: false, accepted: true, paid: true };
-    const paid = !!u.student?.offlinePayments.length || (await this.hasActiveSubscription(userId));
+    const paid = u.student?.feeUzs === 0 || !!u.student?.offlinePayments.length || (await this.hasActiveSubscription(userId));
     const limited = !isFullAccess(u.student && { ...u.student, approvedParents: u.student._count.parents, paid });
     return { limited, accepted: !!u.student?.acceptedAt, paid };
   }

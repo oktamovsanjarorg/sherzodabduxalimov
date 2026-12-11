@@ -2,8 +2,9 @@ import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/commo
 import { canPreviewParents, childHighlights, periodLabel, tashkentToday, type ChildDetail, type ChildPayments, type ChildView } from "@onatili/shared";
 import { fullName } from "../advisor/facts";
 import type { JwtUser } from "../auth/decorators";
-import { defaultMonthlyFee, effectiveFee } from "../billing/fee";
-import { coverage, effective, ymdOf } from "../billing/offline-period";
+import { defaultMonthlyFee } from "../billing/fee";
+import { effective, ymdOf } from "../billing/offline-period";
+import { payStateOf, studentFee } from "../billing/offline-state";
 import { ExternalService } from "../external/external.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { userSearchWhere } from "../users/user-search";
@@ -32,7 +33,7 @@ export class ChildViewService {
       this.external.forStudent(studentId, 20, { publishedOnly: true }),
       pendingTests(this.prisma, studentId),
       childEssays(this.prisma, studentId, sp.userId),
-      this.payments(studentId, sp.userId, sp.group, sp.startedOn),
+      this.payments(studentId, sp),
     ]);
     const base = { attendance, tests, essays, payments };
     return {
@@ -71,6 +72,7 @@ export class ChildViewService {
       select: {
         userId: true,
         startedOn: true,
+        feeUzs: true,
         user: { select: { firstName: true, lastName: true } },
         group: { select: { name: true, schedule: true, monthlyFeeUzs: true } },
       },
@@ -125,7 +127,8 @@ export class ChildViewService {
     return new Set(days.filter((d) => d._count.grade >= MARK_ONLY_MIN && d._min.grade === 1 && d._max.grade === 1).map((d) => `${d.groupId}|${ymdOf(d.date)}`));
   }
 
-  private async payments(studentId: string, userId: string, group: { monthlyFeeUzs: number | null } | null, startedOn: Date | null): Promise<ChildPayments> {
+  private async payments(studentId: string, sp: Awaited<ReturnType<ChildViewService["studentFor"]>>): Promise<ChildPayments> {
+    const { userId, group, startedOn, feeUzs } = sp;
     const sub = await this.prisma.subscription.findFirst({
       where: { userId, status: "ACTIVE", endsAt: { gt: new Date() } },
       orderBy: { endsAt: "desc" },
@@ -134,12 +137,14 @@ export class ChildViewService {
     const subscription = sub ? { planName: sub.plan.name, endsAt: sub.endsAt.toISOString() } : null;
     if (!group) return { offline: null, subscription };
     const pays = await this.prisma.offlinePayment.findMany({ where: { studentId }, orderBy: { month: "desc" }, take: 12 });
-    const cov = coverage(pays, tashkentToday(), startedOn ? ymdOf(startedOn) : null);
+    const fee = studentFee(feeUzs, group.monthlyFeeUzs, await defaultMonthlyFee(this.prisma));
+    const st = payStateOf({ startedOn, feeUzs, offlinePayments: pays }, fee);
     return {
       offline: {
-        feeUzs: effectiveFee(group.monthlyFeeUzs, await defaultMonthlyFee(this.prisma)),
-        coveredUntil: cov.coveredUntil,
-        overdueDays: cov.overdueDays,
+        feeUzs: fee,
+        coveredUntil: st.coveredUntil,
+        // Hech to'lamagan o'quvchida «kechikkan» deyilmaydi: ustoz to'lovni hali kiritmagan bo'lishi mumkin
+        overdueDays: st.state === "DEBTOR" ? st.overdueDays : null,
         history: pays
           .map((p) => ({ p, e: effective(p) }))
           .sort((a, b) => b.e.end.localeCompare(a.e.end))

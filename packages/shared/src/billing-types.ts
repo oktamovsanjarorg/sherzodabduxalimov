@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { OfflinePayState } from "./offline-status";
 import { YMD_RE } from "./period";
 
 // ===================== To'lov va obuna =====================
@@ -172,6 +173,15 @@ export interface OfflineLedgerRow {
   nextPeriodStart: string;
   /** O'qishni boshlagan sana (YYYY-MM-DD) */
   startedOn: string | null;
+  /** To'lov holati va to'lov kunidan beri o'tgan kun (offlinePayState) */
+  state: OfflinePayState;
+  days: number;
+  /** Amaldagi oylik narx; ownFeeUzs: faqat shu o'quvchiga yozilgani (0 — bepul) */
+  feeUzs: number | null;
+  ownFeeUzs: number | null;
+  /** Kelgan birinchi va oxirgi darsi (davomat bo'yicha) */
+  firstLesson: string | null;
+  lastLesson: string | null;
 }
 
 export interface OfflineLedger {
@@ -179,7 +189,11 @@ export interface OfflineLedger {
   group: { id: string; name: string; monthlyFeeUzs: number | null; ownFeeUzs: number | null; defaultFeeUzs: number | null };
   month: string;
   rows: OfflineLedgerRow[];
-  totals: { students: number; paid: number; debtors: number; sumUzs: number };
+  /**
+   * sumUzs: davri shu oyda boshlangan to'lovlar («shu oy uchun»); receivedUzs: shu oyda qo'lga tushgan pul (to'lov sanasi bo'yicha).
+   * waiting: yangi va muddati kelganlar (muhlat ichida)
+   */
+  totals: { students: number; paid: number; debtors: number; waiting: number; free: number; noStart: number; sumUzs: number; receivedUzs: number };
   /** Shu oy uchun qarzdorlarga oxirgi eslatma qachon yuborilgan */
   lastReminderAt: string | null;
 }
@@ -206,9 +220,24 @@ export const offlinePaymentInput = z
 
 export const groupFeeInput = z.object({ monthlyFeeUzs: z.coerce.number().int().min(0).max(100_000_000).nullable() });
 
+/** Bitta o'quvchining narxi: null — guruhniki, 0 — bepul, boshqasi — chegirma narxi */
+export const studentFeeInput = z.object({
+  feeUzs: z
+    .number()
+    .int()
+    .min(0)
+    .max(100_000_000)
+    .nullable()
+    .refine((n) => !n || n >= 1000, "Summa juda kichik: so'mda to'liq yozing. Bepul bo'lsa, «Bepul»ni tanlang"),
+});
+
+/** Eslatma: faqat tanlangan qarzdorlarga (studentIds berilmasa, guruhning hamma qarzdoriga) */
+export const remindInput = z.object({ groupId: z.string().min(1), studentIds: z.array(z.string()).max(500).optional() });
+
 /** O'quvchi o'zining offline to'lov holatini ko'radi */
 export interface MyOfflineBilling {
   groupName: string;
+  /** 0 — bepul o'qiydi (months bo'sh) */
   monthlyFeeUzs: number | null;
   months: { month: string; paid: boolean; amountUzs: number | null }[];
 }

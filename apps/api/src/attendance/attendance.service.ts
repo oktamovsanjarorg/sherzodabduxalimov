@@ -11,6 +11,7 @@ import {
   type GroupInput,
   GRADE_MAX,
 } from "@onatili/shared";
+import { fillStartedOn } from "../billing/offline-state";
 import { NotifyService } from "../notify/notify.service";
 import { esc } from "../notify/telegram";
 import { PrismaService } from "../prisma/prisma.service";
@@ -151,6 +152,7 @@ export class AttendanceService {
       where: { id: { in: studentIds } },
       data: { groupId, mode: "OFFLINE", acceptedAt: new Date() },
     });
+    await fillStartedOn(this.prisma, studentIds);
     await this.prisma.auditLog.create({ data: { actorId, action: "group.add", entity: "Group", entityId: groupId, meta: { studentIds } } });
     return { added: count };
   }

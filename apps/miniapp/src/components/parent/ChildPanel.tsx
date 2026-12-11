@@ -35,13 +35,16 @@ function tiles(d: ChildDetail): TileData[] {
   const last = d.tests[0];
   const off = d.payments.offline;
   const sub = d.payments.subscription;
-  const pay: Omit<TileData, "tab" | "Icon" | "label"> = off?.overdueDays
-    ? { value: "Kechikkan", hint: `${off.overdueDays} kun`, tone: "bad" }
-    : off?.coveredUntil
-      ? { value: "To'langan", hint: `${shortYmd(off.coveredUntil)} gacha`, tone: "good" }
-      : sub
-        ? { value: "Obuna", hint: `${formatDate(sub.endsAt)} gacha` }
-        : { value: "—", hint: "ma'lumot yo'q" };
+  const pay: Omit<TileData, "tab" | "Icon" | "label"> =
+    off?.feeUzs === 0
+      ? { value: "Bepul", hint: "to'lov yo'q", tone: "good" }
+      : off?.overdueDays
+        ? { value: "Kechikkan", hint: `${off.overdueDays} kun`, tone: "bad" }
+        : off?.coveredUntil
+          ? { value: "To'langan", hint: `${shortYmd(off.coveredUntil)} gacha`, tone: "good" }
+          : sub
+            ? { value: "Obuna", hint: `${formatDate(sub.endsAt)} gacha` }
+            : { value: "—", hint: "ma'lumot yo'q" };
   return [
     {
       tab: "attendance",

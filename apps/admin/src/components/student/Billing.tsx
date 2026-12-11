@@ -7,10 +7,18 @@ import { api, errMsg } from "../../lib/api";
 import { fmtDate } from "../../lib/format";
 import { useToast } from "../../lib/toast";
 import { PayDialog } from "../PayDialog";
+import { FeeDialog } from "../payments/FeeDialog";
+import { PayStateBadge } from "../payments/PayStateBadge";
 import { Badge, ConfirmButton } from "../ui";
 import { Section } from "./shared";
 
 const date = fmtDate;
+
+function feeText(b: NonNullable<StudentDetail["billing"]>): string {
+  if (b.ownFeeUzs === 0) return "Bepul o'qiydi";
+  if (b.ownFeeUzs) return `Chegirma narxi: oyiga ${formatSum(b.ownFeeUzs)} so'm`;
+  return b.groupFeeUzs ? `Guruh narxi: oyiga ${formatSum(b.groupFeeUzs)} so'm` : "Guruhga oylik narx yozilmagan";
+}
 
 /** To'lovlar: offline oylar, online obuna, chek orqali to'lovlar (faqat egaga) */
 export function StudentBilling({ s }: { s: StudentDetail }) {
@@ -18,6 +26,7 @@ export function StudentBilling({ s }: { s: StudentDetail }) {
   const qc = useQueryClient();
   const b = s.billing!;
   const [paying, setPaying] = useState(false);
+  const [pricing, setPricing] = useState(false);
   const refreshAll = () => {
     qc.invalidateQueries({ queryKey: ["student", s.studentId] });
     qc.invalidateQueries({ queryKey: ["roster"] });
@@ -34,6 +43,25 @@ export function StudentBilling({ s }: { s: StudentDetail }) {
   return (
     <Section title="To'lovlar">
       <div className="space-y-4">
+        {s.group && (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            {s.payState && <PayStateBadge state={s.payState} />}
+            <span className="min-w-0 flex-1">{feeText(b)}</span>
+            <button className="btn-secondary btn-sm" onClick={() => setPricing(true)}>
+              Narxini o'zgartirish
+            </button>
+          </div>
+        )}
+        {pricing && (
+          <FeeDialog
+            studentId={s.studentId}
+            name={s.name}
+            ownFeeUzs={b.ownFeeUzs}
+            groupFeeUzs={b.groupFeeUzs}
+            onClose={() => setPricing(false)}
+            onDone={refreshAll}
+          />
+        )}
         {b.offlineMonths.length > 0 && (
           <div>
             <p className="label">Oylik to'lov (offline guruh)</p>
@@ -55,10 +83,12 @@ export function StudentBilling({ s }: { s: StudentDetail }) {
                         <RotateCcw size={14} /> Qaytarish
                       </ConfirmButton>
                     </>
+                  ) : b.ownFeeUzs === 0 ? (
+                    <Badge tone="blue">bepul</Badge>
                   ) : (
                     <>
                       <span className="shrink-0 whitespace-nowrap">
-                        <Badge tone="red">to'lanmagan</Badge>
+                        <Badge tone={s.payState === "DEBTOR" ? "red" : "gray"}>to'lanmagan</Badge>
                       </span>
                       <button className="btn-primary btn-sm" onClick={() => setPaying(true)}>
                         To'ladi
@@ -68,10 +98,7 @@ export function StudentBilling({ s }: { s: StudentDetail }) {
                 </div>
               ))}
             </div>
-            <p className="mt-1 text-xs text-ink-3">
-              {b.groupFeeUzs ? `Oylik summa ${formatSum(b.groupFeeUzs)} so'm.` : "Guruhga oylik summa kiritilmagan: to'lovda summani yozasiz."} «To'ladi»da davr
-              (o'quvchining o'z sanasidan) va to'lov sanasi tanlanadi.
-            </p>
+            <p className="mt-1 text-xs text-ink-3">«To'ladi»da davr (o'quvchining o'z sanasidan) va pul olingan kun tanlanadi.</p>
             {paying && <PayDialog studentId={s.studentId} onClose={() => setPaying(false)} onDone={refreshAll} />}
           </div>
         )}

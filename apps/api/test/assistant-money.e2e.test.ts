@@ -68,6 +68,7 @@ describe("Yordamchi pulga oid ma'lumotlarni ko'rmaydi (e2e)", () => {
       ["PUT", "/admin/offline-payments", { studentId, month: currentMonth() }],
       ["DELETE", `/admin/offline-payments/${studentId}/${currentMonth()}`],
       ["PATCH", `/admin/offline-payments/groups/${groupId}/fee`, { monthlyFeeUzs: 1 }],
+      ["PATCH", `/admin/offline-payments/students/${studentId}/fee`, { feeUzs: 0 }],
       ["POST", "/admin/offline-payments/remind", { groupId }],
       ["GET", "/admin/essay-settings"],
       ["PUT", "/admin/essay-settings", { priceUzs: 1 }],
@@ -105,11 +106,11 @@ describe("Yordamchi pulga oid ma'lumotlarni ko'rmaydi (e2e)", () => {
     const rowT = (await req("GET", `/admin/roster?groupId=${groupId}`, H)).json()[0];
     const rowA = (await req("GET", `/admin/roster?groupId=${groupId}`, A)).json()[0];
     expect(rowT.subscriptionEndsAt).not.toBeNull();
-    expect(rowT.paidThisMonth).toBe(true);
-    expect(rowA).toMatchObject({ subscriptionEndsAt: null, paidThisMonth: null });
+    expect(rowT.payState).toBe("PAID");
+    expect(rowA).toMatchObject({ subscriptionEndsAt: null, payState: null });
 
     const cardA = (await req("GET", `/admin/students/${studentId}`, A)).json();
-    expect(cardA).toMatchObject({ billing: null, subscriptionEndsAt: null, paidThisMonth: null });
+    expect(cardA).toMatchObject({ billing: null, subscriptionEndsAt: null, payState: null });
     expect((await req("GET", `/admin/students/${studentId}`, H)).json().billing.offlineMonths[0]).toMatchObject({ paid: true, amountUzs: 300000 });
 
     // Guruhlar ro'yxatida oylik summa yo'q

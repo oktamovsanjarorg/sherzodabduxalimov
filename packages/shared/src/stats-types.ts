@@ -161,8 +161,8 @@ export interface DebtorRow {
   /** Offline: guruh nomi; online: tarif nomi */
   where: string | null;
   amountUzs: number;
-  /** Offline: ketma-ket necha oy to'lamagan (shu oy bilan); online: obuna tugaganiga necha kun */
-  overdue: { months?: number; days?: number };
+  /** Offline: to'lov kunidan beri, online: obuna tugaganiga necha kun bo'ldi */
+  overdue: { days: number };
   /** Offline: shu oy darsga necha marta kelgan (keladi-yu to'lamayaptimi?) */
   attended: number | null;
   /** Online: oxirgi marta ilovada nimadir qilganiga necha kun */
@@ -179,11 +179,32 @@ export interface PaymentInsights {
   day: number;
   daysInMonth: number;
   offline: {
-    groups: { groupId: string; name: string; feeUzs: number | null; students: number; paid: number; expectedUzs: number; collectedUzs: number }[];
+    groups: {
+      groupId: string;
+      name: string;
+      feeUzs: number | null;
+      students: number;
+      paid: number;
+      debtors: number;
+      waiting: number;
+      free: number;
+      expectedUzs: number;
+      collectedUzs: number;
+    }[];
     students: number;
     paid: number;
+    /** Muhlat ham o'tganlar; waiting: yangi va muddati kelganlar; noStart: boshlagan sanasi yo'qlar */
+    debtors: number;
+    waiting: number;
+    free: number;
+    noStart: number;
     expectedUzs: number;
+    /** Davri shu oyda boshlangan to'lovlar (expectedUzs bilan solishtiriladi) */
     collectedUzs: number;
+    /** Shu oyda qo'lga tushgan pul: to'lov sanasi bo'yicha */
+    receivedUzs: number;
+    /** Faqat qarzdorlarning qarzi */
+    debtUzs: number;
     /** Guruhlarning oylik summasi kiritilmagan bo'lsa, kutilgan summani hisoblab bo'lmaydi */
     feeMissing: number;
     /** Summa yozilmay "to'ladi" deb belgilanganlar (eski yozuvlar): summasini tuzatish kerak */

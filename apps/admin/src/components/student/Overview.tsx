@@ -1,4 +1,4 @@
-import { formatScore, type StudentDetail } from "@onatili/shared";
+import { formatScore, PAY_STATE_LABELS, type StudentDetail } from "@onatili/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { api } from "../../lib/api";
@@ -82,12 +82,19 @@ function parentTile(s: StudentDetail): ReturnType<typeof tiles>[number] {
   return { ...base, value: "Yo'q", hint: "Raqam yoki havola kerak", tone: "bad" };
 }
 
+const PAY_TONES = { FREE: "good", PAID: "good", NEW: "none", DUE: "warn", DEBTOR: "bad", NO_START: "warn" } as const;
+
 function billingTile(s: StudentDetail): ReturnType<typeof tiles>[number] {
   if (s.group) {
-    if (!s.startedOn) return { label: "To'lov", value: "Sana yo'q", hint: "Boshlagan sanani kiriting", tone: "warn", tab: "settings" };
-    return s.paidThisMonth
-      ? { label: "To'lov", value: "To'langan", hint: "Joriy davr", tone: "good", tab: "billing" }
-      : { label: "To'lov", value: "To'lanmagan", hint: "Joriy davr", tone: "bad", tab: "billing" };
+    if (!s.payState) return { label: "To'lov", value: "—", hint: "Guruh", tone: "none", tab: "billing" };
+    const noStart = s.payState === "NO_START";
+    return {
+      label: "To'lov",
+      value: PAY_STATE_LABELS[s.payState],
+      hint: noStart ? "Boshlagan sanani kiriting" : "Bugungi holat",
+      tone: PAY_TONES[s.payState],
+      tab: noStart ? "settings" : "billing",
+    };
   }
   const ends = s.subscriptionEndsAt;
   if (ends && new Date(ends) > new Date()) return { label: "Obuna", value: "Faol", hint: `${fmtDate(ends)} gacha`, tone: "good", tab: "billing" };

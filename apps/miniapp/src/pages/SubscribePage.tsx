@@ -115,10 +115,13 @@ function OfflineCard({ o, card }: { o: MyOfflineBilling; card: BillingView["card
         <CheckCircle2 size={28} className="shrink-0 text-success" />
         <div>
           <p className="font-bold">Offline guruh: {o.groupName}</p>
-          <p className="text-sm text-hint">Barcha darslar va testlar ochiq. Oylik to'lovni darsda naqd yoki kartaga o'tkazib to'lashingiz mumkin.</p>
+          <p className="text-sm text-hint">
+            Barcha darslar va testlar ochiq. {o.monthlyFeeUzs !== 0 && "Oylik to'lovni darsda naqd yoki kartaga o'tkazib to'lashingiz mumkin."}
+          </p>
         </div>
       </div>
-      {card && (
+      {o.monthlyFeeUzs === 0 && <p className="card mt-4 font-bold text-success">Siz bepul o'qiysiz: oylik to'lov kerak emas.</p>}
+      {card && o.monthlyFeeUzs !== 0 && (
         <>
           <p className="mb-2 mt-6 px-1 text-sm font-bold text-hint">Kartaga to'lash</p>
           <div className="card">
@@ -135,18 +138,22 @@ function OfflineCard({ o, card }: { o: MyOfflineBilling; card: BillingView["card
           </div>
         </>
       )}
-      <p className="mb-2 mt-6 px-1 text-sm font-bold text-hint">Oylik to'lovlar{o.monthlyFeeUzs ? ` · ${formatSum(o.monthlyFeeUzs)} so'm` : ""}</p>
-      <div className="card divide-y divide-hint/10 py-1">
-        {o.months.map((m) => (
-          <div key={m.month} className="flex items-center gap-3 py-3">
-            {m.paid ? <CheckCircle2 size={20} className="shrink-0 text-success" /> : <Clock size={20} className="shrink-0 text-hint" />}
-            <span className="flex-1 text-sm font-semibold capitalize">{monthLabel(m.month)}</span>
-            <span className={`text-xs font-bold ${m.paid ? "text-success" : "text-hint"}`}>
-              {m.paid ? `To'langan${m.amountUzs ? ` · ${formatSum(m.amountUzs)} so'm` : ""}` : "To'lanmagan"}
-            </span>
+      {o.months.length > 0 && (
+        <>
+          <p className="mb-2 mt-6 px-1 text-sm font-bold text-hint">Oylik to'lovlar{o.monthlyFeeUzs ? ` · ${formatSum(o.monthlyFeeUzs)} so'm` : ""}</p>
+          <div className="card divide-y divide-hint/10 py-1">
+            {o.months.map((m) => (
+              <div key={m.month} className="flex items-center gap-3 py-3">
+                {m.paid ? <CheckCircle2 size={20} className="shrink-0 text-success" /> : <Clock size={20} className="shrink-0 text-hint" />}
+                <span className="flex-1 text-sm font-semibold capitalize">{monthLabel(m.month)}</span>
+                <span className={`text-xs font-bold ${m.paid ? "text-success" : "text-hint"}`}>
+                  {m.paid ? `To'langan${m.amountUzs ? ` · ${formatSum(m.amountUzs)} so'm` : ""}` : "To'lanmagan"}
+                </span>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </>
+      )}
     </>
   );
 }

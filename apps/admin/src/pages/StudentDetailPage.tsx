@@ -81,7 +81,7 @@ function Tabs({ tabs, tab, open }: { tabs: Tab[]; tab: StudentTab; open: (t: Stu
 
 /** Bo'limlar; qizil nuqta — shu bo'limda qiladigan ish bor */
 function tabsOf(s: StudentDetail): Tab[] {
-  const unpaid = !!s.billing && !!s.group && s.paidThisMonth === false;
+  const unpaid = !!s.billing && s.payState === "DEBTOR";
   return [
     { id: "overview", label: "Umumiy" },
     { id: "results", label: "Natijalar" },

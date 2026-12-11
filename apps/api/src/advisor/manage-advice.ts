@@ -2,13 +2,11 @@
  * Boshqaruv tavsiyalari: pul va tartib (qarzdorlar, tugayotgan obunalar, to'liq kiritilmagan ma'lumot).
  * Har biri aniq ismlar va to'g'ridan-to'g'ri sahifa bilan. Yordamchi (ASSISTANT) payments'ni ko'rmaydi.
  */
-import { addDays, daysBetween, tashkentToday, type Advice } from "@onatili/shared";
-import { coverage, dateCol, ymdOf } from "../billing/offline-period";
+import { addDays, tashkentToday, type Advice } from "@onatili/shared";
+import { dateCol, ymdOf } from "../billing/offline-period";
+import { payStateOf, payStateSelect } from "../billing/offline-state";
 import type { PrismaService } from "../prisma/prisma.service";
 import { fullName, names } from "./facts";
-
-/** To'lov kuni o'tib, shuncha kundan keyin qarzdor deb ko'rsatiladi (darsda olishga ulgurilmagan bo'lishi mumkin) */
-const GRACE_DAYS = 3;
 
 export async function manageAdvice(prisma: PrismaService, add: (a: Advice) => void) {
   const today = tashkentToday();
@@ -21,9 +19,8 @@ export async function manageAdvice(prisma: PrismaService, add: (a: Advice) => vo
         where: { user: { isBlocked: false, role: "STUDENT" } },
         select: {
           id: true,
-          startedOn: true,
           user: { select: { firstName: true, lastName: true } },
-          offlinePayments: { orderBy: { month: "desc" }, take: 24, select: { month: true, periodStart: true, periodEnd: true, paidOn: true, createdAt: true } },
+          ...payStateSelect,
         },
       },
     },
@@ -34,15 +31,10 @@ export async function manageAdvice(prisma: PrismaService, add: (a: Advice) => vo
   for (const g of groups) {
     const debtors: { name: string; days: number }[] = [];
     for (const s of g.students) {
-      const started = s.startedOn ? ymdOf(s.startedOn) : null;
-      if (!started && !s.offlinePayments.length) {
-        noStart.push({ id: s.id, name: fullName(s.user) });
-        continue;
-      }
-      const cov = coverage(s.offlinePayments, today, started);
-      // Hech to'lamagan: birinchi davr boshlanganidan beri; to'lagan: davri tugaganidan beri
-      const days = cov.overdueDays ?? (cov.coveredUntil ? 0 : daysBetween(cov.nextPeriodStart, today));
-      if (days >= GRACE_DAYS) debtors.push({ name: fullName(s.user), days });
+      // Holat To'lovlar sahifasi bilan bir xil qoidadan: muhlatdagi, yangi va bepul o'quvchi qarzdor emas
+      const { state, days } = payStateOf(s, s.feeUzs, today);
+      if (state === "NO_START") noStart.push({ id: s.id, name: fullName(s.user) });
+      if (state === "DEBTOR") debtors.push({ name: fullName(s.user), days });
     }
     if (!debtors.length) continue;
     debtors.sort((a, b) => b.days - a.days);

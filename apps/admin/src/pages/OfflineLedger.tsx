@@ -1,13 +1,16 @@
-import { currentMonth, formatSum, monthLabel, periodLabel, shortDate, type OfflineLedgerRow } from "@onatili/shared";
+import { currentMonth, formatSum, monthLabel, PAY_GRACE_DAYS, type OfflineLedgerRow, type OfflinePayState } from "@onatili/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, Check, ChevronLeft, ChevronRight, Phone, Undo2, Users } from "lucide-react";
+import { Bell, ChevronLeft, ChevronRight, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PayDialog } from "../components/PayDialog";
-import { Badge, Empty, Spinner } from "../components/ui";
+import { FeeDialog } from "../components/payments/FeeDialog";
+import { LedgerRow } from "../components/payments/LedgerRow";
+import { RemindDialog } from "../components/payments/RemindDialog";
+import { Empty, Spinner } from "../components/ui";
 import { LogoLoader } from "../components/LogoLoader";
 import { matches } from "../lib/search";
 import { api, errMsg } from "../lib/api";
-import { fmtShortDateTime, fmtYmd } from "../lib/format";
+import { fmtShortDateTime } from "../lib/format";
 import { useToast } from "../lib/toast";
 
 const shiftMonth = (m: string, by: number) => {
@@ -16,9 +19,25 @@ const shiftMonth = (m: string, by: number) => {
   return d.toISOString().slice(0, 7);
 };
 
-/** Offline guruhlar: kim shu oy to'ladi, kim qarzdor */
+type Filter = "ALL" | "DEBTOR" | "WAITING" | "NO_START" | "PAID" | "FREE";
+const FILTERS: [Filter, string, OfflinePayState[] | null][] = [
+  ["ALL", "Hammasi", null],
+  ["DEBTOR", "Qarzdor", ["DEBTOR"]],
+  ["WAITING", "Kutilmoqda", ["NEW", "DUE"]],
+  ["NO_START", "Sanasi yo'q", ["NO_START"]],
+  ["PAID", "To'lagan", ["PAID"]],
+  ["FREE", "Bepul", ["FREE"]],
+];
+const HINTS: Record<Exclude<Filter, "ALL">, string> = {
+  DEBTOR: `To'lov kunidan ${PAY_GRACE_DAYS} kundan ko'p o'tgan. Aslida to'lagan bo'lsa, «To'ladi»ni bosib, pul olingan kunni yozing.`,
+  WAITING: `Yangi o'quvchi yoki davri endi tugagan: ${PAY_GRACE_DAYS} kun muhlat bor, qarzdor emas.`,
+  NO_START: "Boshlagan sanasi yo'q, qarzini hisoblab bo'lmaydi. Tugmadagi sana — davomatdagi birinchi darsi.",
+  PAID: "Bugungi kun to'langan davr ichida.",
+  FREE: "Oylik narxi 0: qarzdorlarga qo'shilmaydi, eslatma bormaydi.",
+};
+
+/** Offline guruhlar: kim to'lagan, kimning muddati keldi, kim qarzdor */
 export function OfflineLedgerView({ q = "", onClearSearch }: { q?: string; onClearSearch?: () => void } = {}) {
-  const toast = useToast();
   const qc = useQueryClient();
   const groups = useQuery({ queryKey: ["groups"], queryFn: api.groups });
   const active = groups.data?.filter((g) => g.isActive) ?? [];
@@ -26,6 +45,9 @@ export function OfflineLedgerView({ q = "", onClearSearch }: { q?: string; onCle
   const [groupId, setGroupId] = useState(() => new URLSearchParams(window.location.search).get("group") ?? "");
   const [month, setMonth] = useState(currentMonth());
   const [paying, setPaying] = useState<OfflineLedgerRow | null>(null);
+  const [pricing, setPricing] = useState<OfflineLedgerRow | null>(null);
+  const [reminding, setReminding] = useState(false);
+  const [filter, setFilter] = useState<Filter>("ALL");
   const firstId = active[0]?.id;
   useEffect(() => {
     if (!groupId && firstId) setGroupId(firstId);
@@ -33,20 +55,6 @@ export function OfflineLedgerView({ q = "", onClearSearch }: { q?: string; onCle
 
   const ledger = useQuery({ queryKey: ["offline-ledger", groupId, month], queryFn: () => api.offlineLedger(groupId, month), enabled: !!groupId });
   const refresh = () => qc.invalidateQueries({ queryKey: ["offline-ledger"] });
-  const unmark = useMutation({
-    mutationFn: (r: OfflineLedgerRow) => api.unmarkOffline(r.studentId, r.paid?.month ?? month),
-    onSuccess: refresh,
-    onError: (e) => toast(errMsg(e), "error"),
-  });
-  const remind = useMutation({
-    mutationFn: () => api.remindDebtors(groupId, month),
-    onSuccess: (r) => {
-      toast(`${r.students} ta qarzdorga eslatma yuborildi (${r.messages} ta xabar)`);
-      refresh();
-    },
-    onError: (e) => toast(errMsg(e), "error"),
-  });
-
   if (groups.isPending) return <LogoLoader small className="py-24" />;
   if (!active.length)
     return (
@@ -59,7 +67,8 @@ export function OfflineLedgerView({ q = "", onClearSearch }: { q?: string; onCle
   const l = ledger.data;
   const isCurrent = month === currentMonth();
   const needle = q.trim().toLowerCase();
-  const rows = (l?.rows ?? []).filter((r) => matches(q, r.name, r.username, r.phone));
+  const shown = FILTERS.find(([id]) => id === filter)?.[2];
+  const rows = (l?.rows ?? []).filter((r) => (!shown || shown.includes(r.state)) && matches(q, r.name, r.username, r.phone));
 
   return (
     <>
@@ -87,25 +96,32 @@ export function OfflineLedgerView({ q = "", onClearSearch }: { q?: string; onCle
         <Spinner className="text-ink-4" />
       ) : (
         <>
-          <div className="mb-3 grid grid-cols-2 gap-2 sm:max-w-lg sm:grid-cols-3">
-            <Stat label="To'lagan" value={`${l.totals.paid} / ${l.totals.students}`} tone="text-emerald-700" />
-            <Stat label="Qarzdor" value={String(l.totals.debtors)} tone={l.totals.debtors ? "text-red-600" : "text-ink-2"} />
-            <Stat
-              label="Yig'ildi (shu oyda boshlangan davrlar)"
-              value={`${formatSum(l.totals.sumUzs)} so'm`}
-              tone="text-ink"
-              className="col-span-2 sm:col-span-1"
-            />
+          <div className="mb-3 grid grid-cols-2 gap-2 sm:max-w-lg">
+            <Stat label="Shu oyda qo'lga tushdi" value={`${formatSum(l.totals.receivedUzs)} so'm`} />
+            <Stat label="Shu oy davrlari uchun" value={`${formatSum(l.totals.sumUzs)} so'm`} />
           </div>
-          {l.totals.debtors > 0 && (
+          <div className="mb-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Holat bo'yicha">
+            {FILTERS.map(([id, label, states]) => {
+              const n = states ? l.rows.filter((r) => states.includes(r.state)).length : l.rows.length;
+              return n || id === filter || id === "ALL" ? (
+                <button
+                  key={id}
+                  aria-pressed={filter === id}
+                  onClick={() => setFilter(id)}
+                  className={`h-9 shrink-0 whitespace-nowrap rounded-full px-4 text-sm font-bold ${filter === id ? "bg-brand text-white" : "bg-surface-3 text-ink-2 hover:bg-surface-4"}`}
+                >
+                  {label} <span className="font-medium">{n}</span>
+                </button>
+              ) : null;
+            })}
+          </div>
+          {filter !== "ALL" && <p className="mb-2 text-xs text-ink-3">{HINTS[filter]}</p>}
+          {isCurrent && l.totals.debtors > 0 && (
             <div className="mb-3 flex flex-wrap items-center gap-3">
-              <button className="btn-secondary" disabled={remind.isPending} onClick={() => remind.mutate()}>
-                <Bell size={16} /> Qarzdorlarga eslatma yuborish
+              <button className="btn-secondary" onClick={() => setReminding(true)}>
+                <Bell size={16} /> Qarzdorlarga eslatma
               </button>
-              <span className="text-xs text-ink-3">
-                Ota-onasiga (tasdiqlangan bo'lsa) va o'quvchining o'ziga bot orqali.
-                {l.lastReminderAt && ` Oxirgi marta: ${fmtShortDateTime(l.lastReminderAt)}`}
-              </span>
+              {l.lastReminderAt && <span className="text-xs text-ink-3">Oxirgi marta: {fmtShortDateTime(l.lastReminderAt)}</span>}
             </div>
           )}
           {needle && (
@@ -115,8 +131,8 @@ export function OfflineLedgerView({ q = "", onClearSearch }: { q?: string; onCle
           )}
           {!rows.length ? (
             <Empty
-              title={needle ? "O'quvchi topilmadi" : "Guruhda o'quvchi yo'q"}
-              hint={needle ? `«${q.trim()}» so'rovi bo'yicha hech qanday o'quvchi topilmadi` : "Davomat → Guruhlar bo'limidan qo'shing."}
+              title={needle ? "O'quvchi topilmadi" : shown ? "Bu holatda o'quvchi yo'q" : "Guruhda o'quvchi yo'q"}
+              hint={needle ? `«${q.trim()}» so'rovi bo'yicha hech qanday o'quvchi topilmadi` : shown ? undefined : "Davomat → Guruhlar bo'limidan qo'shing."}
               action={
                 needle && onClearSearch ? (
                   <button className="btn-secondary btn-sm" onClick={onClearSearch}>
@@ -128,67 +144,33 @@ export function OfflineLedgerView({ q = "", onClearSearch }: { q?: string; onCle
           ) : (
             <div className="card divide-y divide-line">
               {rows.map((r) => (
-                <div key={r.studentId} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                  <div className="w-full min-w-0 sm:w-auto sm:flex-1">
-                    <p className="break-words font-semibold sm:truncate">{r.name}</p>
-                    <p className="truncate text-xs text-ink-3">
-                      {r.username ? `@${r.username}` : ""}
-                      {r.phone && (
-                        <a href={`tel:${r.phone}`} className="ml-2 inline-flex items-center gap-1 font-semibold text-brand">
-                          <Phone size={11} /> {r.phone}
-                        </a>
-                      )}
-                      {!r.approvedParents && <span className="ml-2 font-semibold text-amber-800">ota-ona tasdiqlanmagan</span>}
-                    </p>
-                    <p className="text-xs text-ink-3">
-                      O'qishni boshlagan:{" "}
-                      {r.startedOn ? <b className="text-ink-2">{fmtYmd(r.startedOn)}</b> : <span className="font-semibold text-amber-800">kiritilmagan</span>}
-                    </p>
-                  </div>
-                  {r.paid ? (
-                    <>
-                      <div className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-none sm:items-end sm:text-right">
-                        <Badge tone="green">
-                          <Check size={11} /> {formatSum(r.paid.amountUzs)} so'm{r.paid.note ? ` · ${r.paid.note}` : ""}
-                        </Badge>
-                        <span className="text-[11px] text-ink-3">
-                          {periodLabel(r.paid.periodStart, r.paid.periodEnd)} davri · to'ladi {shortDate(r.paid.paidOn)}
-                        </span>
-                        {r.paid.lateDays > 0 && <Badge tone="amber">{r.paid.lateDays} kun kechikib to'ladi</Badge>}
-                      </div>
-                      <button className="btn-ghost btn-sm" title="Belgini olib tashlash" disabled={unmark.isPending} onClick={() => unmark.mutate(r)}>
-                        <Undo2 size={14} />
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <div className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-none sm:items-end sm:text-right">
-                        <Badge tone="red">{r.overdueDays ? `Qarzdor · ${r.overdueDays} kun o'tdi` : "Qarzdor"}</Badge>
-                        <span className="text-[11px] text-ink-3">
-                          {r.coveredUntil ? `To'lov muddati ${shortDate(r.coveredUntil)} da tugagan` : "Hali to'lamagan"}
-                        </span>
-                      </div>
-                      <button className="btn-primary btn-sm" onClick={() => setPaying(r)}>
-                        To'ladi
-                      </button>
-                    </>
-                  )}
-                </div>
+                <LedgerRow key={r.studentId} r={r} month={month} onPay={() => setPaying(r)} onFee={() => setPricing(r)} onChanged={refresh} />
               ))}
             </div>
           )}
         </>
       )}
       {paying && <PayDialog studentId={paying.studentId} onClose={() => setPaying(null)} onDone={refresh} />}
+      {reminding && <RemindDialog groupId={groupId} onClose={() => setReminding(false)} />}
+      {pricing && l && (
+        <FeeDialog
+          studentId={pricing.studentId}
+          name={pricing.name}
+          ownFeeUzs={pricing.ownFeeUzs}
+          groupFeeUzs={l.group.monthlyFeeUzs}
+          onClose={() => setPricing(null)}
+          onDone={refresh}
+        />
+      )}
     </>
   );
 }
 
-function Stat({ label, value, tone, className = "" }: { label: string; value: string; tone: string; className?: string }) {
+function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className={`card px-3 py-2 ${className}`}>
+    <div className="card px-3 py-2">
       <p className="text-[12px] font-semibold text-ink-4">{label}</p>
-      <p className={`whitespace-nowrap text-lg font-bold ${tone}`}>{value}</p>
+      <p className="whitespace-nowrap text-lg font-bold text-ink">{value}</p>
     </div>
   );
 }
