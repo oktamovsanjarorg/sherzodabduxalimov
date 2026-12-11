@@ -29,7 +29,8 @@ import { fullName } from "../common/full-name";
 import { userSearchWhere } from "../users/user-search";
 import { TrashService } from "../trash/trash.service";
 import { defaultMonthlyFee, effectiveFee } from "../billing/fee";
-import { effective, paidNowWhere, pickPayment, referenceDate } from "../billing/offline-period";
+import { effective, paidNowWhere, pickPayment } from "../billing/offline-period";
+import { fillStartedOn, payStateOf, payStateSelect } from "../billing/offline-state";
 import { NotifyService, type Keyboard } from "../notify/notify.service";
 import { moveStudentWork } from "./merge-work";
 import { contactRows, contactsInclude, infoView } from "./student-info.service";
@@ -42,7 +43,7 @@ const DAY = 86_400_000;
 const code = () => randomBytes(6).toString("base64url");
 const pct = (score: number | null, max: number | null) => (score !== null && max ? Math.round((score / max) * 100) : 0);
 
-const rosterInclude = (month: string, since: Date) =>
+const rosterInclude = (since: Date) =>
   ({
     user: {
       select: {
@@ -63,8 +64,7 @@ const rosterInclude = (month: string, since: Date) =>
     group: { select: { id: true, name: true, isActive: true, monthlyFeeUzs: true } },
     parents: { where: { status: { in: ["PENDING", "APPROVED"] } }, select: { status: true } },
     _count: { select: { contacts: true } },
-    // "To'langan" = bugungi sana to'lov davriga tushadi (davr o'quvchining o'z sanasidan, oy bilan mos tushmaydi)
-    offlinePayments: { where: paidNowWhere(referenceDate(month)), select: { id: true } },
+    offlinePayments: payStateSelect.offlinePayments,
     attendance: { where: { date: { gte: since } }, select: { status: true } },
   }) satisfies Prisma.StudentProfileInclude;
 
@@ -107,7 +107,7 @@ export class StudentsService {
     };
     const rows = await this.prisma.studentProfile.findMany({
       where,
-      include: rosterInclude(currentMonth(), new Date(Date.now() - 30 * DAY)),
+      include: rosterInclude(new Date(Date.now() - 30 * DAY)),
       orderBy: [{ user: { firstName: "asc" } }, { user: { lastName: "asc" } }],
       take: 1000,
     });
@@ -130,6 +130,7 @@ export class StudentsService {
             id: true,
             accessMode: true,
             acceptedAt: true,
+            feeUzs: true,
             group: { select: { id: true, name: true } },
             parents: { where: { status: "APPROVED" }, select: { id: true } },
             offlinePayments: { where: paidNowWhere(), select: { id: true } },
@@ -149,7 +150,7 @@ export class StudentsService {
     return rows.map((u) => {
       const s = u.student;
       const approvedParents = s?.parents.length ?? 0;
-      const paid = !!s?.offlinePayments.length || u.subscriptions.length > 0;
+      const paid = s?.feeUzs === 0 || !!s?.offlinePayments.length || u.subscriptions.length > 0;
       const full = isFullAccess(s && { ...s, approvedParents, paid });
       const waiting: AdminUserRow["waiting"] =
         full || u.role !== "STUDENT"
@@ -195,7 +196,7 @@ export class StudentsService {
       },
       // Obuna (to'lov) ma'lumoti faqat egaga
       subscriptionEndsAt: isTeacher ? (r.user.subscriptions[0]?.endsAt.toISOString() ?? null) : null,
-      paidThisMonth: isTeacher && r.group ? r.offlinePayments.length > 0 : null,
+      payState: isTeacher && r.group ? payStateOf(r, r.feeUzs).state : null,
       attendance30: { present, absent: r.attendance.filter((a) => a.status === "ABSENT").length, total: r.attendance.length },
       lastActiveAt: latest(r.user.lastBotAt, r.user.lastAppAt)?.toISOString() ?? null,
       startedOn: r.startedOn ? r.startedOn.toISOString().slice(0, 10) : null,
@@ -564,6 +565,7 @@ export class StudentsService {
       data: { acceptedAt: new Date(), ...(groupId ? { groupId, mode: "OFFLINE" as const } : {}) },
     });
     if (!count) throw new NotFoundException("O'quvchi topilmadi");
+    if (groupId) await fillStartedOn(this.prisma, [studentId]);
     await this.prisma.auditLog.create({ data: { actorId, action: "student.accept", entity: "StudentProfile", entityId: studentId, meta: { groupId } } });
     const group = groupId ? (await this.prisma.group.findUnique({ where: { id: groupId }, select: { name: true } }))?.name : null;
     await this.clearNotice(studentId, group ? `✅ ${group} guruhiga qo'shildi` : "✅ Online o'quvchi sifatida qoldi");
@@ -606,7 +608,7 @@ export class StudentsService {
     const sp = await this.prisma.studentProfile.findUnique({
       where: { id: studentId },
       include: {
-        ...rosterInclude(month, new Date(Date.now() - 30 * DAY)),
+        ...rosterInclude(new Date(Date.now() - 30 * DAY)),
         parents: { orderBy: { createdAt: "asc" }, include: { parent: { select: { firstName: true, lastName: true } } } },
         contacts: contactsInclude,
       },
@@ -708,6 +710,7 @@ export class StudentsService {
                     };
                   })
               : [],
+            ownFeeUzs: sp.feeUzs,
             groupFeeUzs: sp.group ? effectiveFee(sp.group.monthlyFeeUzs, await defaultMonthlyFee(this.prisma)) : null,
             subscription: sub ? { planName: sub.plan.name, endsAt: sub.endsAt.toISOString() } : null,
             payments: payments.map((p) => ({
@@ -821,6 +824,7 @@ export class StudentsService {
           mode: (ps.groupId ?? rs.groupId) ? "OFFLINE" : "ONLINE",
           acceptedAt: rs.acceptedAt ?? ps.acceptedAt ?? new Date(), // ustoz o'zi kiritgan yozuv: ko'rib chiqilgan
           startedOn: ps.startedOn ?? rs.startedOn,
+          feeUzs: ps.feeUzs ?? rs.feeUzs,
           ...(ps.accessMode !== "AUTO" ? { accessMode: ps.accessMode } : {}),
         },
       });

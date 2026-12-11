@@ -7,6 +7,8 @@ import {
   offlinePaymentInput,
   paymentRejectInput,
   planInput,
+  remindInput,
+  studentFeeInput,
   type PaymentStatusName,
 } from "@onatili/shared";
 import type { FastifyReply } from "fastify";
@@ -14,6 +16,7 @@ import { CurrentUser, Roles, type JwtUser, Perm } from "../auth/decorators";
 import { parse } from "../admin/zod";
 import { BillingService } from "./billing.service";
 import { OfflineBillingService } from "./offline.service";
+import { OfflineReminderService } from "./offline-reminder.service";
 
 /** O'quvchi: tariflar, karta, chek yuborish */
 @Controller("billing")
@@ -119,7 +122,10 @@ export class AdminBillingController {
 @Perm("PAYMENTS")
 @Controller("admin/offline-payments")
 export class AdminOfflineBillingController {
-  constructor(private readonly svc: OfflineBillingService) {}
+  constructor(
+    private readonly svc: OfflineBillingService,
+    private readonly reminder: OfflineReminderService,
+  ) {}
 
   @Get() ledger(@Query("groupId") groupId = "", @Query("month") month?: string) {
     return this.svc.ledger(groupId, month || currentMonth());
@@ -142,7 +148,13 @@ export class AdminOfflineBillingController {
     return this.svc.setFee(u.sub, id, parse(groupFeeInput, b).monthlyFeeUzs);
   }
 
-  @Post("remind") @HttpCode(200) remind(@CurrentUser() u: JwtUser, @Body() b: { groupId?: string; month?: string }) {
-    return this.svc.remind(u.sub, b?.groupId ?? "", b?.month || currentMonth());
+  /** O'quvchining o'z narxi: bepul (0), chegirma yoki guruhniki (null) */
+  @Patch("students/:id/fee") studentFee(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() b: unknown) {
+    return this.svc.setStudentFee(u.sub, id, parse(studentFeeInput, b).feeUzs);
+  }
+
+  @Post("remind") @HttpCode(200) remind(@CurrentUser() u: JwtUser, @Body() b: unknown) {
+    const d = parse(remindInput, b);
+    return this.reminder.remind(u.sub, d.groupId, d.studentIds);
   }
 }

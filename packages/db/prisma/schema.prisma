@@ -133,6 +133,8 @@ model StudentProfile {
   acceptedAt      DateTime?
   /// O'qishni boshlagan sana: birinchi to'lov davri shundan boshlanadi. Ustoz kiritadi
   startedOn       DateTime?         @db.Date
+  /// O'quvchining o'z oylik narxi (so'm): null — guruhniki, 0 — bepul o'qiydi, boshqasi — chegirma
+  feeUzs          Int?
   /// Qo'shimcha ma'lumot: ustoz kiritadi, faqat xodimlarga ko'rinadi
   birthDate       DateTime?         @db.Date
   school          String? // maktab yoki ish joyi, sinf

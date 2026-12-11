@@ -111,11 +111,6 @@
       "count": 1
     }
   },
-  "apps/admin/src/pages/OfflineLedger.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "apps/admin/src/pages/PaymentInsights.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
@@ -187,7 +182,7 @@
   },
   "apps/api/src/admin/payment-insights.controller.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 6
+      "count": 3
     },
     "max-lines": {
       "count": 1
@@ -198,7 +193,7 @@
   },
   "apps/api/src/admin/stats.controller.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 15
+      "count": 14
     },
     "max-lines-per-function": {
       "count": 1

@@ -12,13 +12,16 @@ import {
   Query,
   ServiceUnavailableException,
 } from "@nestjs/common";
-import { FOLLOW_UP_LABELS, formatSum, monthLabel, type DebtorRow, type FollowUpKindName, type PaymentInsights } from "@onatili/shared";
+import { FOLLOW_UP_LABELS, formatSum, monthBounds, monthLabel, type DebtorRow, type FollowUpKindName, type PaymentInsights } from "@onatili/shared";
 import { z } from "zod";
 import { deepseekText } from "../ai/deepseek";
 import { CurrentUser, type JwtUser, Perm } from "../auth/decorators";
 import { ENV, type Env } from "../config/env";
 import { PrismaService } from "../prisma/prisma.service";
 import { defaultMonthlyFee, effectiveFee } from "../billing/fee";
+import { referenceDate } from "../billing/offline-period";
+import { payStateOf, payStateSelect, receivedSum, studentFee } from "../billing/offline-state";
+import { debtOf, offlineTotals } from "./offline-totals";
 import { parse } from "./zod";
 
 const TZ = 5 * 3600_000;
@@ -71,7 +74,7 @@ export class PaymentInsightsController {
         id: `S${i + 1}`,
         turi: x.kind === "OFFLINE" ? `offline (${x.where ?? "guruh"})` : `online (${x.where ?? "obuna"})`,
         summa: x.amountUzs,
-        kechikish: x.overdue.months ? `${x.overdue.months} oy` : x.overdue.days !== undefined ? `obuna tugaganiga ${x.overdue.days} kun` : null,
+        kechikish: x.kind === "OFFLINE" ? `to'lov kunidan beri ${x.overdue.days} kun` : `obuna tugaganiga ${x.overdue.days} kun`,
         shu_oy_darsga_keldi: x.attended,
         ilovada_faol_emas_kun: x.idleDays,
         ota_ona_bor: Boolean(x.parent),
@@ -154,6 +157,7 @@ Markdown: faqat **qalin** va ro'yxat. 1200 belgidan oshmasin.`;
         id: true,
         groupId: true,
         createdAt: true,
+        ...payStateSelect,
         user: { select: { id: true, firstName: true, lastName: true, phone: true } },
         parents: { where: { status: "APPROVED" }, take: 1, select: { phone: true, parent: { select: { firstName: true, lastName: true, phone: true } } } },
       },
@@ -162,7 +166,6 @@ Markdown: faqat **qalin** va ro'yxat. 1200 belgidan oshmasin.`;
       where: { studentId: { in: offStudents.map((s) => s.id) }, month: { in: [...months6, shiftMonth(month, -6)] } },
       select: { studentId: true, month: true, amountUzs: true },
     });
-    const paidKey = new Set(offPays.map((x) => `${x.studentId}|${x.month}`));
     const attendance = await p.attendance.groupBy({
       by: ["studentId"],
       where: {
@@ -176,29 +179,17 @@ Markdown: faqat **qalin** va ro'yxat. 1200 belgidan oshmasin.`;
     // Guruhga alohida narx yozilmagan bo'lsa: Tariflardagi umumiy oylik narx
     const defaultFee = await defaultMonthlyFee(p);
     for (const g of groups) g.monthlyFeeUzs = effectiveFee(g.monthlyFeeUzs, defaultFee);
-    const fee = new Map(groups.map((g) => [g.id, g.monthlyFeeUzs]));
-    const groupRows = groups.map((g) => {
-      const list = offStudents.filter((s) => s.groupId === g.id);
-      const paid = list.filter((s) => paidKey.has(`${s.id}|${month}`));
-      return {
-        groupId: g.id,
-        name: g.name,
-        feeUzs: g.monthlyFeeUzs,
-        students: list.length,
-        paid: paid.length,
-        expectedUzs: (g.monthlyFeeUzs ?? 0) * list.length,
-        collectedUzs: offPays.filter((x) => x.month === month && list.some((s) => s.id === x.studentId)).reduce((s, x) => s + x.amountUzs, 0),
-      };
-    });
-    const off = {
-      groups: groupRows.filter((g) => g.students > 0),
-      students: offStudents.length,
-      paid: groupRows.reduce((s, g) => s + g.paid, 0),
-      expectedUzs: groupRows.reduce((s, g) => s + g.expectedUzs, 0),
-      collectedUzs: groupRows.reduce((s, g) => s + g.collectedUzs, 0),
-      feeMissing: groupRows.filter((g) => !g.feeUzs).reduce((s, g) => s + g.students, 0),
-      paidNoAmount: offPays.filter((x) => x.month === month && x.amountUzs === 0).length,
-    };
+    const groupFee = new Map(groups.map((g) => [g.id, g.monthlyFeeUzs]));
+    const ref = referenceDate(month);
+    // Har o'quvchining holati va narxi: To'lovlar, Statistika va Yordamchi bilan bir xil qoida (payStateOf)
+    const offRows = offStudents
+      .map((s) => {
+        const feeUzs = studentFee(s.feeUzs, groupFee.get(s.groupId ?? ""), defaultFee);
+        return { ...s, fee: feeUzs, pay: payStateOf(s, feeUzs, ref) };
+      })
+      // Shu oydan keyin boshlaganlar bu oyda hisobga kirmaydi
+      .filter((s) => !s.pay.startedOn || s.pay.startedOn <= monthBounds(month).end);
+    const off = { ...offlineTotals(groups, offRows, offPays, month), receivedUzs: await receivedSum(p, month) };
 
     // ---------- online ----------
     const offUserIds = new Set(offStudents.map((s) => s.user.id));
@@ -257,7 +248,7 @@ Markdown: faqat **qalin** va ro'yxat. 1200 belgidan oshmasin.`;
     };
 
     // ---------- qarzdorlar ----------
-    const offDebtors = offStudents.filter((s) => !paidKey.has(`${s.id}|${month}`));
+    const offDebtors = offRows.filter((s) => s.pay.state === "DEBTOR");
     const studentIds = [...offDebtors.map((s) => s.id), ...lapsed.map((s) => s.user.student?.id).filter((x): x is string => Boolean(x))];
     const followUps = await p.paymentFollowUp.findMany({
       where: { studentId: { in: studentIds }, month },
@@ -280,29 +271,21 @@ Markdown: faqat **qalin** va ro'yxat. 1200 belgidan oshmasin.`;
       ps?.[0] ? { name: name(ps[0].parent), phone: ps[0].phone ?? ps[0].parent.phone } : null;
 
     const debtors: DebtorRow[] = [
-      ...offDebtors.map((s) => {
-        // Ketma-ket to'lanmagan oylar (o'quvchi qo'shilgan oydan oldingisi hisoblanmaydi)
-        let months = 0;
-        for (const m of months6) {
-          if (m < monthOf(s.createdAt) || paidKey.has(`${s.id}|${m}`)) break;
-          months++;
-        }
-        return {
-          studentId: s.id,
-          userId: s.user.id,
-          name: name(s.user),
-          phone: s.user.phone,
-          kind: "OFFLINE" as const,
-          where: groups.find((g) => g.id === s.groupId)?.name ?? null,
-          amountUzs: fee.get(s.groupId!) ?? 0,
-          overdue: { months },
-          attended: came.get(s.id) ?? 0,
-          idleDays: null,
-          parent: parentOf(s.parents),
-          pendingReceipt: false,
-          followUps: fuOf(s.id),
-        };
-      }),
+      ...offDebtors.map((s) => ({
+        studentId: s.id,
+        userId: s.user.id,
+        name: name(s.user),
+        phone: s.user.phone,
+        kind: "OFFLINE" as const,
+        where: groups.find((g) => g.id === s.groupId)?.name ?? null,
+        amountUzs: debtOf(s),
+        overdue: { days: s.pay.days },
+        attended: came.get(s.id) ?? 0,
+        idleDays: null,
+        parent: parentOf(s.parents),
+        pendingReceipt: false,
+        followUps: fuOf(s.id),
+      })),
       ...lapsed.map((s) => ({
         studentId: s.user.student?.id ?? s.userId,
         userId: s.userId,
@@ -318,17 +301,18 @@ Markdown: faqat **qalin** va ro'yxat. 1200 belgidan oshmasin.`;
         pendingReceipt: pendingUsers.has(s.userId),
         followUps: s.user.student ? fuOf(s.user.student.id) : [],
       })),
-    ].sort((a: DebtorRow, b: DebtorRow) => (b.overdue.months ?? 0) - (a.overdue.months ?? 0) || b.amountUzs - a.amountUzs || a.name.localeCompare(b.name));
+    ].sort((a: DebtorRow, b: DebtorRow) => b.overdue.days - a.overdue.days || b.amountUzs - a.amountUzs || a.name.localeCompare(b.name));
 
     // ---------- jami, tarix, prognoz ----------
     const expectedUzs = off.expectedUzs + online.expectedUzs;
     const essays = { count: essayPaid._count, collectedUzs: essayPaid._sum.amountUzs ?? 0 };
     // Rejadagi tushum (offline oylik + online obuna) va jami (esse bilan)
     const plannedCollectedUzs = off.collectedUzs + online.collectedUzs;
-    const collectedUzs = plannedCollectedUzs + essays.collectedUzs;
+    // «Tushdi» — shu oyda qo'lga tushgan pul (to'lov sanasi bo'yicha); foiz esa shu oy davrlari bo'yicha
+    const collectedUzs = off.receivedUzs + online.collectedUzs + essays.collectedUzs;
     const history = [3, 2, 1].map((k) => {
       const m = shiftMonth(month, -k);
-      const exp = offStudents.filter((s) => monthOf(s.createdAt) <= m).reduce((sum, s) => sum + (fee.get(s.groupId!) ?? 0), 0);
+      const exp = offRows.filter((s) => (s.pay.startedOn?.slice(0, 7) ?? monthOf(s.createdAt)) <= m).reduce((sum, s) => sum + (s.fee ?? 0), 0);
       const got = offPays.filter((x) => x.month === m).reduce((sum, x) => sum + x.amountUzs, 0);
       return { month: m, expectedUzs: exp, collectedUzs: got };
     });
@@ -348,7 +332,7 @@ Markdown: faqat **qalin** va ro'yxat. 1200 belgidan oshmasin.`;
       select: { userId: true, plan: { select: { priceUzs: true } } },
     });
     const nextMonthExpectedUzs =
-      offStudents.reduce((s, x) => s + (fee.get(x.groupId!) ?? 0), 0) +
+      offRows.reduce((s, x) => s + (x.fee ?? 0), 0) +
       nextOnline.filter((x) => !offUserIds.has(x.userId) && !renewedUsers.has(x.userId)).reduce((s, x) => s + x.plan.priceUzs, 0);
 
     return {

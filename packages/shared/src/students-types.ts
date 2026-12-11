@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { AttendanceStatusName } from "./attendance-types";
 import type { PaymentStatusName } from "./billing-types";
+import type { OfflinePayState } from "./offline-status";
 import { type ContactRelation, MAX_CONTACTS, studentContactInput } from "./student-contacts";
 
 // ===================== O'quvchilar (admin: hammasi bitta joyda) =====================
@@ -18,8 +19,8 @@ export interface RosterRow {
   parents: { approved: number; pending: number; contacts: number };
   /** Online obuna tugash sanasi */
   subscriptionEndsAt: string | null;
-  /** Offline: joriy oy to'langanmi (faqat egaga; guruhsizlarda null) */
-  paidThisMonth: boolean | null;
+  /** Offline to'lov holati bugun (faqat egaga; guruhsizlarda null) */
+  payState: OfflinePayState | null;
   /** Oxirgi 30 kun davomati */
   attendance30: { present: number; absent: number; total: number };
   /** Botga yoki ilovaga oxirgi kirgan payt (qaysi biri keyin bo'lsa) */
@@ -66,6 +67,8 @@ export interface StudentDetail extends RosterRow {
     offlineMonths: { month: string; paid: boolean; amountUzs: number | null; note: string | null; paymentMonth: string | null; period: string | null }[];
     /** Guruhning oylik summasi (kiritilmagan bo'lsa null: to'lovda summani yozish kerak) */
     groupFeeUzs: number | null;
+    /** O'quvchining o'z narxi: null — guruhniki, 0 — bepul */
+    ownFeeUzs: number | null;
     subscription: { planName: string; endsAt: string } | null;
     payments: { id: string; title: string; amountUzs: number; status: PaymentStatusName; createdAt: string }[];
   } | null;

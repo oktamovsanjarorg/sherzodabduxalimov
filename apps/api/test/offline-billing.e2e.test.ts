@@ -154,13 +154,14 @@ describe("Offline guruh: kirish va oylik to'lov; online obuna eslatmalari (e2e)"
   it("ega: oylik summa, to'lovni belgilash (ota-onaga xabar), qarzdorlarga eslatma", async () => {
     expect((await req("PATCH", `/admin/offline-payments/groups/${groupId}/fee`, { monthlyFeeUzs: 300000 })).statusCode).toBe(200);
     let l = (await req("GET", `/admin/offline-payments?groupId=${groupId}&month=${month}`)).json();
-    expect(l.totals).toEqual({ students: 2, paid: 0, debtors: 2, sumUzs: 0 });
+    // Bittasi 20+ kun oldin boshlagan (qarzdor), ikkinchisi bugun qo'shilgan (muhlat ichida, qarzdor emas)
+    expect(l.totals).toEqual({ students: 2, paid: 0, debtors: 1, waiting: 1, free: 0, noStart: 0, sumUzs: 0, receivedUzs: 0 });
     expect((await req("GET", `/admin/offline-payments?groupId=${groupId}`, undefined, OFF)).statusCode).toBe(403);
 
     // Summa ko'rsatilmasa guruh summasi olinadi
     expect((await req("PUT", "/admin/offline-payments", { studentId: paidStudentId, month, note: "Naqd" })).statusCode).toBe(200);
     l = (await req("GET", `/admin/offline-payments?groupId=${groupId}&month=${month}`)).json();
-    expect(l.totals).toEqual({ students: 2, paid: 1, debtors: 1, sumUzs: 300000 });
+    expect(l.totals).toMatchObject({ students: 2, paid: 1, debtors: 1, waiting: 0, sumUzs: 300000, receivedUzs: 300000 });
     expect(l.rows[0].paid).toBeNull(); // qarzdorlar tepada
     expect(l.rows[1].paid).toMatchObject({ amountUzs: 300000, note: "Naqd" });
     expect((await jobs()).some((j) => j.chatId === String(parentTgId(TG.paid)) && j.text.includes("qabul qilindi"))).toBe(true);
@@ -211,7 +212,8 @@ describe("Offline guruh: kirish va oylik to'lov; online obuna eslatmalari (e2e)"
     const now = (await req("GET", `/admin/offline-payments?groupId=${groupId}&month=${month}`)).json();
     const before = (await req("GET", `/admin/offline-payments?groupId=${groupId}&month=${prev}`)).json();
     expect(now.totals).toMatchObject({ paid: 1, sumUzs: 0 }); // to'lagan, lekin summa bu oyga qayta qo'shilmaydi
-    expect(before.totals).toMatchObject({ paid: 1, sumUzs: 500000 });
+    expect(before.totals).toMatchObject({ paid: 1, sumUzs: 500000, receivedUzs: 0 });
+    expect(now.totals.receivedUzs).toBe(500000); // pul bugun olingan: shu oyning tushumi
     expect((await req("DELETE", `/admin/offline-payments/${paidStudentId}/${prev}`)).statusCode).toBe(200);
   });
 
@@ -219,10 +221,12 @@ describe("Offline guruh: kirish va oylik to'lov; online obuna eslatmalari (e2e)"
     expect((await req("GET", `/admin/stats/payments?month=${month}`, undefined, OFF)).statusCode).toBe(403);
     const d = (await req("GET", `/admin/stats/payments?month=${month}`)).json();
     const g = d.offline.groups.find((x: { groupId: string }) => x.groupId === groupId);
-    expect(g).toMatchObject({ feeUzs: 300000, students: 2, paid: 0, expectedUzs: 600000 });
+    expect(g).toMatchObject({ feeUzs: 300000, students: 2, paid: 0, debtors: 1, waiting: 1, expectedUzs: 600000 });
     const me = d.debtors.find((x: { studentId: string }) => x.studentId === offlineStudentId);
-    expect(me).toMatchObject({ kind: "OFFLINE", amountUzs: 300000 });
-    expect(me.overdue.months).toBeGreaterThanOrEqual(1);
+    expect(me.kind).toBe("OFFLINE");
+    expect(me.overdue.days).toBeGreaterThan(5);
+    expect(me.amountUzs % 300000).toBe(0); // narx × to'lanmagan oylar
+    expect(d.debtors.some((x: { studentId: string }) => x.studentId === paidStudentId)).toBe(false); // muhlatda: qarzdor emas
     // Avvalgi testdagi bot eslatmasi tarixga yozilgan
     expect(me.followUps.some((f: { kind: string }) => f.kind === "BOT")).toBe(true);
     expect(d.forecast.endOfMonthUzs).toBeGreaterThanOrEqual(d.total.collectedUzs);

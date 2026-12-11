@@ -3,6 +3,8 @@ import { MILLIY_LEVELS, type TeacherStats } from "@onatili/shared";
 import { CurrentUser, type JwtUser, Perm, can } from "../auth/decorators";
 import { PrismaService } from "../prisma/prisma.service";
 import { defaultMonthlyFee } from "../billing/fee";
+import { referenceDate } from "../billing/offline-period";
+import { type PayStudent, payStateOf, payStateSelect, receivedSum } from "../billing/offline-state";
 import { milliyOf, milliySelect } from "../tests/milliy";
 
 const TZ = 5 * 3600_000; // Toshkent
@@ -46,7 +48,7 @@ export class StatsController {
         firstName: true,
         lastName: true,
         createdAt: true,
-        student: { select: { id: true, groupId: true, group: { select: { name: true, isActive: true, monthlyFeeUzs: true } } } },
+        student: { select: { id: true, groupId: true, ...payStateSelect, group: { select: { name: true, isActive: true, monthlyFeeUzs: true } } } },
       },
     });
     const byUser = new Map(students.map((s) => [s.id, s]));
@@ -247,27 +249,27 @@ export class StatsController {
   }
 
   /** Oxirgi 6 oy daromadi: online (tasdiqlangan cheklar) va offline (oylik to'lovlar) */
-  private async income(month: string, offline: { student: { id: string; group: { monthlyFeeUzs: number | null } | null } | null }[]) {
+  private async income(month: string, offline: { student: (PayStudent & { group: { monthlyFeeUzs: number | null } | null }) | null }[]) {
     const months = Array.from({ length: 6 }, (_, i) => shiftMonth(month, i - 5));
-    const [pays, off, paidNow] = await Promise.all([
+    const [pays, off] = await Promise.all([
       this.prisma.payment.findMany({
         where: { status: "APPROVED", createdAt: { gte: monthStart(months[0]), lt: monthStart(shiftMonth(month, 1)) } },
         select: { amountUzs: true, createdAt: true, essayId: true },
       }),
-      this.prisma.offlinePayment.groupBy({ by: ["month"], where: { month: { in: months } }, _sum: { amountUzs: true } }),
-      this.prisma.offlinePayment.findMany({ where: { month }, select: { studentId: true } }),
+      // Daromad: pul qo'lga tushgan oyda (to'lov sanasi), davr boshlangan oyda emas
+      Promise.all(months.map((m) => receivedSum(this.prisma, m))),
     ]);
-    const paid = new Set(paidNow.map((x) => x.studentId));
+    const ref = referenceDate(month);
     const defaultFee = await defaultMonthlyFee(this.prisma);
     return {
-      months: months.map((m) => ({
+      months: months.map((m, i) => ({
         month: m,
         online: pays.filter((x) => !x.essayId && monthOf(x.createdAt) === m).reduce((s, x) => s + x.amountUzs, 0),
         essays: pays.filter((x) => x.essayId && monthOf(x.createdAt) === m).reduce((s, x) => s + x.amountUzs, 0),
-        offline: off.find((x) => x.month === m)?._sum.amountUzs ?? 0,
+        offline: off[i],
       })),
-      // Oylik summasi kiritilmagan guruhdagilar ham qarzdor sanaladi (summasi noma'lum bo'lsa ham to'lashi kerak)
-      offlineDebtors: offline.filter((s) => !paid.has(s.student!.id)).length,
+      // To'lovlar sahifasi bilan bir xil qoida: muhlatdagi, yangi va bepul o'quvchi qarzdor emas
+      offlineDebtors: offline.filter(({ student: s }) => s && payStateOf(s, s.feeUzs, ref).state === "DEBTOR").length,
       feeMissing: defaultFee ? 0 : offline.filter((s) => !s.student?.group?.monthlyFeeUzs).length,
     };
   }

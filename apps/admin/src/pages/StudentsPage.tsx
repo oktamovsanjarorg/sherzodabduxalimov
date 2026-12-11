@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { ChevronRight, Download, GraduationCap, ListPlus, Search, Settings2, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { PayStateBadge } from "../components/payments/PayStateBadge";
 import { AllUsers } from "../components/AllUsers";
 import { GroupManager } from "../components/GroupManager";
 import { Inbox } from "../components/Inbox";
@@ -175,7 +176,7 @@ function Row({ r, money, showGroup }: { r: RosterRow; money: boolean; showGroup:
         ) : (
           <Badge>ota-ona yo'q</Badge>
         )}
-        {money && r.paidThisMonth !== null && (r.paidThisMonth ? <Badge tone="green">shu oy to'lagan</Badge> : <Badge tone="red">qarzdor</Badge>)}
+        {money && r.payState && <PayStateBadge state={r.payState} />}
         {r.subscriptionEndsAt && <Badge tone={soon ? "amber" : "green"}>obuna {fmtDate(r.subscriptionEndsAt)} gacha</Badge>}
         {r.attendance30.total > 0 && (
           <Badge tone={r.attendance30.absent > r.attendance30.total / 3 ? "red" : "gray"}>

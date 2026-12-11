@@ -228,8 +228,9 @@ export const api = {
     }>(`/admin/offline-payments/student/${studentId}`),
   unmarkOffline: (studentId: string, month: string) => request(`/admin/offline-payments/${studentId}/${month}`, json("DELETE")),
   setGroupFee: (groupId: string, monthlyFeeUzs: number | null) => request(`/admin/offline-payments/groups/${groupId}/fee`, json("PATCH", { monthlyFeeUzs })),
-  remindDebtors: (groupId: string, month: string) =>
-    request<{ students: number; messages: number }>("/admin/offline-payments/remind", json("POST", { groupId, month })),
+  setStudentFee: (studentId: string, feeUzs: number | null) => request(`/admin/offline-payments/students/${studentId}/fee`, json("PATCH", { feeUzs })),
+  remindDebtors: (groupId: string, studentIds: string[]) =>
+    request<{ students: number; messages: number }>("/admin/offline-payments/remind", json("POST", { groupId, studentIds })),
   grantSubscription: (d: { userId: string; planId: string; note: string | null }) =>
     request<{ ok: true; endsAt: string }>("/admin/subscriptions", json("POST", d)),
   cancelSubscription: (id: string) => request(`/admin/subscriptions/${id}/cancel`, json("POST")),

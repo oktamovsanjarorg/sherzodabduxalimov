@@ -1,4 +1,4 @@
-import { daysBetween, defaultPeriodEnd, formatSum, periodEndFor, periodMonths, shortDate, tashkentToday } from "@onatili/shared";
+import { addDays, daysBetween, defaultPeriodEnd, formatSum, PAY_GRACE_DAYS, periodEndFor, periodMonths, shortDate, tashkentToday } from "@onatili/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { useState } from "react";
@@ -55,8 +55,8 @@ function Form({ studentId, info, onClose, onDone }: { studentId: string; info: N
   const bad = !start || !end || !paidOn || badRange || paidOn > today || tooSmall || (!sum && !fee);
   const save = useMutation({
     mutationFn: () => api.markOffline({ studentId, periodStart: start, periodEnd: end, paidOn, amountUzs: sum || undefined, note: note.trim() || null }),
-    onSuccess: (r) => {
-      toast(`${info.approvedParents ? "Belgilandi. Ota-onaga xabar yuborildi" : "Belgilandi"}${r.lateDays ? ` (${r.lateDays} kun kechikkan)` : ""}`);
+    onSuccess: () => {
+      toast(info.approvedParents ? "Belgilandi. Ota-onaga xabar yuborildi" : "Belgilandi");
       onDone();
       onClose();
     },
@@ -90,7 +90,7 @@ function Form({ studentId, info, onClose, onDone }: { studentId: string; info: N
         <Field label="Davr oxiri">
           <input className="input" type="date" value={end} min={start} onChange={(e) => setEnd(e.target.value)} />
         </Field>
-        <Field label="To'lov sanasi">
+        <Field label="Pul olingan kun">
           <input className="input" type="date" value={paidOn} max={today} onChange={(e) => setPaidOn(e.target.value)} />
         </Field>
         <Field label="Summa (so'm)">
@@ -104,9 +104,12 @@ function Form({ studentId, info, onClose, onDone }: { studentId: string; info: N
         </Field>
       </div>
       <AmountHint sum={sum} fee={fee} months={months} tooSmall={tooSmall} />
-      {late > 0 && (
+      {!!start && start > addDays(today, 62) && (
+        <p className="mt-3 text-xs font-semibold text-red-600">Davr boshi {fmtYmd(start)}: ancha keyingi sana. Yilini tekshiring.</p>
+      )}
+      {late > PAY_GRACE_DAYS && (
         <p className="mt-3 rounded-lg border border-amber-500/20 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
-          Davr boshidan {late} kun keyin to'laydi: «kechikib to'ladi» deb belgilanadi.
+          Pul davr boshidan {late} kun keyin olingan ko'rinadi. Oldinroq olgan bo'lsangiz, «Pul olingan kun»ni to'g'rilang.
         </p>
       )}
       {badRange && <p className="mt-3 text-xs font-semibold text-red-600">Davr oxiri boshidan oldin bo'lishi mumkin emas.</p>}
@@ -146,7 +149,12 @@ function startHint(info: NextInfo) {
 
 /** Summa oylikka nisbatan: 2 oylik, oylikdan kam (qisman) va h.k. — xato summa yozilmasin */
 function AmountHint({ sum, fee, months, tooSmall }: { sum: number; fee: number; months: number | null; tooSmall: boolean }) {
-  if (tooSmall) return <p className="mt-2 text-xs font-semibold text-red-600">Summa juda kichik: so'mda to'liq yozing (masalan, 500 000).</p>;
+  if (tooSmall)
+    return (
+      <p className="mt-2 text-xs font-semibold text-red-600">
+        Summa juda kichik: to'liq yozing. Bepul o'qisa, to'lov kiritmang: ro'yxatdagi «Narxi» → «Bepul».
+      </p>
+    );
   if (!sum || !fee) return null;
   const k = sum / fee;
   const text = Number.isInteger(k)

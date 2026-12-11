@@ -156,12 +156,14 @@ export function PaymentsSection({ d }: { d: ChildDetail }) {
     <div className="space-y-3">
       {offline && (
         <div className="card">
-          {offline.feeUzs != null && (
+          {!!offline.feeUzs && (
             <p className="text-sm text-hint">
               Oylik to'lov: <b className="text-text">{formatSum(offline.feeUzs)} so'm</b>
             </p>
           )}
-          {offline.overdueDays ? (
+          {offline.feeUzs === 0 ? (
+            <p className="font-extrabold text-success">Bepul o'qiydi</p>
+          ) : offline.overdueDays ? (
             <p className="mt-1 font-extrabold text-danger">To'lov {offline.overdueDays} kun kechikmoqda</p>
           ) : offline.coveredUntil ? (
             <p className="mt-1 font-extrabold text-success">{ymd(offline.coveredUntil)} gacha to'langan</p>
