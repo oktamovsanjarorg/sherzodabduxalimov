@@ -46,6 +46,16 @@ export class ParentsController {
     return this.parents.setPending(d.from, d.code);
   }
 
+  /** Bot: ota-ona raqamni tugma o'rniga matn qilib yozdi. Havola kutilyaptimi (o'chirmaydi) */
+  @Public()
+  @UseGuards(InternalGuard)
+  @Post("internal/parent-pending/peek")
+  @HttpCode(200)
+  async peekPending(@Body() b: unknown) {
+    const d = parse(z.object({ telegramId: z.number().int().positive() }), b);
+    return { pending: await this.parents.hasPending(d.telegramId) };
+  }
+
   /** Kontakt keldi: kutilayotgan ota-ona kodi bo'lsa, qaytaradi va o'chiradi */
   @Public()
   @UseGuards(InternalGuard)

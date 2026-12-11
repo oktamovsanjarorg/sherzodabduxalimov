@@ -20,6 +20,18 @@ const SENDS: Record<string, "text" | "caption"> = {
   sendVideo: "caption",
 };
 
+/** HTML (parse_mode) xabar jurnalda oddiy matn bo'lib ko'rinsin: «Xabarlar»da <b> kabi teglar chiqmasin */
+export function htmlToPlain(html: string): string {
+  return html
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&");
+}
+
 function incomingText(ctx: Context): string | null {
   const m = ctx.message;
   if (!m) return null;
@@ -42,13 +54,14 @@ export function registerMirror(bot: Bot, internal: Internal) {
   bot.api.config.use(async (prev, method, payload, signal) => {
     const res = await prev(method, payload, signal);
     const field = SENDS[method];
-    const p = payload as { chat_id?: number | string; text?: string; caption?: string };
+    const p = payload as { chat_id?: number | string; text?: string; caption?: string; parse_mode?: string };
     const chatId = typeof p.chat_id === "number" ? p.chat_id : Number(p.chat_id);
     if (res.ok && field && chatId > 0) {
       const result = res.result as { photo?: { file_id: string }[]; voice?: { file_id: string } };
       const photo = result.photo?.at(-1)?.file_id;
       const media = photo ? { kind: "photo", fileId: photo } : result.voice ? { kind: "voice", fileId: result.voice.file_id } : null;
-      log({ telegramId: chatId, direction: "OUT", text: p[field] ?? null, media });
+      const text = p[field];
+      log({ telegramId: chatId, direction: "OUT", text: text && p.parse_mode === "HTML" ? htmlToPlain(text) : (text ?? null), media });
     }
     return res;
   });

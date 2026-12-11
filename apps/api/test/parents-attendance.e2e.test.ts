@@ -92,8 +92,11 @@ describe("Ota-ona va davomat (e2e)", () => {
   it("kutilayotgan ota-ona kodi bazada saqlanadi (bot qayta ishga tushsa ham), bir marta olinadi", async () => {
     const third = tgUser(TG.third, "Uchinchi");
     expect((await internal("parent-pending", { from: third, code })).json()).toEqual({ status: "ok" });
+    // Raqamni matn qilib yozsa: bot faqat tekshiradi, kod o'chmaydi
+    expect((await internal("parent-pending/peek", { telegramId: TG.third })).json()).toEqual({ pending: true });
     expect((await internal("parent-pending/take", { telegramId: TG.third })).json()).toEqual({ code });
     expect((await internal("parent-pending/take", { telegramId: TG.third })).json()).toEqual({ code: null });
+    expect((await internal("parent-pending/peek", { telegramId: TG.third })).json()).toEqual({ pending: false });
     expect((await internal("parent-pending", { from: third, code }, "wrong")).statusCode).toBe(401);
     expect((await internal("parent-pending", { from: third, code: "not-hex!" })).statusCode).toBe(400);
     expect((await internal("parent-pending", { from: third, code: "00000000" })).json()).toEqual({ status: "invalid" });

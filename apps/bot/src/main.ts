@@ -3,6 +3,7 @@ import { studentNameInput } from "@onatili/shared";
 import { internalKey } from "@onatili/shared/server";
 import { Bot, type Context, InlineKeyboard, Keyboard } from "grammy";
 import { registerInbox } from "./inbox";
+import { registerTypedPhone } from "./typed-phone";
 import { registerMirror } from "./mirror";
 import { registerStaff } from "./staff";
 
@@ -235,6 +236,8 @@ async function saveName(ctx: Context, firstName: string, lastName: string) {
   };
   await ctx.reply(text[r.status] ?? "Ilovani ochishingiz mumkin 👇", { parse_mode: "HTML", reply_markup: openAppKeyboard() });
 }
+
+registerTypedPhone(bot, internal);
 
 bot.on("message:text", async (ctx, next) => {
   if (ctx.chat.type !== "private" || ctx.message.text.startsWith("/")) return next();

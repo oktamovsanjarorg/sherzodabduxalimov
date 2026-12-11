@@ -84,6 +84,11 @@ export class ParentsService {
   }
 
   /** Kod 24 soat amal qiladi; olingach o'chiriladi. Muddati o'tgan bo'lsa expired: raqam oddiy saqlanmaydi, ota-onaga aytiladi */
+  async hasPending(telegramId: number): Promise<boolean> {
+    const p = await this.prisma.pendingParent.findUnique({ where: { telegramId: BigInt(telegramId) }, select: { createdAt: true } });
+    return !!p && Date.now() - p.createdAt.getTime() < PARENT_INVITE_TTL_MS;
+  }
+
   async takePending(telegramId: number) {
     const id = BigInt(telegramId);
     const p = await this.prisma.pendingParent.findUnique({ where: { telegramId: id } });
