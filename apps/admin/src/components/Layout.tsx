@@ -3,10 +3,12 @@ import { Menu } from "lucide-react";
 import { Suspense, useCallback, useEffect, useState, type CSSProperties } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { api } from "../lib/api";
+import { useFullscreenKey } from "../lib/fullscreen";
 import { preloadPages } from "../lib/lazy-page";
 import { loadSession, saveSession, type Session } from "../lib/session";
 import { useTelegramBackButton } from "../lib/telegram";
 import { ErrorBoundary } from "./ErrorBoundary";
+import { FullscreenButton } from "./FullscreenButton";
 import { useNav, type NavItem, type NavSection } from "./nav-groups";
 import { ViewSwitch } from "./ViewSwitch";
 import { LogoLoader } from "./LogoLoader";
@@ -28,6 +30,7 @@ export function Layout() {
   const closeDrawer = useCallback(() => setDrawer(false), []);
   // Telegram «Orqaga»: ☰ panel ochiq bo'lsa uni yopadi
   useTelegramBackButton(drawer ? closeDrawer : undefined);
+  useFullscreenKey();
   const title = all.find((i) => i.match.test(pathname))?.label ?? "Bugun";
   const fullBleed = pathname.startsWith("/messages");
 
@@ -60,6 +63,7 @@ function Sidebar({ sections, user }: { sections: NavSection[]; user: Session["us
       <div className="flex h-16 shrink-0 items-center gap-2.5 px-4">
         <Logo />
         <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">Ona tili</span>
+        <FullscreenButton className="h-9 w-9 shrink-0" />
       </div>
       <NavList sections={sections} />
       <div className="px-3 pb-1">
@@ -88,7 +92,7 @@ function TopBar({ title, onMenu }: { title: string; onMenu: () => void }) {
         <span className={`truncate text-center text-[17px] font-semibold transition-opacity duration-200 ${scrolled ? "opacity-100" : "opacity-0"}`}>
           {title}
         </span>
-        <span />
+        <FullscreenButton className="h-11 w-11" />
       </div>
     </header>
   );

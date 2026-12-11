@@ -6,7 +6,7 @@ import { useLocation, useNavigate } from "react-router-dom";
  * Bu holatda telegram-web-app.js yuklanadi (index.html), Telegram tepa paneli rangi moslanadi
  * va "Orqaga" tugmasi ishlaydi. Surish (scroll, swipe) Telegram'ning odatdagidek qoladi.
  */
-interface TgWebApp {
+export interface TgWebApp {
   platform: string;
   isFullscreen?: boolean;
   isVersionAtLeast(v: string): boolean;
@@ -15,11 +15,14 @@ interface TgWebApp {
   setHeaderColor(c: string): void;
   setBackgroundColor(c: string): void;
   setBottomBarColor?(c: string): void;
+  requestFullscreen?(): void;
+  exitFullscreen?(): void;
   onEvent(e: "fullscreenChanged", cb: () => void): void;
+  offEvent?(e: "fullscreenChanged", cb: () => void): void;
   BackButton: { show(): void; hide(): void; onClick(cb: () => void): void; offClick(cb: () => void): void };
 }
 
-const tg = (): TgWebApp | undefined => {
+export const tg = (): TgWebApp | undefined => {
   const w = (window as unknown as { Telegram?: { WebApp?: TgWebApp } }).Telegram?.WebApp;
   return w && w.platform && w.platform !== "unknown" ? w : undefined;
 };

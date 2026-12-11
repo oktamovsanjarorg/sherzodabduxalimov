@@ -235,11 +235,13 @@ export class OfflineBillingService {
     if (!s) throw new NotFoundException("O'quvchi topilmadi");
     const fee = s.group ? studentFee(s.feeUzs, s.group.monthlyFeeUzs, await defaultMonthlyFee(this.prisma)) : null;
     const cov = payStateOf(s, fee);
+    // Boshlagan sanasi ham, to'lovi ham yo'q: davr bugundan emas, davomatdagi birinchi darsidan
+    const first = cov.startedOn || cov.coveredUntil ? null : (await this.lessonRange([studentId])).get(studentId)?.first;
     return {
       name: fullName(s.user),
       approvedParents: s.parents.length,
       coveredUntil: cov.coveredUntil,
-      nextPeriodStart: cov.nextPeriodStart,
+      nextPeriodStart: first ?? cov.nextPeriodStart,
       startedOn: cov.startedOn,
       feeUzs: fee,
       hasGroup: !!s.group,
