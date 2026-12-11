@@ -3,6 +3,7 @@ import { z } from "zod";
 import { AiAccountError, isAccountFailure } from "./account";
 import { type AskModel, parseFirstJson } from "./ask";
 import { getJson, postJson, RETRY_STATUS, sleep } from "./http";
+import { askRouter, type ChatBody, openrouterBalance } from "./openrouter";
 
 export interface AiEssayResult {
   /** Esse tekshirilmaydigan holat (AI aniqlaydi): mavzuga mos emas, ko'chirilgan, faqat kirish qismi */
@@ -45,8 +46,16 @@ function mistakeType(type: string | null | undefined, note: string | null | unde
 export type Effort = "off" | "low" | "high" | "max";
 export interface DeepSeekOpts {
   apiKey: string;
+  /** Bor bo'lsa birinchi urinish OpenRouter orqali (arzonroq), xatoda — DeepSeek'ning o'zi */
+  routerKey?: string;
   model: string;
   effort?: Effort;
+}
+
+/** OpenRouter kaliti bo'lsa avval u, javob bermasa DeepSeek'ning o'zi */
+async function chat(apiKey: string, routerKey: string | undefined, body: ChatBody, timeoutMs: number) {
+  const routed = routerKey ? await askRouter(routerKey, body, timeoutMs) : null;
+  return routed ?? postJson("api.deepseek.com", "/chat/completions", apiKey, body, timeoutMs);
 }
 
 /**
@@ -61,7 +70,7 @@ export async function deepseekJson<S extends z.ZodTypeAny>(
   maxTokens = 8000,
 ): Promise<z.output<S>> {
   const thinking = !!opts.effort && opts.effort !== "off";
-  const body = {
+  const body: ChatBody = {
     model: opts.model,
     max_tokens: thinking ? 32_000 : maxTokens,
     response_format: { type: "json_object" },
@@ -77,7 +86,8 @@ export async function deepseekJson<S extends z.ZodTypeAny>(
     if (attempt) await sleep(3000);
     let r: { status: number; json: unknown };
     try {
-      r = await postJson("api.deepseek.com", "/chat/completions", opts.apiKey, body, thinking ? 300_000 : 150_000);
+      // Qayta urinish — har doim DeepSeek'ning o'zida: OpenRouter javobi buzuq JSON bo'lgan bo'lishi mumkin
+      r = await chat(opts.apiKey, attempt ? undefined : opts.routerKey, body, thinking ? 300_000 : 150_000);
     } catch (e) {
       last = e as Error;
       continue;
@@ -148,12 +158,24 @@ export async function deepseekBalance(apiKey: string): Promise<number | null> {
   return Number.isFinite(usd) ? usd : null;
 }
 
+/** DeepSeek modeli uchun jami mablag': OpenRouter ulangan bo'lsa ikkala hisob (biri tugasa ikkinchisi ishlaydi) */
+export async function reviewerBalance(apiKey: string, routerKey: string | undefined): Promise<number | null> {
+  const [own, routed] = await Promise.all([deepseekBalance(apiKey), routerKey ? openrouterBalance(routerKey).catch(() => null) : null]);
+  return own === null ? null : own + Math.max(0, routed ?? 0);
+}
+
 /** Oddiy matnli javob (hisobotlar uchun) */
-export async function deepseekText(opts: { apiKey: string; model: string; system: string; user: string; maxTokens?: number }): Promise<string> {
-  const r = await postJson(
-    "api.deepseek.com",
-    "/chat/completions",
+export async function deepseekText(opts: {
+  apiKey: string;
+  routerKey?: string;
+  model: string;
+  system: string;
+  user: string;
+  maxTokens?: number;
+}): Promise<string> {
+  const r = await chat(
     opts.apiKey,
+    opts.routerKey,
     {
       model: opts.model,
       temperature: 0.3,

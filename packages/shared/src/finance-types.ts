@@ -2,9 +2,14 @@ import { z } from "zod";
 
 /** Hisob-kitob: kirim (o'quvchi to'lovlari), chiqim (ustoz kiritadi), AI hisoblari */
 
-export const AI_PROVIDERS = ["openai", "deepseek", "gemini"] as const;
+export const AI_PROVIDERS = ["openai", "deepseek", "gemini", "openrouter"] as const;
 export type AiProvider = (typeof AI_PROVIDERS)[number];
-export const AI_PROVIDER_LABELS: Record<AiProvider, string> = { openai: "OpenAI (GPT)", deepseek: "DeepSeek", gemini: "Google Gemini" };
+export const AI_PROVIDER_LABELS: Record<AiProvider, string> = {
+  openai: "OpenAI (GPT)",
+  deepseek: "DeepSeek",
+  gemini: "Google Gemini",
+  openrouter: "OpenRouter (DeepSeek)",
+};
 
 export const EXPENSE_CATEGORIES = ["AI", "SERVER", "ADS", "SALARY", "RENT", "OTHER"] as const;
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
@@ -26,11 +31,14 @@ export interface ModelPrice {
 
 /**
  * Boshlang'ich narxlar (2026-12, provayder sahifalari va narx agregatorlaridan). Ustoz «AI» bo'limida o'zgartira oladi.
+ * deepseek-flash: arzon soatlar narxi (api-docs.deepseek.com, 2026-12-11); dush–juma 06–09 va 11–15 (Toshkent) ikki baravar.
+ * deepseek/deepseek-v4.1-flash: OpenRouter, Relace fp4.
  * gemini-3.8-flash: kirish narxi 2026-12-31 gacha; 2027-01-01 dan ikki baravar ($1.5 / $7.5)
  */
 export const DEFAULT_PRICES: Record<string, ModelPrice> = {
   "gpt-6-luna": { input: 0.1, cached: 0.01, output: 0.5 },
-  "deepseek-flash": { input: 0.14, cached: 0.0028, output: 0.28 },
+  "deepseek-flash": { input: 0.15, cached: 0.003, output: 0.6 },
+  "deepseek/deepseek-v4.1-flash": { input: 0.15, cached: 0.02, output: 0.2 },
   "gemini-3.8-flash": { input: 0.75, cached: 0.075, output: 3.75 },
 };
 

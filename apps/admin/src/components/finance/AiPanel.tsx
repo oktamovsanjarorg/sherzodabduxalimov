@@ -9,6 +9,8 @@ import { BalanceInput } from "./BalanceInput";
 
 const n = (x: number) => (x >= 1e6 ? `${(x / 1e6).toFixed(1)} mln` : x >= 1e3 ? `${Math.round(x / 1e3)} ming` : String(x));
 const color = (p: string) => SERIES[AI_PROVIDERS.indexOf(p as (typeof AI_PROVIDERS)[number])];
+/** Qoldiqni API orqali o'zi aytadigan provayderlar: qo'lda kiritilmaydi */
+const SELF_REPORTED = new Set<string>(["deepseek", "openrouter"]);
 
 function ProviderCard({ p }: { p: AiProviderView }) {
   const low = p.daysLeft !== null && p.daysLeft < 7;
@@ -26,11 +28,11 @@ function ProviderCard({ p }: { p: AiProviderView }) {
           ? "Hisobdan, hozir"
           : p.balanceSource === "estimate"
             ? "Taxminiy: siz kiritgan qoldiq + to'ldirish − sarf"
-            : p.provider === "deepseek"
+            : SELF_REPORTED.has(p.provider)
               ? "Hisobdan olib bo'lmadi"
               : "OpenAI va Gemini qoldiqni dasturga aytmaydi"}
       </p>
-      {p.provider !== "deepseek" && <BalanceInput provider={p.provider} empty={p.balance === null} />}
+      {!SELF_REPORTED.has(p.provider) && <BalanceInput provider={p.provider} empty={p.balance === null} />}
       {p.daysLeft !== null && (
         <p className={`mt-1 flex items-center gap-1 text-xs font-semibold ${low ? "text-red-700" : "text-ink-2"}`}>
           {low && <AlertTriangle size={13} />} Shu sur'atda ~{p.daysLeft} kunga yetadi
@@ -139,7 +141,7 @@ export function AiPanel() {
   const f = q.data;
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
         {f.providers.map((p) => (
           <ProviderCard key={p.provider} p={p} />
         ))}
@@ -150,7 +152,7 @@ export function AiPanel() {
       <p className="text-xs text-ink-4">
         Sarf har bir AI so'rovining tokenlaridan va pastdagi narxlardan hisoblanadi (taxminiy).
         {f.trackingSince ? ` Yozish ${new Date(f.trackingSince).toLocaleDateString("uz")} dan boshlangan.` : " Yozish shu yangilanishdan boshlanadi."} DeepSeek
-        qoldig'i to'g'ridan-to'g'ri hisobdan olinadi; OpenAI va Gemini qoldiqni API orqali aytmaydi.
+        va OpenRouter qoldig'i to'g'ridan-to'g'ri hisobdan olinadi; OpenAI va Gemini qoldiqni API orqali aytmaydi.
       </p>
     </div>
   );

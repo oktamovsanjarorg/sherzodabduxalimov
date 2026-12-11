@@ -164,12 +164,17 @@ const cron = new Worker(
     if (r.sent) console.log(`[cron] obuna eslatmalari: ${r.sent} ta yuborildi`);
     const purged = await purgeExpiredTrash(prisma, env.MEDIA_DIR);
     if (purged) console.log(`[cron] korzinka: ${purged} ta yozuv muddati o'tib butunlay o'chirildi`);
-    const ai = await watchEssayAi({ apiKey: essayAiSetup(env) ? env.DEEPSEEK_API_KEY : undefined, prisma, queue: essayQueue, alerts, gate }).catch(
-      (e: Error) => {
-        console.error("[cron] AI hisobini tekshirib bo'lmadi:", e.message);
-        return null;
-      },
-    );
+    const ai = await watchEssayAi({
+      apiKey: essayAiSetup(env) ? env.DEEPSEEK_API_KEY : undefined,
+      routerKey: env.OPENROUTER_API_KEY,
+      prisma,
+      queue: essayQueue,
+      alerts,
+      gate,
+    }).catch((e: Error) => {
+      console.error("[cron] AI hisobini tekshirib bo'lmadi:", e.message);
+      return null;
+    });
     if (ai?.requeued) console.log(`[cron] AI hisobi tiklandi ($${ai.balance}): ${ai.requeued} ta to'xtagan esse qayta tekshiruvga`);
     await watchOpenaiBalance(alerts, () => openaiBalance(prisma, env.OPENAI_ADMIN_KEY)).catch((e: Error) =>
       console.error("[cron] OpenAI qoldig'ini tekshirib bo'lmadi:", e.message),

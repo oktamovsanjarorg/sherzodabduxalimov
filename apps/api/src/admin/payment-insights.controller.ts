@@ -96,7 +96,13 @@ Javob o'zbek tilida (lotin), qisqa va aniq, oddiy so'zlar bilan. Tuzilishi:
 3. **Birinchi navbatda bog'lanish kerak** — 3–6 ta o'quvchi (id bilan, masalan S3), har biriga bir qator: nima uchun (necha oy qarz, darsga kelyaptimi, ota-ona bilan gaplashilganmi) va nima qilish (ota-onaga qo'ng'iroq, eslatma, va'da muddatini so'rash).
 4. **Tavsiya** — 2–3 ta amaliy maslahat (masalan, to'lov kunini belgilash, ota-onalarga oy boshida eslatma).
 Markdown: faqat **qalin** va ro'yxat. 1200 belgidan oshmasin.`;
-    const text = await deepseekText({ apiKey: this.env.DEEPSEEK_API_KEY, model: this.env.DEEPSEEK_MODEL, system, user: JSON.stringify(facts) });
+    const text = await deepseekText({
+      apiKey: this.env.DEEPSEEK_API_KEY,
+      routerKey: this.env.OPENROUTER_API_KEY,
+      model: this.env.DEEPSEEK_MODEL,
+      system,
+      user: JSON.stringify(facts),
+    });
     // S1, S2 ... o'rniga ismlar (AI'ga ismlar yuborilmaydi)
     return { text: text.replace(/\bS(\d{1,2})\b/g, (m) => alias.get(m) ?? m), generatedAt: new Date().toISOString() };
   }

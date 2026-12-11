@@ -11,6 +11,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-11-openrouter",
+    title: "AI esse tekshiruvi arzonroq hisobga ulandi",
+    items: [
+      "Esse taqrizini yozadigan DeepSeek modeli endi avval <b>OpenRouter</b> orqali ishlaydi: narxi pastroq. U javob bermasa, avvalgidek DeepSeek'ning o'zi ishlaydi.",
+      "OpenRouter qoldig'i va sarfi: <b>Hisob-kitob → AI hisoblari</b>.",
+    ],
+  },
+  {
     id: "2026-12-11-student-self-name",
     title: "O'quvchi ismini o'zi tuzata oladi",
     items: [
