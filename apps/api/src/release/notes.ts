@@ -11,6 +11,13 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-11-desktop-window",
+    title: "Kompyuterda ilova yana oddiy oynada ochiladi",
+    items: [
+      "Telegram'ning kompyuter ilovasida platforma endi <b>o'zi to'liq ekranga o'tmaydi</b>: avvalgidek alohida oynada ochiladi, yoniga boshqa oynalarni qo'yib ishlasa bo'ladi.",
+    ],
+  },
+  {
     id: "2026-12-11-openrouter",
     title: "AI esse tekshiruvi arzonroq hisobga ulandi",
     items: [

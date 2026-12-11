@@ -99,31 +99,12 @@ export function initTelegram() {
   if (!tg) return;
   tg.ready();
   tg.expand();
-  openDesktopFullscreen();
   tg.onEvent("themeChanged", applyTheme);
 }
-
-/** To'liq ekranga o'tish tugashi: admin panelga shu holat bilan o'tiladi */
-let fullscreenPending: Promise<void> = Promise.resolve();
 
 /** Telegram'ning kompyuter ilovalari: Windows/Linux (tdesktop), macOS, Unigram. Telegram Web kirmaydi: brauzer o'zi ruxsat bermaydi */
 const isTelegramDesktop = () => isInTelegram && /^(tdesktop|macos|unigram)$/.test(tg?.platform ?? "");
 
-/**
- * Kompyuterda ilova kichik oynada emas, butun ekranda ochiladi. Bir ochilishda bir marta so'raladi:
- * foydalanuvchi to'liq ekrandan chiqsa, sahifa yangilanganda yana majburlanmaydi.
- */
-function openDesktopFullscreen() {
-  if (!tg || !isTelegramDesktop() || !supports("8.0") || tg.isFullscreen) return;
-  try {
-    if (sessionStorage.getItem("desktop-fullscreen")) return;
-    sessionStorage.setItem("desktop-fullscreen", "1");
-    fullscreenPending = waitFullscreenChange();
-    tg.requestFullscreen?.();
-  } catch {
-    /* eski klient yoki sessionStorage yopiq */
-  }
-}
 /** Telegram javob bermasa ham 800 ms dan ko'p kutilmaydi */
 function waitFullscreenChange(): Promise<void> {
   return new Promise((resolve) => {
@@ -234,15 +215,15 @@ export function telegramLaunchParams(): string {
 
 /**
  * Xodim admin panelga o'tishidan oldin: telefonda fullscreen'dan chiqamiz (Telegram o'zining tepa panelini ko'rsatadi,
- * admin uning ostidan boshlanadi: ✕ / ⋯ tugmalari ustma-ust tushmaydi), kompyuterda esa to'liq ekran saqlanadi.
+ * admin uning ostidan boshlanadi: ✕ / ⋯ tugmalari ustma-ust tushmaydi).
+ * Kompyuterda oynaga tegilmaydi: to'liq ekranni foydalanuvchi o'zi tanlagan bo'lsa, shunday qoladi.
  * Panel rangini admin sarlavhasiga moslaymiz. Bular shu (Mini App) sahifada aniq ishlaydi va keyingi sahifaga ham saqlanib qoladi.
  */
 export async function prepareAdminWindow(): Promise<void> {
   if (!tg || !isInTelegram) return;
   try {
     setOpeningAdmin(true);
-    if (isTelegramDesktop()) await fullscreenPending;
-    else if (tg.isFullscreen && supports("8.0") && tg.exitFullscreen) {
+    if (!isTelegramDesktop() && tg.isFullscreen && supports("8.0") && tg.exitFullscreen) {
       const changed = waitFullscreenChange();
       tg.exitFullscreen();
       await changed;
