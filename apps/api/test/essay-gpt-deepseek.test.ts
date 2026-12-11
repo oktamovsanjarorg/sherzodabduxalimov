@@ -3,7 +3,7 @@ import { AiAccountError } from "../src/ai/account";
 import type { AskModel } from "../src/ai/ask";
 import { gradeEssay } from "../src/ai/essay/grade";
 import { analysisSchema, foreignWords, literacySchema, verifySchema, writerSchema } from "../src/ai/essay";
-import { essayAi } from "../src/ai/essay/setup";
+import { essayAi, gptOnly } from "../src/ai/essay/setup";
 import { parseLocated } from "../src/ai/handwriting";
 import { checkRead, responseText } from "../src/ai/openai";
 import { loadEnv } from "../src/config/env";
@@ -154,6 +154,14 @@ describe("modellarni tanlash (essayAi)", () => {
     expect(ai({})?.read).toBeUndefined();
     expect(ai({ OPENAI_API_KEY: "  # izoh" })?.read).toBeUndefined();
     expect(ai({ GEMINI_API_KEY: "g" })?.read).toBeTypeOf("function");
+  });
+  it("OPENAI_REVIEW_MODEL: DeepSeek kalitisiz ham ishlaydi; AI o'chiq yoki OpenAI kaliti yo'q bo'lsa — yo'q", () => {
+    const gptPair = { DEEPSEEK_API_KEY: "", OPENAI_API_KEY: "o", OPENAI_REVIEW_MODEL: "gpt-5.6-luna" };
+    expect(ai(gptPair)?.read).toBeTypeOf("function");
+    expect(ai({ ...gptPair, AI_PROVIDER: "none" })).toBeNull();
+    expect(ai({ ...gptPair, OPENAI_API_KEY: "" })).toBeNull();
+    expect(gptOnly(loadEnv({ ...base, ...gptPair }))).toBe(true);
+    expect(gptOnly(loadEnv({ ...base, OPENAI_API_KEY: "o", OPENAI_REVIEW_MODEL: " # izoh" }))).toBe(false);
   });
   it("standart modellar", () => {
     const env = loadEnv(base);

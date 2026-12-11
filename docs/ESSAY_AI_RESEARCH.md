@@ -330,3 +330,24 @@ Ishga tushirishdan oldingi texnik sinov (o'zimiz yozgan bitta esse, o'quvchi ma'
 - **O'qishda xato yo'qoladi**: kursiv shriftda terilgan sahifada 7 xatodan o'rtacha 5,5 tasi saqlandi (Luna medium, 4 urinish; avvalgi ko'rsatma bilan 4,75). Flash ham shunday (5–6). Haqiqiy qo'lyozmada o'lchanmagan.
 - Xato ramkalari (5 ta) haqiqiy joyiga mos keldi.
 - Bir esse uch urinishda 18,5–21,5 ball oldi (orada ko'rsatmalar o'zgargan): ball hali barqaror deb bo'lmaydi.
+
+## GPT modellari DeepSeek'siz (2026-12-11)
+
+**Ataylab qo'yilgan xatolar** (sun'iy matn, effort `medium`): topilgan / jami, bitta esse narxi.
+
+| Sozlama                                     | Topildi             | Narx                   |
+| ------------------------------------------- | ------------------- | ---------------------- |
+| gpt-6-luna + DeepSeek Flash                 | 115/120             | ~$0.007                |
+| gpt-6-luna + gpt-5.6-luna                   | 93/96               | $0.008                 |
+| gpt-5.6-luna yolg'iz                        | 117/120             | $0.010                 |
+| gpt-6-luna yolg'iz                          | 46/48               | $0.006                 |
+| gpt-6.2-sol / gpt-5.6-terra / gpt-6.1-terra | 24/24, 23/24, 22/24 | $0.074, $0.089, $0.037 |
+| gpt-5.4-mini / gpt-5.4-nano                 | 22/24, 15/24        | $0.068, $0.015         |
+
+**14 ta haqiqiy bot essesi**, saqlangan Luna + DeepSeek natijasi bilan farqlar (manbasi yashirilgan holda baholandi, baholovchi bitta — Claude):
+
+- gpt-5.6-luna yolg'iz: qo'shimcha topilganlardan 25 tadan 9 tasi asossiz (har essega ~1 ta).
+- gpt-6-luna + gpt-5.6-luna: 18 tadan 4 tasi asossiz (har essega ~0,3 ta). Umumiy ball farqi o'rtacha 1,3.
+- Ustoz bahosi bilan solishtirilmagan: ustoz baholagan yaroqli esse yo'q edi.
+
+**Qaror:** `OPENAI_REVIEW_MODEL=gpt-5.6-luna` (xarajat sababli). Bo'sh qoldirilsa — DeepSeek.
