@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { LogoLoader } from "../components/LogoLoader";
 import { api, errMsg } from "../lib/api";
 import { parseTtl, saveSession } from "../lib/session";
+import { telegramReady } from "../lib/telegram";
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -17,11 +18,11 @@ export function LoginPage() {
     once.current = true;
     const token = new URLSearchParams(window.location.hash.slice(1)).get("t");
     if (!token) return setBusy(false);
-    // Tokenni manzil satridan darhol olib tashlaymiz (tarix, skrinshot)
-    history.replaceState(null, "", window.location.pathname);
-    api
-      .consumeLink(token)
-      .then((r) => {
+    // Telegram skripti ilova parametrlarini manzil satridan (#tgWebApp...) o'qiydi: u yuklangach (ko'pi bilan 4 s)
+    // tokenni manzil satridan olib tashlaymiz (tarix, skrinshot). Kirish so'rovi shu orada ketaveradi
+    const ready = telegramReady().then(() => history.replaceState(null, "", window.location.pathname));
+    Promise.all([api.consumeLink(token), ready])
+      .then(([r]) => {
         if (r.user.role !== "TEACHER" && r.user.role !== "ASSISTANT") throw new Error("Ruxsat yo'q");
         saveSession({ token: r.token, user: r.user, expiresAt: Date.now() + parseTtl(r.expiresIn) - 60_000 });
         navigate("/", { replace: true });

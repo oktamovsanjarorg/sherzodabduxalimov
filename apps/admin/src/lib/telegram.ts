@@ -27,6 +27,16 @@ const tg = (): TgWebApp | undefined => {
 export const inTelegram = () => !!tg();
 const supports = (v: string) => tg()?.isVersionAtLeast(v) ?? false;
 
+/**
+ * index.html telegram-web-app.js ni fonda yuklaydi. Uni ko'pi bilan maxMs kutamiz: telegram.org javob bermasa
+ * panel Telegram bezaklarisiz (tepa panel rangi, «Orqaga») bo'lsa ham ochiladi
+ */
+export function telegramReady(maxMs = 4000): Promise<void> {
+  const script = (window as unknown as { __tgScript?: Promise<unknown> }).__tgScript;
+  if (!script) return Promise.resolve();
+  return Promise.race([script.then(() => undefined), new Promise<void>((r) => setTimeout(r, maxMs))]);
+}
+
 type ThemeColors = { navy: string; page: string; surface: string };
 
 export function initTelegram() {
