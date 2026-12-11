@@ -14,6 +14,7 @@ export default tseslint.config(
   {
     ignores: [
       "**/dist/**",
+      "apps/*/public/assets/**",
       "**/node_modules/**",
       "**/coverage/**",
       "**/.turbo/**",

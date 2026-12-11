@@ -1,14 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppLayout } from "./components/AppLayout";
 import { PARENT_TABS } from "./components/BottomNav";
 import { LogoLoader } from "./components/LogoLoader";
+import { keepAdminLink, StaffRedirect } from "./components/StaffRedirect";
 import { StaffViewBar } from "./components/StaffViewBar";
 import { STAFF_ROLES } from "@onatili/shared";
 import { api, ApiError } from "./lib/api";
-import { useStaffView } from "./lib/staffView";
-import { getInitData, prepareAdminWindow, telegramLaunchParams } from "./lib/telegram";
+import { rememberStaff, useStaffView } from "./lib/staffView";
+import { getInitData, setOpeningAdmin } from "./lib/telegram";
 import { HomePage } from "./pages/HomePage";
 import { LessonsPage } from "./pages/LessonsPage";
 import { ProfilePage } from "./pages/ProfilePage";
@@ -70,7 +71,13 @@ export function App() {
     enabled: Boolean(initData),
     staleTime: Infinity,
     queryFn: async () => {
-      const res = await api.loginTelegram(initData!);
+      const res = await api.loginTelegram(initData!, staffView === "admin");
+      keepAdminLink(res.adminUrl);
+      if (res.adminUrl) rememberStaff(res.adminUrl);
+      else if (!STAFF_ROLES.includes(res.user.role)) {
+        rememberStaff(null);
+        setOpeningAdmin(false);
+      }
       setSession(res.token, res.user);
       return res.user;
     },
@@ -85,7 +92,8 @@ export function App() {
         text={`${(blocked ?? session.error?.message ?? "").replace(/^Hisob bloklangan:?\s*/, "") || "Ustoz hisobingizni vaqtincha yopgan."} Savol bo'lsa, ustoz yoki yordamchiga murojaat qiling.`}
       />
     );
-  if (session.isError) return <FullScreen title="Kirishda xatolik" text={session.error.message} />;
+  if (session.isError)
+    return <FullScreen title="Kirishda xatolik" text={session.error.message} onRetry={() => void session.refetch()} busy={session.isFetching} />;
   // Ustoz va yordamchi: odatda to'g'ridan-to'g'ri admin panel; o'quvchi yoki ota-ona ko'rinishini o'zi tanlashi mumkin
   if (user && STAFF_ROLES.includes(user.role)) {
     if (staffView === "admin") return <StaffRedirect />;
@@ -161,47 +169,18 @@ function StudentRoutes() {
 }
 
 function Splash() {
-  return <LogoLoader className="h-full" />;
+  return <LogoLoader screen />;
 }
 
-function FullScreen({ title, text }: { title: string; text: string }) {
+function FullScreen({ title, text, onRetry, busy }: { title: string; text: string; onRetry?: () => void; busy?: boolean }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-2 p-8 text-center">
       <h1 className="text-lg font-bold">{title}</h1>
       <p className="text-sm text-hint">{text}</p>
-    </div>
-  );
-}
-
-/** Xodim: bir martalik havola olib, admin panelni shu oynaning o'zida ochadi */
-function StaffRedirect() {
-  const link = useQuery({ queryKey: ["admin-link"], queryFn: api.adminLink, staleTime: Infinity, gcTime: 0, retry: 1 });
-  // Havola olinayotganda oynani tayyorlaymiz (fullscreen'dan chiqish, ranglar): ikkalasi tugagach o'tamiz
-  const [windowReady, setWindowReady] = useState(false);
-  useEffect(() => {
-    void prepareAdminWindow().then(() => setWindowReady(true));
-  }, []);
-  useEffect(() => {
-    if (!link.data?.url || !windowReady) return;
-    const extra = telegramLaunchParams();
-    window.location.replace(extra ? `${link.data.url}&${extra}` : link.data.url);
-  }, [link.data, windowReady]);
-  // Admin panelning yuklanish ekrani bilan bir xil (yorug' fon, logo): o'tish paytida ekran "sakramaydi"
-  return (
-    <div className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-[#dbe7de] p-6 text-center text-[#14302a]">
-      {link.isError ? (
-        <>
-          <p className="text-lg font-extrabold">Admin panelni ochib bo'lmadi</p>
-          <p className="text-sm opacity-70">{link.error.message}. Botga /admin deb yozib ham kirishingiz mumkin.</p>
-          <button className="rounded-xl bg-[#0d4a42] px-5 py-3 font-bold text-white" onClick={() => link.refetch()}>
-            Qayta urinish
-          </button>
-        </>
-      ) : (
-        <>
-          <LogoLoader className="fixed inset-0" />
-          <p className="sr-only">Admin panel ochilmoqda…</p>
-        </>
+      {onRetry && (
+        <button className="btn-primary mt-3 w-auto px-6" disabled={busy} onClick={onRetry}>
+          {busy ? "Ulanmoqda…" : "Qayta urinish"}
+        </button>
       )}
     </div>
   );

@@ -7,20 +7,48 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>Ona tili</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      /* Yuklanish ekrani ilova foni bilan bir xil (index.css: --c-surface, --c-brand-text), xodimda admin panel foni */
+      html {
+        --boot-bg: #f3f4f6;
+        --boot-fg: #0d4a42;
+      }
+      html[data-boot="dark"] {
+        --boot-bg: #111418;
+        --boot-fg: #5fc8b2;
+      }
+      html[data-boot="staff"] {
+        --boot-bg: #dbe7de;
+        --boot-fg: #2f7a5b;
+      }
+    </style>
+    <script>
+      // Birinchi kadrdanoq to'g'ri rang. Xodim (oldin shu qurilmada kirgan, src/lib/staffView.ts) admin panelga o'tadi:
+      // boshidan admin rangi, admin domeniga ulanish ham oldindan ochiladi. Boshqalarda Telegram mavzusi (#tgWebAppThemeParams)
+      (function () {
+        var root = document.documentElement;
+        try {
+          var p = new URLSearchParams(location.hash.slice(1)).get("tgWebAppThemeParams");
+          var c = p && parseInt(JSON.parse(p).bg_color.slice(1), 16);
+          if (p && ((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255) < 384) root.dataset.boot = "dark";
+          var admin = localStorage.getItem("onatili-staff-admin");
+          var view = new URLSearchParams(location.search).get("view") || sessionStorage.getItem("onatili-staff-view") || "admin";
+          if (!admin || view !== "admin") return;
+          root.dataset.boot = "staff";
+          var l = document.createElement("link");
+          l.rel = "preconnect";
+          l.href = admin;
+          document.head.appendChild(l);
+        } catch (e) {}
+      })();
+    </script>
     <!-- Yuklanish ekrani (logo) uslubi va rasmi: packages/shared/src/brand.ts, build paytida qo'yiladi -->
   </head>
   <body>
     <div id="root"><div id="boot"></div></div>
-    <script>
-      // Telegram mavzusi havolada (#tgWebAppThemeParams) keladi: tungi rejimda ekran oq bo'lib "chaqnamasin"
-      try {
-        var p = new URLSearchParams(location.hash.slice(1)).get("tgWebAppThemeParams");
-        var c = p && parseInt(JSON.parse(p).bg_color.slice(1), 16);
-        if (p && ((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255) < 384) document.getElementById("boot").classList.add("dark");
-      } catch (e) {}
-    </script>
-    <!-- head'da emas: telegram.org sekin javob bersa ham yuqoridagi ekran darhol chiqadi. Ilova kodi (module) bundan keyin ishlaydi -->
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <!-- Telegram skriptining nusxasi o'z serverimizda: telegram.org javob bermasa ham ilova ochiladi. Yangilash: docs/DEPLOY.md.
+         head'da emas: yuqoridagi ekran darhol chiqsin. Ilova kodi (module) bundan keyin ishlaydi -->
+    <script src="/assets/telegram-web-app-baa788a6.js"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

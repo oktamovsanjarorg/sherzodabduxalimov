@@ -13,6 +13,6 @@ export class AuthController {
   telegram(@Body() body: unknown) {
     const parsed = authTelegramBody.safeParse(body);
     if (!parsed.success) throw new BadRequestException("initData kerak");
-    return this.auth.loginWithTelegram(parsed.data.initData);
+    return this.auth.loginWithTelegram(parsed.data.initData, parsed.data.admin);
   }
 }

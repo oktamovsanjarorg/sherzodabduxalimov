@@ -20,6 +20,21 @@ function initial(): StaffView {
   }
 }
 
+const STAFF_KEY = "onatili-staff-admin";
+
+/**
+ * Shu qurilmada xodim kirganini eslab qolamiz (admin panel domeni): keyingi ochilishda index.html birinchi kadrdanoq
+ * admin rangini qo'yadi. Faqat ko'rinish uchun, ruxsat bermaydi. null: xodim emas
+ */
+export function rememberStaff(adminUrl: string | null) {
+  try {
+    if (adminUrl) localStorage.setItem(STAFF_KEY, new URL(adminUrl).origin);
+    else localStorage.removeItem(STAFF_KEY);
+  } catch {
+    /* maxfiy rejim */
+  }
+}
+
 export const useStaffView = create<{ view: StaffView; setView: (v: StaffView) => void }>((set) => ({
   view: initial(),
   setView: (view) => {
