@@ -74,4 +74,19 @@ export class UsersService {
     if (!count) throw new ConflictException("Ismni faqat ustoz o'zgartira oladi");
     return this.me(userId);
   }
+
+  /** O'quvchi ismini keyin o'zi ham tuzatadi (Sozlamalar). Avvalgi ism ustozga xabar uchun qaytariladi */
+  async renameOwn(userId: string, name: StudentNameInput): Promise<{ me: Me; first: boolean; before: string | null }> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { role: true, firstName: true, lastName: true, nameLocked: true } });
+    if (user?.role !== "STUDENT") throw new ConflictException("Ismni faqat o'quvchi o'zi o'zgartira oladi");
+    const before = [user.firstName, user.lastName].filter(Boolean).join(" ");
+    const same = user.firstName === name.firstName && user.lastName === name.lastName;
+    if (!same || !user.nameLocked) {
+      await this.prisma.user.update({ where: { id: userId }, data: { ...name, nameLocked: true } });
+      await this.prisma.auditLog.create({
+        data: { actorId: userId, action: "student.self_rename", entity: "User", entityId: userId, meta: { before, after: name } },
+      });
+    }
+    return { me: await this.me(userId), first: !user.nameLocked, before: user.nameLocked && !same ? before : null };
+  }
 }

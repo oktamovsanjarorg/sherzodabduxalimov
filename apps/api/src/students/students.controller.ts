@@ -13,7 +13,9 @@ import {
 import { z } from "zod";
 import { parse } from "../admin/zod";
 import { CurrentUser, Public, type JwtUser, Perm, can } from "../auth/decorators";
+import { esc } from "../notify/telegram";
 import { InternalGuard } from "../staff/internal.guard";
+import { StaffService } from "../staff/staff.service";
 import { UsersService } from "../users/users.service";
 import { StudentContactsService } from "./student-contacts.service";
 import { StudentInfoService } from "./student-info.service";
@@ -133,11 +135,22 @@ export class StudentNameController {
   constructor(
     private readonly users: UsersService,
     private readonly svc: StudentsService,
+    private readonly staff: StaffService,
   ) {}
 
   @Post("name") @HttpCode(200) async setName(@CurrentUser() u: JwtUser, @Body() b: unknown) {
     const me = await this.users.setOwnName(u.sub, parse(studentNameInput, b));
     await this.svc.alertNamed(u.sub);
+    return me;
+  }
+
+  /** Keyin o'zgartirish: ustoz kim kimga aylanganini bilishi uchun xabar boradi */
+  @Put("name") async rename(@CurrentUser() u: JwtUser, @Body() b: unknown) {
+    const name = parse(studentNameInput, b);
+    const { me, first, before } = await this.users.renameOwn(u.sub, name);
+    if (first) await this.svc.alertNamed(u.sub);
+    else if (before !== null)
+      await this.staff.alertOwners(`✏️ O'quvchi ismini o'zgartirdi: <b>${esc(before)}</b> → <b>${esc(`${name.firstName} ${name.lastName}`)}</b>`);
     return me;
   }
 }

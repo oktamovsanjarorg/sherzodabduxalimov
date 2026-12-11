@@ -11,6 +11,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-11-student-self-name",
+    title: "O'quvchi ismini o'zi tuzata oladi",
+    items: [
+      "O'quvchi ism-familiyasini xato yozgan bo'lsa, endi o'zi tuzatadi: ilovada Profil → Sozlamalar → <b>«O'zgartirish»</b>. Kim qaysi ismga o'zgartirgani sizga Telegram'da xabar bo'lib keladi.",
+      "O'quvchi va ota-ona ilovasining foni yana oq/kulrang: yashil faqat tugma va belgilarda qoldi. Admin panel o'zgarmadi.",
+    ],
+  },
+  {
     id: "2026-12-11-parent-phones-list",
     title: "Ota-ona raqamlarini ro'yxat bilan kiritish",
     items: [

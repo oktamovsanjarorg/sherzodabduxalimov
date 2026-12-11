@@ -3,13 +3,13 @@
 @tailwind utilities;
 
 @layer base {
-  /* Fon admin paneldagi yashil bilan bir xil. --c-surface va --c-section o'zgarsa, lib/telegram.ts dagi CHROME ham o'zgaradi */
+  /* Fon neytral (oq/kulrang), yashil faqat urg'u: tugma, belgi, havola. --c-surface va --c-section o'zgarsa, lib/telegram.ts dagi CHROME ham o'zgaradi */
   :root {
-    --c-bg: 251 253 251;
-    --c-surface: 219 231 222;
-    --c-section: 251 253 251;
-    --c-text: 21 32 29;
-    --c-hint: 76 90 84;
+    --c-bg: 255 255 255;
+    --c-surface: 243 244 246;
+    --c-section: 255 255 255;
+    --c-text: 17 24 39;
+    --c-hint: 95 102 114;
     --c-link: 15 118 110;
     --c-danger: 220 38 38;
     --c-danger-text: 185 28 28;
@@ -21,13 +21,13 @@
     --c-gold: 127 93 31;
     --brand-soft-alpha: 0.1;
   }
-  /* Tungi rejim: to'q yashil fon. Tugma foni (--c-brand) oq matn bilan o'qiladi, yozuv va belgilar (--c-brand-text) undan ochroq */
+  /* Tungi rejim: neytral to'q kulrang fon. Tugma foni (--c-brand) oq matn bilan o'qiladi, yozuv va belgilar (--c-brand-text) undan ochroq */
   [data-scheme="dark"] {
-    --c-bg: 18 48 42;
-    --c-surface: 10 33 29;
-    --c-section: 18 48 42;
-    --c-text: 241 245 242;
-    --c-hint: 155 179 170;
+    --c-bg: 28 32 38;
+    --c-surface: 17 20 24;
+    --c-section: 28 32 38;
+    --c-text: 241 243 245;
+    --c-hint: 156 163 175;
     --c-link: 95 200 178;
     --c-danger: 220 60 60;
     --c-danger-text: 248 136 136;

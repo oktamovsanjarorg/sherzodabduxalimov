@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { HelpCircle, MessageCircle, Moon, Phone } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { FullPage } from "../components/FullPage";
+import { NameEditor } from "../components/NameEditor";
 import { api } from "../lib/api";
 import { useBackButton } from "../lib/hooks";
 import { openExternal, requestOwnPhone, tg } from "../lib/telegram";
@@ -32,7 +33,7 @@ export function SettingsPage() {
 
       <h2 className="mb-2 px-1 text-xs font-bold uppercase tracking-wide text-hint">Hisob</h2>
       <div className="card divide-y divide-hint/10 py-1">
-        <Row label="Ism" value={[user?.firstName, user?.lastName].filter(Boolean).join(" ")} />
+        <NameEditor />
         <Row label="Telegram" value={user?.username ? `@${user.username}` : "—"} />
         <div className="flex items-center gap-3 py-3">
           <Phone size={18} className="text-brand" />
@@ -45,7 +46,7 @@ export function SettingsPage() {
           </button>
         </div>
       </div>
-      <p className="mt-2 px-1 text-xs text-hint">Ism va rasm Telegram profilingizdan olinadi: ularni Telegram sozlamalarida o'zgartiring.</p>
+      <p className="mt-2 px-1 text-xs text-hint">Rasm Telegram profilingizdan olinadi.</p>
 
       <h2 className="mb-2 mt-6 px-1 text-xs font-bold uppercase tracking-wide text-hint">Ko'rinish</h2>
       <div className="card flex items-center gap-3">
