@@ -126,6 +126,7 @@ export const api = {
   adminLink: () => post<{ url: string }>("/me/admin-link"),
   me: () => request<Me>("/me"),
   setMyName: (d: { firstName: string; lastName: string }) => post<Me>("/me/name", d),
+  renameMe: (d: { firstName: string; lastName: string }) => request<Me>("/me/name", { method: "PUT", body: JSON.stringify(d) }),
   myParents: () => request<MyParents>("/me/parents"),
   myChildren: () => request<ChildView[]>("/me/children"),
   /** Xodimning ota-ona ko'rinishi: o'quvchi qidirish */

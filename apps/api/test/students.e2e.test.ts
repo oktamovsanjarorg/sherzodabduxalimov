@@ -366,6 +366,16 @@ describe("O'quvchilar: botsiz kiritish, ro'yxat, karta, hisobni bog'lash (e2e)",
       expect((await req("POST", "/me/name", { firstName: "Boshqa", lastName: "Odam" }, S)).statusCode).toBe(409);
     });
 
+    it("o'quvchi ismini keyin Sozlamalarda o'zi tuzatadi, ustozga xabar boradi", async () => {
+      expect((await req("PUT", "/me/name", { firstName: "1", lastName: "Yusupova" }, S)).statusCode).toBe(400);
+      const me = (await req("PUT", "/me/name", { firstName: FIRST, lastName: "Yusupovaa" }, S)).json();
+      expect(me).toMatchObject({ firstName: FIRST, lastName: "Yusupovaa", needsName: false });
+      const log = await prisma.auditLog.findFirst({ where: { action: "student.self_rename", entityId: me.id } });
+      expect(log?.meta).toMatchObject({ before: `${FIRST} Yusupova` });
+      expect((await req("PUT", "/me/name", { firstName: FIRST, lastName: "Yusupova" }, S)).json().lastName).toBe("Yusupova");
+      expect((await req("PUT", "/me/name", { firstName: "Ustoz", lastName: "Ismi" })).statusCode).toBe(409);
+    });
+
     it("yangi kirganlar ro'yxatida mos yozuv taklif qilinadi", async () => {
       const id = await myStudentId();
       const row = (await req("GET", "/admin/students/new")).json().find((r: { studentId: string }) => r.studentId === id);

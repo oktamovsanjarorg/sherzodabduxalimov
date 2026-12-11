@@ -64,8 +64,8 @@ export const isInTelegram = Boolean(tg?.initData);
  * --c-surface va --c-section bilan bir xil bo'lishi shart (Telegram paneli ilova foniga ulanib ketadi).
  */
 const CHROME = {
-  light: { page: "#dbe7de", bar: "#fbfdfb" },
-  dark: { page: "#0a211d", bar: "#12302a" },
+  light: { page: "#f3f4f6", bar: "#ffffff" },
+  dark: { page: "#111418", bar: "#1c2026" },
 } as const;
 
 function applyTheme() {
