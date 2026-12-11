@@ -29,6 +29,8 @@ const schema = z.object({
   // AI esse tekshiruvi. Qiymatdagi "# izoh" qismi olib tashlanadi (.env da shunday yozilgan bo'lishi mumkin)
   AI_PROVIDER: z.preprocess((v) => (typeof v === "string" ? v.split("#")[0].trim() : v), z.enum(["deepseek", "none"]).catch("none")).default("none"),
   DEEPSEEK_API_KEY: z.preprocess((v) => (typeof v === "string" ? v.split("#")[0].trim() || undefined : v), z.string().optional()),
+  // Bor bo'lsa DeepSeek modeli OpenRouter orqali ishlaydi (arzonroq), u javob bermasa — DEEPSEEK_API_KEY bilan to'g'ridan-to'g'ri
+  OPENROUTER_API_KEY: z.preprocess(noComment, z.string().optional()),
   // Hisobotlar uchun tezkor model ("deepseek-chat" nomi 2026-07-24 da o'chirilgan)
   DEEPSEEK_MODEL: z.preprocess(noComment, z.string().default("deepseek-flash")),
   // Esse: OpenAI kaliti bo'lsa GPT qo'lyozmani o'qiydi, tahlil qiladi va xato topadi; DeepSeek qayta tekshiradi va taqriz yozadi.

@@ -27,6 +27,11 @@ export function extractUsage(provider: AiProvider, json: unknown): TokenUsage | 
     if (!u) return null;
     return { inputTokens: n(u.input_tokens), cachedTokens: n(obj(u.input_tokens_details)?.cached_tokens), outputTokens: n(u.output_tokens) };
   }
+  if (provider === "openrouter") {
+    const u = obj(j?.usage);
+    if (!u) return null;
+    return { inputTokens: n(u.prompt_tokens), cachedTokens: n(obj(u.prompt_tokens_details)?.cached_tokens), outputTokens: n(u.completion_tokens) };
+  }
   if (provider === "deepseek") {
     const u = obj(j?.usage);
     if (!u) return null;
@@ -37,7 +42,12 @@ export function extractUsage(provider: AiProvider, json: unknown): TokenUsage | 
   return { inputTokens: n(u.promptTokenCount), cachedTokens: n(u.cachedContentTokenCount), outputTokens: n(u.candidatesTokenCount) + n(u.thoughtsTokenCount) };
 }
 
-const HOSTS: Record<string, AiProvider> = { "api.openai.com": "openai", "api.deepseek.com": "deepseek", "generativelanguage.googleapis.com": "gemini" };
+const HOSTS: Record<string, AiProvider> = {
+  "api.openai.com": "openai",
+  "api.deepseek.com": "deepseek",
+  "openrouter.ai": "openrouter",
+  "generativelanguage.googleapis.com": "gemini",
+};
 
 /** Muvaffaqiyatli javobdan keyin chaqiriladi. model: so'rovdagi (sozlamadagi) nom — narx shu bo'yicha */
 export function recordAiUsage(host: string, model: string | undefined, json: unknown) {

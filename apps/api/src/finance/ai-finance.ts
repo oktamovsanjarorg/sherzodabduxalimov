@@ -13,6 +13,7 @@ import {
 } from "@onatili/shared";
 import { deepseekBalance } from "../ai/deepseek";
 import { openaiDailyCosts } from "../ai/openai-costs";
+import { openrouterBalance } from "../ai/openrouter";
 import type { Env } from "../config/env";
 import type { PrismaService } from "../prisma/prisma.service";
 import { loadFinanceSettings, pricesOf, usdRate } from "./finance-settings";
@@ -44,12 +45,17 @@ export async function usageRows(prisma: PrismaService, since: Date): Promise<Usa
 export const rowCost = (r: UsageRow, prices: Record<string, ModelPrice>) =>
   usageCost({ inputTokens: r.input, cachedTokens: r.cached, outputTokens: r.output }, prices[r.model]);
 
-let liveCache: { usd: number | null; at: number } | null = null;
-async function deepseekLive(key: string | undefined) {
+/** Qoldiqni o'zi aytadigan provayderlar (5 daqiqalik kesh bilan) */
+const LIVE = { deepseek: deepseekBalance, openrouter: openrouterBalance };
+type LiveProvider = keyof typeof LIVE;
+const isLive = (p: AiProvider): p is LiveProvider => p in LIVE;
+const liveCache = new Map<LiveProvider, { usd: number | null; at: number }>();
+async function liveBalance(p: LiveProvider, key: string | undefined) {
   if (!key) return null;
-  if (liveCache && Date.now() - liveCache.at < 5 * 60_000) return liveCache.usd;
-  const usd = await deepseekBalance(key).catch(() => null);
-  liveCache = { usd, at: Date.now() };
+  const hit = liveCache.get(p);
+  if (hit && Date.now() - hit.at < 5 * 60_000) return hit.usd;
+  const usd = await LIVE[p](key).catch(() => null);
+  liveCache.set(p, { usd, at: Date.now() });
   return usd;
 }
 
@@ -99,6 +105,7 @@ export async function openaiBalance(prisma: PrismaClient, adminKey: string | und
 function configured(env: Env, p: AiProvider) {
   if (p === "openai") return !!env.OPENAI_API_KEY;
   if (p === "deepseek") return !!env.DEEPSEEK_API_KEY;
+  if (p === "openrouter") return !!env.OPENROUTER_API_KEY;
   return !!env.GEMINI_API_KEY;
 }
 
@@ -156,8 +163,8 @@ function providerView(
     provider: p,
     configured: configured(env, p),
     balance,
-    balanceSource: balance === null ? null : p === "deepseek" ? "live" : "estimate",
-    balanceAt: p === "deepseek" ? (balance === null ? null : new Date().toISOString()) : (s.balances?.[p]?.at ?? null),
+    balanceSource: balance === null ? null : isLive(p) ? "live" : "estimate",
+    balanceAt: isLive(p) ? (balance === null ? null : new Date().toISOString()) : (s.balances?.[p]?.at ?? null),
     costSource: p === "openai" && env.OPENAI_ADMIN_KEY ? "real" : "tokens",
     today: sumFrom(cost, today),
     last7,
@@ -170,7 +177,7 @@ function providerView(
 export async function aiFinance(prisma: PrismaService, env: Env, s: FinanceSettings): Promise<AiFinance> {
   const prices = pricesOf(s);
   const now = Date.now();
-  const [rows, first, snaps, { rate }, live, real] = await Promise.all([
+  const [rows, first, snaps, { rate }, deepseek, openrouter, real] = await Promise.all([
     usageRows(prisma, new Date(now - 90 * DAY)),
     prisma.aiUsage.findFirst({ orderBy: { createdAt: "asc" }, select: { createdAt: true } }),
     prisma.aiBalance.findMany({
@@ -179,17 +186,19 @@ export async function aiFinance(prisma: PrismaService, env: Env, s: FinanceSetti
       select: { usd: true },
     }),
     usdRate(s),
-    deepseekLive(env.DEEPSEEK_API_KEY),
+    liveBalance("deepseek", env.DEEPSEEK_API_KEY),
+    liveBalance("openrouter", env.OPENROUTER_API_KEY),
     openaiDailyCosts(env.OPENAI_ADMIN_KEY),
   ]);
   const days = [0, 6, 29].map((k) => tkDay(new Date(now - k * DAY)));
   const costs = Object.fromEntries(AI_PROVIDERS.map((p) => [p, costByDay(p, rows, prices, real)])) as Record<AiProvider, DayCost>;
+  const live = { deepseek, openrouter };
   const providers: AiProviderView[] = [];
   for (const p of AI_PROVIDERS) {
-    const balance = p === "deepseek" ? live : await estimate(prisma, p, s, rate, costs[p]);
+    const balance = isLive(p) ? live[p] : await estimate(prisma, p, s, rate, costs[p]);
     const real30 =
-      p === "deepseek" && live !== null
-        ? spentFromBalances([...snaps.map((x) => x.usd), live])
+      p === "deepseek" && deepseek !== null
+        ? spentFromBalances([...snaps.map((x) => x.usd), deepseek])
         : p === "openai" && real
           ? sumFrom(costs.openai, days[2])
           : null;
