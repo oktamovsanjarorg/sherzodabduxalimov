@@ -11,6 +11,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-12-gpt-only",
+    title: "AI endi faqat GPT'da",
+    items: [
+      "Esse tekshiruvi va to'lovlar bo'yicha AI xulosa endi faqat <b>GPT</b>da. OpenRouter uzildi, DeepSeek vaqtincha o'chirildi (kerak bo'lsa qayta yoqiladi).",
+      "<b>Hisob-kitob → AI hisoblari</b>da ishlatilmayotgan hisoblar ko'rinmaydi.",
+    ],
+  },
+  {
     id: "2026-12-12-window-and-month-pay",
     title: "Oynani o'zingiz kattalashtirasiz; to'lov aynan tanlangan oyga yoziladi",
     items: [

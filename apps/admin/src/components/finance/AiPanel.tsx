@@ -10,7 +10,7 @@ import { BalanceInput } from "./BalanceInput";
 const n = (x: number) => (x >= 1e6 ? `${(x / 1e6).toFixed(1)} mln` : x >= 1e3 ? `${Math.round(x / 1e3)} ming` : String(x));
 const color = (p: string) => SERIES[AI_PROVIDERS.indexOf(p as (typeof AI_PROVIDERS)[number])];
 /** Qoldiqni API orqali o'zi aytadigan provayderlar: qo'lda kiritilmaydi */
-const SELF_REPORTED = new Set<string>(["deepseek", "openrouter"]);
+const SELF_REPORTED = new Set<string>(["deepseek"]);
 
 function ProviderCard({ p }: { p: AiProviderView }) {
   const low = p.daysLeft !== null && p.daysLeft < 7;
@@ -142,9 +142,12 @@ export function AiPanel() {
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
-        {f.providers.map((p) => (
-          <ProviderCard key={p.provider} p={p} />
-        ))}
+        {/* Ulanmagan va oxirgi 30 kunda sarfi yo'q hisob (masalan, o'chirilgan OpenRouter, DeepSeek) ko'rsatilmaydi */}
+        {f.providers
+          .filter((p) => p.configured || p.last30)
+          .map((p) => (
+            <ProviderCard key={p.provider} p={p} />
+          ))}
       </div>
       <Daily days={f.days} />
       <Models f={f} />
@@ -152,7 +155,7 @@ export function AiPanel() {
       <p className="text-xs text-ink-4">
         Sarf har bir AI so'rovining tokenlaridan va pastdagi narxlardan hisoblanadi (taxminiy).
         {f.trackingSince ? ` Yozish ${new Date(f.trackingSince).toLocaleDateString("uz")} dan boshlangan.` : " Yozish shu yangilanishdan boshlanadi."} DeepSeek
-        va OpenRouter qoldig'i to'g'ridan-to'g'ri hisobdan olinadi; OpenAI va Gemini qoldiqni API orqali aytmaydi.
+        qoldig'i (ulangan bo'lsa) to'g'ridan-to'g'ri hisobdan olinadi; OpenAI va Gemini qoldiqni API orqali aytmaydi.
       </p>
     </div>
   );

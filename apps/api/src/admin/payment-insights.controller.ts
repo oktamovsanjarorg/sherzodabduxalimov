@@ -15,6 +15,7 @@ import {
 import { FOLLOW_UP_LABELS, formatSum, monthBounds, monthLabel, type DebtorRow, type FollowUpKindName, type PaymentInsights } from "@onatili/shared";
 import { z } from "zod";
 import { deepseekText } from "../ai/deepseek";
+import { openaiText } from "../ai/openai";
 import { CurrentUser, type JwtUser, Perm } from "../auth/decorators";
 import { ENV, type Env } from "../config/env";
 import { PrismaService } from "../prisma/prisma.service";
@@ -65,7 +66,7 @@ export class PaymentInsightsController {
 
   /** AI xulosa: raqamlar va qarzdorlar ro'yxati (ismlar o'rnida S1, S2...) asosida ustoz uchun qisqa hisobot */
   @Post("stats/payments/ai") @HttpCode(200) async ai(@Query("month") monthQ?: string) {
-    if (!this.env.DEEPSEEK_API_KEY) throw new ServiceUnavailableException("AI sozlanmagan");
+    if (!this.env.OPENAI_API_KEY && !this.env.DEEPSEEK_API_KEY) throw new ServiceUnavailableException("AI sozlanmagan");
     const d = await this.build(this.month(monthQ));
     const alias = new Map<string, string>();
     const debtors = d.debtors.slice(0, 40).map((x, i) => {
@@ -99,13 +100,11 @@ Javob o'zbek tilida (lotin), qisqa va aniq, oddiy so'zlar bilan. Tuzilishi:
 3. **Birinchi navbatda bog'lanish kerak** — 3–6 ta o'quvchi (id bilan, masalan S3), har biriga bir qator: nima uchun (necha oy qarz, darsga kelyaptimi, ota-ona bilan gaplashilganmi) va nima qilish (ota-onaga qo'ng'iroq, eslatma, va'da muddatini so'rash).
 4. **Tavsiya** — 2–3 ta amaliy maslahat (masalan, to'lov kunini belgilash, ota-onalarga oy boshida eslatma).
 Markdown: faqat **qalin** va ro'yxat. 1200 belgidan oshmasin.`;
-    const text = await deepseekText({
-      apiKey: this.env.DEEPSEEK_API_KEY,
-      routerKey: this.env.OPENROUTER_API_KEY,
-      model: this.env.DEEPSEEK_MODEL,
-      system,
-      user: JSON.stringify(facts),
-    });
+    const user = JSON.stringify(facts);
+    // GPT bor bo'lsa u (DeepSeek 2026-12-12 dan o'chiq), yo'q bo'lsa DeepSeek
+    const text = this.env.OPENAI_API_KEY
+      ? await openaiText({ apiKey: this.env.OPENAI_API_KEY, model: this.env.OPENAI_MODEL, effort: "low" }, system, user)
+      : await deepseekText({ apiKey: this.env.DEEPSEEK_API_KEY ?? "", model: this.env.DEEPSEEK_MODEL, system, user });
     // S1, S2 ... o'rniga ismlar (AI'ga ismlar yuborilmaydi)
     return { text: text.replace(/\bS(\d{1,2})\b/g, (m) => alias.get(m) ?? m), generatedAt: new Date().toISOString() };
   }

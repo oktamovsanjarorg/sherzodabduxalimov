@@ -17,7 +17,7 @@ async function cleanup() {
 /** To'lovi kechikkan guruh o'quvchisi ham kuniga 1 ta AI esse tekshirtiradi; online/guruhsiz — avvalgidek bir martalik sinov */
 describe("Guruh o'quvchisi: to'lov kechiksa ham kuniga 1 ta AI esse (e2e)", () => {
   let app: NestFastifyApplication;
-  const env = { provider: process.env.AI_PROVIDER, key: process.env.DEEPSEEK_API_KEY };
+  const env = { provider: process.env.AI_PROVIDER, key: process.env.DEEPSEEK_API_KEY, on: process.env.DEEPSEEK_ENABLED };
   const post = (headers: Record<string, string>, prompt: string) =>
     app.inject({ method: "POST", url: "/api/essays", headers, payload: { mode: "AI", prompt, text: TEXT } });
   const config = async (headers: Record<string, string>) => (await app.inject({ method: "GET", url: "/api/essays/config", headers })).json();
@@ -27,11 +27,13 @@ describe("Guruh o'quvchisi: to'lov kechiksa ham kuniga 1 ta AI esse (e2e)", () =
     // AI yoqilgan bo'lsin: tekshiruv navbatga tushadi, lekin worker yo'q — model chaqirilmaydi
     process.env.AI_PROVIDER = "deepseek";
     process.env.DEEPSEEK_API_KEY = "test-deepseek-key";
+    process.env.DEEPSEEK_ENABLED = "1";
     app = await createApp();
   });
   afterAll(async () => {
     process.env.AI_PROVIDER = env.provider;
     process.env.DEEPSEEK_API_KEY = env.key;
+    process.env.DEEPSEEK_ENABLED = env.on;
     await cleanup();
     await prisma.$disconnect();
     await app?.close();

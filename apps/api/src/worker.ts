@@ -166,7 +166,6 @@ const cron = new Worker(
     if (purged) console.log(`[cron] korzinka: ${purged} ta yozuv muddati o'tib butunlay o'chirildi`);
     const ai = await watchEssayAi({
       apiKey: essayAiSetup(env) ? env.DEEPSEEK_API_KEY : undefined,
-      routerKey: env.OPENROUTER_API_KEY,
       gptOnly: gptOnly(env) && !!essayAiSetup(env),
       prisma,
       queue: essayQueue,

@@ -27,11 +27,6 @@ export function extractUsage(provider: AiProvider, json: unknown): TokenUsage | 
     if (!u) return null;
     return { inputTokens: n(u.input_tokens), cachedTokens: n(obj(u.input_tokens_details)?.cached_tokens), outputTokens: n(u.output_tokens) };
   }
-  if (provider === "openrouter") {
-    const u = obj(j?.usage);
-    if (!u) return null;
-    return { inputTokens: n(u.prompt_tokens), cachedTokens: n(obj(u.prompt_tokens_details)?.cached_tokens), outputTokens: n(u.completion_tokens) };
-  }
   if (provider === "deepseek") {
     const u = obj(j?.usage);
     if (!u) return null;
@@ -45,7 +40,6 @@ export function extractUsage(provider: AiProvider, json: unknown): TokenUsage | 
 const HOSTS: Record<string, AiProvider> = {
   "api.openai.com": "openai",
   "api.deepseek.com": "deepseek",
-  "openrouter.ai": "openrouter",
   "generativelanguage.googleapis.com": "gemini",
 };
 
