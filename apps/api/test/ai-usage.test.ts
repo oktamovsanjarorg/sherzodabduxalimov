@@ -13,11 +13,6 @@ describe("AI sarfi: javobdan tokenlar", () => {
       cachedTokens: 100,
       outputTokens: 50,
     });
-    expect(extractUsage("openrouter", { usage: { prompt_tokens: 84, prompt_tokens_details: { cached_tokens: 4 }, completion_tokens: 155 } })).toEqual({
-      inputTokens: 84,
-      cachedTokens: 4,
-      outputTokens: 155,
-    });
     // Gemini: fikrlash tokenlari ham chiqishga qo'shiladi
     expect(extractUsage("gemini", { usageMetadata: { promptTokenCount: 800, candidatesTokenCount: 100, thoughtsTokenCount: 40 } })).toEqual({
       inputTokens: 800,

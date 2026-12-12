@@ -2,7 +2,7 @@ import { Prisma, type PrismaClient } from "@onatili/db";
 import { ESSAY_AI_PAUSED } from "@onatili/shared";
 import { type Queue, UnrecoverableError } from "bullmq";
 import { AiAccountError, accountReason } from "../ai/account";
-import { reviewerBalance } from "../ai/deepseek";
+import { deepseekBalance } from "../ai/deepseek";
 import type { AnyEssayAiJob } from "../ai/queue";
 import { esc } from "../notify/telegram";
 
@@ -137,7 +137,6 @@ export function balanceText(usd: number, name = "DeepSeek"): string {
 /** Har soat: $1 qolganda va tugaganda — bittadan ogohlantirish; yetarli bo'lsa — to'xtagan esselar qayta navbatga */
 export async function watchEssayAi(opts: {
   apiKey: string | undefined;
-  routerKey?: string;
   /** Esse faqat GPT'da: DeepSeek qoldig'i ahamiyatsiz — ogohlantirilmaydi, to'xtagan esselar har soat qayta navbatga */
   gptOnly?: boolean;
   prisma: PrismaClient;
@@ -151,10 +150,10 @@ export async function watchEssayAi(opts: {
     return { balance: null, requeued: await requeuePaused(opts.prisma, opts.queue) };
   }
   if (!opts.apiKey) return { balance: null, requeued: 0 };
-  const balance = await (opts.balance ?? ((key) => reviewerBalance(key, opts.routerKey)))(opts.apiKey).catch(() => null);
+  const balance = await (opts.balance ?? deepseekBalance)(opts.apiKey).catch(() => null);
   if (balance === null) return { balance, requeued: 0 };
   if (balance > LOW_BALANCE_USD) await opts.alerts.reset("deepseek", ["low", "empty", "key"]);
-  else await opts.alerts.send("deepseek", balance <= 0 ? "empty" : "low", balanceText(balance, opts.routerKey ? "DeepSeek va OpenRouter" : undefined));
+  else await opts.alerts.send("deepseek", balance <= 0 ? "empty" : "low", balanceText(balance));
   if (balance < REQUEUE_MIN_USD) return { balance, requeued: 0 };
   opts.gate?.clear();
   const requeued = await requeuePaused(opts.prisma, opts.queue);

@@ -17,7 +17,7 @@ const CODE = "E2E-OFFLINE-ESSAY";
 const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(300, 7)]);
 const MEDIA = process.env.E2E_MEDIA_DIR ?? "/tmp/onatili-e2e-media";
 const aiQ = new Queue(ESSAY_AI_QUEUE, { prefix: "onatili-e2e", connection: redisConnection(process.env.REDIS_URL ?? "redis://localhost:6381") });
-const ENV_KEYS = ["AI_PROVIDER", "DEEPSEEK_API_KEY", "GEMINI_API_KEY"] as const;
+const ENV_KEYS = ["AI_PROVIDER", "DEEPSEEK_API_KEY", "DEEPSEEK_ENABLED", "GEMINI_API_KEY"] as const;
 const savedEnv = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
 
 const PROMPT = "Kitob o'qishning foydasi haqida fikringiz";
@@ -61,7 +61,7 @@ describe("Offline test essesi: rasm → AI taxminiy baho → ustoz tasdig'i (e2e
     await cleanup();
     await aiQ.obliterate({ force: true });
     // AI yoqilgan deb turadi; haqiqiy chaqiruv yo'q: worker ishlamaydi, runner soxta funksiyalar bilan chaqiriladi
-    Object.assign(process.env, { AI_PROVIDER: "deepseek", DEEPSEEK_API_KEY: "test", GEMINI_API_KEY: "test" });
+    Object.assign(process.env, { AI_PROVIDER: "deepseek", DEEPSEEK_API_KEY: "test", DEEPSEEK_ENABLED: "1", GEMINI_API_KEY: "test" });
     app = await createApp();
     H = (await login(app, TG.owner, "Ega", OWNER)).headers;
     testId = (await prisma.externalTest.create({ data: { source: "CSV", code: CODE, title: "E2E Milliy", questionCount: 40, publishedAt: new Date() } })).id;

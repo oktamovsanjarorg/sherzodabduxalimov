@@ -139,11 +139,16 @@ describe("begona tilga o'tib ketish", () => {
 });
 
 describe("modellarni tanlash (essayAi)", () => {
-  const base = { BOT_TOKEN: "t", JWT_SECRET: "x".repeat(16), AI_PROVIDER: "deepseek", DEEPSEEK_API_KEY: "d" };
+  const base = { BOT_TOKEN: "t", JWT_SECRET: "x".repeat(16), AI_PROVIDER: "deepseek", DEEPSEEK_API_KEY: "d", DEEPSEEK_ENABLED: "1" };
   const ai = (extra: Record<string, string>) => essayAi(loadEnv({ ...base, ...extra }));
   it("DeepSeek kaliti yoki AI_PROVIDER bo'lmasa — o'chiq", () => {
     expect(ai({ AI_PROVIDER: "none" })).toBeNull();
     expect(ai({ DEEPSEEK_API_KEY: "", OPENAI_API_KEY: "o" })).toBeNull();
+  });
+  it("DEEPSEEK_ENABLED=1 bo'lmasa DeepSeek kaliti e'tiborga olinmaydi (kod joyida, o'chiq)", () => {
+    expect(ai({ DEEPSEEK_ENABLED: "0" })).toBeNull();
+    expect(loadEnv({ ...base, DEEPSEEK_ENABLED: "" }).DEEPSEEK_API_KEY).toBeUndefined();
+    expect(loadEnv(base).DEEPSEEK_API_KEY).toBe("d");
   });
   it("OpenAI kaliti bo'lsa qo'lyozma o'qiladi, Gemini kaliti shart emas", () => {
     expect(ai({ OPENAI_API_KEY: "o" })?.read).toBeTypeOf("function");

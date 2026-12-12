@@ -86,6 +86,9 @@ export const openaiModel = (opts: OpenAiOpts): AskModel => ({
     respond<z.output<S>>(opts, { system, user, json: true, parse: (t) => schema.parse(parseFirstJson(t)) }),
 });
 
+/** Oddiy matnli javob (hisobotlar uchun) */
+export const openaiText = (opts: OpenAiOpts, system: string, user: string) => respond(opts, { system, user, parse: (t) => t });
+
 const imageParts = (images: AiImage[]) => images.map((i) => ({ type: "input_image", image_url: dataUrl(i), detail: "high" }));
 
 /** O'zbek kirillida yo'q harflar (mo'g'ul, qozoq): o'quvchi yozmagan, model boshqa tilga o'tib ketgan */

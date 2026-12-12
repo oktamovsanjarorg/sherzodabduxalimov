@@ -13,7 +13,6 @@ import {
 } from "@onatili/shared";
 import { deepseekBalance } from "../ai/deepseek";
 import { openaiDailyCosts } from "../ai/openai-costs";
-import { openrouterBalance } from "../ai/openrouter";
 import type { Env } from "../config/env";
 import type { PrismaService } from "../prisma/prisma.service";
 import { loadFinanceSettings, pricesOf, usdRate } from "./finance-settings";
@@ -46,7 +45,7 @@ export const rowCost = (r: UsageRow, prices: Record<string, ModelPrice>) =>
   usageCost({ inputTokens: r.input, cachedTokens: r.cached, outputTokens: r.output }, prices[r.model]);
 
 /** Qoldiqni o'zi aytadigan provayderlar (5 daqiqalik kesh bilan) */
-const LIVE = { deepseek: deepseekBalance, openrouter: openrouterBalance };
+const LIVE = { deepseek: deepseekBalance };
 type LiveProvider = keyof typeof LIVE;
 const isLive = (p: AiProvider): p is LiveProvider => p in LIVE;
 const liveCache = new Map<LiveProvider, { usd: number | null; at: number }>();
@@ -105,7 +104,7 @@ export async function openaiBalance(prisma: PrismaClient, adminKey: string | und
 function configured(env: Env, p: AiProvider) {
   if (p === "openai") return !!env.OPENAI_API_KEY;
   if (p === "deepseek") return !!env.DEEPSEEK_API_KEY;
-  if (p === "openrouter") return !!env.OPENROUTER_API_KEY;
+  if (p === "openrouter") return false; // 2026-12-12 dan ulanmagan: faqat o'tgan sarf tarixi
   return !!env.GEMINI_API_KEY;
 }
 
@@ -177,7 +176,7 @@ function providerView(
 export async function aiFinance(prisma: PrismaService, env: Env, s: FinanceSettings): Promise<AiFinance> {
   const prices = pricesOf(s);
   const now = Date.now();
-  const [rows, first, snaps, { rate }, deepseek, openrouter, real] = await Promise.all([
+  const [rows, first, snaps, { rate }, deepseek, real] = await Promise.all([
     usageRows(prisma, new Date(now - 90 * DAY)),
     prisma.aiUsage.findFirst({ orderBy: { createdAt: "asc" }, select: { createdAt: true } }),
     prisma.aiBalance.findMany({
@@ -187,12 +186,11 @@ export async function aiFinance(prisma: PrismaService, env: Env, s: FinanceSetti
     }),
     usdRate(s),
     liveBalance("deepseek", env.DEEPSEEK_API_KEY),
-    liveBalance("openrouter", env.OPENROUTER_API_KEY),
     openaiDailyCosts(env.OPENAI_ADMIN_KEY),
   ]);
   const days = [0, 6, 29].map((k) => tkDay(new Date(now - k * DAY)));
   const costs = Object.fromEntries(AI_PROVIDERS.map((p) => [p, costByDay(p, rows, prices, real)])) as Record<AiProvider, DayCost>;
-  const live = { deepseek, openrouter };
+  const live = { deepseek };
   const providers: AiProviderView[] = [];
   for (const p of AI_PROVIDERS) {
     const balance = isLive(p) ? live[p] : await estimate(prisma, p, s, rate, costs[p]);

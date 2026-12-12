@@ -15,7 +15,7 @@ export function ExpenseModal({ row, onClose }: { row?: ExpenseRow; onClose: () =
   const [f, setF] = useState<ExpenseInput>(
     row
       ? { date: row.date, category: row.category, amount: row.amount, currency: row.currency, provider: row.provider, note: row.note }
-      : { date: today(), category: "AI", amount: 0, currency: "USD", provider: "deepseek", note: "" },
+      : { date: today(), category: "AI", amount: 0, currency: "USD", provider: "openai", note: "" },
   );
   const [amount, setAmount] = useState(row ? String(row.amount) : "");
   const set = (p: Partial<ExpenseInput>) => setF((x) => ({ ...x, ...p }));
@@ -48,7 +48,7 @@ export function ExpenseModal({ row, onClose }: { row?: ExpenseRow; onClose: () =
             value={f.category}
             onChange={(e) => {
               const category = e.target.value as ExpenseInput["category"];
-              set({ category, ...(category === "AI" ? { currency: "USD", provider: f.provider ?? "deepseek" } : { currency: "UZS" }) });
+              set({ category, ...(category === "AI" ? { currency: "USD", provider: f.provider ?? "openai" } : { currency: "UZS" }) });
             }}
           >
             {EXPENSE_CATEGORIES.map((c) => (
@@ -60,7 +60,7 @@ export function ExpenseModal({ row, onClose }: { row?: ExpenseRow; onClose: () =
         </Field>
         {f.category === "AI" && (
           <Field label="Qaysi hisob" hint="To'ldirilgan summa shu hisob qoldig'iga qo'shiladi">
-            <select className="input" value={f.provider ?? "deepseek"} onChange={(e) => set({ provider: e.target.value as ExpenseInput["provider"] })}>
+            <select className="input" value={f.provider ?? "openai"} onChange={(e) => set({ provider: e.target.value as ExpenseInput["provider"] })}>
               {AI_PROVIDERS.map((p) => (
                 <option key={p} value={p}>
                   {AI_PROVIDER_LABELS[p]}

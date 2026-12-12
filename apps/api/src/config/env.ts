@@ -29,8 +29,8 @@ const schema = z.object({
   // AI esse tekshiruvi. Qiymatdagi "# izoh" qismi olib tashlanadi (.env da shunday yozilgan bo'lishi mumkin)
   AI_PROVIDER: z.preprocess((v) => (typeof v === "string" ? v.split("#")[0].trim() : v), z.enum(["deepseek", "none"]).catch("none")).default("none"),
   DEEPSEEK_API_KEY: z.preprocess((v) => (typeof v === "string" ? v.split("#")[0].trim() || undefined : v), z.string().optional()),
-  // Bor bo'lsa DeepSeek modeli OpenRouter orqali ishlaydi (arzonroq), u javob bermasa — DEEPSEEK_API_KEY bilan to'g'ridan-to'g'ri
-  OPENROUTER_API_KEY: z.preprocess(noComment, z.string().optional()),
+  // DeepSeek o'chiq (2026-12-12 dan hammasi GPT'da). "1" — kod va kalit joyida, qayta yoqiladi. "0" bo'lsa DEEPSEEK_API_KEY e'tiborga olinmaydi
+  DEEPSEEK_ENABLED: z.preprocess(noComment, z.enum(["0", "1"]).catch("0").default("0")),
   // Hisobotlar uchun tezkor model ("deepseek-chat" nomi 2026-07-24 da o'chirilgan)
   DEEPSEEK_MODEL: z.preprocess(noComment, z.string().default("deepseek-flash")),
   // Esse: OpenAI kaliti bo'lsa GPT qo'lyozmani o'qiydi, tahlil qiladi va xato topadi; DeepSeek qayta tekshiradi va taqriz yozadi.
@@ -64,7 +64,8 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     const msg = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
     throw new Error(`Env xato: ${msg}`);
   }
-  return parsed.data;
+  // DeepSeek o'chiq: kalit yo'qdek — esse, hisobot, qoldiq so'rovi va ogohlantirishlar unga murojaat qilmaydi
+  return parsed.data.DEEPSEEK_ENABLED === "1" ? parsed.data : { ...parsed.data, DEEPSEEK_API_KEY: undefined };
 }
 
 export const ENV = Symbol("ENV");

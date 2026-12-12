@@ -14,7 +14,6 @@ type AiEnv = Pick<
   | "OPENAI_REVIEW_MODEL"
   | "OPENAI_ESSAY_EFFORT"
   | "DEEPSEEK_API_KEY"
-  | "OPENROUTER_API_KEY"
   | "DEEPSEEK_ESSAY_MODEL"
   | "DEEPSEEK_ESSAY_EFFORT"
   | "GEMINI_API_KEY"
@@ -58,7 +57,6 @@ export function essayAi(env: AiEnv): EssayAi | null {
   if (!env.DEEPSEEK_API_KEY) return null;
   const deepseek = deepseekModel({
     apiKey: env.DEEPSEEK_API_KEY,
-    routerKey: env.OPENROUTER_API_KEY,
     model: env.DEEPSEEK_ESSAY_MODEL,
     effort: env.DEEPSEEK_ESSAY_EFFORT,
   });
