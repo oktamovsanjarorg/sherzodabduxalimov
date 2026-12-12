@@ -11,6 +11,13 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-12-desktop-fullscreen-fix",
+    title: "Kompyuterdagi Telegram'da kattalashtirish tugmasi ishlaydi",
+    items: [
+      "Telegram Desktop'da ilovani ochganda yuqoridagi <b>kattalashtirish / kichraytirish</b> tugmasi va <b>F11</b> endi ishlaydi. Oldin Telegram buyruqni qabul qilmayotgan edi.",
+    ],
+  },
+  {
     id: "2026-12-12-gpt-only",
     title: "AI endi faqat GPT'da",
     items: [

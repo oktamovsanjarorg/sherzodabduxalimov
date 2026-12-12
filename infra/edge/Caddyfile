@@ -33,8 +33,8 @@ app.sherzodabduxalimov.uz {
 		-Server
 	}
 
-	# Admin panel admin.sherzodabduxalimov.uz da
-	redir /admin* https://admin.sherzodabduxalimov.uz{uri} permanent
+	# Admin panel brauzerda admin.sherzodabduxalimov.uz da. Telegram ichida esa shu domenning /admin yo'lida ochiladi:
+	# Telegram Desktop boshqa domendagi sahifa buyruqlarini (kattalashtirish, «Orqaga») rad etadi
 
 	reverse_proxy onatili-web:80
 

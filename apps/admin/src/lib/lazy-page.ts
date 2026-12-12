@@ -1,6 +1,7 @@
 import { type ComponentType, lazy } from "react";
 
-const RELOAD_KEY = "chunk-reload";
+// Mini App bilan bir domenda ochilganda uning "chunk-reload" belgisi bilan aralashmasin
+const RELOAD_KEY = "admin-chunk-reload";
 const queue: (() => Promise<unknown>)[] = [];
 
 /**

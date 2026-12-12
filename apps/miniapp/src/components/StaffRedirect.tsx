@@ -18,6 +18,17 @@ async function takeAdminLink(): Promise<{ url: string }> {
   return ready && Date.now() - ready.at < FRESH_MS ? { url: ready.url } : api.adminLink();
 }
 
+/**
+ * Telegram Desktop (7.x) Mini App boshqa domenga o'tsa, o'sha sahifaning buyruqlarini rad etadi ("bad webapp origin"):
+ * kattalashtirish, F11, «Orqaga», rang ishlamaydi. Shu sabab Telegram ichida admin Mini App bilan bir domenda
+ * (app.../admin) ochiladi; brauzerdagi /admin havolasi avvalgidek admin domenida. Lokal dev'da ilovalar alohida portda
+ */
+export const sameOriginAdmin = (url: string, origin = window.location.origin) => {
+  if (!import.meta.env.PROD) return url;
+  const u = new URL(url);
+  return `${origin}${u.pathname}${u.search}${u.hash}`;
+};
+
 /** Admin sahifasi shu vaqtda javob bermasa, o'tish to'xtatiladi */
 const NAVIGATE_MS = 8_000;
 
@@ -36,7 +47,8 @@ export function StaffRedirect() {
   useEffect(() => {
     if (!url || !windowReady) return;
     const extra = telegramLaunchParams();
-    window.location.replace(extra ? `${url}&${extra}` : url);
+    const target = sameOriginAdmin(url);
+    window.location.replace(extra ? `${target}&${extra}` : target);
     // WebKit (iPhone, Linux Telegram) o'tish boshlangach ekranni muzlatadi: server javobi kechiksa logo qotib qoladi va
     // hech narsa chizilmaydi. window.stop() ekranni jonlantiradi: bir marta o'zimiz qayta urinamiz, keyin tugma chiqadi
     const timer = setTimeout(() => {
