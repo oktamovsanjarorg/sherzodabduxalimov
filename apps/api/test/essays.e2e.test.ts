@@ -366,6 +366,15 @@ describe("Esse: AI (bepul) va ustoz (pullik, qo'lyozma) (e2e)", () => {
     expect(log?.meta).toMatchObject({ total: 24, prev: { totalScore: 18 } });
     expect((await notifyQ.getJobs(["waiting", "delayed"])).some((j) => j.data.text.includes("qayta baholandi"))).toBe(true);
     expect((await voice()).statusCode).toBe(201);
-    await prisma.essay.deleteMany({ where: { id: { in: [e.id, busy.id] } } });
+
+    // «Baholash» ikki-uch marta tez bosildi (parallel so'rov): bitta baho, bitta audit, bitta xabar
+    const twice = await mk("AI_CHECKED");
+    await notifyQ.obliterate({ force: true });
+    const clicks = await Promise.all([1, 2, 3].map(() => req("POST", `/admin/hw-essays/${twice.id}/review`, body)));
+    expect(clicks.map((c) => c.json())).toEqual([{ totalScore: 18 }, { totalScore: 18 }, { totalScore: 18 }]);
+    expect(await prisma.essayReview.count({ where: { essayId: twice.id, source: "TEACHER" } })).toBe(1);
+    expect(await prisma.auditLog.count({ where: { action: "essay.review", entityId: twice.id } })).toBe(1);
+    expect((await notifyQ.getJobs(["waiting", "delayed"])).filter((j) => j.data.text.includes("ustoz ham tekshirdi"))).toHaveLength(1);
+    await prisma.essay.deleteMany({ where: { id: { in: [e.id, busy.id, twice.id] } } });
   });
 });

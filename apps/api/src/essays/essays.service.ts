@@ -41,6 +41,7 @@ import { awaitsRequeue } from "./ai-pause";
 import { BillingService, sniffImage } from "../billing/billing.service";
 import { AccessService } from "../access/access.service";
 import { ENV, type Env } from "../config/env";
+import { writeTeacherReview } from "./teacher-review-write";
 import { visibleToStudent } from "./visibility";
 import { NotifyService } from "../notify/notify.service";
 import { esc } from "../notify/telegram";
@@ -405,10 +406,15 @@ export class EssaysService implements OnModuleDestroy {
     const criteria = r.criteria.map((c) => ({ ...c, comment: d.criteria.find((x) => x.key === c.key)?.comment || null }));
     const total = r.total;
     // Qayta baholashda eski ustoz bahosi audit jurnalida qoladi (qaysi ball qo'yilgan edi, kim qo'ygan)
-    const prev = await this.prisma.essayReview.findFirst({
-      where: { essayId: id, source: "TEACHER" },
-      select: { totalScore: true, special: true, criteria: true, feedback: true, reviewerId: true, createdAt: true },
+    const written = await writeTeacherReview(this.prisma, {
+      id,
+      actorId,
+      data: { criteria, special: d.special, totalScore: total, feedback: d.feedback },
+      setReviewed: e.status !== "AI_CHECKED",
     });
+    // Xuddi shu baho (ikki marta bosildi): yozuv, audit va xabar takrorlanmaydi
+    if (!written) return { totalScore: total };
+    const { prev } = written;
     const first = aiMode ? !prev : e.status === "SUBMITTED";
     // Ustoz kiritgan esse: o'quvchi AI natijasini ko'rmagan, bu birinchi xabar
     const head = e.enteredById
@@ -420,15 +426,6 @@ export class EssaysService implements OnModuleDestroy {
         : first
           ? " tekshirildi"
           : " qayta baholandi";
-    await this.prisma.$transaction([
-      // Qayta baholansa: eski ustoz bahosi almashtiriladi
-      this.prisma.essayReview.deleteMany({ where: { essayId: id, source: "TEACHER" } }),
-      this.prisma.essayReview.create({
-        data: { essayId: id, source: "TEACHER", reviewerId: actorId, criteria, special: d.special, totalScore: total, feedback: d.feedback },
-      }),
-      // AI baholagan esse holatini saqlaydi; AI'siz baholangani «ustoz baholadi» bo'ladi
-      ...(e.status === "AI_CHECKED" ? [] : [this.prisma.essay.update({ where: { id }, data: { status: "REVIEWED" as const, error: null } })]),
-    ]);
     await this.prisma.auditLog.create({
       data: { actorId, action: "essay.review", entity: "Essay", entityId: id, meta: { total, prev: prev ? JSON.parse(JSON.stringify(prev)) : null } },
     });
