@@ -16,3 +16,5 @@ eval-data/
 
 # pnpm ui:audit natijalari
 .ui-audit/
+e2e/.results
+e2e/.report
