@@ -28,7 +28,8 @@ const bandsOf = (criteria: unknown) =>
 export async function childEssays(prisma: PrismaService, studentId: string, userId: string): Promise<ChildEssay[]> {
   const [own, tests] = await Promise.all([
     prisma.essay.findMany({
-      where: { userId, ...visibleToStudent, OR: [{ reviews: { some: { source: "TEACHER" } } }, { status: "AI_CHECKED" }] },
+      // AND: ikkala shart ham OR — obyektga yoyilsa ikkinchisi birinchisini (ko'rinish qoidasini) yozib yuborardi
+      where: { userId, AND: [visibleToStudent, { OR: [{ reviews: { some: { source: "TEACHER" } } }, { status: "AI_CHECKED" }] }] },
       orderBy: { createdAt: "desc" },
       take: 30,
       select: {
