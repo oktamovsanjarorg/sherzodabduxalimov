@@ -162,3 +162,23 @@ export function abilityT(responses: (0 | 1)[], weights: number[]): number {
   const t = 50 + ABILITY_SLOPE * Math.log(p / (1 - p));
   return Math.round(Math.max(0, Math.min(75, t)) * 10) / 10;
 }
+
+/*
+  ── Yumshatilgan test bali (2026-12-13) ──
+
+  Kalibrlashdan keyin oson savollar yengil (og'irlik < 1) bo'ladi, shuning uchun asosan oson savollarni
+  yechgan ko'pchilik o'quvchining bali oddiy foizdagidan pastga tushardi (30 natijadan keyin o'rtacha
+  −3,4 ball, yarmidan ko'pi bir darajaga tushgan). Endi ball ikki hisobning kattasi:
+    T = max(abilityT(javoblar, og'irliklar), abilityT(javoblar, hammasi 1))
+  Qiyin savollarni yechgan baribir qo'shimcha oladi, lekin hech kim oddiy foizdagi balidan past olmaydi.
+  Ikkala hisob ham to'g'ri javob qo'shilganda o'sadi, demak kattasi ham o'sadi; tepa chegara 75 o'zgarmaydi.
+*/
+export function milliyTestT(responses: (0 | 1)[], weights: number[]): number {
+  return Math.max(
+    abilityT(responses, weights),
+    abilityT(
+      responses,
+      responses.map(() => 1),
+    ),
+  );
+}

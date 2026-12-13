@@ -1,6 +1,6 @@
 import { essayTo75, milliyLevel } from "./content-types";
 import { sectionQuestions, type ExternalRasch, type ExternalRowInput, type ExternalSection, type ExternalSectionScore } from "./external-types";
-import { RASCH_MIN_SAMPLE, abilityT, calibrate, difficultyWeights } from "./rasch";
+import { RASCH_MIN_SAMPLE, calibrate, difficultyWeights, milliyTestT } from "./rasch";
 
 /**
  * Ona tili va adabiyot, Milliy sertifikat (49 katak: 1–35 test, 36–49 yozma qismlar).
@@ -42,7 +42,7 @@ export function milliyTotal(testScore: number | null, essayScore24: number | nul
 }
 
 /**
- * Milliy sertifikat bahosi (ilovadagi mock bilan bir xil, rasch.ts → abilityT):
+ * Milliy sertifikat bahosi (ilovadagi mock bilan bir xil, rasch.ts → milliyTestT):
  * kamida RASCH_MIN_SAMPLE qatnashchi bo'lsa savol qiyinliklari shu natijalardan kalibrlanadi va og'irlik
  * bo'ladi; kam bo'lsa hamma savol teng. Test bali bo'limlarga sertifikatdagidek bo'linadi: har bo'limga
  * o'sha bo'limda to'g'ri yechilgan savollar og'irligi ulushi (bo'limlar yig'indisi = test bali).
@@ -55,7 +55,7 @@ export function gradeMilliy(rows: ExternalRowInput[]): ExternalRasch {
   const b = calibrated ? calibrate(matrix).b : new Array<number>(L).fill(0);
   const w = calibrated ? difficultyWeights(b) : b.map(() => 1);
   rows.forEach((r, i) => {
-    const t = abilityT(matrix[i], w);
+    const t = milliyTestT(matrix[i], w);
     const got = (qs: number[]) => qs.reduce((s, q) => s + (matrix[i][q - 1] ? w[q - 1] : 0), 0);
     const all = got(range(1, L));
     r.testScore = t;

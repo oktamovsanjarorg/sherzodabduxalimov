@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { abilityT, calibrate, difficultyWeights, estimateTheta, raschT } from "./rasch";
+import { abilityT, calibrate, difficultyWeights, estimateTheta, milliyTestT, raschT } from "./rasch";
 
 /** Ma'lum qiyinlik va qobiliyatlardan simulyatsiya: model ularni qayta tiklay olishi kerak */
 function simulate(thetas: number[], bs: number[], seed = 7) {
@@ -60,5 +60,47 @@ describe("Rasch modeli", () => {
     const w = difficultyWeights([-2, -1, 0, 1, 2]);
     expect(w[4]).toBeGreaterThan(w[0]);
     expect(abilityT([0, 0, 0, 1, 1], w)).toBeGreaterThan(abilityT([1, 1, 0, 0, 0], w));
+  });
+});
+
+describe("yumshatilgan test bali (milliyTestT)", () => {
+  // 49 savol, qiyinliklari -2..2: og'irliklar 0,61..1,65 (kalibrlashdagi eng keng oraliq)
+  const L = 49;
+  const w = difficultyWeights(Array.from({ length: L }, (_, j) => -2 + (4 * j) / (L - 1)));
+  const ones = new Array<number>(L).fill(1);
+  const easyFirst = (k: number) => Array.from({ length: L }, (_, j) => (j < k ? 1 : 0)) as (0 | 1)[];
+  const hardFirst = (k: number) => Array.from({ length: L }, (_, j) => (j >= L - k ? 1 : 0)) as (0 | 1)[];
+
+  it("hech kim oddiy foizdagi balidan past olmaydi", () => {
+    for (let k = 0; k <= L; k++) {
+      expect(milliyTestT(easyFirst(k), w)).toBeGreaterThanOrEqual(abilityT(easyFirst(k), ones));
+      expect(milliyTestT(hardFirst(k), w)).toBeGreaterThanOrEqual(abilityT(hardFirst(k), ones));
+    }
+  });
+
+  it("qiyin savol yechgan baribir qo'shimcha oladi", () => {
+    expect(milliyTestT(hardFirst(30), w)).toBeGreaterThan(milliyTestT(easyFirst(30), w));
+  });
+
+  it("ko'proq to'g'ri javob hech qachon kamroq ball bermaydi; 75 dan oshmaydi", () => {
+    let x = 11;
+    const rnd = () => (x = (x * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
+    for (let t = 0; t < 300; t++) {
+      const r = Array.from({ length: L }, () => (rnd() < 0.6 ? 1 : 0)) as (0 | 1)[];
+      const s = milliyTestT(r, w);
+      expect(s).toBeLessThanOrEqual(75);
+      const j = r.indexOf(0);
+      if (j < 0) continue;
+      const more = [...r] as (0 | 1)[];
+      more[j] = 1;
+      expect(milliyTestT(more, w)).toBeGreaterThanOrEqual(s);
+    }
+    expect(milliyTestT(easyFirst(L), w)).toBe(75);
+  });
+
+  it("49 savollik testda: 37 ta → kamida 65,4 (A), 44 va 45 ta → 75", () => {
+    expect(milliyTestT(easyFirst(37), w)).toBe(65.4);
+    expect(milliyTestT(easyFirst(44), w)).toBe(75);
+    expect(milliyTestT(easyFirst(45), w)).toBe(75);
   });
 });
