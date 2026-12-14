@@ -52,5 +52,11 @@ export default defineConfig({
       env: { VITE_DEV_INIT_DATA: "" },
       reuseExistingServer: false,
     },
+    {
+      // Admin panel: telefonda kesilib qolish testi (admin-mobile.spec.ts)
+      command: "pnpm --filter @onatili/admin dev",
+      url: "http://127.0.0.1:5181/admin/",
+      reuseExistingServer: false,
+    },
   ],
 });
