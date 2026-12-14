@@ -30,7 +30,7 @@ describe("Ota-ona paneli: haqiqiy ma'lumotdagi holatlar (e2e)", () => {
 
   it("butun guruhga bir xil «1» qo'yilgan kun baho hisoblanmaydi", async () => {
     const g = await prisma.group.create({ data: { name: GROUP } });
-    const sps = [];
+    const sps: { id: string; userId: string }[] = [];
     for (const id of IDS) {
       const s = await login(app, id, `O'quvchi${id % 10}`);
       sps.push(await prisma.studentProfile.update({ where: { userId: s.userId }, data: { groupId: g.id } }));
@@ -68,6 +68,25 @@ describe("Ota-ona paneli: haqiqiy ma'lumotdagi holatlar (e2e)", () => {
     expect(d2.tests).toEqual([]);
     expect(d2.pendingTests).toMatchObject([{ title: "Yopiq mock" }]);
     expect(d2.essays).toMatchObject([{ title: "Vatan", source: "ai", score: 15 }]);
+
+    // E'lon qilinmagan guruh essesi (ustoz baholagan) va ustoz kiritib faqat AI tekshirgani ota-onaga ko'rinmaydi
+    const uid = sps[0]!.userId;
+    const batch = await prisma.essayBatch.create({ data: { groupName: GROUP, prompt: "Kitob" } });
+    const grouped = await prisma.essay.create({
+      data: { userId: uid, prompt: "Kitob", text: "...", status: "AI_CHECKED", batchId: batch.id, enteredById: uid },
+    });
+    await prisma.essayReview.create({ data: { essayId: grouped.id, source: "TEACHER", totalScore: 18, criteria: [] } });
+    const entered = await prisma.essay.create({
+      data: { userId: uid, prompt: "Ona", text: "...", status: "AI_CHECKED", enteredById: uid },
+    });
+    await prisma.essayReview.create({ data: { essayId: entered.id, source: "AI", totalScore: 12, criteria: [] } });
+    const essays = async () => (await app.inject({ method: "GET", url: `/api/me/children/${sps[0]!.id}`, headers: P })).json().essays as { title: string }[];
+    expect((await essays()).map((x) => x.title)).toEqual(["Vatan"]);
+    // «E'lon qilish»dan keyin guruh essesi va bahosi ko'rinadi
+    await prisma.essayBatch.update({ where: { id: batch.id }, data: { publishedAt: new Date() } });
+    expect(await essays()).toEqual(expect.arrayContaining([expect.objectContaining({ title: "Kitob", source: "teacher", score: 18 })]));
+    expect((await essays()).map((x) => x.title).sort()).toEqual(["Kitob", "Vatan"]);
+    await prisma.essayBatch.delete({ where: { id: batch.id } });
     await prisma.externalTest.delete({ where: { id: t.id } });
   });
 
