@@ -9,6 +9,7 @@ import { ExternalImportService } from "./external-import.service";
 import { ExternalKeyService } from "./external-key.service";
 import { ExternalMergeService } from "./external-merge.service";
 import { ExternalRegradeService } from "./external-regrade.service";
+import { ExternalStudentService } from "./external-student.service";
 import { ExternalService } from "./external.service";
 import { OfflineEssayAiService } from "./offline-essay-ai.service";
 import { OfflineEssayController } from "./offline-essay.controller";
@@ -134,7 +135,7 @@ export class AdminExternalController {
 @Controller("me/external")
 export class MyExternalController {
   constructor(
-    private readonly svc: ExternalService,
+    private readonly svc: ExternalStudentService,
     private readonly essays: OfflineEssayService,
   ) {}
 
@@ -164,6 +165,7 @@ export class MyExternalController {
   controllers: [AdminExternalController, MyExternalController, OfflineEssayController],
   providers: [
     ExternalService,
+    ExternalStudentService,
     ExternalFindService,
     ExternalRegradeService,
     ExternalImportService,
@@ -174,6 +176,6 @@ export class MyExternalController {
     OfflineEssayService,
     OfflineEssayReviewService,
   ],
-  exports: [ExternalService],
+  exports: [ExternalService, ExternalStudentService],
 })
 export class ExternalModule {}
