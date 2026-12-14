@@ -32,6 +32,7 @@ import { defaultMonthlyFee, effectiveFee } from "../billing/fee";
 import { effective, paidNowWhere, pickPayment } from "../billing/offline-period";
 import { fillStartedOn, payStateOf, payStateSelect } from "../billing/offline-state";
 import { NotifyService, type Keyboard } from "../notify/notify.service";
+import { mergeDuplicate } from "./merge-duplicate";
 import { moveStudentWork } from "./merge-work";
 import { contactRows, contactsInclude, infoView } from "./student-info.service";
 import { esc } from "../notify/telegram";
@@ -552,6 +553,38 @@ export class StudentsService {
     await this.mergeInto(placeholder.user.id, real.user.id, actorId);
     await this.clearNotice(studentId, `🔗 ${fullName(placeholder.user)} bilan birlashtirildi`, fullName(real.user));
     return { ok: true, name: fullName(placeholder.user) };
+  }
+
+  /**
+   * Bitta o'quvchining ikkinchi Telegram hisobi (`dropStudentId`) `studentId` ga qo'shiladi: natijalar, davomat,
+   * to'lovlar va ota-onalar bitta joyda. Ikkinchi hisob o'chadi; u bilan botga kirsa yangi o'quvchi bo'lib chiqadi.
+   */
+  async mergeTelegramDuplicate(actorId: string, studentId: string, dropStudentId: string) {
+    if (studentId === dropStudentId) throw new BadRequestException("Bir xil hisob");
+    const [keep, drop] = await Promise.all(
+      [studentId, dropStudentId].map((id) =>
+        this.prisma.studentProfile.findUnique({
+          where: { id },
+          select: { id: true, user: { select: { id: true, role: true, telegramId: true, firstName: true, lastName: true } } },
+        }),
+      ),
+    );
+    if (!keep || !drop) throw new NotFoundException("O'quvchi topilmadi");
+    if ([keep, drop].some((s) => s.user.role !== "STUDENT" || s.user.telegramId === null))
+      throw new BadRequestException("Ikkala hisob ham botga kirgan o'quvchi bo'lishi kerak");
+    await this.prisma.$transaction(async (tx) => {
+      await mergeDuplicate(tx, { userId: keep.user.id, studentId: keep.id }, { userId: drop.user.id, studentId: drop.id });
+      await tx.auditLog.create({
+        data: {
+          actorId,
+          action: "student.merge_duplicate",
+          entity: "StudentProfile",
+          entityId: keep.id,
+          meta: { from: drop.id, telegramId: String(drop.user.telegramId) },
+        },
+      });
+    });
+    return { ok: true, name: fullName(drop.user) };
   }
 
   /** Ustoz ko'rib chiqdi: guruhga qo'shadi (groupId) yoki online o'quvchi sifatida qoldiradi (null) */

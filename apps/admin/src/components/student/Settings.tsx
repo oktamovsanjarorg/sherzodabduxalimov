@@ -8,6 +8,7 @@ import { can } from "../../lib/session";
 import { useToast } from "../../lib/toast";
 import { Field } from "../ui";
 import { EditButton } from "./Info";
+import { StudentMerge } from "./Merge";
 import { Section } from "./shared";
 
 /** Sozlamalar: guruh, boshlagan sana, ilovaga kirish, bloklash, o'chirish. Kirish va bloklash faqat egaga */
@@ -18,6 +19,7 @@ export function StudentSettings({ s }: { s: StudentDetail }) {
       <Basics s={s} />
       {isTeacher && <Access s={s} />}
       {isTeacher && <Block s={s} />}
+      {isTeacher && s.telegramLinked && <StudentMerge s={s} />}
       <Delete s={s} isTeacher={isTeacher} />
     </div>
   );
