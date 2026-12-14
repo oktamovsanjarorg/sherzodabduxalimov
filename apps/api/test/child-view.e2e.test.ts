@@ -30,7 +30,7 @@ describe("Ota-ona paneli: haqiqiy ma'lumotdagi holatlar (e2e)", () => {
 
   it("butun guruhga bir xil «1» qo'yilgan kun baho hisoblanmaydi", async () => {
     const g = await prisma.group.create({ data: { name: GROUP } });
-    const sps = [];
+    const sps: { id: string; userId: string }[] = [];
     for (const id of IDS) {
       const s = await login(app, id, `O'quvchi${id % 10}`);
       sps.push(await prisma.studentProfile.update({ where: { userId: s.userId }, data: { groupId: g.id } }));
