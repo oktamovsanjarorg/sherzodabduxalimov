@@ -67,6 +67,14 @@ export class StudentsController {
     return this.svc.linkToPlaceholder(u.sub, id, parse(z.object({ placeholderStudentId: z.string().min(1) }), b).placeholderStudentId);
   }
 
+  /** Bitta o'quvchining ikkinchi Telegram hisobi shu hisobga qo'shiladi. Qaytarib bo'lmaydi: faqat ega */
+  @Perm("STUDENT_ACCESS")
+  @Post("students/:id/merge")
+  @HttpCode(200)
+  merge(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() b: unknown) {
+    return this.svc.mergeTelegramDuplicate(u.sub, id, parse(z.object({ dropStudentId: z.string().min(1) }), b).dropStudentId);
+  }
+
   @Post("students") create(@CurrentUser() u: JwtUser, @Body() b: unknown) {
     return this.svc.create(u.sub, parse(studentNewInput, b));
   }

@@ -11,6 +11,13 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-14-merge-telegram-duplicate",
+    title: "Bitta o'quvchining ikki Telegram hisobini birlashtirish",
+    items: [
+      "O'quvchi ikki xil telefondan (ikki Telegram hisobidan) kirgan bo'lsa, natijasi bir hisobda, ota-onasi esa boshqasida qolib ketardi. Endi <b>O'quvchi → Sozlamalar → Ikkinchi Telegram hisobini qo'shish</b>da ikkinchi hisobni tanlang: natijalar, davomat, to'lovlar va ota-onalar bitta hisobga o'tadi.",
+    ],
+  },
+  {
     id: "2026-12-12-desktop-fullscreen-fix",
     title: "Kompyuterdagi Telegram'da kattalashtirish tugmasi ishlaydi",
     items: [
