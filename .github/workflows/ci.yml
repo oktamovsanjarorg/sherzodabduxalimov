@@ -72,7 +72,7 @@ jobs:
         run: pnpm test
 
   # Brauzer smoke (samarqand-matematika'dagi "Browser (Playwright)" bilan bir xil tuzilish).
-  # Hozircha auto-deploy uni kutmaydi (scripts/auto-deploy.sh REQUIRED); barqarorligi ko'rilgach qo'shiladi.
+  # Auto-deploy uni ham kutadi (scripts/auto-deploy.sh REQUIRED): brauzerda buzilgan versiya prodga chiqmaydi.
   e2e:
     name: Browser (Playwright)
     runs-on: ubuntu-latest
