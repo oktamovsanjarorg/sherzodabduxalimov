@@ -17,6 +17,8 @@ async function cleanup() {
   await prisma.question.deleteMany({ where: { text: { startsWith: TAG } } });
   await prisma.passage.deleteMany({ where: { title: { startsWith: TAG } } });
   await prisma.user.deleteMany({ where: { telegramId: { in: Object.values(TG).map(BigInt) } } });
+  // Rasch testlaridagi sintetik o'quvchilar (oldingi yiqilgan yugurishdan qolgan bo'lishi mumkin)
+  await prisma.user.deleteMany({ where: { firstName: { startsWith: `${TAG}-` } } });
 }
 
 describe("Milliy sertifikat formatidagi mock (e2e)", () => {
@@ -243,6 +245,48 @@ describe("Milliy sertifikat formatidagi mock (e2e)", () => {
     expect(onlyEasy.calibrated).toBe(true);
     expect(onlyEasy.sampleSize).toBeGreaterThanOrEqual(40);
     expect(both.scaled).toBeGreaterThan(onlyEasy.scaled);
+    // Yumshatilgan ball: oson savolni yechgan oddiy foizdagi balidan (1/2 → 50) past olmaydi
+    expect(onlyEasy.scaled).toBeGreaterThanOrEqual(50);
+    await prisma.user.deleteMany({ where: { id: { in: users.map((u) => u.id) } } });
+  });
+
+  it("topshirgan paytdagi ball muzlatiladi: keyingi natijalar uni pasaytirmaydi", async () => {
+    // Hozir qPunct qiyin (og'ir): faqat uni yechgan o'quvchi oddiy foizdan (50) yuqori oladi
+    const st = (await req("POST", `/tests/${testId}/attempts`, undefined, S)).json();
+    await req("PUT", `/attempts/${st.id}/answers/${qPunct}`, { textAnswer: "« » : „ , “ ." }, S);
+    const before = (await req("POST", `/attempts/${st.id}/submit`, undefined, S)).json().milliy.test;
+    expect(before.calibrated).toBe(true);
+    expect(before.scaled).toBeGreaterThan(50);
+    const saved = await prisma.attempt.findUniqueOrThrow({ where: { id: st.id } });
+    expect(saved.milliyTestScore).toBe(before.scaled);
+
+    // Keyin kelgan 60 ta natijada qPunct oson, qMcq qiyin bo'ladi: qayta kalibrlash qPunct og'irligini tushiradi
+    const users = await Promise.all(
+      Array.from({ length: 60 }, (_, i) => prisma.user.create({ data: { telegramId: BigInt(900000800 + i), firstName: `${TAG}-f${i}`, role: "STUDENT" } })),
+    );
+    for (const [i, u] of users.entries()) {
+      await prisma.attempt.create({
+        data: {
+          userId: u.id,
+          testId,
+          status: "SUBMITTED",
+          finishedAt: new Date(),
+          answers: {
+            create: [
+              { questionId: qMcq, isCorrect: i % 5 === 0, optionIds: [] },
+              { questionId: qPunct, isCorrect: i % 20 !== 0, optionIds: [] },
+            ],
+          },
+        },
+      });
+    }
+    await app.get(RaschService).calibrateTest(testId);
+    const tqs = await prisma.testQuestion.findMany({ where: { testId, questionId: { in: [qMcq, qPunct] } } });
+    const b = Object.fromEntries(tqs.map((q) => [q.questionId, q.raschB!]));
+    expect(b[qPunct]).toBeLessThan(b[qMcq]); // endi qPunct oson
+
+    const after = (await req("GET", `/attempts/${st.id}`, undefined, S)).json().milliy.test;
+    expect(after.scaled).toBe(before.scaled);
     await prisma.user.deleteMany({ where: { id: { in: users.map((u) => u.id) } } });
   });
 });

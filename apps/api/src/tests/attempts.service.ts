@@ -19,7 +19,7 @@ import type { JwtUser } from "../auth/decorators";
 import { ContentService } from "../content/content.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { DEADLINE_GRACE_MS, isAnswerCorrect, isPastDeadline, seededShuffle } from "./grading";
-import { milliyOf } from "./milliy";
+import { milliyOf, milliySelect } from "./milliy";
 import { RaschService } from "./rasch.service";
 import { toVoiceView } from "../voice/voice.service";
 
@@ -219,8 +219,14 @@ export class AttemptsService {
         });
       }
     });
-    // Rasch: yangi natija bilan savol qiyinliklari va μ, σ qayta hisoblanadi
-    if (finalized && a.test.gradingScale === "MILLIY_SERTIFIKAT") this.rasch.calibrateSoon(a.testId);
+    if (finalized && a.test.gradingScale === "MILLIY_SERTIFIKAT") {
+      // Topshirgan paytdagi test bali muzlatiladi: keyin kelgan natijalar (kalibrlash) uni pasaytirmaydi
+      const row = await this.prisma.attempt.findUniqueOrThrow({ where: { id: a.id }, select: milliySelect });
+      const m = milliyOf(row);
+      if (m) await this.prisma.attempt.update({ where: { id: a.id }, data: { milliyTestScore: m.test.scaled } });
+      // Rasch: yangi natija bilan savol qiyinliklari va μ, σ qayta hisoblanadi
+      this.rasch.calibrateSoon(a.testId);
+    }
   }
 
   private toState(a: AttemptFull): AttemptState {

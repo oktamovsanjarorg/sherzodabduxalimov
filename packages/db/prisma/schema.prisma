@@ -378,18 +378,20 @@ enum AttemptStatus {
 }
 
 model Attempt {
-  id         String          @id @default(cuid())
-  userId     String
-  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  testId     String
-  test       Test            @relation(fields: [testId], references: [id], onDelete: Cascade)
-  status     AttemptStatus   @default(IN_PROGRESS)
-  startedAt  DateTime        @default(now())
-  deadlineAt DateTime? // server vaqti bo'yicha
-  finishedAt DateTime?
-  score      Float?
-  maxScore   Float?
-  answers    AttemptAnswer[]
+  id              String          @id @default(cuid())
+  userId          String
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  testId          String
+  test            Test            @relation(fields: [testId], references: [id], onDelete: Cascade)
+  status          AttemptStatus   @default(IN_PROGRESS)
+  startedAt       DateTime        @default(now())
+  deadlineAt      DateTime? // server vaqti bo'yicha
+  finishedAt      DateTime?
+  score           Float?
+  maxScore        Float?
+  /// Milliy sertifikat: topshirgan paytdagi test qismi bali (0..75). Keyingi kalibrlash balni bundan pasaytirmaydi
+  milliyTestScore Float?
+  answers         AttemptAnswer[]
 
   @@index([userId, testId])
 }
