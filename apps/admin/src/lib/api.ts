@@ -169,9 +169,9 @@ export const api = {
   externalTests: () => request<{ tests: ExternalTestSummary[] }>("/admin/external-tests"),
   externalTest: (id: string) => request<ExternalTestDetail>(`/admin/external-tests/${id}`),
   externalRanking: (days: number) => request<ExternalRankingRow[]>(`/admin/external-tests/ranking?days=${days}`),
-  externalCsvPreview: (d: { fileName: string; base64: string; title: string | null }) =>
+  externalCsvPreview: (d: { fileName: string; base64: string; title: string | null; targetId?: string }) =>
     request<ExternalPreview>("/admin/external-tests/csv/preview", json("POST", d)),
-  externalCsvImport: (d: { fileName: string; base64: string; title: string | null }) =>
+  externalCsvImport: (d: { fileName: string; base64: string; title: string | null; targetId?: string }) =>
     request<{ id: string; created: number; updated: number; matched: number }>("/admin/external-tests/csv/import", json("POST", d)),
   externalLink: (testId: string, resultId: string, studentId: string | null) =>
     request(`/admin/external-tests/${testId}/results/${resultId}`, json("PATCH", { studentId })),
@@ -185,6 +185,13 @@ export const api = {
   externalNotify: (id: string) => request<{ students: number; parents: number }>(`/admin/external-tests/${id}/notify`, json("POST")),
   externalRegrade: (id: string) =>
     request<{ total: number; raised: number; unchanged: number; lowered: number }>(`/admin/external-tests/${id}/regrade`, json("POST")),
+  externalKey: (id: string, changes: { q: number; key: string | null }[]) =>
+    request<{ total: number; raised: number; lowered: number; unchanged: number; keyEdits: Record<string, string> }>(
+      `/admin/external-tests/${id}/key`,
+      json("PATCH", { changes }),
+    ),
+  externalMerge: (id: string, sourceId: string) =>
+    request<{ moved: number; conflicts: number; unmatched: number }>(`/admin/external-tests/${id}/merge`, json("POST", { sourceId })),
   externalDelete: (id: string) => request(`/admin/external-tests/${id}`, { method: "DELETE" }),
   externalFind: (q: string) => request<ExternalFindRow[]>(`/admin/external-tests/find?q=${encodeURIComponent(q)}`),
   /**

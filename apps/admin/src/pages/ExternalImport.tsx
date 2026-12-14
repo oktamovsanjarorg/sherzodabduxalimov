@@ -1,9 +1,10 @@
 import { RASCH_MIN_SAMPLE, type ExternalPreview, formatScore, importFileKind } from "@onatili/shared";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileUp } from "lucide-react";
 import { useRef, useState } from "react";
 import { Field, Modal, Spinner } from "../components/ui";
 import { api, errMsg } from "../lib/api";
+import { fmtDate } from "../lib/format";
 import { useToast } from "../lib/toast";
 
 type Picked = { fileName: string; base64: string };
@@ -18,6 +19,23 @@ async function fileBase64(f: File) {
   return btoa(bin);
 }
 
+/** «Qaysi testga»: bo'sh qiymat = yangi test (yoki fayl nomi bir xil bo'lsa o'sha test) */
+function TargetSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const list = useQuery({ queryKey: ["external"], queryFn: api.externalTests });
+  return (
+    <Field label="Qaysi testga" hint="Fayl nomi boshqacha bo'lsa ham, tanlangan test yangilanadi: esse ballari yo'qolmaydi.">
+      <select className="input" value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">Yangi test (yoki fayl nomi bir xil bo'lsa o'sha test)</option>
+        {list.data?.tests.map((x) => (
+          <option key={x.id} value={x.id}>
+            {x.title} · {fmtDate(x.importedAt)}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+}
+
 /** Offline test natijalarini import qilish: skaner eksporti yoki matritsa, CSV yoki Excel (.xlsx) */
 
 export function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: (id: string) => void }) {
@@ -25,16 +43,17 @@ export function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: 
   const qc = useQueryClient();
   const [file, setFile] = useState<Picked | null>(null);
   const [title, setTitle] = useState("");
+  const [targetId, setTargetId] = useState("");
   const [preview, setPreview] = useState<ExternalPreview | null>(null);
   const [bad, setBad] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const check = useMutation({
-    mutationFn: (f: Picked) => api.externalCsvPreview({ ...f, title: title || null }),
+    mutationFn: (f: Picked) => api.externalCsvPreview({ ...f, title: title || null, targetId: targetId || undefined }),
     onSuccess: setPreview,
     onError: (e) => toast(errMsg(e), "error"),
   });
   const save = useMutation({
-    mutationFn: (f: Picked) => api.externalCsvImport({ ...f, title: title || null }),
+    mutationFn: (f: Picked) => api.externalCsvImport({ ...f, title: title || null, targetId: targetId || undefined }),
     onSuccess: (r) => {
       toast(`Import qilindi: ${r.matched} ta o'quvchi topildi. «E'lon qilish»gacha o'quvchilar ko'rmaydi`);
       qc.invalidateQueries({ queryKey: ["external"] });
@@ -56,7 +75,7 @@ export function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: 
           </button>
           {preview ? (
             <button className="btn-primary" disabled={save.isPending} onClick={() => file && save.mutate(file)}>
-              {preview.test.alreadyImported ? "Yangilash" : "Import qilish"} ({preview.rows.length})
+              {preview.test.target ? "Yangilash" : "Import qilish"} ({preview.rows.length})
             </button>
           ) : (
             <button className="btn-primary" disabled={check.isPending || !file} onClick={() => file && check.mutate(file)}>
@@ -93,6 +112,13 @@ export function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: 
             Qabul qilinadi: CSV va Excel (.xlsx). PDF yoki Word bo'lsa, skaner dasturidan CSV yoki Excel qilib eksport qiling.
           </p>
         )}
+        <TargetSelect
+          value={targetId}
+          onChange={(v) => {
+            setTargetId(v);
+            setPreview(null);
+          }}
+        />
         <Field
           label="Test nomi"
           hint="Ikki xil fayl qabul qilinadi: skaner eksporti (Q 1 Marks… va «Sertifikat» bo'limlari bilan: Milliy sertifikat bali va darajasi hisoblanadi) yoki natijalar saytidagi «Matritsa (CSV)» (faqat to'g'ri/xato). Bo'sh qoldirsangiz, nom fayldan olinadi."
@@ -118,8 +144,11 @@ export function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: 
                 ; esse bu faylda yo'q, daraja faqat test qismidan.
               </p>
             )}
-            {preview.test.alreadyImported && (
-              <p className="mt-1 text-ink-3">Bu test oldin import qilingan: natijalar yangilanadi, qo'lda bog'laganlaringiz saqlanadi.</p>
+            {preview.test.target && (
+              <p className="mt-1 text-ink-3">
+                «{preview.test.target.title}» yangilanadi: kiritilgan esse ballari va qo'lda bog'laganlaringiz saqlanadi; ilovada o'zgartirilgan kalit
+                tozalanadi (fayldagi kalit olinadi).
+              </p>
             )}
           </div>
           <ul className="max-h-72 divide-y divide-line overflow-y-auto rounded-lg border border-line text-sm">

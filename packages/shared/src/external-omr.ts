@@ -15,6 +15,8 @@ export interface OmrParsed {
   sections: ExternalSection[];
   /** Sertifikat bo'limlari bor: Milliy sertifikat shkalasida baholanadi */
   milliy: boolean;
+  /** Har savol kaliti (eng ko'p uchragan "Q n Key" qiymati); harf bo'lmasa "" */
+  answerKey: string[];
   rows: ExternalRowInput[];
 }
 
@@ -44,6 +46,7 @@ export function parseOmrExport(text: string, takenAt: string | null): OmrParsed 
   const N = marks.length;
   const options = new Map(head.map((h, i) => [h.toLowerCase().replace(/\s+/g, " "), i]));
   const optCol = marks.map(([q]) => options.get(`q ${q} options`) ?? -1);
+  const keyCol = marks.map(([q]) => options.get(`q ${q} key`) ?? -1);
   const nameCol = col(/^(имя|ism|name|f\.?i\.?sh|фио)$/i);
   const examCol = col(/^(экзамен|exam)$/i);
   const secCols = head.map((h, i) => [SECTION.exec(h), i] as const).filter(([m]) => m) as [RegExpExecArray, number][];
@@ -51,6 +54,12 @@ export function parseOmrExport(text: string, takenAt: string | null): OmrParsed 
   const cells = lines.slice(1).map((l) => splitCsv(l, sep));
   const answersOf = (c: string[]) => marks.map(([, i], k) => (Number(c[i]?.trim()) > 0 ? "c" : optCol[k] >= 0 && !c[optCol[k]]?.trim() ? "b" : "w")).join("");
   const all = cells.map((c) => ({ c, answers: answersOf(c) }));
+  const letter = (v: string | undefined) => {
+    const t = (v ?? "").trim().toUpperCase();
+    return /^[A-H]{1,4}$/.test(t) ? t : "";
+  };
+  const choicesOf = (c: string[]) => optCol.map((i) => (i >= 0 ? letter(c[i]) : ""));
+  const answerKey = keyCol.map((i) => (i >= 0 ? mostCommon(cells.map((c) => letter(c[i])).filter(Boolean)) : ""));
 
   // Bo'limlar: oraliqni fayldagi yig'indi bilan tasdiqlaymiz, mos kelmasa oxirgisini cho'zamiz
   const correctIn = (a: string, from: number, to: number) => [...a.slice(from - 1, to)].filter((x) => x === "c").length;
@@ -88,10 +97,17 @@ export function parseOmrExport(text: string, takenAt: string | null): OmrParsed 
       testScore: null,
       sections: sections.map((s) => sectionScore(s, answers)),
       answers,
+      choices: choicesOf(c),
       submittedAt: takenAt,
       durationSec: null,
     };
   });
   const exam = examCol >= 0 ? (cells.find((c) => c[examCol]?.trim())?.[examCol].trim() ?? null) : null;
-  return { exam, questionCount: N, sections, milliy: sections.length > 0, rows };
+  return { exam, questionCount: N, sections, milliy: sections.length > 0, answerKey, rows };
+}
+
+function mostCommon(xs: string[]): string {
+  const n = new Map<string, number>();
+  for (const x of xs) n.set(x, (n.get(x) ?? 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
 }

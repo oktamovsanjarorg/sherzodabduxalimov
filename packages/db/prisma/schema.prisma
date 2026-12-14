@@ -828,6 +828,10 @@ model ExternalTest {
   publishedAt   DateTime?
   /// Yozma ish mavzusi (vaziyat matni): offline esseni AI tekshirishi uchun
   essayPrompt   String?
+  /// Skaner eksportidagi kalit: har savol to'g'ri harfi ("" harfsiz savol). Eski importlarda bo'sh
+  answerKey     String[]         @default([])
+  /// Ustoz keyin o'zgartirgan kalit: {"25": "B", "30": "annul"}. Qayta importda tozalanadi (fayl asosiy)
+  keyEdits      Json             @default("{}")
   /// «AI ham baholasin»: varoq yuklangach AI o'zi taxminiy baho beradi (mavzu yozilgan bo'lsa). Yakuniy ball baribir ustozniki
   essayAi       Boolean          @default(true)
   results       ExternalResult[]
@@ -867,6 +871,10 @@ model ExternalResult {
   sections    Json            @default("[]")
   /// Har savol bitta harf: c to'g'ri, w xato, b bo'sh, v bekor, p qisman, - yo'q
   answers     String
+  /// Skaner bergan asl baho (c/w/b): kalit o'zgarsa javoblar shundan qayta hisoblanadi
+  scanAnswers String?
+  /// O'quvchi belgilagan harflar, har savolga bittadan ("" belgilanmagan)
+  choices     String[]        @default([])
   submittedAt DateTime?
   durationSec Int?
   /// "Natija tayyor" xabari shu o'quvchi (va ota-onasi)ga yuborilgan payt

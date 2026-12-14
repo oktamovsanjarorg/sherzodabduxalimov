@@ -1,25 +1,15 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@onatili/db";
 import {
   ESSAY_RUBRIC,
   ESSAY_SPECIAL,
-  NAME_MATCH_THRESHOLD,
-  nameMatchScore,
-  gradeMilliy,
-  isOmrExport,
-  milliyTotal,
   questionPoints,
   sectionQuestions,
-  parseOmrExport,
-  parseTestMatrix,
-  type ExternalPreview,
   type ExternalRasch,
   type ExternalRankingRow,
-  type ExternalRowInput,
   type ExternalSection,
   type ExternalSectionScore,
   type ExternalTestDetail,
-  type ExternalTestInput,
   type ExternalTestSummary,
   type MyExternalResult,
   type MyExternalResultDetail,
@@ -34,16 +24,12 @@ import { TrashService } from "../trash/trash.service";
 import { VoiceService, toVoiceView } from "../voice/voice.service";
 import type { StoredReview } from "./offline-essay-runner";
 
-const rasch = (i: ExternalTestInput) => (i.rasch ?? Prisma.DbNull) as Prisma.InputJsonValue | typeof Prisma.DbNull;
 const fullName = (u: { firstName: string; lastName: string | null }) => [u.firstName, u.lastName].filter(Boolean).join(" ");
 const round1 = (x: number) => Math.round(x * 10) / 10;
 const avg = (xs: number[]) => (xs.length ? round1(xs.reduce((s, x) => s + x, 0) / xs.length) : null);
 
-type Match = { studentId: string; name: string; how: "username" | "name" };
-
 /**
- * Offline test natijalari: CSV matritsa fayli orqali import qilinadi.
- * O'quvchi username, keyin ism bo'yicha topiladi.
+ * Offline test natijalari: ko'rish, bog'lash, e'lon qilish (import: ExternalImportService).
  */
 @Injectable()
 export class ExternalService {
@@ -54,167 +40,6 @@ export class ExternalService {
     private readonly voices: VoiceService,
     @Inject(ENV) private readonly env: Env,
   ) {}
-
-  // ---------------- CSV import ----------------
-
-  fromCsv(d: { fileName: string; title: string | null; content: string }): ExternalTestInput {
-    if (isOmrExport(d.content)) return this.fromOmr(d);
-    let parsed;
-    try {
-      parsed = parseTestMatrix(d.content);
-    } catch (e) {
-      throw new BadRequestException(e instanceof Error ? e.message : "Faylni o'qib bo'lmadi");
-    }
-    // "test-K7P2QX-matritsa.csv" -> K7P2QX; bo'lmasa fayl nomi
-    const code = /test-([A-Z0-9]{4,12})/i.exec(d.fileName)?.[1]?.toUpperCase() ?? d.fileName.replace(/\.[^.]+$/, "").slice(0, 60);
-    return {
-      source: "CSV",
-      code,
-      title: d.title?.trim() || `Test ${code}`,
-      subject: null,
-      questionCount: parsed.questionCount,
-      sections: [],
-      rasch: null,
-      rows: parsed.rows,
-    };
-  }
-
-  /** Skaner eksporti (Mock22_2026-09-01.csv): bo'limlar va Milliy sertifikat bahosi bilan */
-  private fromOmr(d: { fileName: string; title: string | null; content: string }): ExternalTestInput {
-    const date = /(\d{4}-\d{2}-\d{2})/.exec(d.fileName)?.[1] ?? null;
-    let p;
-    try {
-      p = parseOmrExport(d.content, date);
-    } catch (e) {
-      throw new BadRequestException(e instanceof Error ? e.message : "Faylni o'qib bo'lmadi");
-    }
-    const rasch = p.milliy ? gradeMilliy(p.rows) : null;
-    const code = d.fileName.replace(/\.[^.]+$/, "").slice(0, 60);
-    const when = date ? ` · ${date.split("-").reverse().join(".")}` : "";
-    const title = d.title?.trim() || `${p.exam ?? code}${when}`;
-    return { source: "CSV", code, title, subject: null, questionCount: p.questionCount, sections: p.sections, rasch, rows: p.rows };
-  }
-
-  // ---------------- O'quvchini topish ----------------
-
-  private async matcher() {
-    const students = await this.prisma.studentProfile.findMany({
-      where: { user: { role: "STUDENT" } },
-      select: { id: true, user: { select: { firstName: true, lastName: true, username: true } } },
-    });
-    const byUser = new Map(students.filter((s) => s.user.username).map((s) => [s.user.username!.toLowerCase(), s]));
-    return (r: Pick<ExternalRowInput, "username" | "name">): Match | null => {
-      const u = r.username ? byUser.get(r.username.toLowerCase()) : undefined;
-      if (u) return { studentId: u.id, name: fullName(u.user), how: "username" };
-      let best: { s: (typeof students)[number]; score: number } | null = null;
-      for (const s of students) {
-        const score = nameMatchScore(r.name, fullName(s.user));
-        if (score >= NAME_MATCH_THRESHOLD && (!best || score > best.score)) best = { s, score };
-      }
-      return best ? { studentId: best.s.id, name: fullName(best.s.user), how: "name" } : null;
-    };
-  }
-
-  async preview(input: ExternalTestInput): Promise<ExternalPreview> {
-    const match = await this.matcher();
-    const existing = await this.prisma.externalTest.findUnique({ where: { source_code: { source: input.source, code: input.code } }, select: { id: true } });
-    const { rows, ...test } = input;
-    return {
-      test: { ...test, participants: rows.length, alreadyImported: Boolean(existing) },
-      rows: rows.map((r) => ({
-        key: r.key,
-        name: r.name,
-        username: r.username,
-        percent: r.percent,
-        scaledScore: r.scaledScore,
-        grade: r.grade,
-        match: match(r),
-      })),
-    };
-  }
-
-  /** Qayta import: natijalar yangilanadi, qo'lda bog'langan o'quvchi saqlanadi */
-  async save(actorId: string, input: ExternalTestInput): Promise<{ id: string; created: number; updated: number; matched: number }> {
-    if (!input.rows.length) throw new BadRequestException("Testda hali natija yo'q");
-    const match = await this.matcher();
-    const takenAt = input.rows
-      .map((r) => r.submittedAt)
-      .filter((x): x is string => !!x)
-      .sort()[0];
-    const test = await this.prisma.externalTest.upsert({
-      where: { source_code: { source: input.source, code: input.code } },
-      update: {
-        title: input.title,
-        subject: input.subject,
-        questionCount: input.questionCount,
-        sections: input.sections as unknown as Prisma.InputJsonValue,
-        rasch: rasch(input),
-      },
-      create: {
-        source: input.source,
-        code: input.code,
-        title: input.title,
-        subject: input.subject,
-        questionCount: input.questionCount,
-        sections: input.sections as unknown as Prisma.InputJsonValue,
-        rasch: rasch(input),
-        takenAt: takenAt ? new Date(takenAt) : new Date(),
-        importedById: actorId,
-      },
-    });
-    const old = new Map(
-      (
-        await this.prisma.externalResult.findMany({ where: { testId: test.id }, select: { key: true, manualMatch: true, studentId: true, essayScore: true } })
-      ).map((r) => [r.key, r]),
-    );
-    let created = 0;
-    let matched = 0;
-    await this.prisma.$transaction(
-      input.rows.map((r) => {
-        const prev = old.get(r.key);
-        const studentId = prev?.manualMatch ? prev.studentId : (match(r)?.studentId ?? null);
-        if (studentId) matched++;
-        if (!prev) created++;
-        // Ustoz kiritgan esse qayta importda saqlanadi, umumiy ball shu bilan qayta hisoblanadi
-        const essayScore = r.testScore != null ? (prev?.essayScore ?? null) : null;
-        const total = r.testScore != null ? milliyTotal(r.testScore, essayScore) : { scaledScore: r.scaledScore, grade: r.grade };
-        const data = {
-          name: r.name,
-          username: r.username,
-          studentId,
-          correct: r.correct,
-          wrong: r.wrong,
-          blank: r.blank,
-          score: r.score,
-          maxScore: r.maxScore,
-          percent: r.percent,
-          scaledScore: total.scaledScore,
-          grade: total.grade,
-          testScore: r.testScore,
-          essayScore,
-          sections: r.sections as unknown as Prisma.InputJsonValue,
-          answers: r.answers,
-          submittedAt: r.submittedAt ? new Date(r.submittedAt) : null,
-          durationSec: r.durationSec,
-        };
-        return this.prisma.externalResult.upsert({
-          where: { testId_key: { testId: test.id, key: r.key } },
-          update: data,
-          create: { ...data, testId: test.id, key: r.key },
-        });
-      }),
-    );
-    await this.prisma.auditLog.create({
-      data: {
-        actorId,
-        action: "external.import",
-        entity: "ExternalTest",
-        entityId: test.id,
-        meta: { source: input.source, code: input.code, rows: input.rows.length, matched },
-      },
-    });
-    return { id: test.id, created, updated: input.rows.length - created, matched };
-  }
 
   // ---------------- Admin ko'rinishi ----------------
 
@@ -282,6 +107,8 @@ export class ExternalService {
       ...this.summary(t),
       sections: secMeta,
       rasch: (t.rasch as unknown as ExternalRasch | null) ?? null,
+      answerKey: t.answerKey,
+      keyEdits: (t.keyEdits ?? {}) as Record<string, string>,
       stats: { median, buckets, questions, sections },
       rows: rs.map((r, i) => {
         if (r.percent !== prev) {
