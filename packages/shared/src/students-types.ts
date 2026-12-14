@@ -215,6 +215,12 @@ export const studentBlockInput = z.object({
     .transform((v) => v || null),
 });
 
+/** Yangi kirganlar: rows eng ko'pi 100 ta, total esa kutayotganlarning haqiqiy soni */
+export interface NewcomersResult {
+  total: number;
+  rows: NewcomerRow[];
+}
+
 /** Botdan o'zi kirgan, ustoz hali ko'rib chiqmagan o'quvchi */
 export interface NewcomerRow {
   studentId: string;

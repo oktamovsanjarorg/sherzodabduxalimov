@@ -6,7 +6,7 @@ import type {
   StaffList,
   StudentAdvice,
   PaymentInsights,
-  NewcomerRow,
+  NewcomersResult,
   DuplicateRow,
   TeacherStats,
   AdminPayment,
@@ -320,7 +320,7 @@ export const api = {
   deleteVideo: (id: string) => request(`/admin/videos/${id}`, json("DELETE")),
 
   groups: () => request<AdminGroup[]>("/admin/groups"),
-  newcomers: () => request<NewcomerRow[]>("/admin/students/new"),
+  newcomers: () => request<NewcomersResult>("/admin/students/new"),
   duplicates: () => request<DuplicateRow[]>("/admin/students/duplicates"),
   trash: () => request<TrashRow[]>("/admin/trash"),
   restoreTrash: (id: string) => request<{ ok: true; kind: string; entityId: string }>(`/admin/trash/${id}/restore`, json("POST")),

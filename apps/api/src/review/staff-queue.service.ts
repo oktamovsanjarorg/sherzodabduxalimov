@@ -29,7 +29,7 @@ export class StaffQueueService {
   ) {}
 
   private async items(): Promise<{ kind: "st" | "pl"; id: string }[]> {
-    const [links, newcomers] = await Promise.all([
+    const [links, { rows: newcomers }] = await Promise.all([
       this.prisma.parentLink.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" }, select: { id: true }, take: MAX_ITEMS }),
       this.students.newcomers(),
     ]);
