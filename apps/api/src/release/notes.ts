@@ -11,6 +11,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-14-external-regrade",
+    title: "Offline Milliy testni qayta hisoblash",
+    items: [
+      "<b>Offline testlar → test → «Qayta hisoblash»</b>: test bali yangi formula bilan (oddiy foizdan past emas), umumiy ball esa kiritilgan esse ballari bilan qayta hisoblanadi.",
+      "Hech kimning bali pasaymaydi, o'quvchilarga xabar bormaydi. Esse ballarini kiritib bo'lgach bir marta bosing.",
+    ],
+  },
+  {
     id: "2026-12-14-milliy-softer-scores",
     title: "Milliy sertifikat bali: oddiy foizdan past chiqmaydi",
     items: [

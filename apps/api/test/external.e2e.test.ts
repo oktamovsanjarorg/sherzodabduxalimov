@@ -13,7 +13,7 @@ const TG = { owner: 900001001, a: 900001002, b: 900001003 };
 const queue = new Queue<NotifyJob>(NOTIFY_QUEUE, { prefix: "onatili-e2e", connection: redisConnection(process.env.REDIS_URL ?? "redis://localhost:6381") });
 
 async function cleanup() {
-  await prisma.externalTest.deleteMany({ where: { code: { in: ["E2ECSV1", "E2ECSV2", "E2EOMR_2026-09-01"] } } });
+  await prisma.externalTest.deleteMany({ where: { code: { in: ["E2ECSV1", "E2ECSV2", "E2EOMR_2026-09-01", "E2EOMR_2026-09-02"] } } });
   const tg = Object.values(TG).map(BigInt);
   await prisma.user.deleteMany({ where: { telegramId: { in: [...tg, ...Object.values(TG).map(parentTgId)] } } });
 }
@@ -192,6 +192,35 @@ describe("Offline test natijalari: CSV import (e2e)", () => {
     expect(sheet).toContain("<v>17.5</v>");
     // Umumiy ball bo'yicha: Aziza (esse bilan) birinchi qatorda
     expect(sheet.indexOf("<v>17.5</v>")).toBeLessThan(sheet.indexOf('<row r="3"'));
+  });
+
+  it("qayta hisoblash: test bali saqlangan javoblardan, esse bilan; hech kimning bali pasaymaydi, o'quvchi ocholmaydi", async () => {
+    const head = ["Экзамен", "Имя", "Sertifikat -1-32"];
+    for (let q = 1; q <= 49; q++) head.push(`Q ${q} Options`, `Q ${q} Key`, `Q ${q} Marks`);
+    const line = (name: string, k: number) => ["E2E", name, "0", ...Array.from({ length: 49 }, (_, q) => ["A", "A", q < k ? "1" : "0"]).flat()].join(",");
+    const content = [head.join(","), line("Aziza", 30), line("Bobur", 10)].join("\n");
+    const { id } = (await req("POST", "/admin/external-tests/csv/import", { fileName: "E2EOMR_2026-09-02.csv", title: null, content })).json();
+    type Row = { id: string; name: string; testScore: number; essayScore: number | null; scaledScore: number };
+    const rows = async () => (await req("GET", `/admin/external-tests/${id}`)).json().rows as Row[];
+    const pick = (rs: Row[], n: string) => rs.find((r) => r.name === n)!;
+    const fresh = await rows();
+    const az = pick(fresh, "Aziza");
+    const bob = pick(fresh, "Bobur");
+    await req("POST", `/admin/external-tests/${id}/essays`, { items: [{ resultId: az.id, score: 17.5 }] });
+
+    // Eski formula: Azizaning test bali pastroq saqlangan; Boburniki esa yangi hisobdan baland (pasaytirilmasligi kerak)
+    await prisma.externalResult.update({ where: { id: az.id }, data: { testScore: az.testScore - 5, scaledScore: 1, grade: null } });
+    await prisma.externalResult.update({ where: { id: bob.id }, data: { testScore: bob.testScore + 10, scaledScore: bob.testScore + 10 } });
+
+    expect((await req("POST", `/admin/external-tests/${id}/regrade`, undefined, A)).statusCode).toBe(403);
+    const res = (await req("POST", `/admin/external-tests/${id}/regrade`)).json();
+    expect(res).toMatchObject({ total: 2, raised: 1, lowered: 0, unchanged: 1 });
+
+    const after = await rows();
+    expect(pick(after, "Aziza")).toMatchObject({ testScore: az.testScore, essayScore: 17.5, scaledScore: Math.round(((az.testScore + 62) / 2) * 100) / 100 });
+    expect(pick(after, "Bobur")).toMatchObject({ testScore: bob.testScore + 10, scaledScore: bob.testScore + 10 });
+    const log = await prisma.auditLog.findFirst({ where: { action: "external.regrade", entityId: id } });
+    expect(log?.meta).toMatchObject({ total: 2, raised: 1, lowered: 0 });
   });
 
   it("o'chirilgan test korzinkaga tushadi va natijalari bilan tiklanadi; o'quvchini barcha testlardan qidirish", async () => {

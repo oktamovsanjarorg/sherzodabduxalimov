@@ -14,7 +14,7 @@ import { EssayModal } from "./ExternalEssayModal";
 import { ImportModal } from "./ExternalImport";
 import { RaschCard, ResultCardModal, questionsLabel } from "./ExternalMilliy";
 import { StudentFind } from "./ExternalFind";
-import { PublishButton, UnpublishedNote } from "./ExternalPublish";
+import { PublishButton, RegradeButton, UnpublishedNote } from "./ExternalPublish";
 import { CardImageButton, ResultsShareModal } from "./ExternalShare";
 import { TestEssayCard } from "./OfflineEssaySettings";
 
@@ -185,6 +185,7 @@ export function ExternalTestPage() {
             <button className="btn-secondary" disabled={!t.participants} onClick={() => setShareOpen(true)}>
               <Download size={15} /> Yuklab olish
             </button>
+            {t.rasch && <RegradeButton t={t} onDone={refresh} />}
             <PublishButton t={t} onDone={refresh} />
             <ConfirmButton label="Korzinkaga o'tkazilsinmi? 30 kun ichida tiklash mumkin" onConfirm={() => remove.mutate()}>
               <Trash2 size={14} />
