@@ -18,6 +18,7 @@ import {
   phoneKey,
   type StudentDetail,
   type NewcomerRow,
+  type NewcomersResult,
   type DuplicateRow,
 } from "@onatili/shared";
 import { randomBytes } from "node:crypto";
@@ -359,9 +360,17 @@ export class StudentsService {
     return { ok: true };
   }
 
-  async newcomers(): Promise<NewcomerRow[]> {
+  async newcomers(): Promise<NewcomersResult> {
+    // bloklangan: hal qilingan, shuning uchun ro'yxat va umumiy son bir xil qoida bilan
+    const where: Prisma.StudentProfileWhereInput = { acceptedAt: null, user: { role: "STUDENT", telegramId: { not: null }, isBlocked: false } };
+    const [total, found] = await Promise.all([this.prisma.studentProfile.count({ where }), this.newcomerRows(where)]);
+    return { total, rows: found };
+  }
+
+  /** Ro'yxat 100 ta bilan cheklangan; haqiqiy son newcomers()'da */
+  private async newcomerRows(where: Prisma.StudentProfileWhereInput): Promise<NewcomerRow[]> {
     const rows = await this.prisma.studentProfile.findMany({
-      where: { acceptedAt: null, user: { role: "STUDENT", telegramId: { not: null } } },
+      where,
       orderBy: { createdAt: "desc" },
       take: 100,
       select: {
@@ -386,21 +395,19 @@ export class StudentsService {
       },
     });
     const matchesFor = await this.placeholderMatcher();
-    return rows
-      .filter((r) => !r.user.isBlocked) // bloklangan: hal qilingan
-      .map((r) => ({
-        studentId: r.id,
-        userId: r.user.id,
-        name: fullName(r.user),
-        username: r.user.username,
-        phone: r.user.phone,
-        photoUrl: r.user.photoUrl,
-        createdAt: r.createdAt.toISOString(),
-        parentStatus: r.parents.some((p) => p.status === "APPROVED") ? "APPROVED" : r.parents.some((p) => p.status === "PENDING") ? "PENDING" : "NONE",
-        activity: { lessons: r.user._count.lessonProgress, tests: r.user._count.attempts, essays: r.user._count.essays },
-        nameConfirmed: r.user.nameLocked,
-        matches: matchesFor(fullName(r.user)),
-      }));
+    return rows.map((r) => ({
+      studentId: r.id,
+      userId: r.user.id,
+      name: fullName(r.user),
+      username: r.user.username,
+      phone: r.user.phone,
+      photoUrl: r.user.photoUrl,
+      createdAt: r.createdAt.toISOString(),
+      parentStatus: r.parents.some((p) => p.status === "APPROVED") ? "APPROVED" : r.parents.some((p) => p.status === "PENDING") ? "PENDING" : "NONE",
+      activity: { lessons: r.user._count.lessonProgress, tests: r.user._count.attempts, essays: r.user._count.essays },
+      nameConfirmed: r.user.nameLocked,
+      matches: matchesFor(fullName(r.user)),
+    }));
   }
 
   /**

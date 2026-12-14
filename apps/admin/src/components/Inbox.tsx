@@ -19,7 +19,7 @@ export function Inbox({ groups }: { groups: AdminGroup[] }) {
   const parents = useQuery({ queryKey: ["parent-links", "PENDING"], queryFn: () => api.parentLinks("PENDING"), refetchInterval: 30_000 });
   const isTeacher = can("STUDENT_ACCESS");
   const dups = useQuery({ queryKey: ["duplicates"], queryFn: api.duplicates, enabled: isTeacher, refetchInterval: 60_000 });
-  const n = news.data?.length ?? 0;
+  const n = news.data?.total ?? 0;
   const p = parents.data?.length ?? 0;
   const d = dups.data?.length ?? 0;
   const [open, setOpen] = useState(() => readOpen());
@@ -73,7 +73,7 @@ export function Inbox({ groups }: { groups: AdminGroup[] }) {
                 O'quvchingiz bo'lsa — guruhiga qo'shing yoki online o'quvchi deb belgilang. Begona bo'lsa — bloklang yoki o'chiring.
               </p>
               <div className="space-y-2">
-                {news.data!.map((s) => (
+                {news.data!.rows.map((s) => (
                   <Newcomer key={s.studentId} s={s} groups={groups.filter((g) => g.isActive)} />
                 ))}
               </div>

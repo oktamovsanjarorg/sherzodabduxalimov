@@ -321,7 +321,13 @@ describe("O'quvchilar: botsiz kiritish, ro'yxat, karta, hisobni bog'lash (e2e)",
   it("botdan yangi kirganlar: ro'yxatda chiqadi; guruhga qo'shilsa yoki bloklansa ro'yxatdan chiqadi", async () => {
     const nb = await login(app, TG.newbie, "Yangi", undefined, { accepted: false });
     const st = await login(app, TG.stranger, "Begona", undefined, { accepted: false });
-    const list = (await req("GET", "/admin/students/new")).json() as { userId: string; studentId: string }[];
+    const res = (await req("GET", "/admin/students/new")).json() as { total: number; rows: { userId: string; studentId: string }[] };
+    const list = res.rows;
+    // umumiy son ro'yxat bilan bir xil qoidada hisoblanadi (ro'yxat 100 ta bilan cheklangan)
+    expect(res.total).toBeGreaterThanOrEqual(list.length);
+    expect(res.total).toBe(
+      await prisma.studentProfile.count({ where: { acceptedAt: null, user: { role: "STUDENT", telegramId: { not: null }, isBlocked: false } } }),
+    );
     const mine = list.find((x) => x.userId === nb.userId)!;
     const other = list.find((x) => x.userId === st.userId)!;
     expect(mine).toBeTruthy();
@@ -332,7 +338,9 @@ describe("O'quvchilar: botsiz kiritish, ro'yxat, karta, hisobni bog'lash (e2e)",
     expect((await req("POST", `/admin/students/${mine.studentId}/accept`, { groupId }, A)).statusCode).toBe(200);
     expect((await prisma.studentProfile.findUniqueOrThrow({ where: { id: mine.studentId } })).groupId).toBe(groupId);
     expect((await req("POST", `/admin/students/${other.studentId}/block`, { blocked: true, reason: "Begona" })).statusCode).toBe(200);
-    const after = (await req("GET", "/admin/students/new")).json() as { userId: string }[];
+    const afterRes = (await req("GET", "/admin/students/new")).json() as { total: number; rows: { userId: string }[] };
+    const after = afterRes.rows;
+    expect(afterRes.total).toBe(res.total - 2);
     expect(after.some((x) => x.userId === nb.userId || x.userId === st.userId)).toBe(false);
     // Qo'lda kiritilgan o'quvchi bu ro'yxatga tushmaydi
     expect(after.some((x) => x.userId.startsWith(TAG))).toBe(false);
@@ -378,7 +386,7 @@ describe("O'quvchilar: botsiz kiritish, ro'yxat, karta, hisobni bog'lash (e2e)",
 
     it("yangi kirganlar ro'yxatida mos yozuv taklif qilinadi", async () => {
       const id = await myStudentId();
-      const row = (await req("GET", "/admin/students/new")).json().find((r: { studentId: string }) => r.studentId === id);
+      const row = (await req("GET", "/admin/students/new")).json().rows.find((r: { studentId: string }) => r.studentId === id);
       expect(row.nameConfirmed).toBe(true);
       expect(row.matches[0]).toMatchObject({ studentId: placeholderId, groupName: `${TAG} 1-guruh` });
     });
