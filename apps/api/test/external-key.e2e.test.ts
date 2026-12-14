@@ -83,7 +83,9 @@ describe("Offline test: kalitni tahrirlash, qayta yuklash, takrorni birlashtiris
     expect(pick(after, "Aziza").scaledScore).toBe(Math.round(((pick(after, "Aziza").testScore + 62) / 2) * 100) / 100);
 
     // Asl kalitga qaytarish va 49-savolni bekor qilish: hammaga to'g'ri
-    await req("PATCH", `/admin/external-tests/${id}/key`, { changes: [1, 2, 3, 4, 5].map((q) => ({ q, key: null })).concat([{ q: 49, key: "annul" }]) });
+    await req("PATCH", `/admin/external-tests/${id}/key`, {
+      changes: [...[1, 2, 3, 4, 5].map((q) => ({ q, key: null as string | null })), { q: 49, key: "annul" }],
+    });
     const back = await rows(id);
     expect(pick(back, "Aziza")).toMatchObject({ correct: 31, essayScore: 17.5 });
     expect(pick(back, "Bobur").answers.at(-1)).toBe("c");
