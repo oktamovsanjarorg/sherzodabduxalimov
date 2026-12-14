@@ -11,6 +11,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-14-external-key-edit",
+    title: "Offline test: kalitni keyin tuzatish",
+    items: [
+      "<b>Offline testlar → test → «Kalitni tahrirlash»</b>: savol kalitini o'zgartirish yoki savolni bekor qilish mumkin. Test bali qayta hisoblanadi, kiritilgan esse ballari saqlanadi, o'quvchilarga xabar bormaydi.",
+      "<b>«Natijalarni import qilish»</b>da «Qaysi testga» tanlansa, fayl nomi boshqacha bo'lsa ham o'sha test yangilanadi, esse yo'qolmaydi.",
+      "Bir test ikki marta yuklanib qolsa, <b>«Takror testni birlashtirish»</b> bilan essalar bitta testga yig'iladi.",
+    ],
+  },
+  {
     id: "2026-12-14-external-regrade",
     title: "Offline Milliy testni qayta hisoblash",
     items: [

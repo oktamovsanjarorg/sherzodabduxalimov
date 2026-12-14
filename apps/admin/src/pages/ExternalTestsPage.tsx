@@ -11,6 +11,7 @@ import { api, errMsg } from "../lib/api";
 import { fmtDate } from "../lib/format";
 import { useToast } from "../lib/toast";
 import { EssayModal } from "./ExternalEssayModal";
+import { KeyButton, KeyNote, MergeButton } from "./ExternalKey";
 import { ImportModal } from "./ExternalImport";
 import { RaschCard, ResultCardModal, questionsLabel } from "./ExternalMilliy";
 import { StudentFind } from "./ExternalFind";
@@ -186,6 +187,8 @@ export function ExternalTestPage() {
               <Download size={15} /> Yuklab olish
             </button>
             {t.rasch && <RegradeButton t={t} onDone={refresh} />}
+            {t.rasch && <KeyButton t={t} onDone={refresh} />}
+            {t.rasch && <MergeButton t={t} onDone={refresh} />}
             <PublishButton t={t} onDone={refresh} />
             <ConfirmButton label="Korzinkaga o'tkazilsinmi? 30 kun ichida tiklash mumkin" onConfirm={() => remove.mutate()}>
               <Trash2 size={14} />
@@ -194,6 +197,7 @@ export function ExternalTestPage() {
         }
       />
       {!t.publishedAt && <UnpublishedNote />}
+      <KeyNote t={t} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile label="Qatnashchi" value={t.participants} hint={`${t.matched} tasi platformada topilgan`} />
         <Tile
