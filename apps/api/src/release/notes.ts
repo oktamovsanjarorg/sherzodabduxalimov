@@ -11,6 +11,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-14-milliy-softer-scores",
+    title: "Milliy sertifikat bali: oddiy foizdan past chiqmaydi",
+    items: [
+      "Ball hisoblash yangilandi: endi <b>hech kimning bali oddiy foizdan past chiqmaydi</b>. Qiyin savollarni yechgan o'quvchi baribir qo'shimcha ball oladi.",
+      "Test topshirilgan paytdagi ball saqlanadi: keyin boshqa o'quvchilar natijasi qo'shilganda <b>ball pasaymaydi</b>.",
+    ],
+  },
+  {
     id: "2026-12-14-admin-mobile-fit",
     title: "Panel telefonda qulayroq",
     items: [
