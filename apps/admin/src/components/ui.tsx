@@ -10,11 +10,9 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
         {/* Telefonda izoh 2 qatordan oshmaydi (bosilsa to'liq ochiladi) */}
         {subtitle && <Subtitle text={subtitle} />}
       </div>
-      {/* Telefonda amallar bir qatorda suriladi (ikki-uch qatorga tushib, sahifani pastga surmasin) */}
+      {/* Telefonda amallar ixcham va sig'masa keyingi qatorga o'tadi: yonga surilsa oxirgi tugmalar ko'rinmay qolardi */}
       {actions && (
-        <div className="no-scrollbar -mx-4 flex w-[calc(100%+2rem)] gap-2 overflow-x-auto px-4 sm:mx-0 sm:w-auto sm:flex-wrap sm:overflow-visible sm:px-0 [&>*]:shrink-0">
-          {actions}
-        </div>
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto max-sm:[&>*]:h-10 max-sm:[&>*]:gap-1.5 max-sm:[&>*]:px-3 max-sm:[&>*]:text-sm">{actions}</div>
       )}
     </div>
   );

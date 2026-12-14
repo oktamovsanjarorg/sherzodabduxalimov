@@ -61,7 +61,7 @@ function Tabs({ tabs, tab, open }: { tabs: Tab[]; tab: StudentTab; open: (t: Stu
     if (nav.current && el) nav.current.scrollLeft = Math.max(0, el.offsetLeft - 16);
   }, [tab]);
   return (
-    <nav ref={nav} className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0" aria-label="O'quvchi bo'limlari">
+    <nav ref={nav} className="no-scrollbar hscroll -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0" aria-label="O'quvchi bo'limlari">
       <div className="flex w-max gap-1 rounded-xl bg-surface-3 p-1 sm:w-auto">
         {tabs.map((t) => (
           <button

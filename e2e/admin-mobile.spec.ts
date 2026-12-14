@@ -8,6 +8,11 @@ import { newTgId } from "./telegram";
 
 const API = "http://127.0.0.1:4100/api";
 const ADMIN = "http://127.0.0.1:5181/admin";
+/**
+ * API bitta IP'dan daqiqasiga 30 tadan ortiq so'rov kelsa kirishni (auth) to'xtatadi. Har test o'z "IP"si bilan
+ * (nginx'dagidek X-Real-IP): sahifalar yuborgan so'rovlar boshqa testlarning kirishiga xalaqit bermasin
+ */
+let IP = { "x-real-ip": "10.9.8.7" };
 const E2E_EXTERNAL_CODE = "E2EMOBILE_2026-12-01";
 
 const ROUTES = [
@@ -40,7 +45,7 @@ function initData(id: number, firstName: string, username?: string) {
 async function post<T>(path: string, body: unknown, token?: string): Promise<T> {
   const res = await fetch(API + path, {
     method: "POST",
-    headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    headers: { "content-type": "application/json", ...IP, ...(token ? { authorization: `Bearer ${token}` } : {}) },
     body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error(`${path}: HTTP ${res.status} ${await res.text()}`);
@@ -87,6 +92,7 @@ test.describe("admin panel telefonda", () => {
 
   for (const width of [360, 412]) {
     test(`${width}px: tugmalar va matn ekranga sig'adi`, async ({ browser }) => {
+      IP = { "x-real-ip": `10.9.${Math.floor(Math.random() * 250)}.${width % 250}` };
       const owner = await post<{ token: string; user: unknown }>("/auth/telegram", { initData: initData(newTgId(), "Ustoz", E2E_OWNER), admin: true });
       const st = await post<{ token: string }>("/auth/telegram", { initData: initData(newTgId(), "Ergasheva") });
       await post("/me/name", { firstName: "Ergasheva", lastName: "Shaxrizoda Abdurahmonovna" }, st.token).catch(() => {});
@@ -95,9 +101,11 @@ test.describe("admin panel telefonda", () => {
         { fileName: `${E2E_EXTERNAL_CODE}.csv`, title: null, content: omrCsv() },
         owner.token,
       );
-      const roster = (await (await fetch(`${API}/admin/roster`, { headers: { authorization: `Bearer ${owner.token}` } })).json()) as { studentId: string }[];
+      const roster = (await (await fetch(`${API}/admin/roster`, { headers: { ...IP, authorization: `Bearer ${owner.token}` } })).json()) as {
+        studentId: string;
+      }[];
 
-      const ctx = await browser.newContext({ viewport: { width, height: 860 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+      const ctx = await browser.newContext({ viewport: { width, height: 860 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, extraHTTPHeaders: IP });
       await ctx.route(/telegram\.org/, (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: "" }));
       const session = JSON.stringify({ ...owner, expiresAt: Date.now() + 864e5 });
       await ctx.addInitScript(`sessionStorage.setItem("onatili-admin-session", ${JSON.stringify(session)});`);

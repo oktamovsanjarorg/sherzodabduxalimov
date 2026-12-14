@@ -18,7 +18,7 @@ export function Segmented<T extends string>({
   className?: string;
 }) {
   return (
-    <div className={`no-scrollbar max-w-full overflow-x-auto ${className}`}>
+    <div className={`no-scrollbar hscroll max-w-full overflow-x-auto ${className}`}>
       {/* iOS segment almashtirgichi: kulrang yo'lak, tanlangani oq "tabletka" */}
       <div className="inline-flex rounded-xl bg-ink/[0.06] p-[3px] text-sm font-semibold dark:bg-white/[0.07]">
         {options.map(([k, l]) => (
@@ -59,7 +59,7 @@ export function Chips<T extends string>({
   className?: string;
 }) {
   return (
-    <div className={`no-scrollbar flex gap-2 overflow-x-auto pb-1 ${className}`}>
+    <div className={`no-scrollbar hscroll flex gap-2 overflow-x-auto pb-1 ${className}`}>
       {options.map(([k, l]) => (
         <button
           key={k}

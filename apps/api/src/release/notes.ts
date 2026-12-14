@@ -11,6 +11,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-14-admin-mobile-fit",
+    title: "Panel telefonda qulayroq",
+    items: [
+      "<b>Offline testlar</b> natijalarida «Karta», «Rasm» va «Bog'lash» tugmalari endi ekranga to'liq sig'adi, ism yonida foiz, ostida ballar ko'rinadi.",
+      "Sahifa tepasidagi tugmalar (masalan <b>O'quvchilar</b>da «Excel'ga yuklash», «Guruhlar», «O'quvchi qo'shish») telefonda yashirinib qolmaydi: sig'masa keyingi qatorga o'tadi. Guruhlar qatori yonga surilishi chetdagi xiralikdan bilinadi.",
+    ],
+  },
+  {
     id: "2026-12-14-merge-telegram-duplicate",
     title: "Bitta o'quvchining ikki Telegram hisobini birlashtirish",
     items: [

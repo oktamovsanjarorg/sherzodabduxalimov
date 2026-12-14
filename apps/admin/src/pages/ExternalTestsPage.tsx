@@ -317,58 +317,67 @@ function Results({ t, onChanged }: { t: ExternalTestDetail; onChanged: () => voi
       )}
       <ul className="mt-3 divide-y divide-line border-t border-line">
         {rows.map((r) => (
-          <li key={r.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-3 sm:flex-nowrap sm:gap-3 sm:px-5">
-            <span className="w-6 shrink-0 text-center font-bold text-ink-3 sm:w-7">{r.rank}</span>
-            <div className="min-w-0 flex-1">
-              <p className="break-words font-semibold sm:truncate">
-                {r.student ? (
-                  <Link to={`/students/${r.student.id}`} className="hover:underline">
-                    {r.student.name}
-                  </Link>
-                ) : (
-                  r.name
-                )}
-                {r.student && r.student.name !== r.name && <span className="ml-1.5 text-xs font-normal text-ink-4">testda: {r.name}</span>}
-              </p>
-              <p className="text-xs text-ink-3 sm:truncate">
-                {r.correct} to'g'ri · {r.wrong} xato · {r.blank} bo'sh
-                {r.testScore != null ? ` · test ${formatScore(r.testScore)}${r.essayScore != null ? ` · esse ${formatScore(r.essayScore)}/24` : ""}` : ""}
-                {r.scaledScore != null ? ` · ${formatScore(r.scaledScore)} ball` : ""}
-                {r.grade ? ` · ${r.grade}` : ""}
-                {!r.student && <span className="text-amber-700"> · platformada topilmadi</span>}
-              </p>
-            </div>
-            {/* Telefonda amallar alohida qatorda, yozuvi bilan: ism uchun joy qoladi */}
-            <div className="order-last flex w-full gap-1 pl-7 sm:order-none sm:w-auto sm:pl-0">
-              {t.rasch && (
-                <button
-                  className="btn-ghost btn-sm gap-1.5 px-2 sm:h-9 sm:w-9 sm:p-0"
-                  onClick={() => setCard(r)}
-                  title="Natija kartasi"
-                  aria-label="Natija kartasi"
-                >
-                  <FileText size={14} />
-                  <span className="sm:hidden">Natija kartasi</span>
-                </button>
-              )}
-              <CardImageButton t={t} row={r} className="btn-ghost btn-sm gap-1.5 px-2 sm:h-9 sm:w-9 sm:p-0" />
-              <button
-                className="btn-ghost btn-sm gap-1.5 px-2 sm:h-9 sm:w-9 sm:p-0"
-                onClick={() => setLinking(r)}
-                title="O'quvchiga bog'lash"
-                aria-label="O'quvchiga bog'lash"
-              >
-                <Link2 size={14} />
-                <span className="sm:hidden">Bog'lash</span>
-              </button>
-            </div>
-            <Badge tone={tone(r.percent)}>{formatScore(r.percent)}%</Badge>
-          </li>
+          <ResultRow key={r.id} t={t} r={r} onCard={() => setCard(r)} onLink={() => setLinking(r)} />
         ))}
       </ul>
       {card && <ResultCardModal t={t} row={card} onClose={() => setCard(null)} />}
       {linking && <LinkModal testId={t.id} row={linking} onClose={() => setLinking(null)} onDone={onChanged} />}
     </section>
+  );
+}
+
+type ResultRowData = ExternalTestDetail["rows"][number];
+
+/** Natija ballari bir qatorda: esse yo'q bo'lsa test bali umumiy ball bilan bir xil, takrorlanmaydi */
+function scoreLine(r: ResultRowData) {
+  const essay = r.essayScore != null;
+  const test = r.testScore != null && (essay || r.scaledScore == null) ? ` · test ${formatScore(r.testScore)}` : "";
+  return `${r.correct} to'g'ri · ${r.wrong} xato · ${r.blank} bo'sh${test}${essay ? ` · esse ${formatScore(r.essayScore ?? 0)}/24` : ""}${
+    r.scaledScore != null ? ` · ${formatScore(r.scaledScore)} ball` : ""
+  }${r.grade ? ` · ${r.grade}` : ""}`;
+}
+
+/** Telefonda: ism va foiz bir qatorda, ballar ostida to'liq kenglikda, amallar pastda (sig'masa keyingi qatorga o'tadi) */
+function ResultRow({ t, r, onCard, onLink }: { t: ExternalTestDetail; r: ResultRowData; onCard: () => void; onLink: () => void }) {
+  const badge = <Badge tone={tone(r.percent)}>{formatScore(r.percent)}%</Badge>;
+  const btn = "btn-ghost btn-sm gap-1.5 px-2.5 sm:h-9 sm:w-9 sm:p-0";
+  return (
+    <li className="flex flex-wrap items-start gap-x-2 gap-y-1.5 px-4 py-3 sm:flex-nowrap sm:items-center sm:gap-3 sm:px-5">
+      <span className="w-6 shrink-0 text-center font-bold leading-6 text-ink-3 sm:w-7">{r.rank}</span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-2">
+          <p className="min-w-0 break-words font-semibold sm:truncate">
+            {r.student ? (
+              <Link to={`/students/${r.student.id}`} className="hover:underline">
+                {r.student.name}
+              </Link>
+            ) : (
+              r.name
+            )}
+            {r.student && r.student.name !== r.name && <span className="ml-1.5 text-xs font-normal text-ink-4">testda: {r.name}</span>}
+          </p>
+          <span className="shrink-0 sm:hidden">{badge}</span>
+        </div>
+        <p className="mt-0.5 break-words text-xs text-ink-3 sm:truncate">
+          {scoreLine(r)}
+          {!r.student && <span className="text-amber-700"> · platformada topilmadi</span>}
+        </p>
+      </div>
+      <div className="order-last flex w-full flex-wrap gap-1 pl-6 sm:order-none sm:w-auto sm:flex-nowrap sm:pl-0">
+        {t.rasch && (
+          <button className={btn} onClick={onCard} title="Natija kartasi" aria-label="Natija kartasi">
+            <FileText size={15} />
+            <span className="sm:hidden">Karta</span>
+          </button>
+        )}
+        <CardImageButton t={t} row={r} className={btn} />
+        <button className={btn} onClick={onLink} title="O'quvchiga bog'lash" aria-label="O'quvchiga bog'lash">
+          <Link2 size={15} />
+          <span className="sm:hidden">Bog'lash</span>
+        </button>
+      </div>
+      <span className="hidden shrink-0 sm:inline-flex">{badge}</span>
+    </li>
   );
 }
 

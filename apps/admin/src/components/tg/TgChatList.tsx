@@ -45,7 +45,7 @@ export function TgChatList({ active, onCompose }: { active?: string; onCompose: 
           <PenSquare size={20} />
         </button>
       </div>
-      <div className="no-scrollbar flex gap-1 overflow-x-auto border-b border-line px-3">
+      <div className="no-scrollbar hscroll flex gap-1 overflow-x-auto border-b border-line px-3">
         {FILTERS.map(([k, label]) => (
           <button
             key={k}
