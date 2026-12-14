@@ -23,7 +23,7 @@ TRIED="$(cat "$STATE/last-attempt" 2>/dev/null || true)"
 # CI qizil: commit o'tkazib yuboriladi (keyingi commit kutiladi).
 # Shoshilinch holatda tekshiruvsiz: scripts/deploy.sh <sha> (qo'lda)
 REPO="oktamovsanjarorg/sherzodabduxalimov"
-REQUIRED=("Build, typecheck, test" "Docker images")
+REQUIRED=("Build, typecheck, test" "Browser (Playwright)" "Docker images")
 RUNS="$(curl -fsS -m 20 -H 'Accept: application/vnd.github+json' \
   "https://api.github.com/repos/$REPO/commits/$TARGET/check-runs?per_page=100" 2>/dev/null)" || exit 0
 for name in "${REQUIRED[@]}"; do
