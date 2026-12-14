@@ -183,6 +183,8 @@ export const api = {
       json("POST", d),
     ),
   externalNotify: (id: string) => request<{ students: number; parents: number }>(`/admin/external-tests/${id}/notify`, json("POST")),
+  externalRegrade: (id: string) =>
+    request<{ total: number; raised: number; unchanged: number; lowered: number }>(`/admin/external-tests/${id}/regrade`, json("POST")),
   externalDelete: (id: string) => request(`/admin/external-tests/${id}`, { method: "DELETE" }),
   externalFind: (q: string) => request<ExternalFindRow[]>(`/admin/external-tests/find?q=${encodeURIComponent(q)}`),
   /**

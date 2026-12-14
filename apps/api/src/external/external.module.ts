@@ -5,6 +5,7 @@ import { parse } from "../admin/zod";
 import { CurrentUser, type JwtUser, Perm } from "../auth/decorators";
 import { ExternalEssayService } from "./external-essay.service";
 import { ExternalFindService } from "./external-find.service";
+import { ExternalRegradeService } from "./external-regrade.service";
 import { ExternalService } from "./external.service";
 import { OfflineEssayAiService } from "./offline-essay-ai.service";
 import { OfflineEssayController } from "./offline-essay.controller";
@@ -35,7 +36,13 @@ export class AdminExternalController {
     private readonly svc: ExternalService,
     private readonly essays: ExternalEssayService,
     private readonly finder: ExternalFindService,
+    private readonly regrader: ExternalRegradeService,
   ) {}
+
+  /** Saqlangan javoblardan qayta baholash (hozirgi formula va kiritilgan esse bilan); hech kimning bali pasaymaydi */
+  @Post(":id/regrade") @HttpCode(200) regrade(@CurrentUser() u: JwtUser, @Param("id") id: string) {
+    return this.regrader.regrade(u.sub, id);
+  }
 
   /** Esse fayli (Excel/CSV): moslab qaytaradi, saqlamaydi */
   @Post(":id/essays/file") @HttpCode(200) essayFile(@Param("id") id: string, @Body() b: unknown) {
@@ -130,7 +137,15 @@ export class MyExternalController {
 @Global()
 @Module({
   controllers: [AdminExternalController, MyExternalController, OfflineEssayController],
-  providers: [ExternalService, ExternalFindService, ExternalEssayService, OfflineEssayAiService, OfflineEssayService, OfflineEssayReviewService],
+  providers: [
+    ExternalService,
+    ExternalFindService,
+    ExternalRegradeService,
+    ExternalEssayService,
+    OfflineEssayAiService,
+    OfflineEssayService,
+    OfflineEssayReviewService,
+  ],
   exports: [ExternalService],
 })
 export class ExternalModule {}
