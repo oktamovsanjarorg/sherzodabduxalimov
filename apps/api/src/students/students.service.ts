@@ -24,7 +24,7 @@ import {
 import { randomBytes } from "node:crypto";
 import { AccessService, isFullAccess } from "../access/access.service";
 import { ENV, type Env } from "../config/env";
-import { ExternalService } from "../external/external.service";
+import { ExternalStudentService } from "../external/external-student.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { fullName } from "../common/full-name";
 import { userSearchWhere } from "../users/user-search";
@@ -87,7 +87,7 @@ export class StudentsService {
     private readonly staff: StaffService,
     @Inject(ENV) private readonly env: Env,
     private readonly trash: TrashService,
-    private readonly external: ExternalService,
+    private readonly externalStudent: ExternalStudentService,
     private readonly notify: NotifyService,
     private readonly notices: StaffNoticeService,
   ) {}
@@ -702,7 +702,7 @@ export class StudentsService {
       createdAt: sp.createdAt.toISOString(),
       blockedReason: sp.user.blockedReason,
       info: infoView(sp),
-      externalResults: await this.external.forStudent(studentId, 20),
+      externalResults: await this.externalStudent.forStudent(studentId, 20),
       activity: {
         botJoinedAt: sp.user.botJoinedAt?.toISOString() ?? null,
         lastBotAt: sp.user.lastBotAt?.toISOString() ?? null,

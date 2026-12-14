@@ -5,7 +5,7 @@ import type { JwtUser } from "../auth/decorators";
 import { defaultMonthlyFee } from "../billing/fee";
 import { effective, ymdOf } from "../billing/offline-period";
 import { payStateOf, studentFee } from "../billing/offline-state";
-import { ExternalService } from "../external/external.service";
+import { ExternalStudentService } from "../external/external-student.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { userSearchWhere } from "../users/user-search";
 import { childEssays, pendingTests } from "./child-essays";
@@ -22,7 +22,7 @@ const MARK_ONLY_MIN = 5;
 export class ChildViewService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly external: ExternalService,
+    private readonly externalStudent: ExternalStudentService,
   ) {}
 
   async detail(user: JwtUser, studentId: string): Promise<ChildDetail> {
@@ -30,7 +30,7 @@ export class ChildViewService {
     const sp = await this.studentFor(studentId);
     const [attendance, tests, pending, essays, payments] = await Promise.all([
       this.attendance(studentId),
-      this.external.forStudent(studentId, 20, { publishedOnly: true }),
+      this.externalStudent.forStudent(studentId, 20, { publishedOnly: true }),
       pendingTests(this.prisma, studentId),
       childEssays(this.prisma, studentId, sp.userId),
       this.payments(studentId, sp),
