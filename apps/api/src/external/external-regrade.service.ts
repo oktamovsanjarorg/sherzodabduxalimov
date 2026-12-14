@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@onatili/db";
-import { gradeMilliy, milliyTotal, type ExternalRowInput, type ExternalSectionScore } from "@onatili/shared";
+import { answerTotals, gradeMilliy, milliyTotal, type ExternalRowInput, type ExternalSectionScore } from "@onatili/shared";
 import { PrismaService } from "../prisma/prisma.service";
 
 /** Qayta hisoblash natijasi: nechta o'quvchi, nechtasining umumiy bali oshdi */
@@ -22,6 +22,18 @@ type Stored = {
   scaledScore: number | null;
   grade: string | null;
 };
+
+/** Qayta hisoblash sozlamalari: kalit o'zgarganda javoblar yangilanadi va ball pasayishi ham mumkin */
+export interface RegradeOptions {
+  /** Yangi javoblar qatori (resultId → c/w/b…); berilmasa saqlangani */
+  answers?: Map<string, string>;
+  /** true: yangi hisob qanday chiqsa shunday (kalit o'zgardi). false: hech kimniki pasaymaydi */
+  allowLower?: boolean;
+  /** Test qatoriga qo'shimcha yoziladigan maydonlar (masalan keyEdits) */
+  testData?: Prisma.ExternalTestUpdateInput;
+  action?: string;
+  meta?: Record<string, unknown>;
+}
 
 /** Saqlangan qatordan gradeMilliy kutadigan ko'rinish (faqat javoblar va bo'limlar kerak) */
 const asRow = (r: Stored): ExternalRowInput => ({
@@ -54,8 +66,8 @@ const asRow = (r: Stored): ExternalRowInput => ({
 export class ExternalRegradeService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async regrade(actorId: string, testId: string): Promise<RegradeResult> {
-    const test = await this.prisma.externalTest.findUnique({ where: { id: testId }, select: { id: true } });
+  async regrade(actorId: string, testId: string, opts: RegradeOptions = {}): Promise<RegradeResult> {
+    const test = await this.prisma.externalTest.findUnique({ where: { id: testId }, select: { id: true, sections: true } });
     if (!test) throw new NotFoundException("Test topilmadi");
     const rows: Stored[] = await this.prisma.externalResult.findMany({
       where: { testId },
@@ -63,26 +75,34 @@ export class ExternalRegradeService {
       select: { id: true, key: true, answers: true, sections: true, testScore: true, essayScore: true, scaledScore: true, grade: true },
     });
     if (!rows.length || rows.some((r) => r.testScore == null)) throw new BadRequestException("Bu test Milliy sertifikat shkalasida emas");
-    const input = rows.map(asRow);
+    const secMeta = (test.sections ?? []) as unknown as Parameters<typeof answerTotals>[1];
+    // Javoblar o'zgarsa to'g'ri/xato/bo'sh va bo'limlar ham shu javoblardan qayta sanaladi
+    const totals = new Map([...(opts.answers ?? [])].map(([id, a]) => [id, { answers: a, ...answerTotals(a, secMeta) }]));
+    const input = rows.map((r) => {
+      const t = totals.get(r.id);
+      return t ? { ...asRow(r), answers: t.answers, sections: t.sections } : asRow(r);
+    });
     const rasch = gradeMilliy(input);
     const updates = rows.map((r, i) => {
       const fresh = input[i];
       const old = r.testScore ?? 0;
       const now = fresh.testScore ?? 0;
-      const keep = now < old;
+      const keep = !opts.allowLower && now < old;
       const testScore = keep ? old : now;
       const sections = keep ? r.sections : (fresh.sections as unknown as Prisma.JsonValue);
       const f = milliyTotal(testScore, r.essayScore);
       return { r, testScore, sections, scaledScore: f.scaledScore, grade: f.grade };
     });
     await this.prisma.$transaction([
-      this.prisma.externalTest.update({ where: { id: testId }, data: { rasch: rasch as unknown as Prisma.InputJsonValue } }),
-      ...updates.map((u) =>
-        this.prisma.externalResult.update({
+      this.prisma.externalTest.update({ where: { id: testId }, data: { ...opts.testData, rasch: rasch as unknown as Prisma.InputJsonValue } }),
+      ...updates.map((u) => {
+        const t = totals.get(u.r.id);
+        const counts = t ? { answers: t.answers, correct: t.correct, wrong: t.wrong, blank: t.blank, score: t.score, percent: t.percent } : {};
+        return this.prisma.externalResult.update({
           where: { id: u.r.id },
-          data: { testScore: u.testScore, sections: u.sections as Prisma.InputJsonValue, scaledScore: u.scaledScore, grade: u.grade },
-        }),
-      ),
+          data: { ...counts, testScore: u.testScore, sections: u.sections as Prisma.InputJsonValue, scaledScore: u.scaledScore, grade: u.grade },
+        });
+      }),
     ]);
     const raised = updates.filter((u) => (u.scaledScore ?? 0) > (u.r.scaledScore ?? 0)).length;
     const lowered = updates.filter((u) => (u.scaledScore ?? 0) < (u.r.scaledScore ?? 0)).length;
@@ -90,7 +110,13 @@ export class ExternalRegradeService {
       .filter((u) => u.scaledScore !== u.r.scaledScore || u.grade !== u.r.grade)
       .map((u) => ({ resultId: u.r.id, from: u.r.scaledScore, to: u.scaledScore, gradeFrom: u.r.grade, gradeTo: u.grade }));
     await this.prisma.auditLog.create({
-      data: { actorId, action: "external.regrade", entity: "ExternalTest", entityId: testId, meta: { total: rows.length, raised, lowered, changes } },
+      data: {
+        actorId,
+        action: opts.action ?? "external.regrade",
+        entity: "ExternalTest",
+        entityId: testId,
+        meta: { ...opts.meta, total: rows.length, raised, lowered, changes } as Prisma.InputJsonValue,
+      },
     });
     return { total: rows.length, raised, lowered, unchanged: rows.length - raised - lowered };
   }

@@ -11,6 +11,7 @@ export * from "./essay-entry-types";
 export * from "./external-types";
 export * from "./external-omr";
 export * from "./external-milliy";
+export * from "./external-key";
 export * from "./students-types";
 export * from "./name-match";
 export * from "./rasch";

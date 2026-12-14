@@ -53,6 +53,8 @@ export interface ExternalRowInput {
   sections: ExternalSectionScore[];
   /** Har savol bitta harf: c to'g'ri, w xato, b bo'sh, v bekor, p qisman, - yo'q */
   answers: string;
+  /** Skaner eksporti: har savolda o'quvchi belgilagan harf ("" belgilanmagan); kalitni keyin o'zgartirish uchun */
+  choices?: string[];
   submittedAt: string | null;
   durationSec: number | null;
 }
@@ -65,12 +67,15 @@ export interface ExternalTestInput {
   questionCount: number;
   sections: ExternalSection[];
   rasch: ExternalRasch | null;
+  /** Skaner eksportidagi kalit: har savol to'g'ri harfi ("" harfsiz savol, masalan yozma) */
+  answerKey?: string[];
   rows: ExternalRowInput[];
 }
 
 /** Import oldidan ko'rinish: kim topildi, kim yo'q */
 export interface ExternalPreview {
-  test: Omit<ExternalTestInput, "rows"> & { participants: number; alreadyImported: boolean };
+  /** target: natijalar yoziladigan mavjud test (tanlangan yoki shu fayl nomidagi); null bo'lsa yangi test ochiladi */
+  test: Omit<ExternalTestInput, "rows"> & { participants: number; alreadyImported: boolean; target: { id: string; title: string } | null };
   rows: {
     key: string;
     name: string;
@@ -117,6 +122,10 @@ export interface ExternalFindRow {
 export interface ExternalTestDetail extends ExternalTestSummary {
   sections: ExternalSection[];
   rasch: ExternalRasch | null;
+  /** Skaner kaliti (har savol harfi, "" harfsiz). Bo'sh: harflarsiz yuklangan, kalitni tahrirlab bo'lmaydi */
+  answerKey: string[];
+  /** Ustoz o'zgartirgan kalit: {"25": "B", "30": "annul"} */
+  keyEdits: Record<string, string>;
   stats: {
     median: number | null;
     /** 0–9, 10–19, ... 90–100 foiz */

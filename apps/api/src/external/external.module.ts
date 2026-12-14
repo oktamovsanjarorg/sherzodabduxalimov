@@ -5,6 +5,9 @@ import { parse } from "../admin/zod";
 import { CurrentUser, type JwtUser, Perm } from "../auth/decorators";
 import { ExternalEssayService } from "./external-essay.service";
 import { ExternalFindService } from "./external-find.service";
+import { ExternalImportService } from "./external-import.service";
+import { ExternalKeyService } from "./external-key.service";
+import { ExternalMergeService } from "./external-merge.service";
 import { ExternalRegradeService } from "./external-regrade.service";
 import { ExternalService } from "./external.service";
 import { OfflineEssayAiService } from "./offline-essay-ai.service";
@@ -24,9 +27,15 @@ const csvBody = z
   })
   .refine((d) => d.content || d.base64, { message: "Fayl bo'sh" });
 const importBody = (b: unknown) => {
-  const d = parse(csvBody, b);
-  return { fileName: d.fileName, title: d.title, content: importText(d) };
+  const d = parse(csvBody.and(z.object({ targetId: z.string().max(40).nullish() })), b);
+  return { file: { fileName: d.fileName, title: d.title, content: importText(d) }, targetId: d.targetId ?? null };
 };
+const keyBody = z.object({
+  changes: z
+    .array(z.object({ q: z.number().int(), key: z.string().max(20).nullable() }))
+    .min(1)
+    .max(200),
+});
 
 /** Offline test natijalarini import qilish va tahlil: ustoz va yordamchi */
 @Perm("EXTERNAL")
@@ -37,7 +46,20 @@ export class AdminExternalController {
     private readonly essays: ExternalEssayService,
     private readonly finder: ExternalFindService,
     private readonly regrader: ExternalRegradeService,
+    private readonly importer: ExternalImportService,
+    private readonly keys: ExternalKeyService,
+    private readonly merger: ExternalMergeService,
   ) {}
+
+  /** Kalitni o'zgartirish yoki savolni bekor qilish: test bali yangi kalit bilan qayta hisoblanadi, esse saqlanadi, xabar yuborilmaydi */
+  @Patch(":id/key") key(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() b: unknown) {
+    return this.keys.edit(u.sub, id, parse(keyBody, b).changes);
+  }
+
+  /** Takror yuklangan testdagi essalarni shu testga ko'chirib, takrorini korzinkaga tashlaydi */
+  @Post(":id/merge") @HttpCode(200) merge(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() b: unknown) {
+    return this.merger.merge(u.sub, id, parse(z.object({ sourceId: z.string().max(40) }), b).sourceId);
+  }
 
   /** Saqlangan javoblardan qayta baholash (hozirgi formula va kiritilgan esse bilan); hech kimning bali pasaymaydi */
   @Post(":id/regrade") @HttpCode(200) regrade(@CurrentUser() u: JwtUser, @Param("id") id: string) {
@@ -69,12 +91,15 @@ export class AdminExternalController {
     return this.finder.find(String(q ?? "").slice(0, 100));
   }
 
+  /** targetId: fayl nomi boshqacha bo'lsa ham shu mavjud testni yangilaydi (esse saqlanadi) */
   @Post("csv/preview") @HttpCode(200) csvPreview(@Body() b: unknown) {
-    return this.svc.preview(this.svc.fromCsv(importBody(b)));
+    const d = importBody(b);
+    return this.importer.preview(this.importer.fromCsv(d.file), d.targetId);
   }
 
   @Post("csv/import") @HttpCode(200) csvImport(@CurrentUser() u: JwtUser, @Body() b: unknown) {
-    return this.svc.save(u.sub, this.svc.fromCsv(importBody(b)));
+    const d = importBody(b);
+    return this.importer.save(u.sub, this.importer.fromCsv(d.file), d.targetId);
   }
 
   @Get(":id") detail(@Param("id") id: string) {
@@ -141,6 +166,9 @@ export class MyExternalController {
     ExternalService,
     ExternalFindService,
     ExternalRegradeService,
+    ExternalImportService,
+    ExternalKeyService,
+    ExternalMergeService,
     ExternalEssayService,
     OfflineEssayAiService,
     OfflineEssayService,

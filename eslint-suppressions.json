@@ -288,13 +288,13 @@
   },
   "apps/api/src/external/external.service.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 5
+      "count": 4
     },
     "max-lines": {
       "count": 1
     },
     "max-lines-per-function": {
-      "count": 2
+      "count": 1
     }
   },
   "apps/api/src/media/transcode.ts": {
