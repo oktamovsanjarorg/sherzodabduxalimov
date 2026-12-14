@@ -108,8 +108,9 @@ jobs:
       - run: pnpm --filter @onatili/db run deploy
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e
+      # Telefon skrinshotlari (e2e/.results/mobile) har doim: dizayn o'zgarishini ko'zdan kechirish uchun
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always()
         with:
           name: playwright-report
           path: |

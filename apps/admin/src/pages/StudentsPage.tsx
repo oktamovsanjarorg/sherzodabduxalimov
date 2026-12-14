@@ -75,7 +75,7 @@ export function StudentsPage() {
 
       <Inbox groups={groups.data ?? []} />
 
-      <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
+      <div className="no-scrollbar hscroll mb-3 flex gap-2 overflow-x-auto pb-1">
         <Chip on={!groupId} onClick={() => setGroup("")}>
           Hammasi
         </Chip>

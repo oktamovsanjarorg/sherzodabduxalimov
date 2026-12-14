@@ -169,3 +169,42 @@ html.in-telegram {
     transition-duration: 1ms !important;
   }
 }
+
+/*
+  Yonga suriladigan qator (filtr tugmalari, tablar): davomi borligini chetdagi xiralik bildiradi.
+  Scroll-driven animatsiya: boshida faqat o'ng chet, oxirida faqat chap chet xiralashadi; surilmasa xiralik yo'q.
+  Qo'llab-quvvatlamaydigan brauzerda (eski iOS) hech narsa o'zgarmaydi.
+*/
+@property --hs-l {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --hs-r {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes hscroll-fade {
+  from {
+    --hs-l: 0px;
+    --hs-r: 32px;
+  }
+  8% {
+    --hs-l: 32px;
+  }
+  92% {
+    --hs-r: 32px;
+  }
+  to {
+    --hs-l: 32px;
+    --hs-r: 0px;
+  }
+}
+@supports (animation-timeline: scroll()) {
+  .hscroll {
+    mask-image: linear-gradient(to right, transparent, #000 var(--hs-l), #000 calc(100% - var(--hs-r)), transparent);
+    animation: hscroll-fade linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
