@@ -36,7 +36,7 @@ Bo'lish navbati (katta va xavfli birinchi): `students.service.ts` → `StudentDe
 
 ## "Tayyor" ta'rifi (Definition of Done)
 
-- [ ] `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build` yashil
+- [ ] `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build` yashil; ekran o'zgargan bo'lsa `pnpm e2e` (Playwright, `e2e/`) ham
 - [ ] Yangi biznes qoidasi — kamida bitta test bilan (e2e yoki unit)
 - [ ] Sxema o'zgargan bo'lsa — migratsiya bor, `drift` toza
 - [ ] UI o'zgargan bo'lsa — telefon kengligida (360px) va iPhone WebKit'da ko'rilgan; yuklanish, bo'sh va xato holatlari bor

@@ -12,3 +12,5 @@ eval-data
 .claude
 eslint-suppressions.json
 **/.hallmark
+e2e/.results
+e2e/.report

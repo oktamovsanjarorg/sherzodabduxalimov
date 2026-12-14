@@ -21,6 +21,8 @@ export default tseslint.config(
       "**/*.d.ts",
       "**/migrations/**",
       ".playwright-mcp/**",
+      "e2e/.results/**",
+      "e2e/.report/**",
       ".ui-audit/**",
       "eval-data/**",
     ],
