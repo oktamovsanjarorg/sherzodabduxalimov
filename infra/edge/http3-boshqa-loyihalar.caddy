@@ -1,0 +1,43 @@
+# HTTP/3 (QUIC) boshqa loyihalar uchun. Server UDP 443 ni faqat bitta konteynerga bera oladi: u shu edge-caddy
+# (docker-compose.yml). TCP 443 avvalgidek nginx (apps1-edge) orqali loyiha Caddy'siga to'g'ridan-to'g'ri boradi.
+#
+# Oqim: brauzer --QUIC--> edge-caddy (TLS shu yerda) --TCP+PROXY v2+TLS--> loyiha Caddy'si (:443).
+# Loyiha Caddy'si so'rovni nginx'dan kelgandagidek ko'radi: PROXY sarlavhasida mijozning haqiqiy IP'si
+# (rate limit to'g'ri), sertifikat va marshrutlar loyihaning o'zida. Alt-Svc ni loyiha Caddy'si o'zi e'lon qiladi
+# (`protocols h1 h2 h3`, LG: infra/caddy/vps/global, samarqand: deploy/vps/global).
+#
+# Sertifikat: shu yerda alohida, HTTP-01 orqali. nginx 80-portda bu domenlarni shu yerga yuboradi; o'zimizniki
+# bo'lmagan hamma narsa (loyihaning o'z ACME so'rovlari, https'ga yo'naltirish) loyiha Caddy'siga o'tadi.
+# TCP 443 bu yerga kelmaydi, shuning uchun TLS-ALPN o'chiq.
+
+(h3_upstream) {
+	tls {
+		issuer acme {
+			disable_tlsalpn_challenge
+		}
+	}
+	reverse_proxy https://{args[0]}:443 {
+		# HTTPS upstream'da Caddy Host'ni upstream nomiga almashtiradi: loyiha Caddy'si saytni tanimay bo'sh 200 qaytaradi
+		header_up Host {host}
+		transport http {
+			tls_server_name {host}
+			proxy_protocol v2
+		}
+	}
+}
+
+# Legendary Group
+app.legendary-academy.uz, legendary-academy.uz, www.legendary-academy.uz {
+	import h3_upstream lg-caddy
+}
+http://app.legendary-academy.uz, http://legendary-academy.uz, http://www.legendary-academy.uz {
+	reverse_proxy lg-caddy:80
+}
+
+# Samarqand matematika (skdmath)
+app.samarqandmatematika.uz, admin.samarqandmatematika.uz, samarqandmatematika.uz, www.samarqandmatematika.uz {
+	import h3_upstream samarqand-caddy
+}
+http://app.samarqandmatematika.uz, http://admin.samarqandmatematika.uz, http://samarqandmatematika.uz, http://www.samarqandmatematika.uz {
+	reverse_proxy samarqand-caddy:80
+}
