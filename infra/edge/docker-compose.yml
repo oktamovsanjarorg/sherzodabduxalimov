@@ -6,6 +6,8 @@ services:
     image: caddy:2-alpine
     container_name: edge-caddy
     restart: unless-stopped
+    # HTTP/3 (QUIC): TCP 443 umumiy edge nginx'da, UDP 443 esa faqat shu yerda (Caddyfile boshidagi izoh)
+    ports: ["443:443/udp"]
     logging: { driver: json-file, options: { max-size: "20m", max-file: "5" } }
     volumes:
       # Papka ulanadi (fayl emas): fayl almashtirilganda ham reload yangisini ko'radi

@@ -1,5 +1,8 @@
 # Contabo `apps1`: 443 umumiy edge (repo apps1-edge, nginx) orqali PROXY protocol bilan keladi, shu tufayli
-# mijozning haqiqiy IP'si saqlanadi (so'rovlar chegarasi IP bo'yicha). HTTP/3 yo'q.
+# mijozning haqiqiy IP'si saqlanadi (so'rovlar chegarasi IP bo'yicha).
+# HTTP/3: UDP 443 nginx'dan o'tmaydi, to'g'ridan-to'g'ri shu konteynerga (docker-compose.yml). Toshkent -> Germaniya
+# yo'lida har yangi ulanishda bitta borib-kelishni tejaydi (~200 ms) va paket yo'qolishiga chidamli. IP saqlanadi (DNAT).
+# Boshqa loyihalarning Caddy'si h3 e'lon qilmaydi (Alt-Svc yo'q), shuning uchun ularning UDP so'rovi bu yerga kelmaydi.
 {
 	servers :443 {
 		listener_wrappers {
@@ -9,7 +12,7 @@
 			}
 			tls
 		}
-		protocols h1 h2
+		protocols h1 h2 h3
 	}
 	metrics {
 		per_host
