@@ -78,3 +78,6 @@ admin.sherzodabduxalimov.uz {
 	redir @notadmin /admin/ 302
 	reverse_proxy onatili-web:80
 }
+
+# HTTP/3: LG va samarqand (izoh faylning o'zida)
+import http3-boshqa-loyihalar.caddy
