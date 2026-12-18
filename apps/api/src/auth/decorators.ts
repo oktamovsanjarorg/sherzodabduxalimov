@@ -6,6 +6,8 @@ export interface JwtUser {
   role: RoleName;
   /** Guard bazadan to'ldiradi: ustozda hammasi, yordamchida berilgani */
   permissions?: Permission[];
+  /** «Ko'rish rejimi» tokeni: sub — ko'rilayotgan o'quvchi/ota-ona, by — kirgan ustoz. Faqat o'qish */
+  imp?: { by: string };
 }
 
 export const IS_PUBLIC = "isPublic";

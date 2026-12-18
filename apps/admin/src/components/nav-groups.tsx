@@ -17,6 +17,7 @@ import {
   Tags,
   Trash2,
   UserCog,
+  Eye,
   Users,
   UsersRound,
   Wallet,
@@ -96,6 +97,7 @@ export function useNav(): { sections: NavSection[]; tabs: NavItem[]; all: NavIte
     {
       title: "Boshqaruv",
       items: [
+        ...only(owner, { to: "/view-as", label: "Ko'rish rejimi", Icon: Eye, match: /^\/view-as/ }),
         ...only(owner, { to: "/staff", label: "Xodimlar", Icon: UserCog, match: /^\/staff/ }),
         ...only(can("TRASH"), { to: "/trash", label: "Korzinka", Icon: Trash2, match: /^\/trash/ }),
         ...only(owner, { to: "/backups", label: "Zaxira", Icon: DatabaseBackup, match: /^\/backups/ }),

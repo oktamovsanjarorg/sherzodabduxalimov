@@ -94,7 +94,8 @@ export class AttemptsService {
 
   async get(user: JwtUser, attemptId: string): Promise<AttemptState | AttemptResult> {
     let a = await this.load(user, attemptId);
-    if (a.status === "IN_PROGRESS" && (await this.expireIfNeeded(a))) a = await this.load(user, attemptId);
+    // «Ko'rish rejimi»: muddati o'tgan urinishni yakunlash (baho yozish) ham yozuv, shuning uchun o'tkazib yuboriladi
+    if (!user.imp && a.status === "IN_PROGRESS" && (await this.expireIfNeeded(a))) a = await this.load(user, attemptId);
     return a.status === "IN_PROGRESS" ? this.toState(a) : this.toResult(a, await this.voices(a.id));
   }
 

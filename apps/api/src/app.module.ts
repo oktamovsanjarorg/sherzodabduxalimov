@@ -10,6 +10,7 @@ import { VoiceModule } from "./voice/voice.module";
 import { AttendanceModule } from "./attendance/attendance.module";
 import { NotifyModule } from "./notify/notify.module";
 import { ParentsModule } from "./parents/parents.module";
+import { ViewAsModule } from "./viewas/viewas.module";
 import { AuthModule } from "./auth/auth.module";
 import { ContentModule } from "./content/content.module";
 import { ENV, type Env } from "./config/env";
@@ -56,6 +57,7 @@ export class AppModule {
         MediaModule,
         NotifyModule,
         ParentsModule,
+        ViewAsModule,
         AttendanceModule,
         BillingModule,
         EssaysModule,

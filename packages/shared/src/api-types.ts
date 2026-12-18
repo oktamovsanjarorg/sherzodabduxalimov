@@ -48,3 +48,23 @@ export interface AuthResponse {
   /** Xodim uchun bir martalik admin panel havolasi (so'ralgan bo'lsa) */
   adminUrl?: string;
 }
+
+/** Ega «Ko'rish rejimi»da ochishi mumkin bo'lgan foydalanuvchi (o'quvchi yoki ota-ona) */
+export interface ViewAsHit {
+  id: string;
+  name: string;
+  role: "STUDENT" | "PARENT";
+  groupName: string | null;
+  username: string | null;
+}
+
+/** «Ko'rish rejimi» tokeni: qisqa muddatli, faqat o'qish */
+export interface ViewAsResponse {
+  token: string;
+  /** Soniyada */
+  expiresInSec: number;
+  user: Me;
+}
+
+/** Ko'rish rejimi tokeni necha daqiqa amal qiladi (talab: <= 30) */
+export const VIEW_AS_TTL_MIN = 25;
