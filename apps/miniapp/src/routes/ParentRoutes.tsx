@@ -7,7 +7,7 @@ import { ChildHomePage } from "../pages/parent/ChildHomePage";
 import { ParentShell } from "../pages/parent/ParentShell";
 
 // «Farzandim» darhol yuklanadi; qolgan sahifalar ochilganda
-const ParentProfilePage = page(() => import("../pages/ParentProfilePage"), "ParentProfilePage");
+const ParentProfilePage = page(() => import("../pages/parent/ParentProfilePage"), "ParentProfilePage");
 const ChildEssaysPage = page(() => import("../pages/parent/ChildEssaysPage"), "ChildEssaysPage");
 const ChildTestsPage = page(() => import("../pages/parent/ChildTestsPage"), "ChildTestsPage");
 const ChildAttendancePage = page(() => import("../pages/parent/ChildAttendancePage"), "ChildAttendancePage");
@@ -22,7 +22,7 @@ export function ParentRoutes({ fallback }: { fallback: ReactNode }) {
       <Routes>
         <Route element={<ParentShell />}>
           <Route index element={<ChildHomePage />} />
-          <Route path={P.profile} element={<OldProfile />} />
+          <Route path={P.profile} element={<ParentProfilePage />} />
         </Route>
         {/* Pastki menyusiz ichki sahifalar */}
         <Route path={P.essays} element={<ChildEssaysPage />} />
@@ -37,14 +37,5 @@ export function ParentRoutes({ fallback }: { fallback: ReactNode }) {
         <Route path="*" element={<Navigate to={P.child} replace />} />
       </Routes>
     </Suspense>
-  );
-}
-
-/** Eski koʻrinishdagi profil: chetdan joy karkasda emas, shu yerda. R-07b da yangilanadi */
-function OldProfile() {
-  return (
-    <div className="px-4 pb-4 pt-4">
-      <ParentProfilePage />
-    </div>
   );
 }
