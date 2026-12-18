@@ -11,6 +11,7 @@ import { AddOneModal } from "../components/student/AddOne";
 import { ListModal, type ListKind } from "../components/student/ListModal";
 import { Badge, Empty, PageHeader, Spinner, Avatar } from "../components/ui";
 import { api, errMsg } from "../lib/api";
+import { downloadFile, downloadedMsg } from "../lib/download";
 import { fmtDate, fmtShortDateTime, fmtYmd } from "../lib/format";
 import { can, isOwner } from "../lib/session";
 import { useToast } from "../lib/toast";
@@ -38,8 +39,8 @@ export function StudentsPage() {
   const setGroup = (g: string) => setParams(g ? { group: g } : {}, { replace: true });
   const toast = useToast();
   const exporting = useMutation({
-    mutationFn: api.exportXlsx,
-    onSuccess: (name) => toast(`${name} yuklab olindi`),
+    mutationFn: () => downloadFile("export-all", "onatili.xlsx"),
+    onSuccess: (r) => toast(downloadedMsg(r)),
     onError: (e) => toast(errMsg(e), "error"),
   });
 

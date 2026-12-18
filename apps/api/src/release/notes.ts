@@ -11,6 +11,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-18-excel-to-bot",
+    title: "Excel yuklash: botga ham keladi",
+    items: [
+      "<b>Offline testlar → Natijalar → Excel</b> va <b>O'quvchilar → «Hamma ma'lumot Excel»</b> tugmalari endi faylni yuklab olish bilan birga <b>shu botga, sizning chatingizga ham</b> yuboradi (to'g'ri fayl nomi bilan). Yuklash tugagach «Botga ham yuborildi ✅» chiqadi.",
+      "Telefon va Edge'da yuklash ishonchliroq bo'ldi. Fayl 20 MB dan katta bo'lsa botga yuborilmaydi, faqat yuklanadi.",
+    ],
+  },
+  {
     id: "2026-12-14-external-key-edit",
     title: "Offline test: kalitni keyin tuzatish",
     items: [

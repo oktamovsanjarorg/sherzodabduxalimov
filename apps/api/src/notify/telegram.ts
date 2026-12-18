@@ -137,6 +137,14 @@ export function uploadTelegramPhoto(botToken: string, chatId: string, photo: Buf
   return tgCall(botToken, "sendPhoto", m.body, m.contentType, 60_000);
 }
 
+/** Hujjat (fayl) yuborish: multipart, IPv4. Fayl nomi Telegram'da shu ko'rinishda chiqadi */
+export function sendTelegramDocument(botToken: string, chatId: string, file: Buffer, name: string, caption?: string): Promise<TgResult> {
+  const fields: Record<string, string> = { chat_id: chatId };
+  if (caption) Object.assign(fields, { caption: caption.slice(0, 1024), parse_mode: "HTML" });
+  const m = multipart(fields, { field: "document", name: name.replace(/["\\\r\n]/g, "_"), mime: "application/octet-stream", data: file });
+  return tgCall(botToken, "sendDocument", m.body, m.contentType, 120_000);
+}
+
 /** HTML parse_mode uchun matnni xavfsiz qilish */
 export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
