@@ -142,6 +142,8 @@ export const api = {
   adminLink: () => postWithin<{ url: string }>("/me/admin-link"),
   me: () => request<Me>("/me"),
   setMyName: (d: { firstName: string; lastName: string }) => post<Me>("/me/name", d),
+  /** "Bu sizmisiz?": raqam orqali birlashgan hisob shu odamnikimi */
+  answerClaim: (mine: boolean) => post<Me>("/me/claim-check", { mine }),
   renameMe: (d: { firstName: string; lastName: string }) => request<Me>("/me/name", { method: "PUT", body: JSON.stringify(d) }),
   myParents: () => request<MyParents>("/me/parents"),
   myChildren: () => request<ChildView[]>("/me/children"),

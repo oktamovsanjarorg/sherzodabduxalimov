@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from "@nestjs/common
 import { STAFF_ROLES, effectivePermissions, type Me, type StudentNameInput } from "@onatili/shared";
 import { AccessService } from "../access/access.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { claimPending } from "../students/claim-check";
 
 /** Ota-ona havolasi 24 soat amal qiladi */
 export const PARENT_INVITE_TTL_MS = 24 * 3600 * 1000;
@@ -19,6 +20,7 @@ export class UsersService {
       include: {
         student: {
           select: {
+            id: true,
             parents: { where: { status: { in: ["PENDING", "APPROVED"] } }, select: { status: true } },
             group: { select: { name: true, isActive: true } },
             accessMode: true,
@@ -61,6 +63,7 @@ export class UsersService {
       offlineGroup: user.student?.group?.isActive ? { name: user.student.group.name } : null,
       accessMode: user.student?.accessMode ?? "AUTO",
       trial: { ...trial, used: user.trialUses.map((t) => t.kind) },
+      claimCheck: user.role === "STUDENT" && !!user.student && (await claimPending(this.prisma, user.id, user.student.id)),
       pendingParentInvite,
       parentInviteFrom: inviter ? [inviter.user.firstName, inviter.user.lastName].filter(Boolean).join(" ") : null,
       // Ota-ona havolasi ochilgan bo'lsa ham: raqam sahifasini o'tkazib yuborgan o'quvchi ismsiz kirib ketmasin

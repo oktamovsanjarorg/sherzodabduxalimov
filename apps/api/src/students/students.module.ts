@@ -1,5 +1,6 @@
 import { Global, Module } from "@nestjs/common";
 import { UsersModule } from "../users/users.module";
+import { ClaimCheckController } from "./claim-check.controller";
 import { StudentContactsController, StudentNameController, StudentsController, StudentsInternalController } from "./students.controller";
 import { StudentContactsService } from "./student-contacts.service";
 import { StudentInfoService } from "./student-info.service";
@@ -8,7 +9,7 @@ import { StudentsService } from "./students.service";
 @Global()
 @Module({
   imports: [UsersModule],
-  controllers: [StudentsController, StudentContactsController, StudentNameController, StudentsInternalController],
+  controllers: [StudentsController, StudentContactsController, StudentNameController, StudentsInternalController, ClaimCheckController],
   providers: [StudentsService, StudentInfoService, StudentContactsService],
   exports: [StudentsService],
 })
