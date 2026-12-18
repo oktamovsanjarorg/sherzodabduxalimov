@@ -34,7 +34,7 @@ test("boshqa Telegram akkaunt birovning keshini ko'rmaydi", async ({ page }) => 
   });
   const user = { id: newTgId(), first_name: "Boshqa" };
   await openAsTelegram(page, user);
-  await expect(page.getByRole("heading", { name: "Ism-familiyangizni yozing" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ism-familiyangiz" })).toBeVisible();
   // Birinchi saqlashda boshqa akkauntlarning yozuvi o'chiriladi
   await page.getByLabel("Ism", { exact: true }).fill("Boshqa");
   await page.getByLabel("Familiya").fill("Oquvchi");

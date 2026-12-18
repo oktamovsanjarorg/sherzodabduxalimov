@@ -41,6 +41,12 @@ export class UsersService {
     const trial = await this.access.trialState(user.id);
     const invite = staff || user.telegramId === null ? null : await this.prisma.pendingParent.findUnique({ where: { telegramId: user.telegramId } });
     const pendingParentInvite = !!invite && Date.now() - invite.createdAt.getTime() < PARENT_INVITE_TTL_MS;
+    const inviter = pendingParentInvite
+      ? await this.prisma.studentProfile.findUnique({
+          where: { parentLinkCode: invite.code.toUpperCase() },
+          select: { user: { select: { firstName: true, lastName: true } } },
+        })
+      : null;
     return {
       id: user.id,
       firstName: user.firstName,
@@ -56,6 +62,7 @@ export class UsersService {
       accessMode: user.student?.accessMode ?? "AUTO",
       trial: { ...trial, used: user.trialUses.map((t) => t.kind) },
       pendingParentInvite,
+      parentInviteFrom: inviter ? [inviter.user.firstName, inviter.user.lastName].filter(Boolean).join(" ") : null,
       // Ota-ona havolasi ochilgan bo'lsa ham: raqam sahifasini o'tkazib yuborgan o'quvchi ismsiz kirib ketmasin
       needsName: user.role === "STUDENT" && user.telegramId !== null && !user.nameLocked,
     };
