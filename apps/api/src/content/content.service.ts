@@ -146,7 +146,7 @@ export class ContentService {
 
     const paidOpen = await this.access.canAccessPaid(user);
     this.access.assertAccess(lesson.isFree, paidOpen);
-    await this.access.useTrial(user.sub, "LESSON", id);
+    await this.access.useTrial(user.sub, "LESSON", id, { readOnly: !!user.imp });
 
     const progress = await this.prisma.lessonProgress.findUnique({
       where: { userId_lessonId: { userId: user.sub, lessonId: id } },
