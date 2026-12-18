@@ -47,6 +47,14 @@ for (const { app, url } of KIT_APPS) {
       expect((await mini.boundingBox())?.height).toBe(22);
 
       // Varaq: belgilar varaq ichida, kichik varaq bosiladi
+      // Daraja va davomat chizig'i (R-04b): kelmagan kun rangdan tashqari shakl bilan ham farqlanadi (ichi bo'sh ramka, bahosiz)
+      const marks = page.getByTestId("kit-marks");
+      await expect(marks.locator("[data-grade]")).toHaveText("B+");
+      const strip = marks.getByRole("img", { name: "8 darsdan 7 tasiga keldi" });
+      await expect(strip.locator("i")).toHaveCount(10);
+      await expect(strip.locator("[data-status=absent]")).toHaveText("");
+      await expect(strip.locator("[data-status=present]").first()).toHaveText("4");
+
       const sheets = page.getByTestId("kit-sheet");
       const sheet = sheets.getByRole("img", { name: "1-varaq, ustoz belgilagan 4 ta xato: vergul, imlo, takror, vergul" });
       const box = await sheet.boundingBox();

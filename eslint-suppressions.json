@@ -366,11 +366,6 @@
       "count": 1
     }
   },
-  "apps/miniapp/src/components/TrialBanner.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    }
-  },
   "apps/miniapp/src/main.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
@@ -400,11 +395,6 @@
       "count": 1
     },
     "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "apps/miniapp/src/pages/HomePage.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     }
   },

@@ -5,8 +5,8 @@ import { LegacyRedirect } from "../components/LegacyRedirect";
 import { StudentShell } from "../components/StudentShell";
 import { page } from "../lib/lazy-page";
 import { LEGACY, R } from "../lib/routes";
-import { HomePage } from "../pages/HomePage";
 import { ProfilePage } from "../pages/ProfilePage";
+import { TodayPage } from "../pages/today/TodayPage";
 
 // Bugun va Profil darhol yuklanadi; qolgan sahifalar (video pleyer, test, esse) ochilganda
 const AttemptPage = page(() => import("../pages/AttemptPage"), "AttemptPage");
@@ -31,7 +31,7 @@ export function StudentRoutes({ fallback }: { fallback: ReactNode }) {
     <Suspense fallback={fallback}>
       <Routes>
         <Route element={<StudentShell />}>
-          <Route index element={<OldTab />} />
+          <Route index element={<TodayPage />} />
           <Route path={R.essays} element={<EssaysPage />} />
           <Route element={<ResultsTab />}>
             <Route path={R.results} element={<StatsPage />} />
@@ -61,10 +61,10 @@ export function StudentRoutes({ fallback }: { fallback: ReactNode }) {
   );
 }
 
-/** Eski koʻrinishdagi tab sahifalari (bosh sahifa, Darslar, Profil): chetdan joy karkasda emas, shu yerda */
+/** Eski koʻrinishdagi tab sahifalari (Darslar, Profil): chetdan joy karkasda emas, shu yerda */
 function OldTab() {
   const { pathname } = useLocation();
-  return <div className="px-4 pb-4 pt-4">{pathname === R.lessons ? <LessonsPage /> : pathname === R.profile ? <ProfilePage /> : <HomePage />}</div>;
+  return <div className="px-4 pb-4 pt-4">{pathname === R.lessons ? <LessonsPage /> : <ProfilePage />}</div>;
 }
 
 /** "Natijalar" tabi: Testlar va Davomat (FLOWS.md). Ichidagi sahifalar R-06 da yangilanadi */

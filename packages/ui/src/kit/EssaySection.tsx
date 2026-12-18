@@ -4,6 +4,7 @@ import { Tag } from "../components/bits";
 import { AiNote, Score, TeacherNote } from "../components/Ink";
 import { Card, CardHead, Hero } from "../components/layout";
 import { List, Row } from "../components/List";
+import { AttendanceStrip, Grade, type AttendanceDay } from "../components/Marks";
 import { SheetAdd, SheetImage } from "../components/SheetImage";
 
 const GROUPS = ["Topshiriq", "Topshiriq", "Topshiriq", "Yaxlitlik", "Yaxlitlik", "Yaxlitlik", "Savod", "Savod", "Uslub", "Uslub", "Lugʻat", "Lugʻat"];
@@ -19,6 +20,25 @@ const MARKS = [
   { x: 0.2, y: 0.565, width: 0.3, label: "takror" },
   { x: 0.7, y: 0.77, width: 0.2, label: "vergul" },
 ];
+
+const DAYS: AttendanceDay[] = [4, 5, 4, 5, 4, 0, 5, 5].map((g) => (g ? { status: "present", grade: g } : { status: "absent" }));
+
+/** Daraja va davomat chizigʻi: "Bugun", "Natijalar" va ota-ona ekranida bir xil */
+function Marks() {
+  return (
+    <Card data-testid="kit-marks">
+      <CardHead title="Daraja va davomat" />
+      <div className="flex items-center gap-3">
+        <Grade value="B+" />
+        <div className="min-w-0 flex-1">
+          <p className="font-[550]">Milliy sinov, 13-dekabr</p>
+          <p className="text-ds-sm text-ds-ink2">216 kishidan 41-oʻrin</p>
+        </div>
+      </div>
+      <AttendanceStrip className="mt-3" label="8 darsdan 7 tasiga keldi" days={[...DAYS, { status: "late", grade: 4 }, { status: "none" }]} />
+    </Card>
+  );
+}
 
 function Sheets() {
   const [opened, setOpened] = useState(0);
@@ -83,6 +103,7 @@ export function EssaySection() {
           />
         </List>
       </Card>
+      <Marks />
       <Sheets />
     </div>
   );
