@@ -3,6 +3,7 @@ import { lazy, Suspense, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppLayout } from "./components/AppLayout";
 import { PARENT_TABS } from "./components/BottomNav";
+import { Button, EmptyState } from "@onatili/ui";
 import { LogoLoader } from "@onatili/ui/loader";
 import { keepAdminLink, StaffRedirect } from "./components/StaffRedirect";
 import { StaffViewBar } from "./components/StaffViewBar";
@@ -105,16 +106,21 @@ function Splash() {
   return <LogoLoader screen />;
 }
 
+/** Ilova ochilmaydigan holatlar: Telegram'dan tashqarida, bloklangan, kirish xatosi. Nima boʻlgani va nima qilish mumkinligi */
 function FullScreen({ title, text, onRetry, busy }: { title: string; text: string; onRetry?: () => void; busy?: boolean }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-2 p-8 text-center">
-      <h1 className="text-lg font-bold">{title}</h1>
-      <p className="text-sm text-hint">{text}</p>
-      {onRetry && (
-        <button className="btn-primary mt-3 w-auto px-6" disabled={busy} onClick={onRetry}>
-          {busy ? "Ulanmoqda…" : "Qayta urinish"}
-        </button>
-      )}
+    <div className="flex h-full flex-col bg-ds-ground font-ds text-ds-base text-ds-ink" data-testid="entry-stop">
+      <EmptyState
+        title={title}
+        text={text}
+        action={
+          onRetry && (
+            <Button disabled={busy} onClick={onRetry}>
+              {busy ? "Ulanmoqda…" : "Qayta urinish"}
+            </Button>
+          )
+        }
+      />
     </div>
   );
 }

@@ -210,12 +210,13 @@ describe("Kirish darajalari (e2e)", () => {
     expect((await jobs()).some((j) => j.text.includes("Yangi o'quvchi") && j.text.includes("Onajon"))).toBe(false);
     const mom = await login(app, TG.mom, "Onajon");
     expect(mom.role).toBe("PARENT");
-    expect((await req("GET", "/me", mom.headers)).json().pendingParentInvite).toBe(true);
+    // Ilova "Farzandingizni kuzatasizmi?" ekranida kim taklif qilganini ko'rsatadi
+    expect((await req("GET", "/me", mom.headers)).json()).toMatchObject({ pendingParentInvite: true, parentInviteFrom: "Toliq" });
     expect((await prisma.studentProfile.findMany({ where: { acceptedAt: null, user: { telegramId: BigInt(TG.mom), role: "STUDENT" } } })).length).toBe(0);
 
     await internal("parent-pending/take", { telegramId: TG.mom });
     await internal("parent-link", { code: sp.parentLinkCode, from: tg(TG.mom, "Onajon"), contact: { phone_number: "998901234001", user_id: TG.mom } });
-    expect((await req("GET", "/me", mom.headers)).json().pendingParentInvite).toBe(false);
+    expect((await req("GET", "/me", mom.headers)).json()).toMatchObject({ pendingParentInvite: false, parentInviteFrom: null });
 
     const row = (await req("GET", "/admin/users?q=Onajon")).json()[0];
     expect(row).toMatchObject({ role: "PARENT", children: ["Toliq"] });

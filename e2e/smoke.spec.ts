@@ -13,11 +13,11 @@ test("API sog'lom", async ({ request }) => {
 
 test("yangi o'quvchi Telegram'dan kiradi, ismini yozadi va bosh sahifaga o'tadi", async ({ page }) => {
   await openAsTelegram(page, { id: newTgId(), first_name: "Smoke" });
-  await expect(page.getByRole("heading", { name: "Ism-familiyangizni yozing" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ism-familiyangiz" })).toBeVisible();
   await page.getByLabel("Ism", { exact: true }).fill("Smoke");
   await page.getByLabel("Familiya").fill("Oquvchi");
   await page.getByRole("button", { name: "Davom etish" }).click();
-  await expect(page.getByRole("heading", { name: "Ism-familiyangizni yozing" })).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Ism-familiyangiz" })).toBeHidden();
   await expect(page.getByText("Kirishda xatolik")).toHaveCount(0);
   await expect(page.getByRole("navigation").first()).toBeVisible();
 });

@@ -9,6 +9,8 @@ export default async function teardown() {
     const users = await prisma.user.findMany({ where, select: { id: true } });
     await prisma.auditLog.deleteMany({ where: { actorId: { in: users.map((u) => u.id) } } });
     await prisma.user.deleteMany({ where });
+    // entry.spec.ts: ochilgan, lekin raqam ulashilmagan ota-ona havolalari
+    await prisma.pendingParent.deleteMany({ where });
     // admin-mobile.spec.ts import qilgan skaner testi
     await prisma.externalTest.deleteMany({ where: { code: { startsWith: "E2EMOBILE" } } });
   } finally {
