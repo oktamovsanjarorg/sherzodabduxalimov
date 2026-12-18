@@ -18,5 +18,6 @@ import { EssaysService } from "./essays.service";
     AdminEssayBatchController,
   ],
   providers: [EssaysService, EssayStatsService, EssayEntryService, EssayBatchService],
+  exports: [EssaysService],
 })
 export class EssaysModule {}
