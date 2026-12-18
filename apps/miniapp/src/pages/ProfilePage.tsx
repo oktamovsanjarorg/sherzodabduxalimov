@@ -4,6 +4,7 @@ import { BarChart3, CalendarCheck, CreditCard, MessageCircle, Settings, Users } 
 import { useNavigate } from "react-router-dom";
 import { MenuList, ProfileCard } from "../components/ProfileCard";
 import { api } from "../lib/api";
+import { R } from "../lib/routes";
 import { useAuth } from "../store/auth";
 
 export function ProfilePage() {
@@ -15,14 +16,14 @@ export function ProfilePage() {
   const sub = user.subscription;
 
   const items = [
-    { Icon: BarChart3, label: "Statistika", hint: "Natijalar tarixi", to: "/stats" },
+    { Icon: BarChart3, label: "Statistika", hint: "Natijalar tarixi", to: R.results },
     {
       Icon: CreditCard,
       label: "Toʻlov va obuna",
       hint: user.offlineGroup ? `Offline · ${user.offlineGroup.name}` : sub ? `Faol · ${formatDate(sub.endsAt)} gacha` : "Obuna yoʻq",
       to: "/subscribe",
     },
-    { Icon: CalendarCheck, label: "Davomatim", hint: "Offline darslar", to: "/my-attendance" },
+    { Icon: CalendarCheck, label: "Davomatim", hint: "Offline darslar", to: R.attendance },
     {
       Icon: Users,
       label: "Ota-onam",

@@ -5,6 +5,8 @@ import { useNavigate } from "react-router-dom";
 import { FullPage } from "../components/FullPage";
 import { api } from "../lib/api";
 import { useBackButton } from "../lib/hooks";
+import { R } from "../lib/routes";
+import { useInTab } from "../lib/tab";
 import { Empty } from "../components/ui";
 
 const TONE: Record<AttendanceStatusName, string> = {
@@ -16,7 +18,7 @@ const TONE: Record<AttendanceStatusName, string> = {
 
 export function MyAttendancePage() {
   const navigate = useNavigate();
-  useBackButton(() => navigate("/profile"));
+  useBackButton(() => navigate(R.profile), !useInTab());
   const q = useQuery({ queryKey: ["my-attendance"], queryFn: api.myAttendance });
   const d = q.data;
   const total = d ? d.records.length : 0;

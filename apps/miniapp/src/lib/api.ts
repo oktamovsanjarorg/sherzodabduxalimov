@@ -16,6 +16,7 @@ import type {
   CourseView,
   LessonDetail,
   Me,
+  MyToday,
   SaveAnswerBody,
   StudentStats,
   TestSummary,
@@ -155,6 +156,8 @@ export const api = {
     if (!res.ok) throw new ApiError(res.status, "Faylni yuklab boʻlmadi");
     return URL.createObjectURL(await res.blob());
   },
+  /** "Bugun" sahifasi va pastki menyu (Darslar tabi) uchun bitta javob */
+  today: () => request<MyToday>("/me/today"),
   stats: () => request<StudentStats>("/me/stats"),
   myAttempts: () => request<MyAttempt[]>("/me/attempts"),
   myExternals: () => request<MyExternalResult[]>("/me/external"),

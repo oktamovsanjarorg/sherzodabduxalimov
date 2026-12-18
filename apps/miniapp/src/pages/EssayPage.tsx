@@ -24,6 +24,7 @@ import { AnnotatedPage, PageThumb } from "../components/EssayPages";
 import { MarkedText, MarksLegend } from "../components/Marked";
 import { api, ApiError } from "../lib/api";
 import { formatDate, useBackButton } from "../lib/hooks";
+import { R } from "../lib/routes";
 import { compressImage } from "@onatili/ui/image";
 import { confirmDialog, hapticResult } from "../lib/telegram";
 
@@ -32,7 +33,7 @@ const errText = (e: unknown) => (e instanceof ApiError ? e.message : "Xatolik, i
 export function EssayPage() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
-  useBackButton(() => navigate("/essays"));
+  useBackButton(() => navigate(R.essays));
   const qc = useQueryClient();
   const q = useQuery({
     queryKey: ["essay", id],
@@ -189,7 +190,7 @@ function Failed({ e, onChange }: { e: MyEssayDetail; onChange: (e: MyEssayDetail
           : e.error}
       </p>
       {noEssay ? (
-        <button className="btn-primary mt-3" onClick={() => navigate("/essays/new", { replace: true })}>
+        <button className="btn-primary mt-3" onClick={() => navigate(R.essayNew, { replace: true })}>
           Yangi rasm bilan yuborish
         </button>
       ) : (
@@ -447,7 +448,7 @@ function DeleteButton({ id }: { id: string }) {
     mutationFn: () => api.deleteEssay(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["essays"] });
-      navigate("/essays", { replace: true });
+      navigate(R.essays, { replace: true });
     },
   });
   return (

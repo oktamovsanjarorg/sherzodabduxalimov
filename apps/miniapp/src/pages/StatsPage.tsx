@@ -5,12 +5,14 @@ import { FullPage } from "../components/FullPage";
 import { ScoreBadge } from "../components/TestCard";
 import { api } from "../lib/api";
 import { formatDate, useBackButton } from "../lib/hooks";
+import { R } from "../lib/routes";
+import { useInTab } from "../lib/tab";
 import { fmtPoints } from "./AttemptPage";
 import { Empty } from "../components/ui";
 
 export function StatsPage() {
   const navigate = useNavigate();
-  useBackButton(() => navigate("/profile"));
+  useBackButton(() => navigate(R.profile), !useInTab());
   const stats = useQuery({ queryKey: ["stats"], queryFn: api.stats });
   const attempts = useQuery({ queryKey: ["my-attempts"], queryFn: api.myAttempts });
   const externals = useQuery({ queryKey: ["my-externals"], queryFn: api.myExternals });
@@ -34,7 +36,7 @@ export function StatsPage() {
           <ul className="space-y-2">
             {externals.data.map((x) => (
               <li key={x.id}>
-                <button onClick={() => navigate(`/external/${x.id}`)} className="card tap flex w-full items-center gap-3 text-left">
+                <button onClick={() => navigate(R.test(x.id))} className="card tap flex w-full items-center gap-3 text-left">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-bold">{x.title}</span>
                     <span className="block text-xs text-hint">

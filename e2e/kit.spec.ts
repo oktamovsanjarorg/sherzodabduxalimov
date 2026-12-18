@@ -33,7 +33,8 @@ for (const { app, url } of KIT_APPS) {
   }
 }
 
-test("eski ko'rinish o'zgarmadi: Mini App hamon Manrope va eski fon", async ({ page }) => {
+// R-04 dan: sahifa foni redesign tokeni (ground), eski sahifalar ham shu fonda. Shrift sahifalar yangilanguncha eski
+test("Mini App: eski sahifalar hamon Manrope'da, fon yangi tokenda", async ({ page }) => {
   await page.goto("http://127.0.0.1:5180/");
   await page.locator("#root > *").first().waitFor();
   const body = await page.evaluate(() => {
@@ -41,7 +42,7 @@ test("eski ko'rinish o'zgarmadi: Mini App hamon Manrope va eski fon", async ({ p
     return { font: s.fontFamily, bg: s.backgroundColor };
   });
   expect(body.font).toContain("Manrope");
-  expect(body.bg).toBe("rgb(243, 244, 246)");
+  expect(body.bg).toBe("rgb(225, 234, 227)");
 });
 
 test("eski ko'rinish o'zgarmadi: panel hamon o'z shrifti va foni", async ({ page }) => {

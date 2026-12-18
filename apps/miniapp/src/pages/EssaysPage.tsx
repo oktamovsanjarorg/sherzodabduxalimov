@@ -17,6 +17,8 @@ import { PhotoPicker, type PickedPhoto } from "../components/PhotoPicker";
 import { api, ApiError } from "../lib/api";
 import { formatDate, useBackButton } from "../lib/hooks";
 import { compressImage } from "@onatili/ui/image";
+import { R } from "../lib/routes";
+import { useInTab } from "../lib/tab";
 import { haptic, hapticResult } from "../lib/telegram";
 import { Empty } from "../components/ui";
 
@@ -25,7 +27,7 @@ const words = (t: string) => (t.trim().match(/\S+/g) ?? []).length;
 /** Esselarim: ro'yxat */
 export function EssaysPage() {
   const navigate = useNavigate();
-  useBackButton(() => navigate("/"));
+  useBackButton(() => navigate(R.today), !useInTab());
   const list = useQuery({
     queryKey: ["essays"],
     queryFn: api.essays,
@@ -40,7 +42,7 @@ export function EssaysPage() {
         className="btn-primary"
         onClick={() => {
           haptic();
-          navigate("/essays/new");
+          navigate(R.essayNew);
         }}
       >
         <Plus size={18} /> Yangi esse
@@ -66,7 +68,7 @@ function EssayRow({ e }: { e: MyEssaySummary }) {
   const done = e.status === "AI_CHECKED" || e.status === "REVIEWED";
   const action = e.status === "DRAFT" || e.status === "AWAITING_PAYMENT" || e.status === "AI_FAILED";
   return (
-    <button onClick={() => navigate(`/essays/${e.id}`)} className="card tap flex w-full items-center gap-3 text-left">
+    <button onClick={() => navigate(R.essay(e.id))} className="card tap flex w-full items-center gap-3 text-left">
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
         <Icon size={22} />
       </span>
@@ -92,7 +94,7 @@ function EssayRow({ e }: { e: MyEssaySummary }) {
 /** Yangi esse: kim tekshiradi -> mavzu -> varoq rasmlari (yoki matn) -> yuborish. Hammasi bitta sahifada */
 export function NewEssayPage() {
   const navigate = useNavigate();
-  useBackButton(() => navigate("/essays"));
+  useBackButton(() => navigate(R.essays));
   const qc = useQueryClient();
   const cfg = useQuery({ queryKey: ["essay-config"], queryFn: api.essayConfig });
   const [mode, setMode] = useState<EssayModeName | null>(null);
@@ -165,7 +167,7 @@ export function NewEssayPage() {
       hapticResult("success");
       qc.invalidateQueries({ queryKey: ["essays"] });
       qc.invalidateQueries({ queryKey: ["essay-config"] });
-      navigate(`/essays/${e.id}`, { replace: true });
+      navigate(R.essay(e.id), { replace: true });
     },
     onError: (e) => setErr(e instanceof ApiError ? e.message : "Yuborib boʻlmadi, internetni tekshiring"),
     onSettled: () => setProgress(null),

@@ -6,6 +6,7 @@ import { HelloHeader } from "../components/HelloHeader";
 import { TrialBanner } from "../components/TrialBanner";
 import { Badge, QuickAction, SectionTitle } from "../components/ui";
 import { api } from "../lib/api";
+import { R } from "../lib/routes";
 import { haptic } from "../lib/telegram";
 import { useAuth } from "../store/auth";
 
@@ -43,7 +44,7 @@ export function HomePage() {
         <div className="skeleton mt-5 h-[92px]" />
       ) : (
         <button
-          onClick={go(s?.lastLesson ? `/lesson/${s.lastLesson.id}` : "/lessons")}
+          onClick={go(s?.lastLesson ? `/lesson/${s.lastLesson.id}` : R.lessons)}
           className="card tap mt-5 flex w-full items-center gap-3 border-transparent bg-brand text-left text-white"
         >
           <span className="min-w-0 flex-1">
@@ -58,10 +59,10 @@ export function HomePage() {
 
       <SectionTitle>Tezkor kirish</SectionTitle>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <QuickAction Icon={PlayCircle} label="Videodarslar" hint="Mavzular boʻyicha" onClick={go("/lessons")} />
+        <QuickAction Icon={PlayCircle} label="Videodarslar" hint="Mavzular boʻyicha" onClick={go(R.lessons)} />
         <QuickAction Icon={ListChecks} label="Mavzu testlari" hint="Mustahkamlash" onClick={go("/tests")} />
         <QuickAction Icon={ClipboardCheck} label="Mock test" hint="Milliy sertifikat" onClick={go("/mocks")} />
-        <QuickAction Icon={FileText} label="Esse yozish" hint="AI yoki ustoz tekshiradi" onClick={go("/essays")} />
+        <QuickAction Icon={FileText} label="Esse yozish" hint="AI yoki ustoz tekshiradi" onClick={go(R.essays)} />
       </div>
 
       <SectionTitle>Mening natijam</SectionTitle>

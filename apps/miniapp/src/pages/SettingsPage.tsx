@@ -5,12 +5,13 @@ import { FullPage } from "../components/FullPage";
 import { NameEditor } from "../components/NameEditor";
 import { api } from "../lib/api";
 import { useBackButton } from "../lib/hooks";
+import { R } from "../lib/routes";
 import { openExternal, requestOwnPhone, tg } from "../lib/telegram";
 import { useAuth } from "../store/auth";
 
 export function SettingsPage() {
   const navigate = useNavigate();
-  useBackButton(() => navigate("/profile"));
+  useBackButton(() => navigate(R.profile));
   const qc = useQueryClient();
   const { user, token, setSession } = useAuth();
   const parents = useQuery({ queryKey: ["my-parents"], queryFn: api.myParents });
