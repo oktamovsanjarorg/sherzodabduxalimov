@@ -1,11 +1,13 @@
 import { useState, type ReactNode } from "react";
 import { BasicsSection } from "./BasicsSection";
+import { EssaySection } from "./EssaySection";
 import { FormsSection } from "./FormsSection";
 import { TokensSection } from "./TokensSection";
 
 /** Kit boʻlimi: har R-01 boʻlagi oʻz boʻlimini shu roʻyxatga qoʻshadi */
 const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
   { id: "basics", title: "Asosiy komponentlar", body: <BasicsSection /> },
+  { id: "essay", title: "Esse: siyoh va qalam", body: <EssaySection /> },
   { id: "forms", title: "Maydon, filtr, holat", body: <FormsSection /> },
   { id: "tokens", title: "Rang va shrift", body: <TokensSection /> },
 ];

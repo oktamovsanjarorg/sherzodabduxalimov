@@ -12,3 +12,6 @@ export { Avatar, Dot, Note, Progress, Skeleton, Steps, Tag } from "./components/
 export { EmptyState, ErrorState } from "./components/States";
 export { Sheet } from "./components/Sheet";
 export { BottomNav, type NavItem } from "./components/BottomNav";
+export { BAND_GROUPS, Bands, fmtScore, LOW_BAND, type Band, type BandsProps } from "./components/Bands";
+export { AiNote, Score, TeacherNote } from "./components/Ink";
+export { SheetAdd, SheetImage, type SheetImageProps, type SheetMark } from "./components/SheetImage";
