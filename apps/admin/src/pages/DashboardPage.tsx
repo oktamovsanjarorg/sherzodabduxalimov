@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { AdviceList, useReconcileAdvice } from "../components/Advisor";
 import { TodoList } from "../components/TodoList";
-import { LogoLoader } from "../components/LogoLoader";
+import { LogoLoader } from "@onatili/ui/loader";
 import { api, errMsg } from "../lib/api";
 import { can } from "../lib/session";
 import { todoItems } from "../lib/todo";

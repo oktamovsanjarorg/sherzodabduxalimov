@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { LogoLoader } from "../components/LogoLoader";
+import { LogoLoader } from "@onatili/ui/loader";
 import { api, errMsg } from "../lib/api";
 import { parseTtl, saveSession } from "../lib/session";
 import { telegramReady } from "../lib/telegram";

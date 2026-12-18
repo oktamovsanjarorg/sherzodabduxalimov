@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { OfflineLedgerView } from "./OfflineLedger";
 import { Badge, ConfirmButton, Empty, Field, Modal, PageHeader, Spinner, Segmented } from "../components/ui";
-import { LogoLoader } from "../components/LogoLoader";
+import { LogoLoader } from "@onatili/ui/loader";
 import { matches } from "../lib/search";
 import { api, errMsg } from "../lib/api";
 import { fmtDate, fmtShortDateTime } from "../lib/format";

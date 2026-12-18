@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { GradeSwitch } from "../components/nav-ui";
 import { Badge, Chips, ConfirmButton, Empty, Modal, NoMatch, PageHeader, SearchBox, Segmented, Spinner } from "../components/ui";
-import { LogoLoader } from "../components/LogoLoader";
+import { LogoLoader } from "@onatili/ui/loader";
 import { matches } from "../lib/search";
 import { api, errMsg } from "../lib/api";
 import { fmtDate } from "../lib/format";

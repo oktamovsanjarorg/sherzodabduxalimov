@@ -4,7 +4,7 @@ import { AlertTriangle, BellRing, Bot, Check, ChevronRight, MessageSquare, Phone
 import { Fragment, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Badge, Spinner } from "../components/ui";
-import { LogoLoader } from "../components/LogoLoader";
+import { LogoLoader } from "@onatili/ui/loader";
 import { PayDialog } from "../components/PayDialog";
 import { RemindDialog } from "../components/payments/RemindDialog";
 import { AiText } from "../components/AiText";

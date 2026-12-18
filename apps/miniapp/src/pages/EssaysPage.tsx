@@ -16,7 +16,7 @@ import { FullPage } from "../components/FullPage";
 import { PhotoPicker, type PickedPhoto } from "../components/PhotoPicker";
 import { api, ApiError } from "../lib/api";
 import { formatDate, useBackButton } from "../lib/hooks";
-import { compressImage } from "../lib/image";
+import { compressImage } from "@onatili/ui/image";
 import { haptic, hapticResult } from "../lib/telegram";
 import { Empty } from "../components/ui";
 

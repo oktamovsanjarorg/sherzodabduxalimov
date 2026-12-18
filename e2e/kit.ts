@@ -1,4 +1,4 @@
-import type { Browser, Page } from "@playwright/test";
+import type { Browser, BrowserContextOptions, Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 
 // Dizayn tizimi ko'rgazmasi (/_kit, packages/ui): ikkala ilovada bir xil sahifa, kirishsiz ochiladi.
@@ -16,11 +16,12 @@ export const KIT_SIZES = [
 const SHOTS = "e2e/.results/kit";
 
 /** Sahifani berilgan o'lchamda ochadi, shriftlar yuklanishini kutadi */
-export async function openKit(browser: Browser, url: string, size: (typeof KIT_SIZES)[number]): Promise<Page> {
+export async function openKit(browser: Browser, url: string, size: (typeof KIT_SIZES)[number], options: BrowserContextOptions = {}): Promise<Page> {
   const context = await browser.newContext({
     viewport: { width: size.width, height: size.height },
     deviceScaleFactor: size.deviceScaleFactor,
     locale: "uz-UZ",
+    ...options,
   });
   const page = await context.newPage();
   await page.goto(url);

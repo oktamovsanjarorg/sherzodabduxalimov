@@ -3,7 +3,7 @@ import { lazy, Suspense, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppLayout } from "./components/AppLayout";
 import { PARENT_TABS } from "./components/BottomNav";
-import { LogoLoader } from "./components/LogoLoader";
+import { LogoLoader } from "@onatili/ui/loader";
 import { keepAdminLink, StaffRedirect } from "./components/StaffRedirect";
 import { StaffViewBar } from "./components/StaffViewBar";
 import { STAFF_ROLES } from "@onatili/shared";

@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { prepareAdminWindow, telegramLaunchParams } from "../lib/telegram";
-import { LogoLoader } from "./LogoLoader";
+import { LogoLoader } from "@onatili/ui/loader";
 
 /** Kirish javobida kelgan admin havolasi. Bir martalik: ishlatilgach yoki eskirgach yangisi so'raladi */
 let kept: { url: string; at: number } | null = null;

@@ -10,7 +10,7 @@ import { StudentParents } from "../components/student/Parents";
 import { StudentActivity, StudentAttendance, StudentResults } from "../components/student/Records";
 import { StudentSettings } from "../components/student/Settings";
 import { Badge, Avatar } from "../components/ui";
-import { LogoLoader } from "../components/LogoLoader";
+import { LogoLoader } from "@onatili/ui/loader";
 import { api, errMsg } from "../lib/api";
 
 /**

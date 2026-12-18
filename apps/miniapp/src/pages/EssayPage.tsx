@@ -24,7 +24,7 @@ import { AnnotatedPage, PageThumb } from "../components/EssayPages";
 import { MarkedText, MarksLegend } from "../components/Marked";
 import { api, ApiError } from "../lib/api";
 import { formatDate, useBackButton } from "../lib/hooks";
-import { compressImage } from "../lib/image";
+import { compressImage } from "@onatili/ui/image";
 import { confirmDialog, hapticResult } from "../lib/telegram";
 
 const errText = (e: unknown) => (e instanceof ApiError ? e.message : "Xatolik, internetni tekshiring");

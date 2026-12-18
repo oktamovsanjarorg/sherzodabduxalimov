@@ -11,7 +11,7 @@ import { ErrorBoundary } from "./ErrorBoundary";
 import { FullscreenButton } from "./FullscreenButton";
 import { useNav, type NavItem, type NavSection } from "./nav-groups";
 import { ViewSwitch } from "./ViewSwitch";
-import { LogoLoader } from "./LogoLoader";
+import { LogoLoader } from "@onatili/ui/loader";
 import { Count, Drawer, Logo, NavList, UserRow } from "./nav-ui";
 
 export function Layout() {

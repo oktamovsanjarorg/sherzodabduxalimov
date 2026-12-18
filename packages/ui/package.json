@@ -5,8 +5,11 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./camera": "./src/camera/index.ts",
     "./fonts.css": "./src/fonts.css",
+    "./image": "./src/image.ts",
     "./kit": "./src/kit/index.ts",
+    "./loader": "./src/LogoLoader.tsx",
     "./tailwind-preset": "./src/tailwind-preset.ts"
   },
   "scripts": {
@@ -14,13 +17,19 @@
     "test": "vitest run"
   },
   "peerDependencies": {
+    "lucide-react": "0.456.0",
     "react": "18.3.1"
   },
   "devDependencies": {
+    "@onatili/shared": "workspace:*",
     "@types/react": "18.3.31",
+    "lucide-react": "0.456.0",
     "react": "18.3.1",
     "tailwindcss": "3.4.19",
     "typescript": "5.9.3",
     "vitest": "4.1.12"
-  }
+  },
+  "sideEffects": [
+    "*.css"
+  ]
 }

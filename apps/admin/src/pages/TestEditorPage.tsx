@@ -4,7 +4,7 @@ import { ArrowDown, ArrowLeft, ArrowUp, Plus, Search, Trash2, X } from "lucide-r
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Badge, ConfirmButton, Field, Modal, PageHeader, Spinner, Toggle, MobileBar } from "../components/ui";
-import { LogoLoader } from "../components/LogoLoader";
+import { LogoLoader } from "@onatili/ui/loader";
 import { api, errMsg } from "../lib/api";
 import { plainText } from "../lib/format";
 import { useToast } from "../lib/toast";

@@ -7,7 +7,7 @@ import { CopyLine } from "../components/CopyLine";
 import { FullPage } from "../components/FullPage";
 import { api, ApiError } from "../lib/api";
 import { formatDate, useBackButton } from "../lib/hooks";
-import { compressImage } from "../lib/image";
+import { compressImage } from "@onatili/ui/image";
 import { confirmDialog, haptic, hapticResult } from "../lib/telegram";
 import { useAuth } from "../store/auth";
 

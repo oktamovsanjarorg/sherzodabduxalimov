@@ -7,7 +7,7 @@ import { FeeDialog } from "../components/payments/FeeDialog";
 import { LedgerRow } from "../components/payments/LedgerRow";
 import { RemindDialog } from "../components/payments/RemindDialog";
 import { Empty, Spinner } from "../components/ui";
-import { LogoLoader } from "../components/LogoLoader";
+import { LogoLoader } from "@onatili/ui/loader";
 import { matches } from "../lib/search";
 import { api, errMsg } from "../lib/api";
 import { fmtShortDateTime } from "../lib/format";
