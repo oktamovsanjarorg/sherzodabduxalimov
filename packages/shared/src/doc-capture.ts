@@ -70,7 +70,7 @@ export const CAPTURE_LIMITS = { dark: 70, tilt: 12 };
 export type CaptureIssue = "dark" | "tilt";
 
 export const CAPTURE_HINTS: Record<CaptureIssue | "ok", string> = {
-  dark: "Qorong'i — yorug'roq joyga o'ting yoki chiroqni yoqing",
+  dark: "Qorongʻi — yorugʻroq joyga oʻting yoki chiroqni yoqing",
   tilt: "Telefonni varoqqa parallel, tekis tuting",
   ok: "Yaxshi — suratga oling",
 };

@@ -28,10 +28,10 @@ export function ExpenseList({ month }: { month: string }) {
       {edit && <ExpenseModal row={edit === "new" ? undefined : edit} onClose={() => setEdit(null)} />}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-ink-2">
-          Jami: <b className="text-ink">{formatSum(total)} so'm</b>
+          Jami: <b className="text-ink">{formatSum(total)} soʻm</b>
         </p>
         <button type="button" className="btn-primary" onClick={() => setEdit("new")}>
-          <Plus size={17} /> Chiqim qo'shish
+          <Plus size={17} /> Chiqim qoʻshish
         </button>
       </div>
       {q.isPending ? (
@@ -39,7 +39,7 @@ export function ExpenseList({ month }: { month: string }) {
       ) : q.isError ? (
         <p className="text-sm text-red-600">{errMsg(q.error)}</p>
       ) : !rows.length ? (
-        <Empty Icon={Receipt} title="Bu oy chiqim yo'q" hint="AI hisobini to'ldirish, server, reklama, maosh — hammasini shu yerga yozing" />
+        <Empty Icon={Receipt} title="Bu oy chiqim yoʻq" hint="AI hisobini toʻldirish, server, reklama, maosh — hammasini shu yerga yozing" />
       ) : (
         <ul className="card divide-y divide-line">
           {rows.map((r) => (
@@ -53,8 +53,8 @@ export function ExpenseList({ month }: { month: string }) {
                 {(r.note || r.author) && <p className="truncate text-xs text-ink-3">{[r.note, r.author].filter(Boolean).join(" · ")}</p>}
               </div>
               <div className="shrink-0 text-right">
-                <p className="text-sm font-bold tabular-nums">{r.currency === "USD" ? `$${r.amount}` : `${formatSum(r.amount)} so'm`}</p>
-                {r.currency === "USD" && <p className="text-[11px] text-ink-4">≈ {formatSum(r.amountUzs)} so'm</p>}
+                <p className="text-sm font-bold tabular-nums">{r.currency === "USD" ? `$${r.amount}` : `${formatSum(r.amount)} soʻm`}</p>
+                {r.currency === "USD" && <p className="text-[11px] text-ink-4">≈ {formatSum(r.amountUzs)} soʻm</p>}
               </div>
               <button type="button" className="btn-ghost btn-sm" aria-label="Tahrirlash" onClick={() => setEdit(r)}>
                 <Pencil size={15} />

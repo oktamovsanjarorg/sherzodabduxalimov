@@ -21,7 +21,7 @@ const NAMES = { deepseek: "DeepSeek", gpt: "OpenAI" } as const;
 /** Egaga boradigan sabab: nima bo'ldi va nima qilish kerak */
 export function accountReason(e: AiAccountError): string {
   const name = NAMES[e.provider];
-  if (e.status === 402 || e.message.includes("insufficient_quota") || e.status === 429) return `${name} hisobida mablag' tugagan. Hisobni to'ldiring.`;
+  if (e.status === 402 || e.message.includes("insufficient_quota") || e.status === 429) return `${name} hisobida mablagʻ tugagan. Hisobni toʻldiring.`;
   if (e.status === 401) return `${name} API kaliti yaroqsiz. Serverdagi .env dagi kalitni tekshiring.`;
-  return `${name} so'rovni rad etdi (${e.status}). Hisob holatini tekshiring.`;
+  return `${name} soʻrovni rad etdi (${e.status}). Hisob holatini tekshiring.`;
 }

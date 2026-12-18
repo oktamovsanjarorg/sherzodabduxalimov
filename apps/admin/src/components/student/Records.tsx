@@ -69,7 +69,7 @@ function Attendance({ s }: { s: StudentDetail }) {
 
 function ExternalResults({ s }: { s: StudentDetail }) {
   const r = s.externalResults;
-  if (!r.length) return <p className="text-sm text-ink-4">Import qilingan natija yo'q</p>;
+  if (!r.length) return <p className="text-sm text-ink-4">Import qilingan natija yoʻq</p>;
   // Eskidan yangiga: o'sish chizig'i
   const trend = [...r].reverse();
   return (
@@ -90,7 +90,7 @@ function ExternalResults({ s }: { s: StudentDetail }) {
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold">{x.title}</p>
               <p className="text-xs text-ink-3">
-                {x.takenAt ? date(x.takenAt) : ""} · {x.correct}/{x.questionCount} to'g'ri · {x.rank}-o'rin / {x.participants}
+                {x.takenAt ? date(x.takenAt) : ""} · {x.correct}/{x.questionCount} toʻgʻri · {x.rank}-oʻrin / {x.participants}
               </p>
             </div>
             <span className="shrink-0 whitespace-nowrap">
@@ -114,9 +114,9 @@ function Activity({ s }: { s: StudentDetail }) {
   return (
     <div className="space-y-4">
       <div className="divide-y divide-line">
-        {row("Botga ulangan", a.botJoinedAt, s.telegramLinked ? "noma'lum" : "hali kirmagan")}
-        {row("Botga oxirgi kirgan", a.lastBotAt, "ma'lumot yo'q")}
-        {row("Ilovani oxirgi ochgan", a.lastAppAt, "ma'lumot yo'q")}
+        {row("Botga ulangan", a.botJoinedAt, s.telegramLinked ? "nomaʼlum" : "hali kirmagan")}
+        {row("Botga oxirgi kirgan", a.lastBotAt, "maʼlumot yoʻq")}
+        {row("Ilovani oxirgi ochgan", a.lastAppAt, "maʼlumot yoʻq")}
       </div>
       <div>
         <p className="mb-1.5 text-[13px] font-semibold text-ink-3">Oxirgi ochilgan darslar</p>
@@ -151,7 +151,7 @@ function Stats({ s }: { s: StudentDetail }) {
       <div className="grid grid-cols-3 gap-2 text-center">
         <div className="rounded-lg bg-surface-2 py-2">
           <p className="text-lg font-bold">{st.lessonsCompleted}</p>
-          <p className="text-[11px] text-ink-3">dars ko'rgan</p>
+          <p className="text-[11px] text-ink-3">dars koʻrgan</p>
         </div>
         <div className="rounded-lg bg-surface-2 py-2">
           <p className="text-lg font-bold">{st.testsTaken}</p>
@@ -159,7 +159,7 @@ function Stats({ s }: { s: StudentDetail }) {
         </div>
         <div className="rounded-lg bg-surface-2 py-2">
           <p className="text-lg font-bold">{st.averagePercent !== null ? `${st.averagePercent}%` : "—"}</p>
-          <p className="text-[11px] text-ink-3">o'rtacha natija</p>
+          <p className="text-[11px] text-ink-3">oʻrtacha natija</p>
         </div>
       </div>
       {st.recentAttempts.length > 0 && (

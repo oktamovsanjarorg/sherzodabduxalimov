@@ -151,7 +151,7 @@ describe("Offline test natijalari: CSV import (e2e)", () => {
     const im = (await req("POST", "/admin/external-tests/csv/import", body)).json();
     const d = (await req("GET", `/admin/external-tests/${im.id}`)).json();
     expect(d.title).toBe("E2E · 01.09.2026");
-    expect(d.sections.map((s: { title: string }) => s.title)).toContain("O'qish savodxonligi");
+    expect(d.sections.map((s: { title: string }) => s.title)).toContain("Oʻqish savodxonligi");
     expect(d.rasch).toMatchObject({ calibrated: false, n: 2 });
     expect(d.rasch.items).toHaveLength(49);
     const az = d.rows.find((r: { name: string }) => r.name === "Aziza");
@@ -194,7 +194,7 @@ describe("Offline test natijalari: CSV import (e2e)", () => {
     expect((await req("POST", `/admin/external-tests/${im.id}/results-link`, undefined, A)).statusCode).toBe(403);
     const files = unzipSync(new Uint8Array(x.rawPayload));
     const strings = strFromU8(files["xl/sharedStrings.xml"]);
-    for (const w of ["Aziza", "Bobur", "Umumiy ball", "Daraja", "O'qish savodxonligi", "Esse (24)"]) expect(strings).toContain(w);
+    for (const w of ["Aziza", "Bobur", "Umumiy ball", "Daraja", "Oʻqish savodxonligi", "Esse (24)"]) expect(strings).toContain(w);
     const sheet = strFromU8(files["xl/worksheets/sheet1.xml"]);
     // Sarlavha + 2 o'quvchi; Aziza birinchi (foizi yuqori), esse 17,5 son bo'lib turadi
     expect(sheet.match(/<row /g)).toHaveLength(3);

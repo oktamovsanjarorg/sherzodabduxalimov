@@ -21,7 +21,7 @@ export interface ReviewReply {
   queue?: QueueView;
 }
 
-const DONE: ReviewReply = { toast: "Allaqachon ko'rib chiqilgan", result: "☑️ Allaqachon ko'rib chiqilgan" };
+const DONE: ReviewReply = { toast: "Allaqachon koʻrib chiqilgan", result: "☑️ Allaqachon koʻrib chiqilgan" };
 const CONFIRM_PROMPT: Record<string, string> = { "st:l": "✅ Ha, birlashtirish", "st:b": "✅ Ha, bloklash", "pl:r": "✅ Ha, rad etish" };
 /** Tasdiq tugmasi rangi: bloklash va rad etish qizil, birlashtirish ko'k */
 const CONFIRM_STYLE: Record<string, "danger" | "primary"> = { "st:l": "primary", "st:b": "danger", "pl:r": "danger" };
@@ -53,7 +53,7 @@ export class ReviewService {
   /** /navbat xabaridagi tugmalar: q:s:<n> — n-chi karta, q:x — tugatish, q<n>|<amal> — amal, keyin shu o'rindagi keyingisi */
   private async queueTap(telegramId: number, data: string, q: RegExpExecArray | null): Promise<ReviewReply> {
     if (!(await this.isTeacher(telegramId))) return { toast: "Bu amal faqat ustoz uchun", alert: true };
-    if (data === "q:x") return { toast: "", queue: await this.queue.summary("⏹ Ko'rib chiqish to'xtatildi") };
+    if (data === "q:x") return { toast: "", queue: await this.queue.summary("⏹ Koʻrib chiqish toʻxtatildi") };
     const nav = /^q:s:(\d+)$/.exec(data);
     if (nav) return { toast: "", queue: await this.queue.card(Number(nav[1])) };
     if (!q) return { toast: "Tugma eskirgan", queue: await this.queue.summary() };
@@ -76,13 +76,13 @@ export class ReviewService {
     if (!m) return null;
     if (m[1] === "st") {
       const sp = await this.prisma.studentProfile.findUnique({ where: { id: m[2] }, select: { user: { select: { firstName: true, lastName: true } } } });
-      return sp ? `🆕 Yangi o'quvchi: <b>${esc(fullName(sp.user))}</b>` : null;
+      return sp ? `🆕 Yangi oʻquvchi: <b>${esc(fullName(sp.user))}</b>` : null;
     }
     const l = await this.prisma.parentLink.findUnique({
       where: { id: m[2] },
       select: { parent: { select: { firstName: true, lastName: true } }, student: { select: { user: { select: { firstName: true, lastName: true } } } } },
     });
-    return l ? `👨‍👩‍👦 Ota-ona so'rovi: <b>${esc(fullName(l.parent))}</b> → <b>${esc(fullName(l.student.user))}</b>` : null;
+    return l ? `👨‍👩‍👦 Ota-ona soʻrovi: <b>${esc(fullName(l.parent))}</b> → <b>${esc(fullName(l.student.user))}</b>` : null;
   }
 
   private async decide(telegramId: number, data: string): Promise<ReviewReply> {
@@ -97,7 +97,7 @@ export class ReviewService {
       if (!open) return DONE;
       if (ask)
         return {
-          toast: "Qaytarib bo'lmaydi: tekshirib tasdiqlang",
+          toast: "Qaytarib boʻlmaydi: tekshirib tasdiqlang",
           keyboard: [
             [
               { text: CONFIRM_PROMPT[`${kind}:${op}`] ?? "✅ Ha", data: action, style: CONFIRM_STYLE[`${kind}:${op}`] },
@@ -119,18 +119,18 @@ export class ReviewService {
     if (op === "g" && arg) {
       const group = await this.prisma.group.findUnique({ where: { id: arg }, select: { name: true } });
       await this.students.accept(actorId, id, arg);
-      return `✅ ${group?.name ?? ""} guruhiga qo'shildi`;
+      return `✅ ${group?.name ?? ""} guruhiga qoʻshildi`;
     }
     if (op === "o") {
       await this.students.accept(actorId, id, null);
-      return "✅ Online o'quvchi sifatida qoldi";
+      return "✅ Online oʻquvchi sifatida qoldi";
     }
     if (op === "l" && arg) {
       const { name } = await this.students.linkToPlaceholder(actorId, id, arg);
       return `🔗 ${name} bilan birlashtirildi`;
     }
     if (op === "b") {
-      await this.students.setBlocked(actorId, id, true, "Begona: ustoz o'quvchisi emas");
+      await this.students.setBlocked(actorId, id, true, "Begona: ustoz oʻquvchisi emas");
       return "🚫 Bloklandi";
     }
     return null;

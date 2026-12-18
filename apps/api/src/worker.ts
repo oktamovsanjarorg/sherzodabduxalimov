@@ -152,7 +152,7 @@ setAiUsageSink(async (r) => {
 const cronQueue = new Queue(CRON_QUEUE, { prefix: env.QUEUE_PREFIX, connection: redisConnection(env.REDIS_URL) });
 void cronQueue
   .upsertJobScheduler("subscription-reminders", { every: 3600_000 }, { name: "reminders", opts: { removeOnComplete: 50, removeOnFail: 50 } })
-  .catch((e) => console.error("[cron] rejalashtirib bo'lmadi:", e.message));
+  .catch((e) => console.error("[cron] rejalashtirib boʻlmadi:", e.message));
 const cron = new Worker(
   CRON_QUEUE,
   async () => {
@@ -163,7 +163,7 @@ const cron = new Worker(
     );
     if (r.sent) console.log(`[cron] obuna eslatmalari: ${r.sent} ta yuborildi`);
     const purged = await purgeExpiredTrash(prisma, env.MEDIA_DIR);
-    if (purged) console.log(`[cron] korzinka: ${purged} ta yozuv muddati o'tib butunlay o'chirildi`);
+    if (purged) console.log(`[cron] korzinka: ${purged} ta yozuv muddati oʻtib butunlay oʻchirildi`);
     const ai = await watchEssayAi({
       apiKey: essayAiSetup(env) ? env.DEEPSEEK_API_KEY : undefined,
       gptOnly: gptOnly(env) && !!essayAiSetup(env),
@@ -172,12 +172,12 @@ const cron = new Worker(
       alerts,
       gate,
     }).catch((e: Error) => {
-      console.error("[cron] AI hisobini tekshirib bo'lmadi:", e.message);
+      console.error("[cron] AI hisobini tekshirib boʻlmadi:", e.message);
       return null;
     });
-    if (ai?.requeued) console.log(`[cron] AI hisobi tiklandi: ${ai.requeued} ta to'xtagan esse qayta tekshiruvga`);
+    if (ai?.requeued) console.log(`[cron] AI hisobi tiklandi: ${ai.requeued} ta toʻxtagan esse qayta tekshiruvga`);
     await watchOpenaiBalance(alerts, () => openaiBalance(prisma, env.OPENAI_ADMIN_KEY)).catch((e: Error) =>
-      console.error("[cron] OpenAI qoldig'ini tekshirib bo'lmadi:", e.message),
+      console.error("[cron] OpenAI qoldigʻini tekshirib boʻlmadi:", e.message),
     );
     // Hisob-kitob: DeepSeek qoldig'i soatiga bir marta (haqiqiy sarf shu qoldiq kamayishidan)
     if (env.DEEPSEEK_API_KEY) {
@@ -208,7 +208,7 @@ async function essayImages(paths: string[]) {
  */
 async function gradeAnyEssay(data: AnyEssayAiJob) {
   const ai = essayAiSetup(env);
-  if (!ai) throw new Error("AI o'chirilgan");
+  if (!ai) throw new Error("AI oʻchirilgan");
   const { read, locate } = ai;
   const deps = {
     grade: ai.grade,

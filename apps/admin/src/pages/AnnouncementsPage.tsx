@@ -31,11 +31,11 @@ export function AnnouncementsPage() {
   return (
     <>
       <PageHeader
-        title="E'lonlar"
-        subtitle="O'quvchilar, ota-onalar yoki xodimlarga bot orqali xabar: guruh bo'yicha, vaqt belgilab, natijasini kuzatib"
+        title="Eʼlonlar"
+        subtitle="Oʻquvchilar, ota-onalar yoki xodimlarga bot orqali xabar: guruh boʻyicha, vaqt belgilab, natijasini kuzatib"
         actions={
           <Link to="/announcements/new" className="btn-primary">
-            <Plus size={16} /> Yangi e'lon
+            <Plus size={16} /> Yangi eʼlon
           </Link>
         }
       />
@@ -44,11 +44,11 @@ export function AnnouncementsPage() {
       {list.data && rows.length === 0 && (
         <Empty
           Icon={Megaphone}
-          title="Hali e'lon yo'q"
-          hint="Masalan: «Ertaga dars bo'lmaydi» — bitta guruhga yoki hammaga, ota-onalarga ham. Har kimga ismi bilan boradi."
+          title="Hali eʼlon yoʻq"
+          hint="Masalan: «Ertaga dars boʻlmaydi» — bitta guruhga yoki hammaga, ota-onalarga ham. Har kimga ismi bilan boradi."
           action={
             <Link to="/announcements/new" className="btn-primary">
-              <Plus size={16} /> Birinchi e'lon
+              <Plus size={16} /> Birinchi eʼlon
             </Link>
           }
         />
@@ -67,7 +67,7 @@ export function AnnouncementsPage() {
             ]}
           />
           {shown.length === 0 ? (
-            <p className="px-1 text-sm text-ink-3">Bu bo'limda e'lon yo'q</p>
+            <p className="px-1 text-sm text-ink-3">Bu boʻlimda eʼlon yoʻq</p>
           ) : (
             <ul className="card divide-y divide-line p-0">
               {shown.map((a) => (
@@ -122,7 +122,7 @@ export function StatsLine({ s }: { s: AnnounceStats }) {
       {s.pending > 0 && <span className="text-sky-700">{s.pending} navbatda</span>}
       {s.blocked > 0 && <span className="text-amber-700">{s.blocked} botni bloklagan</span>}
       {s.failed > 0 && <span className="text-red-700">{s.failed} xato</span>}
-      {s.deleted > 0 && <span className="text-ink-3">{s.deleted} o'chirildi</span>}
+      {s.deleted > 0 && <span className="text-ink-3">{s.deleted} oʻchirildi</span>}
       <span className="h-1.5 w-24 overflow-hidden rounded-full bg-surface-3" aria-label={`${pct}%`}>
         <span className="block h-full bg-emerald-500" style={{ width: `${pct}%` }} />
       </span>

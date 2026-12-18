@@ -86,9 +86,9 @@ async function money(prisma: PrismaService, userId: string) {
     select: { id: true, amountUzs: true, status: true, createdAt: true, updatedAt: true, reviewNote: true, plan: { select: { name: true } } },
   });
   return pays.flatMap((p) => [
-    ev(`p:${p.id}`, p.createdAt, `💳 To'lov cheki yubordi: ${formatSum(p.amountUzs)} so'm (${p.plan?.name ?? "esse tekshiruvi"})`),
-    ...(p.status === "APPROVED" ? [ev(`pa:${p.id}`, p.updatedAt, "✅ To'lov tasdiqlandi", false, "OUT")] : []),
-    ...(p.status === "REJECTED" ? [ev(`pr:${p.id}`, p.updatedAt, `❌ To'lov rad etildi${p.reviewNote ? `: ${p.reviewNote}` : ""}`, true, "OUT")] : []),
+    ev(`p:${p.id}`, p.createdAt, `💳 Toʻlov cheki yubordi: ${formatSum(p.amountUzs)} soʻm (${p.plan?.name ?? "esse tekshiruvi"})`),
+    ...(p.status === "APPROVED" ? [ev(`pa:${p.id}`, p.updatedAt, "✅ Toʻlov tasdiqlandi", false, "OUT")] : []),
+    ...(p.status === "REJECTED" ? [ev(`pr:${p.id}`, p.updatedAt, `❌ Toʻlov rad etildi${p.reviewNote ? `: ${p.reviewNote}` : ""}`, true, "OUT")] : []),
   ]);
 }
 
@@ -109,13 +109,13 @@ async function account(prisma: PrismaService, userId: string) {
   return [
     ...(u?.botJoinedAt ? [ev("join", u.botJoinedAt, "👋 Botga kirdi")] : []),
     ...links.flatMap((l) => [
-      ev(`pl:${l.id}`, l.createdAt, `👨‍👩‍👦 Ota-ona bo'lib ulanish so'rovi: ${l.student.user.firstName}`),
+      ev(`pl:${l.id}`, l.createdAt, `👨‍👩‍👦 Ota-ona boʻlib ulanish soʻrovi: ${l.student.user.firstName}`),
       ...(l.reviewedAt && l.status !== "PENDING"
         ? [
             ev(
               `plr:${l.id}`,
               l.reviewedAt,
-              l.status === "APPROVED" ? "✅ Ota-ona tasdiqlandi" : `❌ Ota-ona so'rovi rad etildi${l.rejectReason ? `: ${l.rejectReason}` : ""}`,
+              l.status === "APPROVED" ? "✅ Ota-ona tasdiqlandi" : `❌ Ota-ona soʻrovi rad etildi${l.rejectReason ? `: ${l.rejectReason}` : ""}`,
               l.status === "REJECTED",
               "OUT",
             ),
@@ -126,7 +126,7 @@ async function account(prisma: PrismaService, userId: string) {
       ev(
         `ar:${f.id}`,
         f.sentAt ?? f.announcement.sentAt ?? f.announcement.createdAt,
-        `⚠️ E'lon yetkazilmadi${f.announcement.title ? ` (${quote(f.announcement.title, 40)})` : ""}: ${f.status === "BLOCKED" ? "odam botni bloklagan yoki o'chirgan" : (f.error ?? "xato")}`,
+        `⚠️ Eʼlon yetkazilmadi${f.announcement.title ? ` (${quote(f.announcement.title, 40)})` : ""}: ${f.status === "BLOCKED" ? "odam botni bloklagan yoki oʻchirgan" : (f.error ?? "xato")}`,
         true,
         "OUT",
       ),
@@ -140,7 +140,7 @@ export async function activityFor(prisma: PrismaService, userId: string): Promis
   return parts.flat().sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
-const LABEL = { essay: "📝 Esse yubordi", attempt: "🧪 Test ishladi", lesson: "📚 Dars ochdi", payment: "💳 To'lov cheki yubordi" } as const;
+const LABEL = { essay: "📝 Esse yubordi", attempt: "🧪 Test ishladi", lesson: "📚 Dars ochdi", payment: "💳 Toʻlov cheki yubordi" } as const;
 
 /** Ro'yxat uchun: so'nggi kunlarda ilovada faol bo'lganlar (userId -> oxirgi faollik payti va turi) */
 export async function recentActivity(prisma: PrismaService, days = 14) {

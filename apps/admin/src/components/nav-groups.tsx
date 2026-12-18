@@ -64,10 +64,10 @@ export function useNav(): { sections: NavSection[]; tabs: NavItem[]; all: NavIte
   const payments = can("PAYMENTS") ? shown("payments", dash.data?.pendingPayments) : undefined;
   const messages = can("PARENTS") ? dash.data?.waitingMessages || undefined : undefined;
 
-  const students: NavItem = { to: "/students", label: "O'quvchilar", Icon: Users, match: /^\/students/, badge: people || undefined };
+  const students: NavItem = { to: "/students", label: "Oʻquvchilar", Icon: Users, match: /^\/students/, badge: people || undefined };
   const inbox: NavItem = { to: "/messages", label: "Xabarlar", Icon: MessageCircle, match: /^\/messages/, badge: messages };
   const attendance: NavItem = { to: "/attendance", label: "Davomat", Icon: CalendarCheck, match: /^\/attendance/ };
-  const pay: NavItem = { to: "/payments", label: "To'lovlar", Icon: Wallet, match: /^\/payments/, badge: payments };
+  const pay: NavItem = { to: "/payments", label: "Toʻlovlar", Icon: Wallet, match: /^\/payments/, badge: payments };
   const essaysItem: NavItem = { to: "/essays", label: "Esselar", Icon: PenLine, match: /^\/essays/, badge: essays };
   const external: NavItem = { to: "/external", label: "Offline testlar", Icon: FileSpreadsheet, match: /^\/external/ };
 
@@ -105,7 +105,7 @@ export function useNav(): { sections: NavSection[]; tabs: NavItem[]; all: NavIte
       title: "Kontent va boshqalar",
       collapsible: true,
       items: [
-        ...only(can("ANNOUNCE"), { to: "/announcements", label: "E'lonlar", Icon: Megaphone, match: /^\/announcements/ }),
+        ...only(can("ANNOUNCE"), { to: "/announcements", label: "Eʼlonlar", Icon: Megaphone, match: /^\/announcements/ }),
         ...only(can("PARENTS"), { to: "/parents", label: "Ota-onalar", Icon: UsersRound, match: /^\/parents/ }),
         ...only(can("CONTENT"), { to: "/content", label: "Darslar", Icon: BookOpen, match: /^\/(content|lessons)/ }),
         ...only(can("CONTENT"), { to: "/tests", label: "Testlar", Icon: ClipboardList, match: /^\/tests/ }),
@@ -126,7 +126,7 @@ export function useNav(): { sections: NavSection[]; tabs: NavItem[]; all: NavIte
   const tabs = [
     ...only(can("STUDENTS"), students),
     ...only(can("GROUPS"), attendance),
-    ...only(can("PAYMENTS"), { ...pay, label: "To'lov" }),
+    ...only(can("PAYMENTS"), { ...pay, label: "Toʻlov" }),
     ...only(can("ESSAYS") || can("EXTERNAL"), grade),
   ];
   return { sections, tabs, all: sections.flatMap((s) => s.items) };

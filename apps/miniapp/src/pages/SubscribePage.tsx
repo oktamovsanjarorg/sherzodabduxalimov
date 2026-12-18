@@ -35,9 +35,9 @@ export function SubscribePage() {
   const accessMode = useAuth((s) => s.user?.accessMode ?? "AUTO");
   return (
     <FullPage>
-      <h1 className="px-1 text-xl font-extrabold">To'lov va obuna</h1>
+      <h1 className="px-1 text-xl font-extrabold">Toʻlov va obuna</h1>
       {billing.isPending && <div className="skeleton mt-4 h-64" />}
-      {billing.isError && <p className="card mt-4 text-center text-sm text-danger">Ma'lumotni yuklab bo'lmadi</p>}
+      {billing.isError && <p className="card mt-4 text-center text-sm text-danger">Maʼlumotni yuklab boʻlmadi</p>}
       {b && (
         <>
           {b.offline ? (
@@ -66,10 +66,10 @@ export function SubscribePage() {
             <p className="card mt-4 text-center text-sm font-semibold text-success">Ustoz siz uchun barcha darslar va testlarni bepul ochib bergan.</p>
           ) : accessMode === "CLOSED" ? (
             <p className="card mt-4 text-center text-sm font-semibold text-danger">
-              Ustoz kirishingizni vaqtincha yopgan. Savol bo'lsa, ustozga murojaat qiling.
+              Ustoz kirishingizni vaqtincha yopgan. Savol boʻlsa, ustozga murojaat qiling.
             </p>
           ) : b.offline ? null : isStaff ? (
-            <p className="card mt-4 text-center text-sm text-hint">Siz xodimsiz: barcha kontent obunasiz ochiq. To'lov formasi o'quvchilarga ko'rinadi.</p>
+            <p className="card mt-4 text-center text-sm text-hint">Siz xodimsiz: barcha kontent obunasiz ochiq. Toʻlov formasi oʻquvchilarga koʻrinadi.</p>
           ) : b.pending ? (
             <PendingCard p={b.pending} onCancelled={() => qc.invalidateQueries({ queryKey: ["billing"] })} />
           ) : (
@@ -78,7 +78,7 @@ export function SubscribePage() {
 
           {b.history.some((h) => h.status !== "PENDING") && (
             <>
-              <p className="mb-2 mt-6 px-1 text-sm font-bold text-hint">To'lovlar tarixi</p>
+              <p className="mb-2 mt-6 px-1 text-sm font-bold text-hint">Toʻlovlar tarixi</p>
               <div className="card divide-y divide-hint/10 py-1">
                 {b.history
                   .filter((h) => h.status !== "PENDING")
@@ -116,38 +116,38 @@ function OfflineCard({ o, card }: { o: MyOfflineBilling; card: BillingView["card
         <div>
           <p className="font-bold">Offline guruh: {o.groupName}</p>
           <p className="text-sm text-hint">
-            Barcha darslar va testlar ochiq. {o.monthlyFeeUzs !== 0 && "Oylik to'lovni darsda naqd yoki kartaga o'tkazib to'lashingiz mumkin."}
+            Barcha darslar va testlar ochiq. {o.monthlyFeeUzs !== 0 && "Oylik toʻlovni darsda naqd yoki kartaga oʻtkazib toʻlashingiz mumkin."}
           </p>
         </div>
       </div>
-      {o.monthlyFeeUzs === 0 && <p className="card mt-4 font-bold text-success">Siz bepul o'qiysiz: oylik to'lov kerak emas.</p>}
+      {o.monthlyFeeUzs === 0 && <p className="card mt-4 font-bold text-success">Siz bepul oʻqiysiz: oylik toʻlov kerak emas.</p>}
       {card && o.monthlyFeeUzs !== 0 && (
         <>
-          <p className="mb-2 mt-6 px-1 text-sm font-bold text-hint">Kartaga to'lash</p>
+          <p className="mb-2 mt-6 px-1 text-sm font-bold text-hint">Kartaga toʻlash</p>
           <div className="card">
             <p className="text-xs text-hint">Karta raqami</p>
             <CopyLine text={card.number} display={formatCard(card.number)} />
             <p className="mt-1 text-sm font-semibold">{card.holder}</p>
             {o.monthlyFeeUzs ? (
               <p className="mt-3 rounded-xl bg-brand-soft px-3 py-2 text-sm">
-                Oylik summa: <b>{formatSum(o.monthlyFeeUzs)} so'm</b>
+                Oylik summa: <b>{formatSum(o.monthlyFeeUzs)} soʻm</b>
               </p>
             ) : null}
-            <p className="mt-2 text-xs text-hint">O'tkazgandan keyin chekni ustozga ko'rsating: ustoz to'lovni belgilaydi va bu yerda «To'langan» chiqadi.</p>
+            <p className="mt-2 text-xs text-hint">Oʻtkazgandan keyin chekni ustozga koʻrsating: ustoz toʻlovni belgilaydi va bu yerda «Toʻlangan» chiqadi.</p>
             {card.note && <p className="mt-2 text-xs text-hint">{card.note}</p>}
           </div>
         </>
       )}
       {o.months.length > 0 && (
         <>
-          <p className="mb-2 mt-6 px-1 text-sm font-bold text-hint">Oylik to'lovlar{o.monthlyFeeUzs ? ` · ${formatSum(o.monthlyFeeUzs)} so'm` : ""}</p>
+          <p className="mb-2 mt-6 px-1 text-sm font-bold text-hint">Oylik toʻlovlar{o.monthlyFeeUzs ? ` · ${formatSum(o.monthlyFeeUzs)} soʻm` : ""}</p>
           <div className="card divide-y divide-hint/10 py-1">
             {o.months.map((m) => (
               <div key={m.month} className="flex items-center gap-3 py-3">
                 {m.paid ? <CheckCircle2 size={20} className="shrink-0 text-success" /> : <Clock size={20} className="shrink-0 text-hint" />}
                 <span className="flex-1 text-sm font-semibold capitalize">{monthLabel(m.month)}</span>
                 <span className={`text-xs font-bold ${m.paid ? "text-success" : "text-hint"}`}>
-                  {m.paid ? `To'langan${m.amountUzs ? ` · ${formatSum(m.amountUzs)} so'm` : ""}` : "To'lanmagan"}
+                  {m.paid ? `Toʻlangan${m.amountUzs ? ` · ${formatSum(m.amountUzs)} soʻm` : ""}` : "Toʻlanmagan"}
                 </span>
               </div>
             ))}
@@ -181,13 +181,13 @@ function PayForm({ b }: { b: BillingView }) {
       setFile(null);
       qc.invalidateQueries({ queryKey: ["billing"] });
     },
-    onError: (e) => setErr(e instanceof ApiError ? e.message : "Yuborib bo'lmadi, internetni tekshiring"),
+    onError: (e) => setErr(e instanceof ApiError ? e.message : "Yuborib boʻlmadi, internetni tekshiring"),
   });
 
   if (!b.plans.length || !b.card) {
     return (
       <div className="card mt-4 text-center">
-        <p className="font-bold">To'lov hali sozlanmagan</p>
+        <p className="font-bold">Toʻlov hali sozlanmagan</p>
         <p className="mt-1 text-sm text-hint">Obuna uchun ustozning yordamchisiga murojaat qiling.</p>
       </div>
     );
@@ -230,21 +230,21 @@ function PayForm({ b }: { b: BillingView }) {
               </span>
               <span className="shrink-0 text-right font-extrabold">
                 {formatSum(p.priceUzs)}
-                <span className="block text-[11px] font-semibold text-hint">so'm</span>
+                <span className="block text-[11px] font-semibold text-hint">soʻm</span>
               </span>
             </button>
           );
         })}
       </div>
 
-      <p className="mb-2 mt-6 px-1 text-sm font-bold text-hint">2. Kartaga pul o'tkazing</p>
+      <p className="mb-2 mt-6 px-1 text-sm font-bold text-hint">2. Kartaga pul oʻtkazing</p>
       <div className="card">
         <p className="text-xs text-hint">Karta raqami</p>
         <CopyLine text={b.card.number} display={formatCard(b.card.number)} />
         <p className="mt-1 text-sm font-semibold">{b.card.holder}</p>
         {plan && (
           <p className="mt-3 rounded-xl bg-brand-soft px-3 py-2 text-sm">
-            O'tkaziladigan summa: <b>{formatSum(plan.priceUzs)} so'm</b>
+            Oʻtkaziladigan summa: <b>{formatSum(plan.priceUzs)} soʻm</b>
           </p>
         )}
         {b.card.note && <p className="mt-2 text-xs text-hint">{b.card.note}</p>}
@@ -255,7 +255,7 @@ function PayForm({ b }: { b: BillingView }) {
         ref={fileRef}
         type="file"
         accept="image/*"
-        aria-label="To'lov cheki rasmi"
+        aria-label="Toʻlov cheki rasmi"
         className="sr-only"
         onChange={(e) => pick(e.target.files?.[0]).finally(() => (e.target.value = ""))}
       />
@@ -272,14 +272,14 @@ function PayForm({ b }: { b: BillingView }) {
           className="card tap flex w-full flex-col items-center gap-2 border-2 border-dashed border-hint/30 py-8 text-hint"
         >
           <ImagePlus size={32} />
-          <span className="text-sm font-semibold">To'lov chekining skrinshotini tanlang</span>
+          <span className="text-sm font-semibold">Toʻlov chekining skrinshotini tanlang</span>
         </button>
       )}
       <input
         value={note}
         onChange={(e) => setNote(e.target.value)}
         maxLength={300}
-        placeholder="Izoh (ixtiyoriy): kimning kartasidan to'landi"
+        placeholder="Izoh (ixtiyoriy): kimning kartasidan toʻlandi"
         className="mt-3 h-12 w-full rounded-xl border-2 border-transparent bg-section px-4 text-[16px] outline-none focus:border-brand"
       />
       {err && <p className="mt-2 px-1 text-sm text-danger">{err}</p>}
@@ -299,7 +299,7 @@ function PendingCard({ p, onCancelled }: { p: MyPayment; onCancelled: () => void
       <Clock size={36} className="mx-auto text-brand" />
       <p className="mt-2 font-bold">Chekingiz tekshirilmoqda</p>
       <p className="mt-1 text-sm text-hint">
-        {p.planName} · {formatSum(p.amountUzs)} so'm · {formatDate(p.createdAt)}
+        {p.planName} · {formatSum(p.amountUzs)} soʻm · {formatDate(p.createdAt)}
       </p>
       <p className="mt-2 text-sm text-hint">Tasdiqlangach obuna avtomatik ochiladi, bot orqali xabar keladi.</p>
       <button
@@ -309,7 +309,7 @@ function PendingCard({ p, onCancelled }: { p: MyPayment; onCancelled: () => void
           if (await confirmDialog("Yuborilgan chekni bekor qilasizmi? Keyin yangisini yuborishingiz mumkin.")) cancel.mutate();
         }}
       >
-        Noto'g'ri rasm yubordim — bekor qilish
+        Notoʻgʻri rasm yubordim — bekor qilish
       </button>
     </div>
   );
@@ -322,7 +322,7 @@ function HistoryRow({ p }: { p: MyPayment }) {
       {ok ? <CheckCircle2 size={20} className="mt-0.5 shrink-0 text-success" /> : <XCircle size={20} className="mt-0.5 shrink-0 text-danger" />}
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold">
-          {p.planName} · {formatSum(p.amountUzs)} so'm
+          {p.planName} · {formatSum(p.amountUzs)} soʻm
         </p>
         <p className="text-xs text-hint">
           {formatDate(p.createdAt)} · {ok ? "Tasdiqlangan" : "Rad etilgan"}

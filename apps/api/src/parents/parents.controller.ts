@@ -81,7 +81,7 @@ export class ParentsController {
   @Roles("TEACHER", "ASSISTANT")
   @Get("me/children-preview")
   preview(@CurrentUser() u: JwtUser, @Query("q") q?: string) {
-    if (!canPreviewParents(u)) throw new ForbiddenException("Buning uchun «Ota-onalar» va «To'lovlar» ruxsati kerak");
+    if (!canPreviewParents(u)) throw new ForbiddenException("Buning uchun «Ota-onalar» va «Toʻlovlar» ruxsati kerak");
     return this.childView.search(q);
   }
 

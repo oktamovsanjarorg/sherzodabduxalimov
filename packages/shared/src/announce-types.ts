@@ -4,7 +4,7 @@ import { z } from "zod";
 export const ANNOUNCE_ROLES = ["STUDENT", "PARENT", "ASSISTANT"] as const;
 export type AnnounceRole = (typeof ANNOUNCE_ROLES)[number];
 export const ANNOUNCE_ROLE_LABELS: Record<AnnounceRole | "TEACHER", string> = {
-  STUDENT: "O'quvchilar",
+  STUDENT: "Oʻquvchilar",
   PARENT: "Ota-onalar",
   ASSISTANT: "Xodimlar",
   TEACHER: "Ustozlar",

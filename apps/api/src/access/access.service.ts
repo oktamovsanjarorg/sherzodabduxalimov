@@ -98,7 +98,7 @@ export class AccessService {
       if (refId && used?.refId === refId) return;
       throw new ForbiddenException({
         code: ERROR_CODES.TRIAL_LIMIT,
-        message: "Cheklangan rejimda har bo'limdan bir marta foydalanish mumkin. To'liq ochilishi uchun ustoz tasdig'i, ota-ona tasdig'i va to'lov kerak.",
+        message: "Cheklangan rejimda har boʻlimdan bir marta foydalanish mumkin. Toʻliq ochilishi uchun ustoz tasdigʻi, ota-ona tasdigʻi va toʻlov kerak.",
       });
     }
   }

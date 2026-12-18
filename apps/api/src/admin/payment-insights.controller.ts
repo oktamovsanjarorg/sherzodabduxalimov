@@ -75,7 +75,7 @@ export class PaymentInsightsController {
         id: `S${i + 1}`,
         turi: x.kind === "OFFLINE" ? `offline (${x.where ?? "guruh"})` : `online (${x.where ?? "obuna"})`,
         summa: x.amountUzs,
-        kechikish: x.kind === "OFFLINE" ? `to'lov kunidan beri ${x.overdue.days} kun` : `obuna tugaganiga ${x.overdue.days} kun`,
+        kechikish: x.kind === "OFFLINE" ? `toʻlov kunidan beri ${x.overdue.days} kun` : `obuna tugaganiga ${x.overdue.days} kun`,
         shu_oy_darsga_keldi: x.attended,
         ilovada_faol_emas_kun: x.idleDays,
         ota_ona_bor: Boolean(x.parent),
@@ -93,13 +93,13 @@ export class PaymentInsightsController {
       oxirgi_oylar: d.history,
       qarzdorlar: debtors,
     };
-    const system = `Siz o'quv markazi ustoziga moliyaviy yordamchisiz. Faqat berilgan raqamlarga tayaning, o'ylab topmang.
-Javob o'zbek tilida (lotin), qisqa va aniq, oddiy so'zlar bilan. Tuzilishi:
+    const system = `Siz oʻquv markazi ustoziga moliyaviy yordamchisiz. Faqat berilgan raqamlarga tayaning, oʻylab topmang.
+Javob oʻzbek tilida (lotin), qisqa va aniq, oddiy soʻzlar bilan. Tuzilishi:
 1. **Umumiy holat** — 2–3 gap: kutilgan va tushgan summa, foiz, oyning nechanchi kuni ekanini hisobga olib baho bering.
 2. **Prognoz** — oy oxirigacha taxminan qancha tushadi va nimaga asoslanib.
-3. **Birinchi navbatda bog'lanish kerak** — 3–6 ta o'quvchi (id bilan, masalan S3), har biriga bir qator: nima uchun (necha oy qarz, darsga kelyaptimi, ota-ona bilan gaplashilganmi) va nima qilish (ota-onaga qo'ng'iroq, eslatma, va'da muddatini so'rash).
-4. **Tavsiya** — 2–3 ta amaliy maslahat (masalan, to'lov kunini belgilash, ota-onalarga oy boshida eslatma).
-Markdown: faqat **qalin** va ro'yxat. 1200 belgidan oshmasin.`;
+3. **Birinchi navbatda bogʻlanish kerak** — 3–6 ta oʻquvchi (id bilan, masalan S3), har biriga bir qator: nima uchun (necha oy qarz, darsga kelyaptimi, ota-ona bilan gaplashilganmi) va nima qilish (ota-onaga qoʻngʻiroq, eslatma, vaʼda muddatini soʻrash).
+4. **Tavsiya** — 2–3 ta amaliy maslahat (masalan, toʻlov kunini belgilash, ota-onalarga oy boshida eslatma).
+Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
     const user = JSON.stringify(facts);
     // GPT bor bo'lsa u (DeepSeek 2026-12-12 dan o'chiq), yo'q bo'lsa DeepSeek
     const text = this.env.OPENAI_API_KEY
@@ -111,9 +111,9 @@ Markdown: faqat **qalin** va ro'yxat. 1200 belgidan oshmasin.`;
 
   @Post("payment-followups") async addFollowUp(@CurrentUser() u: JwtUser, @Body() b: unknown) {
     const d = parse(followUpInput, b);
-    if (d.kind === "PROMISE" && !d.promisedAt) throw new BadRequestException("Va'da qilingan sanani tanlang");
+    if (d.kind === "PROMISE" && !d.promisedAt) throw new BadRequestException("Vaʼda qilingan sanani tanlang");
     const sp = await this.prisma.studentProfile.count({ where: { id: d.studentId } });
-    if (!sp) throw new NotFoundException("O'quvchi topilmadi");
+    if (!sp) throw new NotFoundException("Oʻquvchi topilmadi");
     const f = await this.prisma.paymentFollowUp.create({
       data: {
         studentId: d.studentId,
@@ -135,7 +135,7 @@ Markdown: faqat **qalin** va ro'yxat. 1200 belgidan oshmasin.`;
 
   private month(m?: string) {
     const month = m || monthOf(new Date());
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new BadRequestException("Oy noto'g'ri (YYYY-MM)");
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new BadRequestException("Oy notoʻgʻri (YYYY-MM)");
     return month;
   }
 
@@ -321,9 +321,9 @@ Markdown: faqat **qalin** va ro'yxat. 1200 belgidan oshmasin.`;
     const usedRate = rate ?? 0.8;
     const endOfMonthUzs = isCurrent ? Math.round(collectedUzs + online.pendingUzs + offlineLeft * usedRate) : collectedUzs;
     const basis = isCurrent
-      ? `Hozir tushgan ${formatSum(collectedUzs)} so'm + kutilayotgan cheklar ${formatSum(online.pendingUzs)} so'm + offline qarzning ${Math.round(usedRate * 100)}% i (${rate === null ? "taxminiy ulush: oldingi oylar ma'lumoti yo'q" : "oxirgi 3 oyda shuncha undirilgan"})`
-      : "O'tgan oy: haqiqatda tushgan summa";
-    const basisFull = off.feeMissing ? `${basis}. Diqqat: ${off.feeMissing} o'quvchining guruhida oylik summa kiritilmagan — ular hisobga olinmadi` : basis;
+      ? `Hozir tushgan ${formatSum(collectedUzs)} soʻm + kutilayotgan cheklar ${formatSum(online.pendingUzs)} soʻm + offline qarzning ${Math.round(usedRate * 100)}% i (${rate === null ? "taxminiy ulush: oldingi oylar maʼlumoti yoʻq" : "oxirgi 3 oyda shuncha undirilgan"})`
+      : "Oʻtgan oy: haqiqatda tushgan summa";
+    const basisFull = off.feeMissing ? `${basis}. Diqqat: ${off.feeMissing} oʻquvchining guruhida oylik summa kiritilmagan — ular hisobga olinmadi` : basis;
     const nextFrom = to;
     const nextTo = monthStart(shiftMonth(month, 2));
     const nextOnline = await p.subscription.findMany({

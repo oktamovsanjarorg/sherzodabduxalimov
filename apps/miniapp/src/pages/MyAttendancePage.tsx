@@ -29,8 +29,8 @@ export function MyAttendancePage() {
       {d && !d.group && total === 0 && (
         <div className="card flex flex-col items-center gap-2 py-8 text-center">
           <CalendarCheck className="text-hint" />
-          <p className="font-bold">Siz online o'quvchisiz</p>
-          <p className="text-sm text-hint">Davomat faqat offline guruhlarda olinadi. Ustoz sizni guruhga qo'shsa, shu yerda ko'rinadi.</p>
+          <p className="font-bold">Siz online oʻquvchisiz</p>
+          <p className="text-sm text-hint">Davomat faqat offline guruhlarda olinadi. Ustoz sizni guruhga qoʻshsa, shu yerda koʻrinadi.</p>
         </div>
       )}
       {d && (d.group || total > 0) && (
@@ -56,7 +56,7 @@ export function MyAttendancePage() {
             </p>
           )}
           {total === 0 ? (
-            <Empty Icon={CalendarCheck} title="Hali davomat olinmagan" hint="Darsdan keyin ustoz belgilagan kunlar shu yerda ko'rinadi." />
+            <Empty Icon={CalendarCheck} title="Hali davomat olinmagan" hint="Darsdan keyin ustoz belgilagan kunlar shu yerda koʻrinadi." />
           ) : (
             <ul className="card divide-y divide-hint/10 py-1">
               {d.records.map((r) => (

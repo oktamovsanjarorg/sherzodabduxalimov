@@ -50,13 +50,13 @@ export function AttendancePage() {
 
   return (
     <>
-      <PageHeader title="Davomat" subtitle="Davomat va baholarni saqlang, so'ng «Ota-onalarga yuborish» tugmasi bilan Telegram orqali xabar yuboring." />
+      <PageHeader title="Davomat" subtitle="Davomat va baholarni saqlang, soʻng «Ota-onalarga yuborish» tugmasi bilan Telegram orqali xabar yuboring." />
 
       {groups.isPending && <Spinner className="text-ink-4" />}
       {groups.data && active.length === 0 && (
         <Empty
-          title="Hali guruh yo'q"
-          hint="Guruhlar «O'quvchilar» bo'limida yaratiladi va boshqariladi."
+          title="Hali guruh yoʻq"
+          hint="Guruhlar «Oʻquvchilar» boʻlimida yaratiladi va boshqariladi."
           action={
             <Link className="btn-primary" to="/students?groups=1">
               <Plus size={16} /> Guruh yaratish
@@ -105,7 +105,7 @@ export function AttendancePage() {
                 ] as const
               }
             />
-            <SearchBox className="sm:ml-auto sm:w-64" value={q} onChange={setQ} placeholder="O'quvchini qidirish" />
+            <SearchBox className="sm:ml-auto sm:w-64" value={q} onChange={setQ} placeholder="Oʻquvchini qidirish" />
           </div>
           {view === "day" ? (
             <DayView key={`${groupId}-${date}`} groupId={groupId} date={date} q={q} onClear={() => setQ("")} />
@@ -168,8 +168,8 @@ function DayView({ groupId, date, q, onClear }: { groupId: string; date: string;
   const send = useMutation({
     mutationFn: () => api.notifyAttendance(groupId, date),
     onSuccess: (r) => {
-      const parts = [r.notified ? `${r.students} ta o'quvchi bo'yicha ${r.notified} ta xabar yuborildi` : "Yuboriladigan xabar yo'q"];
-      if (r.withoutParent) parts.push(`${r.withoutParent} tasida tasdiqlangan ota-ona yo'q`);
+      const parts = [r.notified ? `${r.students} ta oʻquvchi boʻyicha ${r.notified} ta xabar yuborildi` : "Yuboriladigan xabar yoʻq"];
+      if (r.withoutParent) parts.push(`${r.withoutParent} tasida tasdiqlangan ota-ona yoʻq`);
       toast(parts.join(" · "));
       qc.invalidateQueries({ queryKey: ["attendance", groupId] });
     },
@@ -178,13 +178,13 @@ function DayView({ groupId, date, q, onClear }: { groupId: string; date: string;
 
   if (day.isPending) return <LogoLoader small className="py-24" />;
   if (day.isError) return <p className="text-sm text-red-600">{errMsg(day.error)}</p>;
-  if (day.data.rows.length === 0) return <Empty title="Guruhda o'quvchi yo'q" hint="«Guruhlar» tugmasi orqali o'quvchilarni qo'shing." />;
+  if (day.data.rows.length === 0) return <Empty title="Guruhda oʻquvchi yoʻq" hint="«Guruhlar» tugmasi orqali oʻquvchilarni qoʻshing." />;
 
   return (
     <div className="pb-20 sm:pb-28">
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <span className="text-sm font-semibold text-ink-3">
-          {day.data.rows.length} o'quvchi{unmarked ? ` · ${unmarked} ta belgilanmagan` : ""}
+          {day.data.rows.length} oʻquvchi{unmarked ? ` · ${unmarked} ta belgilanmagan` : ""}
         </span>
         <span className="flex-1" />
         <button
@@ -271,7 +271,7 @@ function DayView({ groupId, date, q, onClear }: { groupId: string; date: string;
                     {showNote && (
                       <input
                         className="input h-9 min-w-0 flex-1 basis-48"
-                        placeholder={cur.status === "PRESENT" ? "Izoh (masalan: faol edi, uy vazifasi yo'q)" : "Sabab (masalan: kasal)"}
+                        placeholder={cur.status === "PRESENT" ? "Izoh (masalan: faol edi, uy vazifasi yoʻq)" : "Sabab (masalan: kasal)"}
                         maxLength={300}
                         value={cur.note}
                         onChange={(e) => patch(s.studentId, { note: e.target.value })}
@@ -292,7 +292,7 @@ function DayView({ groupId, date, q, onClear }: { groupId: string; date: string;
         {/* Telefonda bitta qator: faqat hozir kerakli tugma (saqlanmagan o'zgarish bo'lsa Saqlash, bo'lmasa Yuborish) */}
         <div className="mx-auto flex max-w-6xl items-center gap-2">
           <span className="hidden text-sm text-ink-3 sm:inline">
-            {changed.length ? `${changed.length} ta o'zgarish saqlanmagan` : unsent ? `${unsent} ta yozuv ota-onaga yuborilmagan` : "O'zgarish yo'q"}
+            {changed.length ? `${changed.length} ta oʻzgarish saqlanmagan` : unsent ? `${unsent} ta yozuv ota-onaga yuborilmagan` : "Oʻzgarish yoʻq"}
           </span>
           <span className="hidden flex-1 sm:block" />
           <button
@@ -305,7 +305,7 @@ function DayView({ groupId, date, q, onClear }: { groupId: string; date: string;
           <button
             className={`btn-primary ${changed.length ? "hidden sm:inline-flex" : "flex-1 sm:flex-none"}`}
             disabled={changed.length > 0 || unsent === 0 || send.isPending}
-            title={changed.length ? "Avval o'zgarishlarni saqlang" : undefined}
+            title={changed.length ? "Avval oʻzgarishlarni saqlang" : undefined}
             onClick={() => send.mutate()}
           >
             {send.isPending ? <Spinner /> : <Send size={14} />} Ota-onalarga yuborish{unsent ? ` (${unsent})` : ""}
@@ -332,14 +332,14 @@ function MonthView({ groupId, q }: { groupId: string; q: string; onClear: () => 
           <table className="w-full min-w-max text-sm">
             <thead>
               <tr className="border-b border-line text-xs text-ink-3">
-                <th className="sticky left-0 bg-surface px-4 py-2 text-left">O'quvchi</th>
+                <th className="sticky left-0 bg-surface px-4 py-2 text-left">Oʻquvchi</th>
                 {m.data.days.map((d) => (
                   <th key={d} className="px-1 py-2 font-bold">
                     {d.slice(8)}
                   </th>
                 ))}
                 <th className="px-3 py-2">Kelgan</th>
-                <th className="px-3 py-2">O'rtacha baho</th>
+                <th className="px-3 py-2">Oʻrtacha baho</th>
               </tr>
             </thead>
             <tbody>

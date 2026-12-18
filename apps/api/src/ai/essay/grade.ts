@@ -54,7 +54,7 @@ export async function gradeEssay(opts: GradeOpts): Promise<AiEssayResult> {
   // Vaziyat matni aynan ko'chirilgan: AI'ga yuborish shart emas, server aniq hisoblaydi
   const copied = copiedShare(opts.topic, opts.text);
   if (copied >= 0.5) {
-    const feedback = `Esse matnining ${Math.round(copied * 100)}% qismi vaziyat matnidan aynan ko'chirilgan: mezon bo'yicha esse tekshirilmaydi.`;
+    const feedback = `Esse matnining ${Math.round(copied * 100)}% qismi vaziyat matnidan aynan koʻchirilgan: mezon boʻyicha esse tekshirilmaydi.`;
     return { ...EMPTY, special: "COPIED", feedback, analysis: { copiedShare: copied } };
   }
 

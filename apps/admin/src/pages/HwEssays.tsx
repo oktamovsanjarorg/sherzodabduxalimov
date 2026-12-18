@@ -47,8 +47,8 @@ export function HwEssays() {
       {list.data?.length === 0 && (
         <Empty
           Icon={PenLine}
-          title={tab === "pending" ? "Tekshiriladigan esse yo'q" : "Hali esse tekshirilmagan"}
-          hint={tab === "pending" ? "To'lovi tasdiqlangan esselar shu yerga tushadi." : undefined}
+          title={tab === "pending" ? "Tekshiriladigan esse yoʻq" : "Hali esse tekshirilmagan"}
+          hint={tab === "pending" ? "Toʻlovi tasdiqlangan esselar shu yerga tushadi." : undefined}
         />
       )}
       {!!list.data?.length && !shown.length && <NoMatch q={q} onClear={() => setQ("")} />}
@@ -159,7 +159,7 @@ function AiWaiting() {
       className="mb-4 flex items-center gap-3 rounded-xl border border-brand/30 bg-brand-soft p-3 text-sm font-semibold text-brand hover:bg-brand-soft/70"
     >
       <Bot size={18} className="shrink-0" />
-      <span className="flex-1">AI baholagan {n} ta esse (30 kun) ustoz bahosini kutmoqda: tekshirib, o'zingiz ham baholang</span>
+      <span className="flex-1">AI baholagan {n} ta esse (30 kun) ustoz bahosini kutmoqda: tekshirib, oʻzingiz ham baholang</span>
       <ChevronRight size={16} className="shrink-0" />
     </Link>
   );
@@ -236,7 +236,7 @@ export function ReviewModal({ essay, onClose }: { essay: AdminHwEssay; onClose: 
     onSuccess: async (r) => {
       // Ovozli izoh baholash saqlangandan keyin yuboriladi (server shuni talab qiladi)
       if (voice) await api.uploadHwVoice(essay.id, voice).catch((e) => toast(`Baho saqlandi, lekin ovoz yuborilmadi: ${errMsg(e)}`, "error"));
-      toast(`Saqlandi: ${formatScore(r.totalScore)}/${ESSAY_MAX_SCORE}${voice ? " · ovozli izoh bilan" : ""}. O'quvchiga yuborildi`);
+      toast(`Saqlandi: ${formatScore(r.totalScore)}/${ESSAY_MAX_SCORE}${voice ? " · ovozli izoh bilan" : ""}. Oʻquvchiga yuborildi`);
       for (const k of ["hw-essays", "dashboard", "essay-detail", "essay-log", "offline-essay-agreement"]) qc.invalidateQueries({ queryKey: [k] });
       onClose();
     },
@@ -300,7 +300,7 @@ export function ReviewModal({ essay, onClose }: { essay: AdminHwEssay; onClose: 
                   try {
                     await api.saveHwAnnotations(essay.id, next);
                     setAnno(next);
-                    toast(`AI belgilari qo'shildi (${countMarksTotal(ai.annotations!)} ta). Keraksizini o'chirg'ich bilan olib tashlang`);
+                    toast(`AI belgilari qoʻshildi (${countMarksTotal(ai.annotations!)} ta). Keraksizini oʻchirgʻich bilan olib tashlang`);
                   } catch (e) {
                     toast(errMsg(e), "error");
                   }
@@ -310,13 +310,13 @@ export function ReviewModal({ essay, onClose }: { essay: AdminHwEssay; onClose: 
               </button>
             )}
             <p className="mt-1.5 text-[11px] text-ink-4">
-              Mezondagi "1–2 o'rinda", "3–4 o'rinda" bandlarini shunga qarab qo'ying. Bir xil xato takrorlansa — bitta.
+              Mezondagi "1–2 oʻrinda", "3–4 oʻrinda" bandlarini shunga qarab qoʻying. Bir xil xato takrorlansa — bitta.
             </p>
           </div>
           <RubricForm comments value={rubric} onChange={setRubric} aiHint={ai ? Object.fromEntries(ai.criteria.map((c) => [c.key, c.score])) : undefined} />
           <textarea
             className="input min-h-[100px] py-2 text-[16px] sm:text-sm"
-            placeholder="Taqriz: umumiy xulosa va maslahat (o'quvchiga boradi)"
+            placeholder="Taqriz: umumiy xulosa va maslahat (oʻquvchiga boradi)"
             value={feedback}
             onChange={(e) => setFeedback(e.target.value)}
           />
@@ -329,7 +329,7 @@ export function ReviewModal({ essay, onClose }: { essay: AdminHwEssay; onClose: 
           <VoiceRecorder value={voice} onChange={setVoice} />
           {prev && voice && (
             <button className="btn-secondary btn-sm" disabled={sendVoice.isPending} onClick={() => sendVoice.mutate()}>
-              Bahoni o'zgartirmasdan faqat ovozni yuborish
+              Bahoni oʻzgartirmasdan faqat ovozni yuborish
             </button>
           )}
         </div>

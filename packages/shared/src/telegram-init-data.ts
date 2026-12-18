@@ -24,7 +24,7 @@ export class InitDataError extends Error {}
 export function validateInitData(initData: string, botToken: string, maxAgeSec = 86400, now: Date = new Date()): ValidatedInitData {
   const params = new URLSearchParams(initData);
   const hash = params.get("hash");
-  if (!hash) throw new InitDataError("hash yo'q");
+  if (!hash) throw new InitDataError("hash yoʻq");
   params.delete("hash");
 
   const dataCheckString = [...params.entries()]
@@ -38,17 +38,17 @@ export function validateInitData(initData: string, botToken: string, maxAgeSec =
   const a = Buffer.from(expected, "hex");
   const b = Buffer.from(hash, "hex");
   if (a.length !== b.length || !timingSafeEqual(a, b)) {
-    throw new InitDataError("imzo noto'g'ri");
+    throw new InitDataError("imzo notoʻgʻri");
   }
 
   const authDateSec = Number(params.get("auth_date"));
-  if (!authDateSec) throw new InitDataError("auth_date yo'q");
+  if (!authDateSec) throw new InitDataError("auth_date yoʻq");
   if (now.getTime() / 1000 - authDateSec > maxAgeSec) {
     throw new InitDataError("initData eskirgan");
   }
 
   const userRaw = params.get("user");
-  if (!userRaw) throw new InitDataError("user yo'q");
+  if (!userRaw) throw new InitDataError("user yoʻq");
   const user = JSON.parse(userRaw) as TelegramInitUser;
 
   return {

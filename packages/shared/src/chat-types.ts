@@ -70,4 +70,4 @@ export interface ChatThread {
 }
 
 /** Mini App va admin paneldan yuboriladigan matn */
-export const chatSendBody = z.object({ text: z.string().trim().min(1, "Xabar bo'sh").max(3000, "Xabar juda uzun (3000 belgigacha)") });
+export const chatSendBody = z.object({ text: z.string().trim().min(1, "Xabar boʻsh").max(3000, "Xabar juda uzun (3000 belgigacha)") });

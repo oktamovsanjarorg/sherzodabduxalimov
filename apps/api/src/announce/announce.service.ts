@@ -93,7 +93,7 @@ export class AnnounceService implements OnModuleDestroy {
 
   private async load(id: string) {
     const a = await this.prisma.announcement.findUnique({ where: { id }, include: { author: { select: { firstName: true } } } });
-    if (!a) throw new NotFoundException("E'lon topilmadi");
+    if (!a) throw new NotFoundException("Eʼlon topilmadi");
     return a;
   }
 
@@ -151,7 +151,7 @@ export class AnnounceService implements OnModuleDestroy {
 
   async update(id: string, body: unknown) {
     const a = await this.load(id);
-    if (a.status === "SENT") throw new ConflictException("Yuborilgan e'lonni o'zgartirib bo'lmaydi. Nusxa oling.");
+    if (a.status === "SENT") throw new ConflictException("Yuborilgan eʼlonni oʻzgartirib boʻlmaydi. Nusxa oling.");
     await this.prisma.announcement.update({ where: { id }, data: this.data(parse(announceInput, body)) });
     return this.detail(id);
   }
@@ -184,11 +184,11 @@ export class AnnounceService implements OnModuleDestroy {
   async send(id: string, body: unknown) {
     const { scheduledAt } = parse(announceSendInput, body);
     const a = await this.load(id);
-    if (a.status === "SENT") throw new ConflictException("Bu e'lon allaqachon yuborilgan");
+    if (a.status === "SENT") throw new ConflictException("Bu eʼlon allaqachon yuborilgan");
     const at = scheduledAt ? new Date(scheduledAt) : new Date();
-    if (at.getTime() > Date.now() + 90 * 86_400_000) throw new BadRequestException("Ko'pi bilan 90 kun oldinga rejalashtirish mumkin");
+    if (at.getTime() > Date.now() + 90 * 86_400_000) throw new BadRequestException("Koʻpi bilan 90 kun oldinga rejalashtirish mumkin");
     const targets = previewOf(await resolveAudience(this.prisma, readAudience(a.audience)));
-    if (!targets.reachable) throw new BadRequestException("Tanlangan auditoriyada botga ulangan hech kim yo'q");
+    if (!targets.reachable) throw new BadRequestException("Tanlangan auditoriyada botga ulangan hech kim yoʻq");
     await this.queue.remove(id);
     await this.prisma.announcement.update({ where: { id }, data: { status: "SCHEDULED", scheduledAt: at } });
     await this.queue.add("run", { announcementId: id }, { jobId: id, delay: Math.max(0, at.getTime() - Date.now()) });
@@ -198,7 +198,7 @@ export class AnnounceService implements OnModuleDestroy {
   /** Rejalashtirilganni bekor qilish: qoralamaga qaytadi */
   async cancel(id: string) {
     const r = await this.prisma.announcement.updateMany({ where: { id, status: "SCHEDULED" }, data: { status: "DRAFT", scheduledAt: null } });
-    if (!r.count) throw new ConflictException("Faqat hali yuborilmagan (rejalashtirilgan) e'lonni bekor qilish mumkin");
+    if (!r.count) throw new ConflictException("Faqat hali yuborilmagan (rejalashtirilgan) eʼlonni bekor qilish mumkin");
     await this.queue.remove(id);
     return this.detail(id);
   }
@@ -206,7 +206,7 @@ export class AnnounceService implements OnModuleDestroy {
   /** Yuborilmay qolganlarga (xato) qayta urinish */
   async retry(id: string) {
     const a = await this.load(id);
-    if (a.status !== "SENT") throw new ConflictException("E'lon hali yuborilmagan");
+    if (a.status !== "SENT") throw new ConflictException("Eʼlon hali yuborilmagan");
     await this.prisma.announcementRecipient.updateMany({ where: { announcementId: id, status: "FAILED" }, data: { status: "PENDING", error: null } });
     return { queued: await enqueuePending(this.prisma, this.notify, this.appUrl, a) };
   }
@@ -214,7 +214,7 @@ export class AnnounceService implements OnModuleDestroy {
   /** Yuborilgan xabarlarni hammaning Telegram'idan o'chirish (48 soat ichida) */
   async recall(id: string) {
     const d = await this.detail(id);
-    if (!d.canRecall) throw new ConflictException("Qaytarib olib bo'lmaydi: Telegram faqat 48 soat ichida o'chirishga ruxsat beradi");
+    if (!d.canRecall) throw new ConflictException("Qaytarib olib boʻlmaydi: Telegram faqat 48 soat ichida oʻchirishga ruxsat beradi");
     const rows = await this.prisma.announcementRecipient.findMany({ where: { announcementId: id, status: "SENT", deletedAt: null, messageId: { not: null } } });
     await this.notify.addBulk(
       rows.map((r) => ({ name: "delete", data: { chatId: String(r.chatId), text: "", deleteMessageId: r.messageId!, recipientId: r.id } })),
@@ -240,9 +240,9 @@ export class AnnounceService implements OnModuleDestroy {
   /** Rasm: bir marta ustozning o'ziga yuklanadi (namuna), qaytgan file_id bilan keyin hammaga yuboriladi */
   async uploadPhoto(userId: string, body: unknown, contentType?: string) {
     const mime = (contentType ?? "").split(";")[0].trim();
-    if (!Buffer.isBuffer(body) || !PHOTO_MIME.includes(mime)) throw new BadRequestException("Rasm JPG, PNG yoki WEBP bo'lsin");
+    if (!Buffer.isBuffer(body) || !PHOTO_MIME.includes(mime)) throw new BadRequestException("Rasm JPG, PNG yoki WEBP boʻlsin");
     const me = await this.me(userId);
-    const r = await uploadTelegramPhoto(this.env.BOT_TOKEN, String(me.chatId), body, mime, "🖼 E'lon uchun rasm yuklandi");
+    const r = await uploadTelegramPhoto(this.env.BOT_TOKEN, String(me.chatId), body, mime, "🖼 Eʼlon uchun rasm yuklandi");
     if (!r.ok || !r.fileId) throw new BadGatewayException(`Telegram rasmni qabul qilmadi: ${r.description ?? r.status}`);
     return { fileId: r.fileId };
   }

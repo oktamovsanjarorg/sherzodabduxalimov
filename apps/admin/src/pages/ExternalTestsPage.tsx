@@ -34,7 +34,7 @@ export function ExternalTestsPage() {
       <GradeSwitch current="external" />
       <PageHeader
         title="Offline testlar"
-        subtitle="Qog'ozda o'tkazilgan test natijalarini CSV (matrix.csv) orqali import qiling: tahlil va reyting chiqadi. O'quvchi va ota-ona natijani «E'lon qilish»dan keyin ko'radi."
+        subtitle="Qogʻozda oʻtkazilgan test natijalarini CSV (matrix.csv) orqali import qiling: tahlil va reyting chiqadi. Oʻquvchi va ota-ona natijani «Eʼlon qilish»dan keyin koʻradi."
         actions={
           <button className="btn-primary" onClick={() => setImporting(true)}>
             <Upload size={16} /> Import qilish
@@ -64,7 +64,7 @@ export function ExternalTestsPage() {
               hint="«Import qilish» tugmasini bosing: skaner eksporti yoki matrix.csv fayli bilan."
             />
           )}
-          {!!q.data?.tests.length && <SearchBox className="mb-3" value={find} onChange={setFind} placeholder="Test nomi, sanasi yoki o'quvchi ismi" />}
+          {!!q.data?.tests.length && <SearchBox className="mb-3" value={find} onChange={setFind} placeholder="Test nomi, sanasi yoki oʻquvchi ismi" />}
           <div className="space-y-2">
             {tests.map((t) => (
               <button
@@ -75,11 +75,11 @@ export function ExternalTestsPage() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-bold">{t.title}</p>
                   <p className="truncate text-xs text-ink-3">
-                    kod {t.code} · {t.questionCount} savol · {t.takenAt ? fmtDate(t.takenAt) : ""} · {t.matched}/{t.participants} o'quvchi topilgan
+                    kod {t.code} · {t.questionCount} savol · {t.takenAt ? fmtDate(t.takenAt) : ""} · {t.matched}/{t.participants} oʻquvchi topilgan
                   </p>
-                  {!t.publishedAt && <p className="text-xs font-semibold text-amber-700">E'lon qilinmagan: o'quvchilar hali ko'rmaydi</p>}
+                  {!t.publishedAt && <p className="text-xs font-semibold text-amber-700">Eʼlon qilinmagan: oʻquvchilar hali koʻrmaydi</p>}
                 </div>
-                {t.avgPercent != null && <Badge tone={tone(t.avgPercent)}>o'rtacha {formatScore(t.avgPercent)}%</Badge>}
+                {t.avgPercent != null && <Badge tone={tone(t.avgPercent)}>oʻrtacha {formatScore(t.avgPercent)}%</Badge>}
                 <ChevronRight size={16} className="text-ink-4" />
               </button>
             ))}
@@ -113,10 +113,10 @@ function Ranking() {
             ] as const
           }
         />
-        <SearchBox value={find} onChange={setFind} placeholder="O'quvchi yoki guruh" />
+        <SearchBox value={find} onChange={setFind} placeholder="Oʻquvchi yoki guruh" />
       </div>
       {q.isPending && <Spinner className="text-ink-4" />}
-      {q.data?.length === 0 && <Empty title="Reyting uchun natija yo'q" />}
+      {q.data?.length === 0 && <Empty title="Reyting uchun natija yoʻq" />}
       {!!q.data?.length && !ranked.length && <NoMatch q={find} onClear={() => setFind("")} />}
       {ranked.length > 0 && (
         <div className="card divide-y divide-line">
@@ -151,7 +151,7 @@ export function ExternalTestPage() {
   const refresh = () => (qc.invalidateQueries({ queryKey: ["external"] }), qc.invalidateQueries({ queryKey: ["external", id] }));
   const remove = useMutation({
     mutationFn: () => api.externalDelete(id),
-    onSuccess: () => (toast("Korzinkaga o'tdi: natijalar va esse baholari bilan 30 kun saqlanadi, ega tiklay oladi"), refresh(), navigate("/external")),
+    onSuccess: () => (toast("Korzinkaga oʻtdi: natijalar va esse baholari bilan 30 kun saqlanadi, ega tiklay oladi"), refresh(), navigate("/external")),
     onError: (e) => toast(errMsg(e), "error"),
   });
   const [essayOpen, setEssayOpen] = useState(false);
@@ -190,7 +190,7 @@ export function ExternalTestPage() {
             {t.rasch && <KeyButton t={t} onDone={refresh} />}
             {t.rasch && <MergeButton t={t} onDone={refresh} />}
             <PublishButton t={t} onDone={refresh} />
-            <ConfirmButton label="Korzinkaga o'tkazilsinmi? 30 kun ichida tiklash mumkin" onConfirm={() => remove.mutate()}>
+            <ConfirmButton label="Korzinkaga oʻtkazilsinmi? 30 kun ichida tiklash mumkin" onConfirm={() => remove.mutate()}>
               <Trash2 size={14} />
             </ConfirmButton>
           </>
@@ -201,13 +201,13 @@ export function ExternalTestPage() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile label="Qatnashchi" value={t.participants} hint={`${t.matched} tasi platformada topilgan`} />
         <Tile
-          label="O'rtacha"
+          label="Oʻrtacha"
           value={t.avgPercent != null ? `${formatScore(t.avgPercent)}%` : "—"}
           hint={t.stats.median != null ? `mediana ${formatScore(t.stats.median)}%` : undefined}
         />
         {milliy ? (
           <Tile
-            label="O'rtacha ball"
+            label="Oʻrtacha ball"
             value={formatScore(Math.round((scaled.reduce((s, x) => s + x, 0) / scaled.length) * 10) / 10)}
             hint={`75 dan · sertifikat olgan: ${t.rows.filter((r) => r.grade).length} ta`}
           />
@@ -216,8 +216,8 @@ export function ExternalTestPage() {
         )}
         <Tile
           label="Xabar"
-          value={t.notifiedAt ? fmtDate(t.notifiedAt) : t.publishedAt ? "ochiq" : "e'lon qilinmagan"}
-          hint={waiting ? `${waiting} ta o'quvchi kutmoqda` : undefined}
+          value={t.notifiedAt ? fmtDate(t.notifiedAt) : t.publishedAt ? "ochiq" : "eʼlon qilinmagan"}
+          hint={waiting ? `${waiting} ta oʻquvchi kutmoqda` : undefined}
         />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
@@ -225,7 +225,7 @@ export function ExternalTestPage() {
           {milliy ? (
             <>
               <h2 className="mb-1 font-bold">Darajalar</h2>
-              <p className="mb-3 text-xs text-ink-3">Milliy sertifikat shkalasi (Rasch), faqat test qismi: esse bu faylda yo'q</p>
+              <p className="mb-3 text-xs text-ink-3">Milliy sertifikat shkalasi (Rasch), faqat test qismi: esse bu faylda yoʻq</p>
               <Bars items={levels} />
             </>
           ) : (
@@ -237,13 +237,13 @@ export function ExternalTestPage() {
         </section>
         {t.stats.sections.length > 0 ? (
           <section className="card p-4 sm:p-5">
-            <h2 className="mb-3 font-bold">Bo'limlar bo'yicha o'rtacha</h2>
+            <h2 className="mb-3 font-bold">Boʻlimlar boʻyicha oʻrtacha</h2>
             <ul className="space-y-2 text-sm">
               {t.stats.sections.map((s, i) => (
                 <li key={i}>
                   <div className="mb-1 flex justify-between gap-3">
                     <span className="text-ink-2">
-                      {s.title ?? `${i + 1}-bo'lim`}
+                      {s.title ?? `${i + 1}-boʻlim`}
                       {s.title !== questionsLabel(s) && <span className="text-ink-4"> ({questionsLabel(s)})</span>}
                     </span>
                     <b>{formatScore(s.avgPercent)}%</b>
@@ -261,13 +261,13 @@ export function ExternalTestPage() {
       </div>
       {t.stats.sections.length > 0 && <Hardest t={t} />}
       <section className="card p-4 sm:p-5">
-        <h2 className="mb-1 font-bold">Har savol: to'g'ri javob ulushi</h2>
-        <p className="mb-3 text-xs text-ink-3">Qizil: yarmidan kami to'g'ri yechgan. Shu savollar mavzusini darsda qayta ko'ring</p>
+        <h2 className="mb-1 font-bold">Har savol: toʻgʻri javob ulushi</h2>
+        <p className="mb-3 text-xs text-ink-3">Qizil: yarmidan kami toʻgʻri yechgan. Shu savollar mavzusini darsda qayta koʻring</p>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(52px,1fr))] gap-1.5">
           {t.stats.questions.map((x) => (
             <div
               key={x.q}
-              title={`${x.q}-savol: ${x.correctPct}% to'g'ri, ${x.blankPct}% bo'sh`}
+              title={`${x.q}-savol: ${x.correctPct}% toʻgʻri, ${x.blankPct}% boʻsh`}
               className={`rounded-md px-1 py-1.5 text-center text-xs ${x.correctPct < 50 ? "bg-red-100 text-red-700" : x.correctPct < 75 ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}
             >
               <p className="text-[10px] text-ink-4">{x.q}</p>
@@ -289,8 +289,8 @@ function Hardest({ t }: { t: ExternalTestDetail }) {
   const hard = [...t.stats.questions].sort((a, b) => a.correctPct - b.correctPct).slice(0, 8);
   return (
     <section className="card p-4 sm:p-5">
-      <h2 className="mb-3 font-bold">Eng ko'p xato qilingan savollar</h2>
-      <Bars items={hard.map((x) => ({ label: `${x.q}-savol`, value: x.correctPct, suffix: "% to'g'ri" }))} max={100} warn />
+      <h2 className="mb-3 font-bold">Eng koʻp xato qilingan savollar</h2>
+      <Bars items={hard.map((x) => ({ label: `${x.q}-savol`, value: x.correctPct, suffix: "% toʻgʻri" }))} max={100} warn />
     </section>
   );
 }
@@ -337,7 +337,7 @@ type ResultRowData = ExternalTestDetail["rows"][number];
 function scoreLine(r: ResultRowData) {
   const essay = r.essayScore != null;
   const test = r.testScore != null && (essay || r.scaledScore == null) ? ` · test ${formatScore(r.testScore)}` : "";
-  return `${r.correct} to'g'ri · ${r.wrong} xato · ${r.blank} bo'sh${test}${essay ? ` · esse ${formatScore(r.essayScore ?? 0)}/24` : ""}${
+  return `${r.correct} toʻgʻri · ${r.wrong} xato · ${r.blank} boʻsh${test}${essay ? ` · esse ${formatScore(r.essayScore ?? 0)}/24` : ""}${
     r.scaledScore != null ? ` · ${formatScore(r.scaledScore)} ball` : ""
   }${r.grade ? ` · ${r.grade}` : ""}`;
 }
@@ -376,9 +376,9 @@ function ResultRow({ t, r, onCard, onLink }: { t: ExternalTestDetail; r: ResultR
           </button>
         )}
         <CardImageButton t={t} row={r} className={btn} />
-        <button className={btn} onClick={onLink} title="O'quvchiga bog'lash" aria-label="O'quvchiga bog'lash">
+        <button className={btn} onClick={onLink} title="Oʻquvchiga bogʻlash" aria-label="Oʻquvchiga bogʻlash">
           <Link2 size={15} />
-          <span className="sm:hidden">Bog'lash</span>
+          <span className="sm:hidden">Bogʻlash</span>
         </button>
       </div>
       <span className="hidden shrink-0 sm:inline-flex">{badge}</span>
@@ -392,7 +392,7 @@ function LinkModal({ testId, row, onClose, onDone }: { testId: string; row: Exte
   const roster = useQuery({ queryKey: ["roster", "", ""], queryFn: () => api.roster("", "") });
   const save = useMutation({
     mutationFn: (studentId: string | null) => api.externalLink(testId, row.id, studentId),
-    onSuccess: () => (toast("Bog'landi"), onDone(), onClose()),
+    onSuccess: () => (toast("Bogʻlandi"), onDone(), onClose()),
     onError: (e) => toast(errMsg(e), "error"),
   });
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -417,7 +417,7 @@ function LinkModal({ testId, row, onClose, onDone }: { testId: string; row: Exte
       </ul>
       {row.student && (
         <button className="btn-secondary btn-sm mt-3" onClick={() => save.mutate(null)}>
-          Bog'lanishni olib tashlash
+          Bogʻlanishni olib tashlash
         </button>
       )}
     </Modal>

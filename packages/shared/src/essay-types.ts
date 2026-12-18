@@ -17,11 +17,11 @@ export const ESSAY_RUBRIC = [
     label: "Publitsistik uslub",
     max: 2,
     levels: [
-      "Esse to'liq publitsistik uslubda yozilgan",
-      "Ayrim o'rinlarda publitsistik uslubdan chekinilgan",
+      "Esse toʻliq publitsistik uslubda yozilgan",
+      "Ayrim oʻrinlarda publitsistik uslubdan chekinilgan",
       "Esse qisman publitsistik uslubda yozilgan",
-      "Esse to'liq badiiy uslubda yozilgan",
-      "Esse to'liq so'zlashuv uslubida yozilgan",
+      "Esse toʻliq badiiy uslubda yozilgan",
+      "Esse toʻliq soʻzlashuv uslubida yozilgan",
     ],
   },
   {
@@ -30,9 +30,9 @@ export const ESSAY_RUBRIC = [
     label: "Qarashlar va shaxsiy fikr",
     max: 2,
     levels: [
-      "Har ikkala qarash hamda shaxsiy qarash to'la yoritilgan",
+      "Har ikkala qarash hamda shaxsiy qarash toʻla yoritilgan",
       "Har ikkala qarash yoritilgan, shaxsiy fikr yoritilmagan",
-      "Qarashlarning bittasi to'la yoritilgan",
+      "Qarashlarning bittasi toʻla yoritilgan",
       "Qarashlarning faqat bittasi qisman yoritilgan",
       "Qarashlar yoritilmagan",
     ],
@@ -56,10 +56,10 @@ export const ESSAY_RUBRIC = [
     label: "Kirish, asosiy qism, xulosa",
     max: 2,
     levels: [
-      "Kirish, asosiy qism va xulosa to'la yoritilgan",
-      "Qismlardan faqat ikkitasi to'la yoritilgan",
+      "Kirish, asosiy qism va xulosa toʻla yoritilgan",
+      "Qismlardan faqat ikkitasi toʻla yoritilgan",
       "Qismlardan ikkitasi yuza yoritilgan",
-      "Qismlardan faqat bittasi to'la yoritilgan",
+      "Qismlardan faqat bittasi toʻla yoritilgan",
       "Qismlardan faqat bittasi yuza yoritilgan",
     ],
   },
@@ -69,11 +69,11 @@ export const ESSAY_RUBRIC = [
     label: "Mantiqiy qurilish va xatboshilar",
     max: 2,
     levels: [
-      "Xatolik yo'q, xatboshilarga to'g'ri ajratilgan",
-      "1–2 o'rinda xatolik",
-      "3–4 o'rinda xatolik",
-      "5–6 o'rinda xatolik",
-      "7 va undan ko'p o'rinda xatolik yoki xatboshilarga umuman ajratilmagan",
+      "Xatolik yoʻq, xatboshilarga toʻgʻri ajratilgan",
+      "1–2 oʻrinda xatolik",
+      "3–4 oʻrinda xatolik",
+      "5–6 oʻrinda xatolik",
+      "7 va undan koʻp oʻrinda xatolik yoki xatboshilarga umuman ajratilmagan",
     ],
   },
   {
@@ -82,11 +82,11 @@ export const ESSAY_RUBRIC = [
     label: "Mantiqiy-mazmuniy izchillik",
     max: 2,
     levels: [
-      "Izchillikka to'liq rioya qilingan, fikr takrori yo'q",
-      "Fikr takrori 1–2 o'rinda, izchillik buzilmagan",
-      "Fikr takrori 3–4 o'rinda, izchillik buzilgan",
-      "Fikr takrori 5–6 o'rinda, izchillik buzilgan",
-      "Fikr takrori 7 va undan ortiq o'rinda, izchillik buzilgan",
+      "Izchillikka toʻliq rioya qilingan, fikr takrori yoʻq",
+      "Fikr takrori 1–2 oʻrinda, izchillik buzilmagan",
+      "Fikr takrori 3–4 oʻrinda, izchillik buzilgan",
+      "Fikr takrori 5–6 oʻrinda, izchillik buzilgan",
+      "Fikr takrori 7 va undan ortiq oʻrinda, izchillik buzilgan",
     ],
   },
   {
@@ -95,11 +95,11 @@ export const ESSAY_RUBRIC = [
     label: "Imlo",
     max: 2,
     levels: [
-      "Imlo xatosi umuman yo'q",
-      "Imlo xatosi 1–2 o'rinda",
-      "Imlo xatosi 3–4 o'rinda",
-      "Imlo xatosi 5–6 o'rinda",
-      "Imlo xatosi 7 va undan ortiq o'rinda",
+      "Imlo xatosi umuman yoʻq",
+      "Imlo xatosi 1–2 oʻrinda",
+      "Imlo xatosi 3–4 oʻrinda",
+      "Imlo xatosi 5–6 oʻrinda",
+      "Imlo xatosi 7 va undan ortiq oʻrinda",
     ],
   },
   {
@@ -108,51 +108,51 @@ export const ESSAY_RUBRIC = [
     label: "Punktuatsiya",
     max: 2,
     levels: [
-      "Punktuatsion xato umuman yo'q",
-      "Punktuatsion xato 1–2 o'rinda",
-      "Punktuatsion xato 3–4 o'rinda",
-      "Punktuatsion xato 5–6 o'rinda",
-      "Punktuatsion xato 7 va undan ortiq o'rinda",
+      "Punktuatsion xato umuman yoʻq",
+      "Punktuatsion xato 1–2 oʻrinda",
+      "Punktuatsion xato 3–4 oʻrinda",
+      "Punktuatsion xato 5–6 oʻrinda",
+      "Punktuatsion xato 7 va undan ortiq oʻrinda",
     ],
   },
   {
     key: "affixes",
     group: "Til birliklari uslubiyati",
-    label: "Qo'shimcha qo'llash",
+    label: "Qoʻshimcha qoʻllash",
     max: 2,
-    levels: ["Qo'shimcha qo'llash xatosi yo'q", "1–2 o'rinda", "3–4 o'rinda", "5–6 o'rinda", "7 va undan ortiq o'rinda"],
+    levels: ["Qoʻshimcha qoʻllash xatosi yoʻq", "1–2 oʻrinda", "3–4 oʻrinda", "5–6 oʻrinda", "7 va undan ortiq oʻrinda"],
   },
   {
     key: "wordUsage",
     group: "Til birliklari uslubiyati",
-    label: "So'z qo'llash (uslubiy)",
+    label: "Soʻz qoʻllash (uslubiy)",
     max: 2,
-    levels: ["So'z qo'llash bilan bog'liq uslubiy xato yo'q", "1–2 o'rinda", "3–4 o'rinda", "5–6 o'rinda", "7 va undan ko'p o'rinda"],
+    levels: ["Soʻz qoʻllash bilan bogʻliq uslubiy xato yoʻq", "1–2 oʻrinda", "3–4 oʻrinda", "5–6 oʻrinda", "7 va undan koʻp oʻrinda"],
   },
   {
     key: "lexicon",
-    group: "Lug'at boyligi",
+    group: "Lugʻat boyligi",
     label: "Leksik xilma-xillik",
     max: 2,
     levels: [
       "Tasviriy ifodalar, maxsus leksik birliklar, barqaror birikmalardan unumli foydalanilgan",
-      "Ulardan ayrim o'rinlarda foydalanilgan",
-      "Foydalanilgan, ayrim o'rinlarda noo'rin",
-      "Leksik xilma-xillik yo'q: noo'rin foydalanilgan",
-      "Leksik xilma-xillik yo'q: foydalanilmagan",
+      "Ulardan ayrim oʻrinlarda foydalanilgan",
+      "Foydalanilgan, ayrim oʻrinlarda nooʻrin",
+      "Leksik xilma-xillik yoʻq: nooʻrin foydalanilgan",
+      "Leksik xilma-xillik yoʻq: foydalanilmagan",
     ],
   },
   {
     key: "purity",
-    group: "Lug'at boyligi",
-    label: "Sheva, vulgarizm, varvarizm, parazit so'zlar",
+    group: "Lugʻat boyligi",
+    label: "Sheva, vulgarizm, varvarizm, parazit soʻzlar",
     max: 2,
     levels: [
       "Uchramaydi",
-      "1–2 o'rinda, uslubiy g'alizlik yo'q",
-      "3–4 o'rinda, uslubiy g'alizlik bor",
-      "5–6 o'rinda, uslubiy g'alizlik bor",
-      "7 va undan ko'p o'rinda, uslubiy g'alizlik bor",
+      "1–2 oʻrinda, uslubiy gʻalizlik yoʻq",
+      "3–4 oʻrinda, uslubiy gʻalizlik bor",
+      "5–6 oʻrinda, uslubiy gʻalizlik bor",
+      "7 va undan koʻp oʻrinda, uslubiy gʻalizlik bor",
     ],
   },
 ] as const;
@@ -167,10 +167,10 @@ export const RUBRIC_STEPS = [2, 1.5, 1, 0.5, 0] as const;
  */
 export const ESSAY_SPECIAL = {
   OFF_TOPIC: { score: 2, label: "Mavzuga mos emas" },
-  TOO_SHORT: { score: 2, label: "100 ta so'zdan kam" },
-  COPIED: { score: 2, label: "Boshqa manbadan ko'chirilgan" },
+  TOO_SHORT: { score: 2, label: "100 ta soʻzdan kam" },
+  COPIED: { score: 2, label: "Boshqa manbadan koʻchirilgan" },
   ONLY_INTRO: { score: 0, label: "Faqat kirish qismi yozilgan" },
-  CYRILLIC: { score: 0, label: "To'liq kirill alifbosida yozilgan" },
+  CYRILLIC: { score: 0, label: "Toʻliq kirill alifbosida yozilgan" },
   BLANK: { score: 0, label: "Esse yozilmagan" },
 } as const;
 export type EssaySpecialKey = keyof typeof ESSAY_SPECIAL;
@@ -178,10 +178,10 @@ export type EssaySpecialKey = keyof typeof ESSAY_SPECIAL;
 /** O'quvchiga ko'rsatiladigan talablar ("Esse yozilishiga qo'yiladigan talablar") */
 export const ESSAY_REQUIREMENTS = [
   "Fikr-mulohazalaringizni publitsistik uslubda bayon qiling.",
-  "Fikrlaringizni mantiqiy izchillikda, adabiy til me'yorlariga amal qilgan holda ifodalang.",
-  "Berilgan vaziyat matnini aynan ko'chirmang.",
-  "Esse uch qismdan iborat bo'lsin: kirish, asosiy qism va xulosa.",
-  "Reja tuzilmaydi, epigraf qo'yilmaydi. Kamida 100 ta so'z, faqat lotin yozuvida.",
+  "Fikrlaringizni mantiqiy izchillikda, adabiy til meʼyorlariga amal qilgan holda ifodalang.",
+  "Berilgan vaziyat matnini aynan koʻchirmang.",
+  "Esse uch qismdan iborat boʻlsin: kirish, asosiy qism va xulosa.",
+  "Reja tuzilmaydi, epigraf qoʻyilmaydi. Kamida 100 ta soʻz, faqat lotin yozuvida.",
 ] as const;
 
 const CYR = /[\u0400-\u04FF]/g;
@@ -197,16 +197,16 @@ export const countWords = (t: string) => (t.trim().match(/[\p{L}\p{N}'ʻʼ`-]+/g
 export const MAX_ESSAY_PAGES = 4;
 /** AI varoq rasmida esse matnini topmadi (boshqa narsaning rasmi, xira yoki bo'sh varoq). Limitga hisoblanmaydi */
 /** O'quvchi AI tekshiruvini o'zi bekor qilganda yoziladi */
-export const ESSAY_CANCELLED = "Qayta yuborishingiz yoki esseni o'chirishingiz mumkin.";
+export const ESSAY_CANCELLED = "Qayta yuborishingiz yoki esseni oʻchirishingiz mumkin.";
 /** AI hisobi to'xtagan (mablag' tugagan va h.k.): esse chala baholanmaydi, hisob tiklangach o'zi qayta tekshiriladi */
-export const ESSAY_AI_PAUSED = "AI tekshiruvi vaqtincha to'xtadi. Ustozga xabar berildi: tiklangach essengiz o'zi qayta tekshiriladi.";
-export const NO_ESSAY_ERROR = "Rasmda esse matni topilmadi. Varoqni yorug' joyda, tekis va aniq qilib suratga oling.";
+export const ESSAY_AI_PAUSED = "AI tekshiruvi vaqtincha toʻxtadi. Ustozga xabar berildi: tiklangach essengiz oʻzi qayta tekshiriladi.";
+export const NO_ESSAY_ERROR = "Rasmda esse matni topilmadi. Varoqni yorugʻ joyda, tekis va aniq qilib suratga oling.";
 export const AI_ESSAY_DAILY_LIMIT = 2;
 /** Guruhdagi o'quvchi to'lovi kechiksa (cheklangan rejim) ham kuniga shuncha AI esse tekshirtira oladi: esse to'lov sababli to'xtab qolmasin */
 export const GROUP_AI_ESSAY_DAILY_LIMIT = 1;
 export const ESSAY_STATUS_LABELS: Record<EssayStatusName, string> = {
   DRAFT: "Qoralama",
-  AWAITING_PAYMENT: "To'lov kutilmoqda",
+  AWAITING_PAYMENT: "Toʻlov kutilmoqda",
   SUBMITTED: "Ustoz tekshirmoqda",
   AI_CHECKING: "AI tekshirmoqda",
   AI_CHECKED: "AI tekshirdi",
@@ -295,7 +295,7 @@ export const createEssayInput = z
   })
   // AI: matn yozilsa kamida 30 so'z; matnsiz bo'lsa varoq rasmlari yuklanadi
   .refine((d) => d.mode !== "AI" || !d.text || (d.text.match(/\S+/g)?.length ?? 0) >= 30, {
-    message: "AI tekshiruvi uchun kamida 30 so'zli matn kerak",
+    message: "AI tekshiruvi uchun kamida 30 soʻzli matn kerak",
     path: ["text"],
   });
 export type CreateEssayInput = z.infer<typeof createEssayInput>;

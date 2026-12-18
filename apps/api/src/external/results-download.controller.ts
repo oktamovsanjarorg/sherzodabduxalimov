@@ -41,7 +41,7 @@ export class ResultsDownloadController {
     }
     if (p.purpose !== PURPOSE || p.id !== id || !p.sub) throw new UnauthorizedException("Havola yaroqsiz");
     const u = await this.prisma.user.findUnique({ where: { id: p.sub }, select: { role: true, permissions: true, isBlocked: true } });
-    if (!u || u.isBlocked || !effectivePermissions(u.role, u.permissions).includes("EXTERNAL")) throw new ForbiddenException("Ruxsat yo'q");
+    if (!u || u.isBlocked || !effectivePermissions(u.role, u.permissions).includes("EXTERNAL")) throw new ForbiddenException("Ruxsat yoʻq");
     const { file, name } = resultsXlsx(await this.svc.detail(id));
     return res
       .header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")

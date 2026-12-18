@@ -7,7 +7,7 @@ import { FinanceService } from "./finance.service";
 const TZ = 5 * 3600_000;
 const month = (m?: string) => {
   if (!m) return new Date(Date.now() + TZ).toISOString().slice(0, 7);
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)) throw new BadRequestException("Oy noto'g'ri");
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)) throw new BadRequestException("Oy notoʻgʻri");
   return m;
 };
 

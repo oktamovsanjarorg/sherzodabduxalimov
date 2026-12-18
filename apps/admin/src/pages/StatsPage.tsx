@@ -45,7 +45,7 @@ export function StatsPage() {
     <>
       <PageHeader
         title="Statistika"
-        subtitle="Oy bo'yicha: o'quvchilar qanday o'qiyapti, kimga e'tibor kerak va qaysi mavzu qiyin."
+        subtitle="Oy boʻyicha: oʻquvchilar qanday oʻqiyapti, kimga eʼtibor kerak va qaysi mavzu qiyin."
         actions={
           <div className="flex items-center gap-1 rounded-xl border border-line bg-surface p-1">
             <button className="btn-ghost btn-sm" aria-label="Oldingi oy" onClick={() => setMonth(shift(month, -1))}>
@@ -66,7 +66,7 @@ export function StatsPage() {
           options={
             [
               ["main", "Umumiy"],
-              ["pay", "To'lovlar tahlili"],
+              ["pay", "Toʻlovlar tahlili"],
             ] as const
           }
         />
@@ -92,15 +92,15 @@ function Body({ s }: { s: TeacherStats }) {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi
           Icon={Users}
-          label="O'quvchilar"
+          label="Oʻquvchilar"
           value={String(s.students.total)}
           hint={`${s.students.offline} offline · ${s.students.online} online${s.students.newThisMonth ? ` · +${s.students.newThisMonth} yangi` : ""}`}
         />
         <Kpi
           Icon={BookOpen}
-          label="Faol o'quvchilar"
+          label="Faol oʻquvchilar"
           value={String(s.students.active)}
-          hint={s.students.total ? `${Math.round((s.students.active / s.students.total) * 100)}% — dars ko'rgan, test yoki esse topshirgan` : "—"}
+          hint={s.students.total ? `${Math.round((s.students.active / s.students.total) * 100)}% — dars koʻrgan, test yoki esse topshirgan` : "—"}
         />
         <Kpi
           Icon={CalendarCheck}
@@ -110,16 +110,16 @@ function Body({ s }: { s: TeacherStats }) {
         />
         <Kpi
           Icon={ClipboardList}
-          label="Test natijasi (o'rtacha)"
+          label="Test natijasi (oʻrtacha)"
           value={s.tests.avgPercent === null ? "—" : `${s.tests.avgPercent}%`}
           hint={s.tests.attempts ? `${s.tests.attempts} ta test ishlangan` : "Bu oy test ishlanmagan"}
         />
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <Card title="E'tibor kerak" hint="Ko'p dars qoldirgan, natijasi past yoki uzoq vaqt ilovaga kirmagan o'quvchilar" Icon={AlertTriangle}>
+        <Card title="Eʼtibor kerak" hint="Koʻp dars qoldirgan, natijasi past yoki uzoq vaqt ilovaga kirmagan oʻquvchilar" Icon={AlertTriangle}>
           {s.attention.length === 0 ? (
-            <Calm text="Hammasi joyida: e'tibor talab qiladigan o'quvchi yo'q" />
+            <Calm text="Hammasi joyida: eʼtibor talab qiladigan oʻquvchi yoʻq" />
           ) : (
             <ul className="divide-y divide-line">
               {s.attention.map((x) => (
@@ -144,11 +144,11 @@ function Body({ s }: { s: TeacherStats }) {
 
         <Card
           title="Qiyin mavzular"
-          hint="Test javoblarida to'g'ri javoblar ulushi eng past mavzular. Shu mavzularni qayta tushuntirish foydali"
+          hint="Test javoblarida toʻgʻri javoblar ulushi eng past mavzular. Shu mavzularni qayta tushuntirish foydali"
           Icon={BookOpen}
         >
           {s.tests.weakTopics.length === 0 ? (
-            <Calm text="Hali yetarli ma'lumot yo'q (mavzu bo'yicha kamida 5 ta javob kerak)" />
+            <Calm text="Hali yetarli maʼlumot yoʻq (mavzu boʻyicha kamida 5 ta javob kerak)" />
           ) : (
             <ul className="space-y-3">
               {s.tests.weakTopics.map((t) => (
@@ -160,9 +160,9 @@ function Body({ s }: { s: TeacherStats }) {
           )}
         </Card>
 
-        <Card title="Guruhlar bo'yicha davomat" hint="Kelgan va kechikkanlar ulushi (belgilangan darslar ichida)" Icon={CalendarCheck}>
+        <Card title="Guruhlar boʻyicha davomat" hint="Kelgan va kechikkanlar ulushi (belgilangan darslar ichida)" Icon={CalendarCheck}>
           {a.byGroup.length === 0 ? (
-            <Calm text="Faol guruh yo'q" />
+            <Calm text="Faol guruh yoʻq" />
           ) : (
             <ul className="space-y-3">
               {a.byGroup.map((g) => (
@@ -171,7 +171,7 @@ function Body({ s }: { s: TeacherStats }) {
                     label={g.name}
                     value={g.rate}
                     note={
-                      g.lessons ? `${g.lessons} ta dars · ${g.students} o'quvchi${g.absent ? ` · ${g.absent} marta kelmagan` : ""}` : "bu oy davomat olinmagan"
+                      g.lessons ? `${g.lessons} ta dars · ${g.students} oʻquvchi${g.absent ? ` · ${g.absent} marta kelmagan` : ""}` : "bu oy davomat olinmagan"
                     }
                   />
                 </li>
@@ -192,7 +192,7 @@ function Body({ s }: { s: TeacherStats }) {
             <>
               <p className="mb-3 text-sm">
                 <b className="text-2xl font-bold">{s.mocks.avgTotal === null ? "—" : formatScore(s.mocks.avgTotal)}</b>
-                <span className="text-ink-3"> / 75 o'rtacha · {s.mocks.attempts} ta mock</span>
+                <span className="text-ink-3"> / 75 oʻrtacha · {s.mocks.attempts} ta mock</span>
               </p>
               <Levels levels={s.mocks.levels} />
             </>
@@ -204,7 +204,7 @@ function Body({ s }: { s: TeacherStats }) {
             <Mini label="Yuborildi" value={s.essays.submitted} />
             <Mini label="Ustoz tekshirdi" value={s.essays.checkedByTeacher} />
             <Mini label="AI tekshirdi" value={s.essays.checkedByAi} />
-            <Mini label="O'rtacha ball" value={s.essays.avgScore === null ? "—" : `${formatScore(s.essays.avgScore)}/24`} />
+            <Mini label="Oʻrtacha ball" value={s.essays.avgScore === null ? "—" : `${formatScore(s.essays.avgScore)}/24`} />
           </div>
           {s.essays.waiting > 0 && (
             <Link to="/essays" className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-amber-700 hover:underline">
@@ -213,9 +213,9 @@ function Body({ s }: { s: TeacherStats }) {
           )}
         </Card>
 
-        <Card title="Eng yaxshi natijalar" hint="Shu oyda kamida 2 ta test ishlaganlar, o'rtacha natija bo'yicha" Icon={Trophy}>
+        <Card title="Eng yaxshi natijalar" hint="Shu oyda kamida 2 ta test ishlaganlar, oʻrtacha natija boʻyicha" Icon={Trophy}>
           {s.top.length === 0 ? (
-            <Calm text="Hali yetarli natija yo'q" />
+            <Calm text="Hali yetarli natija yoʻq" />
           ) : (
             <ol className="space-y-2">
               {s.top.map((t, i) => (
@@ -238,10 +238,10 @@ function Body({ s }: { s: TeacherStats }) {
         </Card>
       </div>
 
-      <Card title="Haftalik faollik" hint="Oxirgi 8 hafta: o'quvchilar ilovada nima qilgan. Ustun ustiga olib boring — aniq son chiqadi" Icon={BookOpen}>
+      <Card title="Haftalik faollik" hint="Oxirgi 8 hafta: oʻquvchilar ilovada nima qilgan. Ustun ustiga olib boring — aniq son chiqadi" Icon={BookOpen}>
         <Columns
           series={[
-            { name: "Ko'rilgan darslar", color: S1 },
+            { name: "Koʻrilgan darslar", color: S1 },
             { name: "Ishlangan testlar", color: S2 },
             { name: "Esselar", color: S3 },
           ]}
@@ -256,7 +256,7 @@ function Body({ s }: { s: TeacherStats }) {
       </Card>
 
       {s.income && (
-        <Card title="Daromad" hint="Oxirgi 6 oy: offline guruhlar oylik to'lovi, online obunalar va esse tekshiruvi. Faqat sizga ko'rinadi" Icon={Wallet}>
+        <Card title="Daromad" hint="Oxirgi 6 oy: offline guruhlar oylik toʻlovi, online obunalar va esse tekshiruvi. Faqat sizga koʻrinadi" Icon={Wallet}>
           <Columns
             series={[
               { name: "Offline (oylik)", color: S1 },
@@ -269,23 +269,23 @@ function Body({ s }: { s: TeacherStats }) {
               title: monthLabel(m.month),
               values: [m.offline, m.online, m.essays],
             }))}
-            format={(n) => `${formatSum(n)} so'm`}
+            format={(n) => `${formatSum(n)} soʻm`}
             total
           />
           <Link to="/stats?tab=pay" className="mt-3 mr-4 inline-flex items-center gap-1 text-sm font-bold text-brand hover:underline">
-            To'lovlar tahlili: kim to'lamadi, prognoz, AI xulosa <ChevronRight size={15} />
+            Toʻlovlar tahlili: kim toʻlamadi, prognoz, AI xulosa <ChevronRight size={15} />
           </Link>
           {s.income.feeMissing > 0 && (
             <p className="mt-3 flex items-start gap-1.5 text-xs text-amber-700">
-              <AlertTriangle size={14} className="mt-px shrink-0" /> {s.income.feeMissing} ta offline o'quvchining guruhida oylik summa kiritilmagan — offline
-              daromad to'liq ko'rinmaydi.
+              <AlertTriangle size={14} className="mt-px shrink-0" /> {s.income.feeMissing} ta offline oʻquvchining guruhida oylik summa kiritilmagan — offline
+              daromad toʻliq koʻrinmaydi.
             </p>
           )}
           {s.income.offlineDebtors > 0 && (
             <Link to="/payments?tab=OFFLINE" className="mt-3 inline-flex items-start gap-1.5 text-sm font-bold text-amber-700 hover:underline">
               <AlertTriangle size={15} className="mt-0.5 shrink-0" />
               <span>
-                <span className="capitalize">{monthLabel(s.month)}</span>: {s.income.offlineDebtors} ta offline o'quvchi qarzdor
+                <span className="capitalize">{monthLabel(s.month)}</span>: {s.income.offlineDebtors} ta offline oʻquvchi qarzdor
               </span>
             </Link>
           )}
@@ -342,7 +342,7 @@ function Meter({ label, value, note }: { label: string; value: number | null; no
       : value >= 85
         ? { t: "yaxshi", c: "text-emerald-700" }
         : value >= 65
-          ? { t: "o'rtacha", c: "text-amber-700" }
+          ? { t: "oʻrtacha", c: "text-amber-700" }
           : { t: "past", c: "text-red-700" };
   return (
     <div>

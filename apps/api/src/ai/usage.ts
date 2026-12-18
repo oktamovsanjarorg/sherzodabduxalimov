@@ -49,5 +49,5 @@ export function recordAiUsage(host: string, model: string | undefined, json: unk
   if (!sink || !provider || !model) return;
   const u = extractUsage(provider, json);
   if (!u || u.inputTokens + u.outputTokens === 0) return;
-  sink({ provider, model, ...u }).catch((e: Error) => console.error("[ai-usage] yozib bo'lmadi:", e.message));
+  sink({ provider, model, ...u }).catch((e: Error) => console.error("[ai-usage] yozib boʻlmadi:", e.message));
 }

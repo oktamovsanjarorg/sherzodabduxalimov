@@ -153,7 +153,7 @@ export const api = {
   /** Hamma ma'lumot bitta Excel faylda: avtorizatsiya sarlavhasi kerak, shuning uchun oddiy havola emas, blob */
   exportXlsx: async () => {
     const res = await fetch("/api/admin/export/xlsx", { headers: { Authorization: `Bearer ${loadSession()?.token}` } });
-    if (!res.ok) throw new ApiError(res.status, "Faylni tayyorlab bo'lmadi");
+    if (!res.ok) throw new ApiError(res.status, "Faylni tayyorlab boʻlmadi");
     const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? "onatili.xlsx";
     const url = URL.createObjectURL(await res.blob());
     const a = document.createElement("a");
@@ -213,7 +213,7 @@ export const api = {
   /** Chek rasmi: avtorizatsiya sarlavhasi kerak, shuning uchun <img src> emas, blob */
   receipt: async (id: string) => {
     const res = await fetch(`/api/admin/payments/${id}/receipt`, { headers: { Authorization: `Bearer ${loadSession()?.token}` } });
-    if (!res.ok) throw new ApiError(res.status, "Chekni yuklab bo'lmadi");
+    if (!res.ok) throw new ApiError(res.status, "Chekni yuklab boʻlmadi");
     return URL.createObjectURL(await res.blob());
   },
   subscriptions: () => request<AdminSubscriptions>("/admin/subscriptions"),
@@ -260,7 +260,7 @@ export const api = {
     }),
   voiceBlob: async (id: string) => {
     const res = await fetch(`/api/voice/${id}`, { headers: { Authorization: `Bearer ${loadSession()?.token}` } });
-    if (!res.ok) throw new ApiError(res.status, "Ovozni yuklab bo'lmadi");
+    if (!res.ok) throw new ApiError(res.status, "Ovozni yuklab boʻlmadi");
     return URL.createObjectURL(await res.blob());
   },
   hwEssays: (status: "pending" | "reviewed") => request<AdminHwEssay[]>(`/admin/hw-essays?status=${status}`),
@@ -268,7 +268,7 @@ export const api = {
   /** Varoq rasmi (avtorizatsiya bilan blob) */
   essayPage: async (id: string, n: number) => {
     const res = await fetch(`/api/essays/${id}/pages/${n}`, { headers: { Authorization: `Bearer ${loadSession()?.token}` } });
-    if (!res.ok) throw new ApiError(res.status, "Rasmni yuklab bo'lmadi");
+    if (!res.ok) throw new ApiError(res.status, "Rasmni yuklab boʻlmadi");
     return URL.createObjectURL(await res.blob());
   },
   essayStats: (days: EssayStatsPeriod) => request<AdminEssayStats>(`/admin/essay-log/stats?days=${days}`),

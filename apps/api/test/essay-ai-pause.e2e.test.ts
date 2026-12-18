@@ -62,7 +62,7 @@ describe("AI hisobi to'xtaganda esse chala baholanmaydi (e2e)", () => {
     expect((out as Error).message).toBe(`${PAUSE_MARK}DeepSeek 402: Insufficient Balance`);
     expect(r.calls).toHaveLength(1);
     expect(r.calls[0].key).toBe("deepseek:empty");
-    expect(r.calls[0].text).toContain("DeepSeek hisobida mablag' tugagan");
+    expect(r.calls[0].text).toContain("DeepSeek hisobida mablagʻ tugagan");
 
     const plain = new Error("AI timeout");
     expect(pauseOnAccountError(plain, r.alerts)).toBe(plain);
@@ -87,7 +87,7 @@ describe("AI hisobi to'xtaganda esse chala baholanmaydi (e2e)", () => {
     const out = await watchEssayAi({ apiKey: "k", prisma, queue, alerts: r.alerts, balance: async () => -0.02 });
     expect(out).toEqual({ balance: -0.02, requeued: 0 });
     expect(r.calls.map((c) => c.key)).toEqual(["deepseek:empty"]);
-    expect(r.calls[0].text).toContain("mablag' tugagan");
+    expect(r.calls[0].text).toContain("mablagʻ tugagan");
     expect((await prisma.essay.findUniqueOrThrow({ where: { id: paused.id } })).status).toBe("AI_FAILED");
   });
 
@@ -183,7 +183,7 @@ describe("AI hisobi to'xtaganda esse chala baholanmaydi (e2e)", () => {
     expect(await check(1.01)).toEqual([]);
     expect(await check(0.97)).toEqual([expect.stringContaining("$0.97")]);
     expect(await check(0.5)).toEqual([]);
-    expect(await check(0)).toEqual([expect.stringContaining("mablag' tugagan")]);
+    expect(await check(0)).toEqual([expect.stringContaining("mablagʻ tugagan")]);
     expect(await check(-0.02)).toEqual([]);
     expect(await check(0.3)).toEqual([]); // tugagani aytilgan
     expect(await check(10)).toEqual([]);

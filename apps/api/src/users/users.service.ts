@@ -71,14 +71,14 @@ export class UsersService {
   /** O'quvchi haqiqiy ismini bir marta yozadi. Keyin faqat ustoz o'zgartiradi */
   async setOwnName(userId: string, name: StudentNameInput): Promise<Me> {
     const { count } = await this.prisma.user.updateMany({ where: { id: userId, role: "STUDENT", nameLocked: false }, data: { ...name, nameLocked: true } });
-    if (!count) throw new ConflictException("Ismni faqat ustoz o'zgartira oladi");
+    if (!count) throw new ConflictException("Ismni faqat ustoz oʻzgartira oladi");
     return this.me(userId);
   }
 
   /** O'quvchi ismini keyin o'zi ham tuzatadi (Sozlamalar). Avvalgi ism ustozga xabar uchun qaytariladi */
   async renameOwn(userId: string, name: StudentNameInput): Promise<{ me: Me; first: boolean; before: string | null }> {
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { role: true, firstName: true, lastName: true, nameLocked: true } });
-    if (user?.role !== "STUDENT") throw new ConflictException("Ismni faqat o'quvchi o'zi o'zgartira oladi");
+    if (user?.role !== "STUDENT") throw new ConflictException("Ismni faqat oʻquvchi oʻzi oʻzgartira oladi");
     const before = [user.firstName, user.lastName].filter(Boolean).join(" ");
     const same = user.firstName === name.firstName && user.lastName === name.lastName;
     if (!same || !user.nameLocked) {

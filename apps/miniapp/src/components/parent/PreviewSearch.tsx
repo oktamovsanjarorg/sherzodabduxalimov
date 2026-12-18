@@ -20,12 +20,12 @@ export function PreviewSearch({ onPick }: { onPick: (c: ChildView) => void }) {
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="O'quvchini tanlang: ism yoki telefon"
-          aria-label="O'quvchini qidirish"
+          placeholder="Oʻquvchini tanlang: ism yoki telefon"
+          aria-label="Oʻquvchini qidirish"
           className="h-12 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-hint"
         />
       </label>
-      <p className="mt-1.5 px-1 text-xs text-hint">Faqat xodimga ko'rinadi: tanlangan o'quvchining ota-onasi nimani ko'rishini ochadi.</p>
+      <p className="mt-1.5 px-1 text-xs text-hint">Faqat xodimga koʻrinadi: tanlangan oʻquvchining ota-onasi nimani koʻrishini ochadi.</p>
       {q.length >= 2 && found.isError && <p className="mt-2 px-1 text-sm text-danger">{found.error.message}</p>}
       {q.length >= 2 && found.data && (
         <ul className="card mt-2 divide-y divide-hint/10 p-0">
@@ -45,7 +45,7 @@ export function PreviewSearch({ onPick }: { onPick: (c: ChildView) => void }) {
               </button>
             </li>
           ))}
-          {!found.data.length && <li className="px-4 py-3 text-sm text-hint">O'quvchi topilmadi</li>}
+          {!found.data.length && <li className="px-4 py-3 text-sm text-hint">Oʻquvchi topilmadi</li>}
         </ul>
       )}
     </div>

@@ -19,7 +19,7 @@ export function StaffPage() {
 
   return (
     <>
-      <PageHeader title="Xodimlar" subtitle="Yordamchini Telegram username orqali qo'shing va qaysi bo'limlarga kira olishini belgilang." />
+      <PageHeader title="Xodimlar" subtitle="Yordamchini Telegram username orqali qoʻshing va qaysi boʻlimlarga kira olishini belgilang." />
       <AddForm onDone={refresh} />
       {staff.isPending && <Spinner className="text-ink-4" />}
       {staff.isError && <p className="text-sm text-red-600">{errMsg(staff.error)}</p>}
@@ -36,7 +36,7 @@ function AddForm({ onDone }: { onDone: () => void }) {
   const add = useMutation({
     mutationFn: () => api.addStaff({ username, permissions: perms }),
     onSuccess: (r) => {
-      toast(r.status === "added" ? "Yordamchi qo'shildi" : "Taklif saqlandi: u botga kirganda shu ruxsatlar bilan yordamchi bo'ladi");
+      toast(r.status === "added" ? "Yordamchi qoʻshildi" : "Taklif saqlandi: u botga kirganda shu ruxsatlar bilan yordamchi boʻladi");
       setUsername("");
       setPerms([...DEFAULT_ASSISTANT_PERMISSIONS]);
       onDone();
@@ -51,17 +51,17 @@ function AddForm({ onDone }: { onDone: () => void }) {
         if (username.trim()) add.mutate();
       }}
     >
-      <h2 className="text-base font-bold">Yordamchi qo'shish</h2>
+      <h2 className="text-base font-bold">Yordamchi qoʻshish</h2>
       <div>
         <label className="label" htmlFor="staff-username">
           Telegram username
         </label>
         <input id="staff-username" className="input" placeholder="@telegram_username" value={username} onChange={(e) => setUsername(e.target.value)} />
-        <p className="mt-1 text-xs text-ink-3">U botga /admin deb yozib kiradi. Hali botga kirmagan bo'lsa ham qo'shsa bo'ladi.</p>
+        <p className="mt-1 text-xs text-ink-3">U botga /admin deb yozib kiradi. Hali botga kirmagan boʻlsa ham qoʻshsa boʻladi.</p>
       </div>
       <PermissionPicker value={perms} onChange={setPerms} />
       <button className="btn-primary w-full sm:w-auto" disabled={!username.trim() || add.isPending}>
-        <UserPlus size={16} /> Qo'shish ({perms.length} ta ruxsat)
+        <UserPlus size={16} /> Qoʻshish ({perms.length} ta ruxsat)
       </button>
     </form>
   );
@@ -89,8 +89,8 @@ function StaffRows({ data, onEdit, onChanged }: { data: StaffList; onEdit: (e: E
               <p className="font-bold">
                 {name} {s.id === me.id && <span className="text-xs font-semibold text-ink-4">(siz)</span>}
               </p>
-              <p className="mb-1.5 text-xs text-ink-3">{s.username ? `@${s.username}` : "username yo'q"}</p>
-              {s.role === "TEACHER" ? <p className="text-xs text-ink-3">Hamma bo'lim ochiq</p> : <PermissionSummary value={s.permissions} />}
+              <p className="mb-1.5 text-xs text-ink-3">{s.username ? `@${s.username}` : "username yoʻq"}</p>
+              {s.role === "TEACHER" ? <p className="text-xs text-ink-3">Hamma boʻlim ochiq</p> : <PermissionSummary value={s.permissions} />}
             </div>
             <Badge tone={s.role === "TEACHER" ? "brand" : "blue"}>{s.isOwner ? "Ega" : ROLE_LABELS[s.role]}</Badge>
             {s.role === "ASSISTANT" && editBtn({ kind: "staff", id: s.id, name, value: s.permissions })}
@@ -151,7 +151,7 @@ function EditModal({ editing, onClose, onDone }: { editing: Editing; onClose: ()
       }
     >
       <PermissionPicker value={value} onChange={setValue} />
-      <p className="mt-3 text-xs text-ink-3">O'zgarish darhol kuchga kiradi: yordamchi qayta kirishi shart emas.</p>
+      <p className="mt-3 text-xs text-ink-3">Oʻzgarish darhol kuchga kiradi: yordamchi qayta kirishi shart emas.</p>
     </Modal>
   );
 }

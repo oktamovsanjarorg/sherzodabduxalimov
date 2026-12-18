@@ -152,7 +152,7 @@ export const api = {
   /** Yozishmadagi rasm/ovoz: avtorizatsiya kerak, shuning uchun blob URL */
   chatMedia: async (id: string) => {
     const res = await authFetch(`/me/chat/media/${id}`);
-    if (!res.ok) throw new ApiError(res.status, "Faylni yuklab bo'lmadi");
+    if (!res.ok) throw new ApiError(res.status, "Faylni yuklab boʻlmadi");
     return URL.createObjectURL(await res.blob());
   },
   stats: () => request<StudentStats>("/me/stats"),
@@ -162,7 +162,7 @@ export const api = {
   /** Offline test essesi varog'i: avtorizatsiya kerak, shuning uchun blob URL */
   myExternalEssayPage: async (id: string, n: number) => {
     const res = await authFetch(`/me/external/${id}/essay-pages/${n}`);
-    if (!res.ok) throw new ApiError(res.status, "Rasmni yuklab bo'lmadi");
+    if (!res.ok) throw new ApiError(res.status, "Rasmni yuklab boʻlmadi");
     return URL.createObjectURL(await res.blob());
   },
   myAttendance: () => request<MyAttendance>("/me/attendance"),
@@ -195,13 +195,13 @@ export const api = {
   /** Varoq rasmi: avtorizatsiya kerak, shuning uchun blob URL */
   essayPage: async (id: string, n: number) => {
     const res = await authFetch(`/essays/${id}/pages/${n}`);
-    if (!res.ok) throw new ApiError(res.status, "Rasmni yuklab bo'lmadi");
+    if (!res.ok) throw new ApiError(res.status, "Rasmni yuklab boʻlmadi");
     return URL.createObjectURL(await res.blob());
   },
 
   voiceBlob: async (id: string) => {
     const res = await authFetch(`/voice/${id}`);
-    if (!res.ok) throw new ApiError(res.status, "Ovozli izohni yuklab bo'lmadi");
+    if (!res.ok) throw new ApiError(res.status, "Ovozli izohni yuklab boʻlmadi");
     return URL.createObjectURL(await res.blob());
   },
 

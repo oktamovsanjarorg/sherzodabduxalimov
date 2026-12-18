@@ -12,7 +12,7 @@ import { KeyModal } from "./ExternalKeyModal";
 export function KeyNote({ t }: { t: ExternalTestDetail }) {
   const items = Object.entries(t.keyEdits).sort((a, b) => Number(a[0]) - Number(b[0]));
   if (!items.length) return null;
-  return <p className="text-sm text-amber-800">Kalit o'zgartirilgan: {items.map(([q, k]) => (k === "annul" ? `${q} bekor` : `${q} → ${k}`)).join(", ")}</p>;
+  return <p className="text-sm text-amber-800">Kalit oʻzgartirilgan: {items.map(([q, k]) => (k === "annul" ? `${q} bekor` : `${q} → ${k}`)).join(", ")}</p>;
 }
 
 export function KeyButton({ t, onDone }: { t: ExternalTestDetail; onDone: () => void }) {
@@ -28,7 +28,7 @@ export function KeyButton({ t, onDone }: { t: ExternalTestDetail; onDone: () => 
 }
 
 const MERGE_INFO =
-  "Bir test ikki marta yuklanib qolgan bo'lsa: tanlangan (takror) testdagi esse ballari, varoq rasmlari va ovozli izohlar shu testga ko'chadi, takror test Korzinkaga tushadi (30 kun ichida tiklash mumkin). Shu testdagi javoblar va test bali o'zgarmaydi.";
+  "Bir test ikki marta yuklanib qolgan boʻlsa: tanlangan (takror) testdagi esse ballari, varoq rasmlari va ovozli izohlar shu testga koʻchadi, takror test Korzinkaga tushadi (30 kun ichida tiklash mumkin). Shu testdagi javoblar va test bali oʻzgarmaydi.";
 
 function MergeModal({ t, onClose, onDone }: { t: ExternalTestDetail; onClose: () => void; onDone: () => void }) {
   const toast = useToast();
@@ -39,7 +39,7 @@ function MergeModal({ t, onClose, onDone }: { t: ExternalTestDetail; onClose: ()
     mutationFn: () => api.externalMerge(t.id, src),
     onSuccess: (r) => {
       toast(
-        `${r.moved} ta esse ko'chirildi` +
+        `${r.moved} ta esse koʻchirildi` +
           (r.conflicts > 0 ? `, ${r.conflicts} tasida ikkala testda ham esse bor edi (shu testdagisi qoldi)` : "") +
           (r.unmatched > 0 ? `, ${r.unmatched} tasi topilmadi` : ""),
       );

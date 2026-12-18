@@ -31,12 +31,12 @@ export function EssaySettings({ d, onSaved }: { d: OfflineEssayTestDetail; onSav
             {!d.essayAi
               ? "AI baholamaydi: esselarni faqat siz baholaysiz"
               : d.essayPrompt
-                ? "AI ham baholaydi, lekin faqat siz «AI'ga yuborish»ni bosganingizda. Yakuniy ballni siz qo'yasiz"
+                ? "AI ham baholaydi, lekin faqat siz «AIʼga yuborish»ni bosganingizda. Yakuniy ballni siz qoʻyasiz"
                 : "AI baholashi uchun mavzuni yozing"}
           </p>
         </div>
         <button className="btn-ghost btn-sm" onClick={() => setEdit(true)}>
-          O'zgartirish
+          Oʻzgartirish
         </button>
       </div>
     );
@@ -49,7 +49,7 @@ export function EssaySettings({ d, onSaved }: { d: OfflineEssayTestDetail; onSav
         </label>
         <textarea id={`essay-prompt-${d.id}`} className="input min-h-[110px] py-2" value={text} onChange={(e) => setText(e.target.value)} />
         <p className={`text-xs ${short ? "text-amber-700" : "text-ink-3"}`}>
-          {short ? "Mavzuni to'liq yozing." : "Imtihonda berilgan mavzu yoki vaziyat matnini aynan yozing: AI esse shu mavzuga mosligini tekshiradi."}
+          {short ? "Mavzuni toʻliq yozing." : "Imtihonda berilgan mavzu yoki vaziyat matnini aynan yozing: AI esse shu mavzuga mosligini tekshiradi."}
         </p>
       </div>
       <Toggle
@@ -58,8 +58,8 @@ export function EssaySettings({ d, onSaved }: { d: OfflineEssayTestDetail; onSav
         label="AI ham baholasin"
         hint={
           d.aiEnabled
-            ? "Varoqlarni yuklab «AI'ga yuborish»ni bosganingizda AI taxminiy baho beradi. Natijaga faqat siz qo'ygan ball yoziladi."
-            : "AI tekshiruvi serverda hozircha o'chirilgan: yoqsangiz ham AI baholamaydi."
+            ? "Varoqlarni yuklab «AIʼga yuborish»ni bosganingizda AI taxminiy baho beradi. Natijaga faqat siz qoʻygan ball yoziladi."
+            : "AI tekshiruvi serverda hozircha oʻchirilgan: yoqsangiz ham AI baholamaydi."
         }
       />
       <div className="flex gap-2">
@@ -96,7 +96,7 @@ export function TestEssayCard({ testId }: { testId: string }) {
         </Link>
       </div>
       <p className="text-sm text-ink-2">
-        {d.rows.length} o'quvchi · varoqli {count((r) => r.pages > 0)}
+        {d.rows.length} oʻquvchi · varoqli {count((r) => r.pages > 0)}
         {d.essayAi && ` · AI baholagan ${count((r) => r.status === "CHECKED")}`} · siz baholagan {count((r) => r.essayScore != null)}
       </p>
       <EssaySettings key={`${d.essayPrompt}-${d.essayAi}`} d={d} onSaved={refresh} />

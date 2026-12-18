@@ -76,13 +76,13 @@ export function channelCaption(
         : null;
   const lines = [`📊 «${t.title}» natijalari`, ""];
   for (const r of rows) lines.push(`${MEDAL[r.place - 1] ?? `${r.place}.`} ${r.name} — ${r.value}${milliy && r.extra ? ` (${r.extra})` : ""}`);
-  lines.push("", `Qatnashchilar: ${t.participants} ta${avg ? ` · o'rtacha: ${avg}` : ""}`);
+  lines.push("", `Qatnashchilar: ${t.participants} ta${avg ? ` · oʻrtacha: ${avg}` : ""}`);
   const missing = missingEssays(t);
-  if (milliy && missing) lines.push(`${missing} ta o'quvchining essesi hali baholanmagan: ularning bali faqat testdan`);
+  if (milliy && missing) lines.push(`${missing} ta oʻquvchining essesi hali baholanmagan: ularning bali faqat testdan`);
   else if (milliy) {
     const cert = t.rows.filter((r) => r.grade).length;
     if (cert) lines.push(`Sertifikat darajasiga yetganlar: ${cert} ta`);
   }
-  lines.push("", "G'oliblarni tabriklaymiz! 👏");
+  lines.push("", "Gʻoliblarni tabriklaymiz! 👏");
   return lines.join("\n");
 }

@@ -54,7 +54,7 @@ describe("leaderboard", () => {
     expect(lb[0]).toMatchObject({ name: "Essesiz Ikki", noEssay: true, extra: "faqat test" });
     expect(lb[1]).toMatchObject({ name: "Esseli Bir", noEssay: false, extra: "B+" });
     const text = channelCaption(m, { limit: 10, short: false });
-    expect(text).toContain("1 ta o'quvchining essesi hali baholanmagan");
+    expect(text).toContain("1 ta oʻquvchining essesi hali baholanmagan");
     expect(text).not.toContain("Sertifikat darajasiga");
   });
 });
@@ -73,6 +73,6 @@ describe("channelCaption", () => {
     expect(text).toContain("🥇 A B. — 90%");
     expect(text).toContain("🥉 C U. — 70%");
     expect(text).not.toContain("D T.");
-    expect(text).toContain("Qatnashchilar: 4 ta · o'rtacha: 70%");
+    expect(text).toContain("Qatnashchilar: 4 ta · oʻrtacha: 70%");
   });
 });

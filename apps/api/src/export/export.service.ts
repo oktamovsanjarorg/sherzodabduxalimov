@@ -10,7 +10,7 @@ const TZ_MS = 5 * 3600 * 1000; // Toshkent, UTC+5 (yozgi vaqt yo'q)
 const dt = (d: Date | null | undefined) => (d ? new Date(d.getTime() + TZ_MS).toISOString().slice(0, 16).replace("T", " ") : "");
 /** Sana ustuni (@db.Date): vaqtsiz */
 const day = (d: Date) => d.toISOString().slice(0, 10);
-const yesNo = (b: boolean) => (b ? "ha" : "yo'q");
+const yesNo = (b: boolean) => (b ? "ha" : "yoʻq");
 const PARENT_STATUS: Record<string, string> = { PENDING: "kutilmoqda", APPROVED: "tasdiqlangan", REJECTED: "rad etilgan" };
 const PAY_STATUS: Record<string, string> = { PENDING: "kutilmoqda", APPROVED: "tasdiqlangan", REJECTED: "rad etilgan" };
 const ACCESS: Record<string, string> = { AUTO: "avtomatik", FREE: "bepul ochiq", CLOSED: "yopiq" };
@@ -101,7 +101,7 @@ export class ExportService {
 
     const sheets: Sheet[] = [
       {
-        name: "O'quvchilar",
+        name: "Oʻquvchilar",
         columns: [
           { header: "Ism-familiya", width: 30 },
           { header: "Guruh", width: 14 },
@@ -110,11 +110,11 @@ export class ExportService {
           { header: "Botga ulangan", width: 13 },
           { header: "Tasdiqlangan", width: 13 },
           { header: "Ota-ona", width: 40 },
-          { header: "Ota-ona raqamlari (qo'lda)", width: 40 },
+          { header: "Ota-ona raqamlari (qoʻlda)", width: 40 },
           { header: "Davomat yozuvlari", width: 10 },
           { header: "Ilovaga kirish", width: 13 },
           { header: "Bloklangan", width: 24 },
-          { header: "Qo'shilgan", width: 17 },
+          { header: "Qoʻshilgan", width: 17 },
         ],
         rows: students.map((s) => [
           fullName(s.user),
@@ -138,7 +138,7 @@ export class ExportService {
         columns: [
           { header: "Sana", width: 12 },
           { header: "Guruh", width: 14 },
-          { header: "O'quvchi", width: 30 },
+          { header: "Oʻquvchi", width: 30 },
           { header: "Holat", width: 11 },
           { header: "Baho", width: 8 },
           { header: "Izoh", width: 30 },
@@ -157,14 +157,14 @@ export class ExportService {
         ]),
       },
       {
-        name: "Naqd to'lovlar",
+        name: "Naqd toʻlovlar",
         columns: [
           { header: "Davr", width: 16 },
-          { header: "To'lov sanasi", width: 13 },
+          { header: "Toʻlov sanasi", width: 13 },
           { header: "Kechikish (kun)", width: 11 },
-          { header: "O'quvchi", width: 30 },
+          { header: "Oʻquvchi", width: 30 },
           { header: "Guruh", width: 14 },
-          { header: "Summa (so'm)", width: 13 },
+          { header: "Summa (soʻm)", width: 13 },
           { header: "Izoh", width: 30 },
           { header: "Belgilagan", width: 22 },
           { header: "Belgilangan vaqt", width: 17 },
@@ -185,17 +185,17 @@ export class ExportService {
         }),
       },
       {
-        name: "Ilovadagi to'lovlar",
+        name: "Ilovadagi toʻlovlar",
         columns: [
           { header: "Vaqt", width: 17 },
           { header: "Kim", width: 30 },
           { header: "Telefon", width: 16 },
           { header: "Nima uchun", width: 22 },
           { header: "Usul", width: 9 },
-          { header: "Summa (so'm)", width: 13 },
+          { header: "Summa (soʻm)", width: 13 },
           { header: "Holat", width: 13 },
-          { header: "To'lovchi izohi", width: 30 },
-          { header: "Ko'rib chiqdi", width: 22 },
+          { header: "Toʻlovchi izohi", width: 30 },
+          { header: "Koʻrib chiqdi", width: 22 },
           { header: "Izoh", width: 30 },
         ],
         rows: payments.map((p) => [
@@ -218,12 +218,12 @@ export class ExportService {
           { header: "Kim", width: 10 },
           { header: "Telefon", width: 16 },
           { header: "Telegram", width: 18 },
-          { header: "O'quvchi", width: 30 },
+          { header: "Oʻquvchi", width: 30 },
           { header: "Guruh", width: 14 },
           { header: "Holat", width: 13 },
           { header: "Rad sababi", width: 26 },
-          { header: "Ko'rib chiqdi", width: 22 },
-          { header: "So'rov vaqti", width: 17 },
+          { header: "Koʻrib chiqdi", width: 22 },
+          { header: "Soʻrov vaqti", width: 17 },
         ],
         rows: parents.map((l) => [
           fullName(l.parent),
@@ -243,8 +243,8 @@ export class ExportService {
         columns: [
           { header: "Guruh", width: 16 },
           { header: "Jadval", width: 22 },
-          { header: "Oylik narx (so'm)", width: 16 },
-          { header: "O'quvchilar", width: 12 },
+          { header: "Oylik narx (soʻm)", width: 16 },
+          { header: "Oʻquvchilar", width: 12 },
           { header: "Faol", width: 7 },
           { header: "Yaratilgan", width: 17 },
         ],

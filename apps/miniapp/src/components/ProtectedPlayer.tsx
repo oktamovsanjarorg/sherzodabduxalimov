@@ -70,7 +70,7 @@ export function ProtectedPlayer({ src, onExpired }: { src: string; onExpired?: (
           onExpiredRef.current?.();
         } else if (data.type === Hls.ErrorTypes.NETWORK_ERROR) hls.startLoad();
         else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError();
-        else setError("Videoni ochib bo'lmadi");
+        else setError("Videoni ochib boʻlmadi");
       });
       hls.loadSource(src);
       hls.attachMedia(v);
@@ -83,7 +83,7 @@ export function ProtectedPlayer({ src, onExpired }: { src: string; onExpired?: (
         v.load();
       };
     }
-    setError("Bu qurilmada video qo'llab-quvvatlanmaydi");
+    setError("Bu qurilmada video qoʻllab-quvvatlanmaydi");
   }, [src]);
 
   // Ilova fonga o'tsa (boshqa ilova, ekran yozish paneli va h.k.): pauza va xiralashtirish
@@ -273,7 +273,7 @@ export function ProtectedPlayer({ src, onExpired }: { src: string; onExpired?: (
               <button onClick={cycleSpeed} className="h-9 rounded-lg px-2 text-xs font-extrabold" aria-label="Tezlik">
                 {speed}×
               </button>
-              <Btn onClick={toggleFull} label="To'liq ekran">
+              <Btn onClick={toggleFull} label="Toʻliq ekran">
                 {full ? <Minimize size={18} /> : <Maximize size={18} />}
               </Btn>
             </div>

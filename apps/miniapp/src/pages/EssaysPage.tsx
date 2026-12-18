@@ -48,7 +48,7 @@ export function EssaysPage() {
       {list.isPending && <div className="skeleton mt-4 h-40" />}
       {list.data?.length === 0 && (
         <div className="mt-4">
-          <Empty Icon={PenLine} title="Hali esse yozmagansiz" hint="Mavzu tanlang, qog'ozga yozib suratga oling: AI bir necha daqiqada baholaydi." />
+          <Empty Icon={PenLine} title="Hali esse yozmagansiz" hint="Mavzu tanlang, qogʻozga yozib suratga oling: AI bir necha daqiqada baholaydi." />
         </div>
       )}
       <div className="mt-4 space-y-2">
@@ -167,7 +167,7 @@ export function NewEssayPage() {
       qc.invalidateQueries({ queryKey: ["essay-config"] });
       navigate(`/essays/${e.id}`, { replace: true });
     },
-    onError: (e) => setErr(e instanceof ApiError ? e.message : "Yuborib bo'lmadi, internetni tekshiring"),
+    onError: (e) => setErr(e instanceof ApiError ? e.message : "Yuborib boʻlmadi, internetni tekshiring"),
     onSettled: () => setProgress(null),
   });
 
@@ -187,7 +187,7 @@ export function NewEssayPage() {
               Icon={Bot}
               title="AI"
               price="Bepul"
-              hint={!c.aiEnabled ? "Hozircha o'chiq" : aiLeft > 0 ? `Kuniga ${c.aiDailyLimit} ta · yana ${aiLeft} ta` : "Bugungi limit tugadi"}
+              hint={!c.aiEnabled ? "Hozircha oʻchiq" : aiLeft > 0 ? `Kuniga ${c.aiDailyLimit} ta · yana ${aiLeft} ta` : "Bugungi limit tugadi"}
               onClick={() => setMode("AI")}
             />
             <ModeCard
@@ -195,7 +195,7 @@ export function NewEssayPage() {
               disabled={!teacherOk}
               Icon={GraduationCap}
               title="Ustoz"
-              price={c.teacherPriceUzs ? `${formatSum(c.teacherPriceUzs)} so'm` : c.staffPreview ? "Sinov (to'lovsiz)" : "Tez orada"}
+              price={c.teacherPriceUzs ? `${formatSum(c.teacherPriceUzs)} soʻm` : c.staffPreview ? "Sinov (toʻlovsiz)" : "Tez orada"}
               hint="Aniq baho va izoh"
               onClick={() => setMode("TEACHER")}
             />
@@ -204,8 +204,8 @@ export function NewEssayPage() {
             <p className="card mt-3 flex gap-2 text-sm text-hint">
               <Info size={18} className="shrink-0 text-brand" />
               {c.aiEnabled
-                ? "Bugungi AI limiti tugadi, ustoz tekshiruvi hali yoqilmagan. Ertaga yana urinib ko'ring yoki esseni ustozga darsda topshiring."
-                : "Esse tekshiruvi hozircha yoqilmagan. Esseni ustozga darsda topshiring — yoqilgach shu yerda yuborish mumkin bo'ladi."}
+                ? "Bugungi AI limiti tugadi, ustoz tekshiruvi hali yoqilmagan. Ertaga yana urinib koʻring yoki esseni ustozga darsda topshiring."
+                : "Esse tekshiruvi hozircha yoqilmagan. Esseni ustozga darsda topshiring — yoqilgach shu yerda yuborish mumkin boʻladi."}
             </p>
           )}
 
@@ -218,8 +218,8 @@ export function NewEssayPage() {
                 ))}
               </ol>
               <p className="mt-2 text-xs text-hint">
-                12 ta band bo'yicha baholanadi: uslub, qarashlar, dalillar, tuzilish, mantiq, imlo, punktuatsiya, qo'shimcha va so'z qo'llash, lug'at boyligi.
-                100 so'zdan kam yoki mavzuga mos bo'lmasa — 2 ball.
+                12 ta band boʻyicha baholanadi: uslub, qarashlar, dalillar, tuzilish, mantiq, imlo, punktuatsiya, qoʻshimcha va soʻz qoʻllash, lugʻat boyligi.
+                100 soʻzdan kam yoki mavzuga mos boʻlmasa — 2 ball.
               </p>
             </details>
           )}
@@ -232,7 +232,7 @@ export function NewEssayPage() {
                 onChange={(e) => setPrompt(e.target.value)}
                 maxLength={ESSAY_PROMPT_MAX}
                 rows={2}
-                placeholder="Masalan: Kitob — bilim manbai. Topshiriq iqtibos bilan bo'lsa, to'liq ko'chiring"
+                placeholder="Masalan: Kitob — bilim manbai. Topshiriq iqtibos bilan boʻlsa, toʻliq koʻchiring"
                 className="w-full resize-y rounded-xl border-2 border-transparent bg-section px-4 py-3 text-[16px] leading-snug outline-none focus:border-brand"
               />
               {prompt.length > ESSAY_PROMPT_MAX - 150 && (
@@ -247,7 +247,7 @@ export function NewEssayPage() {
             <>
               <Step n={3} title={`Varoq rasmlari (${photos.length}/${MAX_ESSAY_PAGES})`} />
               <PhotoPicker photos={photos} max={MAX_ESSAY_PAGES} busy={preparing} onAdd={addPhotos} onRemove={removePhoto} />
-              <p className="mt-2 px-1 text-xs text-hint">Varoqni yorug' joyda, tekis qilib, butun sahifa ko'rinadigan qilib suratga oling.</p>
+              <p className="mt-2 px-1 text-xs text-hint">Varoqni yorugʻ joyda, tekis qilib, butun sahifa koʻrinadigan qilib suratga oling.</p>
               {mode === "AI" && c.aiPhotoEnabled && (
                 <button className="mt-2 px-1 text-sm font-semibold text-brand" onClick={() => setTyped(true)}>
                   Yoki matnni telefonda yozaman
@@ -276,7 +276,7 @@ export function NewEssayPage() {
                 className="min-h-[45vh] w-full resize-y rounded-card border-2 border-transparent bg-section px-4 py-3 text-[16px] leading-relaxed outline-none focus:border-brand"
               />
               <p className={`mt-1 px-1 text-xs ${n < 30 ? "text-hint" : "text-success"}`}>
-                {n} ta so'z{n < 30 ? " (kamida 30)" : n < 100 ? " · 100 tadan kam bo'lsa mezon bo'yicha 2 ball" : ""}
+                {n} ta soʻz{n < 30 ? " (kamida 30)" : n < 100 ? " · 100 tadan kam boʻlsa mezon boʻyicha 2 ball" : ""}
               </p>
             </>
           )}
@@ -285,15 +285,15 @@ export function NewEssayPage() {
           {mode && (
             <button className="btn-primary mt-5" disabled={!canSend} onClick={() => send.mutate()}>
               {send.isPending && <Loader2 size={18} className="animate-spin" />}
-              {progress ?? (mode === "AI" ? "AI'ga tekshirishga yuborish" : c.staffPreview && !c.teacherPriceUzs ? "Ustozga yuborish" : "Davom etish: to'lov")}
+              {progress ?? (mode === "AI" ? "AIʼga tekshirishga yuborish" : c.staffPreview && !c.teacherPriceUzs ? "Ustozga yuborish" : "Davom etish: toʻlov")}
             </button>
           )}
           {mode === "TEACHER" && !c.staffPreview && (
             <p className="mt-2 px-1 text-center text-xs text-hint">
-              Keyingi qadamda to'lov chekini yuborasiz. Tasdiqlangach ustoz tekshiradi, natija bot orqali keladi.
+              Keyingi qadamda toʻlov chekini yuborasiz. Tasdiqlangach ustoz tekshiradi, natija bot orqali keladi.
             </p>
           )}
-          {c.staffPreview && <p className="mt-2 px-1 text-center text-xs text-hint">Siz xodimsiz: sinov uchun ustoz tekshiruvi to'lovsiz.</p>}
+          {c.staffPreview && <p className="mt-2 px-1 text-center text-xs text-hint">Siz xodimsiz: sinov uchun ustoz tekshiruvi toʻlovsiz.</p>}
         </>
       )}
     </FullPage>

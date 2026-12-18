@@ -47,7 +47,7 @@ export async function logBotOut(
 /** Telegram rad etdi (403 — botni bloklagan, 400 — boshqa sabab): ustoz yozishmada qizil belgi bilan ko'radi */
 export async function logNotifyFailure(prisma: PrismaClient, d: NotifyJob, status: number, description?: string) {
   if (d.deleteMessageId || d.editMessageId || d.notice) return;
-  const why = status === 403 ? "odam botni bloklagan yoki o'chirgan" : `Telegram rad etdi (${description ?? status})`;
+  const why = status === 403 ? "odam botni bloklagan yoki oʻchirgan" : `Telegram rad etdi (${description ?? status})`;
   await logBotOut(prisma, d.chatId, `⚠️ Yetkazilmadi: ${why}\n\n${d.text}`, undefined, true);
 }
 

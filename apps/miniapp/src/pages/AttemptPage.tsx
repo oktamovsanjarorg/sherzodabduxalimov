@@ -35,7 +35,7 @@ export function AttemptPage() {
   if (attempt.data.questions.length === 0) {
     return (
       <FullPage>
-        <p className="card text-center text-sm text-hint">Bu testda hozircha savollar yo'q</p>
+        <p className="card text-center text-sm text-hint">Bu testda hozircha savollar yoʻq</p>
       </FullPage>
     );
   }
@@ -119,7 +119,7 @@ function Runner({ state }: { state: AttemptState }) {
         qc.invalidateQueries({ queryKey: ["stats"] });
         qc.invalidateQueries({ queryKey: ["lesson"] });
       } catch {
-        setSaveError("Yakunlab bo'lmadi. Qayta urinib ko'ring.");
+        setSaveError("Yakunlab boʻlmadi. Qayta urinib koʻring.");
         setSubmitting(false);
       }
     },
@@ -131,7 +131,7 @@ function Runner({ state }: { state: AttemptState }) {
   useBackButton(async () => {
     await flush();
     if (state.deadlineAt) {
-      const ok = await confirmDialog("Chiqsangiz ham vaqt to'xtamaydi. Chiqasizmi?");
+      const ok = await confirmDialog("Chiqsangiz ham vaqt toʻxtamaydi. Chiqasizmi?");
       if (!ok) return;
     }
     navigate(-1);
@@ -263,7 +263,7 @@ function PassageCard({ title, body, defaultOpen }: { title: string | null; body:
       <button className="tap flex w-full items-center gap-2 px-4 py-3 text-left" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
         <BookOpenText size={18} className="shrink-0 text-brand" />
         <span className="min-w-0 flex-1 truncate text-sm font-bold">{title ?? "Matn"}</span>
-        <span className="text-xs font-semibold text-brand">{open ? "Yig'ish" : "Matnni ochish"}</span>
+        <span className="text-xs font-semibold text-brand">{open ? "Yigʻish" : "Matnni ochish"}</span>
       </button>
       {open && (
         <div className="max-h-[55vh] overflow-y-auto border-t border-hint/10 px-4 py-3">
@@ -298,7 +298,7 @@ function QuestionView({
         <div className="mb-2 flex items-center gap-2">
           {q.type === "MULTIPLE" && <span className="text-xs font-bold text-brand">Bir nechta javob tanlang</span>}
           {q.type === "TEXT" && <span className="text-xs font-bold text-brand">Javobni yozing</span>}
-          {q.type === "ESSAY" && <span className="text-xs font-bold text-brand">Esse · ustoz rasmiy mezon (24 ball) bo'yicha baholaydi</span>}
+          {q.type === "ESSAY" && <span className="text-xs font-bold text-brand">Esse · ustoz rasmiy mezon (24 ball) boʻyicha baholaydi</span>}
           <span className="flex-1" />
           {/* Milliy sertifikat: savol ballari ko'rsatilmaydi, ballni Rasch modeli beradi */}
           {!milliy && <span className="rounded-full bg-surface px-2 py-0.5 text-[11px] font-bold text-hint">{fmtPoints(q.points)} ball</span>}
@@ -320,7 +320,7 @@ function QuestionView({
                 ))}
               </ol>
               <p className="mt-1 text-[12px] text-hint">
-                100 so'zdan kam yoki mavzuga mos bo'lmasa — 2 ball; to'liq kirillcha yoki faqat kirish qismi — 0 ball.
+                100 soʻzdan kam yoki mavzuga mos boʻlmasa — 2 ball; toʻliq kirillcha yoki faqat kirish qismi — 0 ball.
               </p>
             </details>
           )}
@@ -335,7 +335,7 @@ function QuestionView({
             }}
             spellCheck={false}
           />
-          <p className="mt-1 px-1 text-xs font-semibold text-hint">{essayWords} ta so'z</p>
+          <p className="mt-1 px-1 text-xs font-semibold text-hint">{essayWords} ta soʻz</p>
         </>
       ) : q.type === "TEXT" ? (
         <input

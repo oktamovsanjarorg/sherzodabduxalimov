@@ -13,12 +13,12 @@ export const GOLD_MIN = 30;
 
 export const goldCreateInput = z.object({
   topic: z.string().trim().min(3, "Mavzuni yozing").max(2000),
-  consent: z.literal(true, { message: "O'quvchi roziligi kerak" }),
+  consent: z.literal(true, { message: "Oʻquvchi roziligi kerak" }),
 });
 export type GoldCreateInput = z.infer<typeof goldCreateInput>;
 
 export const goldFromEssayInput = z.object({
-  consent: z.literal(true, { message: "O'quvchi roziligi kerak" }),
+  consent: z.literal(true, { message: "Oʻquvchi roziligi kerak" }),
 });
 
 export const goldTranscriptInput = z.object({

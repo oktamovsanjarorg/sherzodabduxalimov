@@ -13,7 +13,7 @@ export const OFFLINE_ESSAY_MAX_PAGES = MAX_ESSAY_PAGES;
 export type OfflineEssayStatus = "NONE" | "DRAFT" | "CHECKING" | "CHECKED" | "FAILED";
 
 export const OFFLINE_ESSAY_STATUS_LABELS: Record<OfflineEssayStatus, string> = {
-  NONE: "Rasm yo'q",
+  NONE: "Rasm yoʻq",
   DRAFT: "Yuklangan",
   CHECKING: "AI tekshirmoqda",
   CHECKED: "AI baholadi",
@@ -28,7 +28,7 @@ export const offlineEssaySettingsBody = z.object({
     .max(4000)
     .nullable()
     .transform((s) => s || null)
-    .refine((s) => s === null || s.length >= 10, "Mavzuni to'liq yozing"),
+    .refine((s) => s === null || s.length >= 10, "Mavzuni toʻliq yozing"),
   ai: z.boolean(),
 });
 export type OfflineEssaySettingsInput = z.infer<typeof offlineEssaySettingsBody>;

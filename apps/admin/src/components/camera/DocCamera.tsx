@@ -54,7 +54,7 @@ function Overlay({ ok, tilt }: { ok: boolean; tilt: Tilt | null }) {
 function Review({ shot, onRetake, onAccept }: { shot: Shot; onRetake: () => void; onAccept: () => void }) {
   return (
     <div className="absolute inset-0 z-10 flex flex-col bg-black">
-      <p className="px-4 pb-2 pt-[calc(var(--safe-top,0px)+16px)] text-center text-sm font-semibold text-white">Matn tiniq va varoq to'liq ko'rinyaptimi?</p>
+      <p className="px-4 pb-2 pt-[calc(var(--safe-top,0px)+16px)] text-center text-sm font-semibold text-white">Matn tiniq va varoq toʻliq koʻrinyaptimi?</p>
       <img src={shot.url} alt="Olingan surat" className="min-h-0 flex-1 object-contain" />
       <div className="grid grid-cols-2 gap-3 p-4 pb-[calc(var(--safe-bottom,0px)+16px)]">
         <button className="tap flex items-center justify-center gap-2 rounded-2xl bg-white/15 py-4 font-bold text-white" onClick={onRetake}>
@@ -107,14 +107,14 @@ export function DocCamera({ max, onClose }: { max: number; onClose: (files: File
           <p
             className={`flex-1 rounded-full px-3 py-2 text-center text-xs font-semibold ${cam.advice === "ok" ? "bg-[#22c55e] text-black" : "bg-black/60 text-white"}`}
           >
-            {cam.advice === "ok" ? "Varoqni ramkaga to'liq joylang va suratga oling" : CAPTURE_HINTS[cam.advice]}
+            {cam.advice === "ok" ? "Varoqni ramkaga toʻliq joylang va suratga oling" : CAPTURE_HINTS[cam.advice]}
           </p>
         )}
       </div>
       {cam.phase === "starting" && <Loader2 size={36} className="absolute left-1/2 top-1/2 -ml-[18px] -mt-[18px] animate-spin text-white" />}
       {cam.phase === "error" && (
         <p className="absolute inset-x-6 top-1/3 rounded-2xl bg-white/10 p-4 text-center text-sm text-white">
-          Kamerani ochib bo'lmadi. Telegram'ga kamera ruxsatini bering (telefon sozlamalari → Ilovalar → Telegram → Ruxsatlar) yoki yopib, «Galereya» orqali
+          Kamerani ochib boʻlmadi. Telegramʼga kamera ruxsatini bering (telefon sozlamalari → Ilovalar → Telegram → Ruxsatlar) yoki yopib, «Galereya» orqali
           yuklang.
         </p>
       )}

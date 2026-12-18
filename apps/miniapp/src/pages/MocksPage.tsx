@@ -22,18 +22,18 @@ export function MocksPage() {
         <p className="font-bold">Imtihon formati</p>
         <p className="text-hint">45 ta topshiriq · 3 soat</p>
         <ul className="list-disc space-y-0.5 pl-5 text-hint">
-          <li>1–35: test (javob variantli), matn va g'azalga tayangan savollar</li>
-          <li>36–44: javobni o'zingiz yozasiz (a va b qismlari alohida savol bo'lib sanaladi, shuning uchun testda savollar soni 45 dan ko'p ko'rinadi)</li>
+          <li>1–35: test (javob variantli), matn va gʻazalga tayangan savollar</li>
+          <li>36–44: javobni oʻzingiz yozasiz (a va b qismlari alohida savol boʻlib sanaladi, shuning uchun testda savollar soni 45 dan koʻp koʻrinadi)</li>
           <li>45: esse (24 ball), ustoz tekshiradi</li>
         </ul>
         <p className="pt-1 text-xs text-hint">
-          Baholash rasmiy tartibda: test qismi Rasch modeli bilan: qiyinroq savol ko'proq ball beradi, maksimal 75, esse 12 bandli mezon (24 ball) bilan
-          baholanib 75 ballik shkalaga o'tkaziladi, umumiy ball — o'rtachasi. Daraja: {MILLIY_LEVELS.map((l) => `${l.code} (${l.min}+)`).join(", ")}. Oliygohga
-          kirish bali ham ko'rsatiladi.
+          Baholash rasmiy tartibda: test qismi Rasch modeli bilan: qiyinroq savol koʻproq ball beradi, maksimal 75, esse 12 bandli mezon (24 ball) bilan
+          baholanib 75 ballik shkalaga oʻtkaziladi, umumiy ball — oʻrtachasi. Daraja: {MILLIY_LEVELS.map((l) => `${l.code} (${l.min}+)`).join(", ")}. Oliygohga
+          kirish bali ham koʻrsatiladi.
         </p>
       </div>
       {mocks.isPending && <ListSkeleton />}
-      {mocks.data?.length === 0 && <Empty Icon={Trophy} title="Hozircha mock test yo'q" hint="Ustoz mock test qo'shgach shu yerda chiqadi." />}
+      {mocks.data?.length === 0 && <Empty Icon={Trophy} title="Hozircha mock test yoʻq" hint="Ustoz mock test qoʻshgach shu yerda chiqadi." />}
       <div className="space-y-2">
         {mocks.data?.map((t) => (
           <TestCard key={t.id} test={t} />

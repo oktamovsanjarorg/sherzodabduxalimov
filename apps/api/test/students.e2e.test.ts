@@ -433,7 +433,7 @@ describe("O'quvchilar: botsiz kiritish, ro'yxat, karta, hisobni bog'lash (e2e)",
 
     it("botga kirganda xabar kelmaydi; ism yozilgach kim ekani va tugmalar keladi", async () => {
       const S = (await login(app, TG3.student, "xX_nick_Xx", "nick_o10", opts)).headers;
-      expect((await jobs()).some((j) => j.text.includes("Yangi o'quvchi"))).toBe(false);
+      expect((await jobs()).some((j) => j.text.includes("Yangi oʻquvchi"))).toBe(false);
       await req("POST", "/me/name", { firstName: "Daler", lastName: "Dilmurodov" }, S);
       const job = (await jobs()).find((j) => j.text.includes("Daler Dilmurodov"));
       expect(job?.text).toContain("@nick_o10");
@@ -450,8 +450,8 @@ describe("O'quvchilar: botsiz kiritish, ro'yxat, karta, hisobni bog'lash (e2e)",
         status: "saved",
         name: "Yasmina Xoliqova",
       });
-      const card = (await jobs()).find((j) => j.text.includes("Yangi o'quvchi: Yasmina Xoliqova"));
-      expect(card?.extra?.rich).toContain("<h3>🆕 Yangi o'quvchi</h3><p><b>Yasmina Xoliqova</b></p>");
+      const card = (await jobs()).find((j) => j.text.includes("Yangi oʻquvchi: Yasmina Xoliqova"));
+      expect(card?.extra?.rich).toContain("<h3>🆕 Yangi oʻquvchi</h3><p><b>Yasmina Xoliqova</b></p>");
       expect(card?.keyboard?.flat().find((b) => b.data.startsWith("c|st:b:"))?.style).toBe("danger");
       expect((await internal("visit", from)).json()).toMatchObject({ needsName: false });
       expect((await internal("student-name", { from, firstName: "Boshqa", lastName: "Odam" })).json().status).toBe("locked");
@@ -467,9 +467,9 @@ describe("O'quvchilar: botsiz kiritish, ro'yxat, karta, hisobni bog'lash (e2e)",
 
     it("guruhga qo'shadi; ikkinchi ustoz bossa, takrorlanmaydi", async () => {
       const id = await studentId(TG3.student);
-      expect((await tap(`st:g:${id}:${groupId}`)).result).toContain("guruhiga qo'shildi");
+      expect((await tap(`st:g:${id}:${groupId}`)).result).toContain("guruhiga qoʻshildi");
       expect((await prisma.studentProfile.findUniqueOrThrow({ where: { id } })).groupId).toBe(groupId);
-      expect(await tap(`st:o:${id}`)).toMatchObject({ toast: "Allaqachon ko'rib chiqilgan", result: "☑️ Allaqachon ko'rib chiqilgan" });
+      expect(await tap(`st:o:${id}`)).toMatchObject({ toast: "Allaqachon koʻrib chiqilgan", result: "☑️ Allaqachon koʻrib chiqilgan" });
     });
 
     it("bloklash avval tasdiq so'raydi, Orqaga tugmalarni qaytaradi", async () => {
@@ -487,7 +487,7 @@ describe("O'quvchilar: botsiz kiritish, ro'yxat, karta, hisobni bog'lash (e2e)",
       const sp = await prisma.studentProfile.findFirstOrThrow({ where: { user: { telegramId: BigInt(TG3.student) } } });
       const from = { id: TG3.parent, first_name: "Kamola", last_name: "Sodiqova" };
       await internal("parent-link", { code: sp.parentLinkCode, from, contact: { phone_number: "998901110099", user_id: TG3.parent }, relation: "ona" });
-      const job = (await jobs()).find((j) => j.text.includes("Ota-ona so'rovi") && j.text.includes("Kamola"));
+      const job = (await jobs()).find((j) => j.text.includes("Ota-ona soʻrovi") && j.text.includes("Kamola"));
       expect(job?.text).toContain("+998901110099");
       expect(job?.text).toContain(`${TAG} 1-guruh`);
       expect(job?.text).not.toContain("⚠️");
@@ -496,9 +496,9 @@ describe("O'quvchilar: botsiz kiritish, ro'yxat, karta, hisobni bog'lash (e2e)",
       const approve = job!.keyboard![0]![0]!.data;
       const done = await tap(approve);
       expect(done.result).toBe("✅ Tasdiqlandi");
-      expect(done.rich).toMatch(/^<p>👨‍👩‍👦 Ota-ona so'rovi: <b>Kamola Sodiqova<\/b> → <b>.+<\/b><\/p><p><b>✅ Tasdiqlandi<\/b><\/p>$/);
+      expect(done.rich).toMatch(/^<p>👨‍👩‍👦 Ota-ona soʻrovi: <b>Kamola Sodiqova<\/b> → <b>.+<\/b><\/p><p><b>✅ Tasdiqlandi<\/b><\/p>$/);
       expect((await prisma.parentLink.findFirstOrThrow({ where: { studentId: sp.id } })).status).toBe("APPROVED");
-      expect(await tap(approve)).toMatchObject({ toast: "Allaqachon ko'rib chiqilgan" });
+      expect(await tap(approve)).toMatchObject({ toast: "Allaqachon koʻrib chiqilgan" });
     });
 
     it("guruhdagi o'quvchi boshqa o'quvchining ota-onasi bo'la olmaydi", async () => {
@@ -534,13 +534,13 @@ describe("O'quvchilar: botsiz kiritish, ro'yxat, karta, hisobni bog'lash (e2e)",
       expect(ask.keyboard[0][0].style).toBe("danger");
 
       const done = await tap(`q${n}|st:o:${id}`);
-      expect(done.toast).toBe("✅ Online o'quvchi sifatida qoldi");
+      expect(done.toast).toBe("✅ Online oʻquvchi sifatida qoldi");
       expect(done.queue.rich).not.toContain("Navbat Sinovov");
       expect((await prisma.studentProfile.findUniqueOrThrow({ where: { id } })).acceptedAt).not.toBeNull();
       expect((await jobs()).some((j) => j.deleteMessageId === 777 && j.chatId === String(TG.owner))).toBe(true);
       expect(await prisma.staffNotice.count({ where: { refId: id } })).toBe(0);
 
-      expect((await tap("q:x")).queue.rich).toContain("to'xtatildi");
+      expect((await tap("q:x")).queue.rich).toContain("toʻxtatildi");
     });
 
     it("48 soatdan eski karta o'chirilmaydi, qisqartiriladi", async () => {
@@ -548,9 +548,9 @@ describe("O'quvchilar: botsiz kiritish, ro'yxat, karta, hisobni bog'lash (e2e)",
       const old = new Date(Date.now() - 50 * 3600_000);
       await prisma.studentProfile.update({ where: { id: sp.id }, data: { acceptedAt: null } });
       await prisma.staffNotice.create({ data: { kind: "st", refId: sp.id, chatId: BigInt(TG.owner), messageId: 778, createdAt: old } });
-      expect((await tap(`st:o:${sp.id}`)).result).toBe("✅ Online o'quvchi sifatida qoldi");
+      expect((await tap(`st:o:${sp.id}`)).result).toBe("✅ Online oʻquvchi sifatida qoldi");
       const edit = (await jobs()).find((j) => j.editMessageId === 778);
-      expect(edit?.extra?.rich).toBe("<p>🆕 Yangi o'quvchi: <b>Navbat Sinovov</b></p><p><b>✅ Online o'quvchi sifatida qoldi</b></p>");
+      expect(edit?.extra?.rich).toBe("<p>🆕 Yangi oʻquvchi: <b>Navbat Sinovov</b></p><p><b>✅ Online oʻquvchi sifatida qoldi</b></p>");
     });
   });
 });

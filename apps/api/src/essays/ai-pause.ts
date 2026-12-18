@@ -92,9 +92,9 @@ export function pauseOnAccountError(e: unknown, alerts: AiAlerts, gate?: PauseGa
   if (!(e instanceof AiAccountError)) return e;
   gate?.trip(e);
   const text =
-    `⚠️ <b>AI esse tekshiruvi to'xtadi</b>\n${esc(accountReason(e))}\n\n` +
-    "O'quvchilar esselari chala baholanmaydi: kutib turadi va hisob tiklangach bir soat ichida o'zi qayta tekshiriladi. " +
-    "Offline test esselarini keyin «AI'ga yuborish» bilan qayta yuboring.\n\n" +
+    `⚠️ <b>AI esse tekshiruvi toʻxtadi</b>\n${esc(accountReason(e))}\n\n` +
+    "Oʻquvchilar esselari chala baholanmaydi: kutib turadi va hisob tiklangach bir soat ichida oʻzi qayta tekshiriladi. " +
+    "Offline test esselarini keyin «AIʼga yuborish» bilan qayta yuboring.\n\n" +
     `<i>${esc(e.message.slice(0, 200))}</i>`;
   const kind = e.status === 401 || e.status === 403 ? "key" : "empty";
   void alerts.send(e.provider, kind, text).catch((err: Error) => console.error("[essay-ai] ogohlantirish yuborilmadi:", err.message));
@@ -121,7 +121,7 @@ export async function requeuePaused(prisma: PrismaClient, queue: Queue<AnyEssayA
     } catch {
       await prisma.essay.updateMany({
         where: { id, status: "AI_CHECKING" },
-        data: { status: "AI_FAILED", error: ESSAY_AI_PAUSED, aiError: `${PAUSE_MARK}navbatga qo'yib bo'lmadi` },
+        data: { status: "AI_FAILED", error: ESSAY_AI_PAUSED, aiError: `${PAUSE_MARK}navbatga qoʻyib boʻlmadi` },
       });
     }
   }
@@ -130,8 +130,8 @@ export async function requeuePaused(prisma: PrismaClient, queue: Queue<AnyEssayA
 
 export function balanceText(usd: number, name = "DeepSeek"): string {
   return usd <= 0
-    ? `💳 <b>${name} hisobida mablag' tugagan</b> ($${usd.toFixed(2)}). Esse tekshiruvi ishlamaydi: hisobni to'ldiring.`
-    : `💳 ${name} hisobida <b>$${usd.toFixed(2)}</b> qoldi. Tugasa esse tekshiruvi to'xtaydi: oldindan to'ldirib qo'ying.`;
+    ? `💳 <b>${name} hisobida mablagʻ tugagan</b> ($${usd.toFixed(2)}). Esse tekshiruvi ishlamaydi: hisobni toʻldiring.`
+    : `💳 ${name} hisobida <b>$${usd.toFixed(2)}</b> qoldi. Tugasa esse tekshiruvi toʻxtaydi: oldindan toʻldirib qoʻying.`;
 }
 
 /** Har soat: $1 qolganda va tugaganda — bittadan ogohlantirish; yetarli bo'lsa — to'xtagan esselar qayta navbatga */
@@ -172,7 +172,7 @@ export async function watchOpenaiBalance(alerts: AiAlerts, balance: () => Promis
     await alerts.send(
       "gpt",
       "low",
-      `💳 OpenAI hisobida taxminan <b>$${usd.toFixed(2)}</b> qoldi. Tugasa esse tekshiruvi to'xtaydi: oldindan to'ldirib qo'ying.\n\n` +
-        "To'ldirgach, yangi qoldiqni <b>Hisob-kitob → AI hisoblari</b>da kiriting.",
+      `💳 OpenAI hisobida taxminan <b>$${usd.toFixed(2)}</b> qoldi. Tugasa esse tekshiruvi toʻxtaydi: oldindan toʻldirib qoʻying.\n\n` +
+        "Toʻldirgach, yangi qoldiqni <b>Hisob-kitob → AI hisoblari</b>da kiriting.",
     );
 }

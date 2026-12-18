@@ -29,7 +29,7 @@ export function OfflineEssays() {
     return (
       <Empty
         Icon={ClipboardList}
-        title="Milliy sertifikat shaklidagi offline test yo'q"
+        title="Milliy sertifikat shaklidagi offline test yoʻq"
         hint="Avval «Baholash → Offline testlar»da test natijalarini yuklang."
       />
     );
@@ -73,7 +73,7 @@ function TestEssays({ testId }: { testId: string }) {
   );
   const check = useMutation({
     mutationFn: () => offlineApi.check(testId),
-    onSuccess: (r) => (toast(r.queued ? `${r.queued} ta esse AI'ga yuborildi` : "Yuboriladigan yangi esse yo'q"), refresh()),
+    onSuccess: (r) => (toast(r.queued ? `${r.queued} ta esse AIʼga yuborildi` : "Yuboriladigan yangi esse yoʻq"), refresh()),
     onError: (e) => toast(errMsg(e), "error"),
   });
   if (t.isPending) return <LogoLoader small className="py-24" />;
@@ -87,7 +87,7 @@ function TestEssays({ testId }: { testId: string }) {
       <EssaySettings key={`${d.essayPrompt}-${d.essayAi}`} d={d} onSaved={refresh} />
       <div className="card flex flex-wrap items-center gap-3 p-4">
         <p className="min-w-0 flex-1 text-sm text-ink-2">
-          {d.rows.length} o'quvchi · varoqli {count((r) => r.pages > 0)}
+          {d.rows.length} oʻquvchi · varoqli {count((r) => r.pages > 0)}
           {d.essayAi && ` · AI baholagan ${count((r) => r.status === "CHECKED")}`} · tasdiqlangan {count((r) => r.essayScore != null)}
         </p>
         {d.essayAi && (
@@ -95,19 +95,19 @@ function TestEssays({ testId }: { testId: string }) {
             className="btn-primary w-full sm:w-auto"
             disabled={!ready || !d.essayPrompt || !d.aiEnabled || check.isPending}
             onClick={() => check.mutate()}
-            title={!d.aiEnabled ? "AI tekshiruvi serverda o'chirilgan" : !d.essayPrompt ? "Avval mavzuni yozing" : undefined}
+            title={!d.aiEnabled ? "AI tekshiruvi serverda oʻchirilgan" : !d.essayPrompt ? "Avval mavzuni yozing" : undefined}
           >
-            <Sparkles size={16} /> AI'ga yuborish{ready ? ` (${ready})` : ""}
+            <Sparkles size={16} /> AIʼga yuborish{ready ? ` (${ready})` : ""}
           </button>
         )}
       </div>
       <p className="text-xs text-ink-3">
-        Har o'quvchining varag'ini suratga oling (ko'pi bilan {OFFLINE_ESSAY_MAX_PAGES} ta).{" "}
+        Har oʻquvchining varagʻini suratga oling (koʻpi bilan {OFFLINE_ESSAY_MAX_PAGES} ta).{" "}
         {d.essayAi
-          ? "AI o'zidan tekshirmaydi: varoqlarni yuklab bo'lgach «AI'ga yuborish»ni bosing yoki esseni ochib «AI tekshirsin»ni bosing. Ball faqat siz tasdiqlaganingizda natijaga yoziladi."
-          : "AI baholashi o'chirilgan: esseni ochib, o'zingiz baholang."}
+          ? "AI oʻzidan tekshirmaydi: varoqlarni yuklab boʻlgach «AIʼga yuborish»ni bosing yoki esseni ochib «AI tekshirsin»ni bosing. Ball faqat siz tasdiqlaganingizda natijaga yoziladi."
+          : "AI baholashi oʻchirilgan: esseni ochib, oʻzingiz baholang."}
       </p>
-      <SearchBox value={find} onChange={setFind} placeholder="O'quvchi ismi" />
+      <SearchBox value={find} onChange={setFind} placeholder="Oʻquvchi ismi" />
       {!rows.length && find.trim() && <NoMatch q={find} onClear={() => setFind("")} />}
       <div className="card divide-y divide-line overflow-hidden empty:hidden">
         {rows.map((r) => (
@@ -135,7 +135,7 @@ function Row({ r, onOpen, onChanged }: { r: OfflineEssayRow; onOpen: () => void;
         <span className="min-w-0 flex-1">
           <span className="block truncate font-bold">{r.student?.name ?? r.name}</span>
           <span className="block text-xs text-ink-3">
-            {r.pages ? `${r.pages} varoq` : "varoq yo'q"}
+            {r.pages ? `${r.pages} varoq` : "varoq yoʻq"}
             {r.aiTotal != null && ` · AI: ${formatScore(r.aiTotal)}/24 (taxminiy)`}
             {r.error && ` · ${r.error}`}
           </span>

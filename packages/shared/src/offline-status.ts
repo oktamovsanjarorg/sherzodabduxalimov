@@ -16,11 +16,11 @@ export type OfflinePayState = "FREE" | "PAID" | "NEW" | "DUE" | "DEBTOR" | "NO_S
 
 export const PAY_STATE_LABELS: Record<OfflinePayState, string> = {
   FREE: "Bepul",
-  PAID: "To'lagan",
+  PAID: "Toʻlagan",
   NEW: "Yangi",
   DUE: "Muddati keldi",
   DEBTOR: "Qarzdor",
-  NO_START: "Sanasi yo'q",
+  NO_START: "Sanasi yoʻq",
 };
 
 export interface PayStateInput {

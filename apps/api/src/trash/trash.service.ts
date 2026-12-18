@@ -41,12 +41,12 @@ const TABLE: Record<TrashKind, string> = {
 
 /** Tiklashda xuddi shunday yozuv allaqachon bo'lsa (unique): nima qilish kerakligini aytadi */
 const CONFLICT: Partial<Record<string, string>> = {
-  STUDENT: "Tiklab bo'lmadi: bu o'quvchi botga qayta kirib, yangi hisob ochgan. Avval yangi hisobni o'chiring, keyin tiklang.",
-  EXTERNAL_TEST: "Tiklab bo'lmadi: shu test fayli qayta import qilingan. Avval yangi import qilinganini o'chiring, keyin tiklang.",
-  OFFLINE_PAYMENT: "Tiklab bo'lmadi: shu oy uchun to'lov qayta belgilangan. Kerak bo'lsa, avval yangisini olib tashlang.",
-  PARENT_LINK: "Tiklab bo'lmadi: bu ota-ona qayta ulangan (yoki so'rov yuborgan).",
-  GOLD_ESSAY: "Tiklab bo'lmadi: shu esse sinov to'plamiga qayta qo'shilgan.",
-  ESSAY: "Tiklab bo'lmadi: shu guruh essesida bu o'quvchiga yangi esse kiritilgan. Avval yangisini o'chiring, keyin tiklang.",
+  STUDENT: "Tiklab boʻlmadi: bu oʻquvchi botga qayta kirib, yangi hisob ochgan. Avval yangi hisobni oʻchiring, keyin tiklang.",
+  EXTERNAL_TEST: "Tiklab boʻlmadi: shu test fayli qayta import qilingan. Avval yangi import qilinganini oʻchiring, keyin tiklang.",
+  OFFLINE_PAYMENT: "Tiklab boʻlmadi: shu oy uchun toʻlov qayta belgilangan. Kerak boʻlsa, avval yangisini olib tashlang.",
+  PARENT_LINK: "Tiklab boʻlmadi: bu ota-ona qayta ulangan (yoki soʻrov yuborgan).",
+  GOLD_ESSAY: "Tiklab boʻlmadi: shu esse sinov toʻplamiga qayta qoʻshilgan.",
+  ESSAY: "Tiklab boʻlmadi: shu guruh essesida bu oʻquvchiga yangi esse kiritilgan. Avval yangisini oʻchiring, keyin tiklang.",
 };
 
 type Tx = Prisma.TransactionClient | PrismaClient;
@@ -157,9 +157,9 @@ export class TrashService {
       const code = (e as { code?: string; meta?: { code?: string } }).meta?.code ?? (e as { code?: string }).code;
       const msg = String((e as Error).message ?? "");
       if (code === "23505" || /23505|unique/i.test(msg))
-        throw new ConflictException(CONFLICT[item.kind] ?? "Tiklab bo'lmadi: xuddi shunday yozuv allaqachon mavjud.");
+        throw new ConflictException(CONFLICT[item.kind] ?? "Tiklab boʻlmadi: xuddi shunday yozuv allaqachon mavjud.");
       if (code === "23503" || /23503|foreign key/i.test(msg))
-        throw new ConflictException("Tiklab bo'lmadi: unga bog'liq ma'lumot (masalan, test, guruh yoki mavzu) o'chib ketgan. Avval o'shani tiklang.");
+        throw new ConflictException("Tiklab boʻlmadi: unga bogʻliq maʼlumot (masalan, test, guruh yoki mavzu) oʻchib ketgan. Avval oʻshani tiklang.");
       throw e;
     }
     await trashAudit(this.prisma, actorId, "trash.restore", item);

@@ -12,10 +12,10 @@ export function importFileKind(fileName: string): { kind: ImportKind } | { error
   if (ext === "csv" || ext === "txt" || ext === "tsv") return { kind: "csv" };
   if (ext === "xlsx") return { kind: "xlsx" };
   if (ext === "xls")
-    return { error: "Bu eski Excel (.xls) formati. Faylni Excel'da ochib «Boshqacha saqlash» → «Excel kitobi (.xlsx)» yoki «CSV» qilib saqlang." };
+    return { error: "Bu eski Excel (.xls) formati. Faylni Excelʼda ochib «Boshqacha saqlash» → «Excel kitobi (.xlsx)» yoki «CSV» qilib saqlang." };
   if (ext === "pdf" || ext === "doc" || ext === "docx" || ext === "rtf" || ext === "odt")
-    return { error: `PDF va Word fayldagi jadvalni aniq o'qib bo'lmaydi: bitta harf xato o'qilsa, ball xato chiqadi. ${ASK_EXPORT}` };
-  if (["jpg", "jpeg", "png", "webp", "heic"].includes(ext)) return { error: `Rasmdan natijani aniq o'qib bo'lmaydi. ${ASK_EXPORT}` };
+    return { error: `PDF va Word fayldagi jadvalni aniq oʻqib boʻlmaydi: bitta harf xato oʻqilsa, ball xato chiqadi. ${ASK_EXPORT}` };
+  if (["jpg", "jpeg", "png", "webp", "heic"].includes(ext)) return { error: `Rasmdan natijani aniq oʻqib boʻlmaydi. ${ASK_EXPORT}` };
   if (ext === "ods" || ext === "numbers") return { error: "Bu jadvalni «Excel (.xlsx)» yoki «CSV» qilib saqlab, qayta yuklang." };
   return { error: `Bu format qabul qilinmaydi. ${ASK_EXPORT}` };
 }
@@ -27,8 +27,8 @@ export function importFileMismatch(bytes: Uint8Array, kind: ImportKind): string 
   const zip = is([0x50, 0x4b, 0x03, 0x04]);
   if (is([0x25, 0x50, 0x44, 0x46])) return errorOf("x.pdf");
   if (is([0xd0, 0xcf, 0x11, 0xe0])) return errorOf("x.xls"); // eski Office (.xls/.doc)
-  if (kind === "xlsx" && !zip) return "Fayl nomi .xlsx, lekin ichi Excel emas. Excel'da ochib qayta saqlang.";
-  if (kind === "csv" && (zip || head(512).includes(0))) return "Fayl nomi .csv, lekin ichi matn emas. Excel bo'lsa, .xlsx nomi bilan yuklang.";
+  if (kind === "xlsx" && !zip) return "Fayl nomi .xlsx, lekin ichi Excel emas. Excelʼda ochib qayta saqlang.";
+  if (kind === "csv" && (zip || head(512).includes(0))) return "Fayl nomi .csv, lekin ichi matn emas. Excel boʻlsa, .xlsx nomi bilan yuklang.";
   return null;
 }
 

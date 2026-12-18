@@ -92,7 +92,7 @@ function EntryCheck({ id, retry }: { id: string; retry: boolean }) {
   const m = useMutation({
     mutationFn: () => entryApi.check(id),
     onSuccess: () => (
-      toast("AI'ga yuborildi"),
+      toast("AIʼga yuborildi"),
       qc.invalidateQueries({ queryKey: ["essay-detail", id] }),
       qc.invalidateQueries({ queryKey: ["essay-log"] }),
       qc.invalidateQueries({ queryKey: ["essay-batch"] })
@@ -113,16 +113,16 @@ function DeleteEntry({ id, graded, onDone }: { id: string; graded: boolean; onDo
   const m = useMutation({
     mutationFn: () => entryApi.remove(id),
     onSuccess: (r) => {
-      toast(r.trashed ? "Esse korzinkaga olindi: 30 kun ichida tiklash mumkin" : "Esse o'chirildi");
+      toast(r.trashed ? "Esse korzinkaga olindi: 30 kun ichida tiklash mumkin" : "Esse oʻchirildi");
       for (const key of ["essay-log", "essay-batch", "essay-batches", "trash"]) qc.invalidateQueries({ queryKey: [key] });
       onDone();
     },
     onError: (e) => toast(errMsg(e), "error"),
   });
-  const label = graded ? "Esse korzinkaga olinsinmi? O'quvchi uni endi ko'rmaydi" : "Esse o'chirilsinmi?";
+  const label = graded ? "Esse korzinkaga olinsinmi? Oʻquvchi uni endi koʻrmaydi" : "Esse oʻchirilsinmi?";
   return (
     <ConfirmButton className="btn-ghost text-red-600" label={label} onConfirm={() => m.mutate()}>
-      {m.isPending ? <Spinner /> : <Trash2 size={15} />} Esseni o'chirish
+      {m.isPending ? <Spinner /> : <Trash2 size={15} />} Esseni oʻchirish
     </ConfirmButton>
   );
 }
@@ -144,10 +144,10 @@ function RemovePage({ id, n, graded }: { id: string; n: number; graded: boolean 
     onSuccess: changed,
     onError: (e) => toast(errMsg(e), "error"),
   });
-  const label = graded ? `${n + 1}-varoq o'chirilsinmi? Baho o'zgarmaydi: kerak bo'lsa qayta baholang` : `${n + 1}-varoq o'chirilsinmi?`;
+  const label = graded ? `${n + 1}-varoq oʻchirilsinmi? Baho oʻzgarmaydi: kerak boʻlsa qayta baholang` : `${n + 1}-varoq oʻchirilsinmi?`;
   return (
     <ConfirmButton className="btn-ghost btn-sm mt-1 text-red-600" label={label} onConfirm={() => m.mutate()}>
-      {m.isPending ? <Spinner /> : <Trash2 size={14} />} {n + 1}-varoqni o'chirish
+      {m.isPending ? <Spinner /> : <Trash2 size={14} />} {n + 1}-varoqni oʻchirish
     </ConfirmButton>
   );
 }
@@ -157,7 +157,7 @@ function AddPage({ id }: { id: string }) {
   const toast = useToast();
   const changed = usePagesChanged(id);
   const m = useMutation({ mutationFn: (f: File) => entryApi.addPage(id, f), onSuccess: changed, onError: (e) => toast(errMsg(e), "error") });
-  return <PageButtons max={1} busy={m.isPending} label="Varoq qo'shish" onFiles={(files) => files[0] && m.mutate(files[0])} />;
+  return <PageButtons max={1} busy={m.isPending} label="Varoq qoʻshish" onFiles={(files) => files[0] && m.mutate(files[0])} />;
 }
 
 function PageImage({ id, n }: { id: string; n: number }) {

@@ -36,20 +36,20 @@ export function ExternalResultPage() {
           <div className={`card text-center ${r.testScore != null ? "mt-3" : ""}`}>
             <p className="text-5xl font-extrabold tabular-nums text-brand">{formatScore(r.percent)}%</p>
             <p className="mt-1 text-sm text-hint">
-              {r.correct} to'g'ri · {r.wrong} xato · {r.blank} bo'sh{r.scaledScore != null ? ` · ${formatScore(r.scaledScore)} ball` : ""}
+              {r.correct} toʻgʻri · {r.wrong} xato · {r.blank} boʻsh{r.scaledScore != null ? ` · ${formatScore(r.scaledScore)} ball` : ""}
               {r.grade ? ` · ${r.grade}` : ""}
             </p>
             <div className="mt-4 grid grid-cols-2 gap-2 text-sm">
               <div className="rounded-xl bg-brand-soft p-3">
                 <Award size={18} className="mx-auto text-brand" />
                 <p className="mt-1 font-extrabold">
-                  {r.rank}-o'rin <span className="font-normal text-hint">/ {r.participants}</span>
+                  {r.rank}-oʻrin <span className="font-normal text-hint">/ {r.participants}</span>
                 </p>
               </div>
               <div className="rounded-xl bg-hint/10 p-3">
                 <Users size={18} className="mx-auto text-hint" />
                 <p className="mt-1 font-extrabold">
-                  {formatScore(r.avgPercent)}% <span className="font-normal text-hint">o'rtacha</span>
+                  {formatScore(r.avgPercent)}% <span className="font-normal text-hint">oʻrtacha</span>
                 </p>
               </div>
             </div>
@@ -57,7 +57,7 @@ export function ExternalResultPage() {
 
           {r.sections.length > 0 && r.testScore == null && (
             <>
-              <h2 className="mb-2 mt-6 px-1 text-[15px] font-bold">Bo'limlar</h2>
+              <h2 className="mb-2 mt-6 px-1 text-[15px] font-bold">Boʻlimlar</h2>
               <div className="card space-y-3">
                 {r.sections.map((s, i) => (
                   <div key={i}>
@@ -91,13 +91,13 @@ export function ExternalResultPage() {
             </div>
             <p className="mt-3 flex flex-wrap gap-3 text-xs text-hint">
               <span>
-                <b className="text-success">■</b> to'g'ri
+                <b className="text-success">■</b> toʻgʻri
               </span>
               <span>
                 <b className="text-danger">■</b> xato
               </span>
               <span>
-                <b className="text-hint">■</b> bo'sh
+                <b className="text-hint">■</b> boʻsh
               </span>
             </p>
           </div>
@@ -133,7 +133,7 @@ function MilliyCard({ r }: { r: MyExternalResultDetail }) {
           <p className="text-2xl font-extrabold">{f.grade ?? "—"}</p>
         </div>
       </div>
-      <p className="mb-1 mt-4 text-sm font-bold">Bo'limlar bo'yicha test natijalari</p>
+      <p className="mb-1 mt-4 text-sm font-bold">Boʻlimlar boʻyicha test natijalari</p>
       <div className="divide-y divide-hint/10">
         {r.sections.map((s) => row(`${s.title ?? ""} · ${s.correct}/${s.max}`, s.points != null ? s.points.toFixed(3).replace(".", ",") : "—"))}
         {row("Test natijasi", r.testScore != null ? formatScore(r.testScore) : "—", true)}
@@ -141,12 +141,12 @@ function MilliyCard({ r }: { r: MyExternalResultDetail }) {
       </div>
       {weak && (
         <p className="mt-3 rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger">
-          Eng zaif bo'lim: <b>{weak.title}</b> · {weak.correct}/{weak.max}
+          Eng zaif boʻlim: <b>{weak.title}</b> · {weak.correct}/{weak.max}
         </p>
       )}
       <EssayAnalysis r={r} />
       <ExternalEssaySheets r={r} />
-      {f.essay75 == null && <p className="mt-2 text-xs text-hint">Esse bahosi qo'shilgach umumiy ball (test + yozma) / 2 bo'ladi.</p>}
+      {f.essay75 == null && <p className="mt-2 text-xs text-hint">Esse bahosi qoʻshilgach umumiy ball (test + yozma) / 2 boʻladi.</p>}
       {!f.grade && f.scaledScore != null && <p className="mt-2 text-xs text-hint">Sertifikat 46 balldan boshlab beriladi.</p>}
     </div>
   );

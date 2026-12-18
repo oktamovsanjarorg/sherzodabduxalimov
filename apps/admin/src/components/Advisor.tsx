@@ -6,7 +6,7 @@ import { useDismissed, useReconcileDismissed } from "../lib/dismiss";
 export const LEVEL = {
   urgent: { dot: "bg-red-500", bar: "border-l-red-500", tag: "Shoshilinch", tagCls: "text-red-600" },
   important: { dot: "bg-amber-400", bar: "border-l-amber-400", tag: "Muhim", tagCls: "text-amber-700" },
-  idea: { dot: "bg-sky-400", bar: "border-l-sky-400", tag: "G'oya", tagCls: "text-sky-700" },
+  idea: { dot: "bg-sky-400", bar: "border-l-sky-400", tag: "Gʻoya", tagCls: "text-sky-700" },
 } as const;
 
 export const AREA_ICON: Record<AdviceArea, LucideIcon> = {
@@ -81,11 +81,11 @@ export function AdviceList({ items, scope, limit }: { items: Advice[]; scope: st
       {shown.slice(0, limit).map((a) => (
         <AdviceItem key={a.key} a={a} onHide={() => hide(a)} />
       ))}
-      {shown.length === 0 && limit === undefined && <p className="card p-4 text-sm font-semibold text-emerald-700">Hozircha tavsiya yo'q: hammasi joyida.</p>}
+      {shown.length === 0 && limit === undefined && <p className="card p-4 text-sm font-semibold text-emerald-700">Hozircha tavsiya yoʻq: hammasi joyida.</p>}
       {limit !== undefined && shown.length > limit && <p className="text-xs text-ink-3">Yana {shown.length - limit} ta tavsiya bor</p>}
       {gone.length > 0 && limit === undefined && (
         <button className="tap text-xs font-semibold text-ink-3 hover:text-ink hover:underline" onClick={() => restoreAll(gone)}>
-          Yashirilganlarni ko'rsatish ({gone.length})
+          Yashirilganlarni koʻrsatish ({gone.length})
         </button>
       )}
     </div>

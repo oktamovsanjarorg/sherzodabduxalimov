@@ -16,14 +16,14 @@ function pickMime() {
 /** Saqlangan ovozli izohni tinglash (avtorizatsiya bilan blob). held: o'quvchiga hali yuborilmaydi (natija e'lon qilinmagan) */
 export function VoicePlayer({ voice, held = false }: { voice: VoiceView; held?: boolean }) {
   const q = useQuery({ queryKey: ["voice", voice.id, voice.status], queryFn: () => api.voiceBlob(voice.id), staleTime: Infinity });
-  if (voice.status === "FAILED") return <p className="text-xs text-red-600">Ovozli izohni o'girib bo'lmadi, qayta yozing</p>;
+  if (voice.status === "FAILED") return <p className="text-xs text-red-600">Ovozli izohni oʻgirib boʻlmadi, qayta yozing</p>;
   return (
     <div className="flex items-center gap-2">
       {q.data ? <audio controls src={q.data} className="h-9 w-full max-w-xs" /> : <span className="text-xs text-ink-4">Yuklanmoqda…</span>}
-      {voice.status === "PROCESSING" && <span className="text-xs text-ink-3">{held ? "tayyorlanmoqda…" : "o'quvchiga yuborilmoqda…"}</span>}
+      {voice.status === "PROCESSING" && <span className="text-xs text-ink-3">{held ? "tayyorlanmoqda…" : "oʻquvchiga yuborilmoqda…"}</span>}
       {voice.durationSec && voice.status === "READY" && (
         <span className="text-xs text-ink-3">
-          {fmt(voice.durationSec)} · {held ? "e'londa yuboriladi" : "yuborilgan"}
+          {fmt(voice.durationSec)} · {held ? "eʼlonda yuboriladi" : "yuborilgan"}
         </span>
       )}
     </div>
@@ -87,7 +87,7 @@ export function VoiceRecorder({ value, onChange }: { value: Blob | null; onChang
           <span className="h-3 w-3 animate-pulse rounded-full bg-red-600" />
           <span className="font-mono text-sm font-bold">{fmt(sec)}</span>
           <button type="button" className="btn-danger btn-sm" onClick={() => rec.stop()}>
-            <Square size={13} /> To'xtatish
+            <Square size={13} /> Toʻxtatish
           </button>
         </div>
       ) : url ? (
@@ -96,7 +96,7 @@ export function VoiceRecorder({ value, onChange }: { value: Blob | null; onChang
           <button type="button" className="btn-secondary btn-sm" onClick={start}>
             <Mic size={13} /> Qayta yozish
           </button>
-          <button type="button" className="btn-ghost btn-sm text-red-600" onClick={() => onChange(null)} aria-label="O'chirish">
+          <button type="button" className="btn-ghost btn-sm text-red-600" onClick={() => onChange(null)} aria-label="Oʻchirish">
             <Trash2 size={13} />
           </button>
         </div>
@@ -115,7 +115,7 @@ export function VoiceRecorder({ value, onChange }: { value: Blob | null; onChang
                 const f = e.target.files?.[0];
                 e.target.value = "";
                 if (!f) return;
-                if (f.size > MAX_VOICE_BYTES) return setErr("Fayl juda katta (ko'pi bilan 12 MB)");
+                if (f.size > MAX_VOICE_BYTES) return setErr("Fayl juda katta (koʻpi bilan 12 MB)");
                 onChange(f);
               }}
             />
@@ -123,7 +123,7 @@ export function VoiceRecorder({ value, onChange }: { value: Blob | null; onChang
         </div>
       )}
       {err && <p className="mt-2 text-xs text-red-600">{err}</p>}
-      <p className="mt-2 text-xs text-ink-3">Baholash bilan birga o'quvchiga Telegram'da ovozli xabar bo'lib boradi va ilovada ham eshitiladi.</p>
+      <p className="mt-2 text-xs text-ink-3">Baholash bilan birga oʻquvchiga Telegramʼda ovozli xabar boʻlib boradi va ilovada ham eshitiladi.</p>
     </div>
   );
 }

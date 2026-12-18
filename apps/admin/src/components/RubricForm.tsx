@@ -100,7 +100,7 @@ export function RubricForm({
                     rows={1}
                     maxLength={1000}
                     className="input mt-2 min-h-0 py-1.5 text-[16px] sm:text-sm"
-                    placeholder="Izoh (ixtiyoriy, o'quvchiga boradi)"
+                    placeholder="Izoh (ixtiyoriy, oʻquvchiga boradi)"
                     value={value.comments?.[c.key] ?? ""}
                     onChange={(e) => onChange({ ...value, comments: { ...value.comments, [c.key]: e.target.value } })}
                   />

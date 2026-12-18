@@ -5,7 +5,7 @@ export type RoleName = (typeof ROLES)[number];
 export const STAFF_ROLES: readonly RoleName[] = ["ASSISTANT", "TEACHER"];
 
 export const ROLE_LABELS: Record<RoleName, string> = {
-  STUDENT: "O'quvchi",
+  STUDENT: "Oʻquvchi",
   PARENT: "Ota-ona",
   ASSISTANT: "Yordamchi",
   TEACHER: "Ustoz",
@@ -34,17 +34,17 @@ export type Permission = (typeof PERMISSIONS)[number];
 
 export const PERMISSION_INFO: Record<Permission, { label: string; hint: string; group: "work" | "money" }> = {
   CONTENT: { label: "Kontent", hint: "Darslar, testlar, savollar banki, videolar", group: "work" },
-  ESSAYS: { label: "Esselar", hint: "Esselarni baholash, ovozli izoh, oltin to'plam", group: "work" },
-  EXTERNAL: { label: "Offline testlar", hint: "Qog'oz test natijalarini yuklash va xabar yuborish", group: "work" },
-  STUDENTS: { label: "O'quvchilar", hint: "Kiritish, tahrirlash, yangi kelganlarni qabul qilish", group: "work" },
-  PARENTS: { label: "Ota-onalar", hint: "Ota-ona so'rovlarini tasdiqlash yoki rad etish", group: "work" },
-  GROUPS: { label: "Guruhlar va davomat", hint: "Guruh tuzish, o'quvchi qo'shish, davomat belgilash", group: "work" },
+  ESSAYS: { label: "Esselar", hint: "Esselarni baholash, ovozli izoh, oltin toʻplam", group: "work" },
+  EXTERNAL: { label: "Offline testlar", hint: "Qogʻoz test natijalarini yuklash va xabar yuborish", group: "work" },
+  STUDENTS: { label: "Oʻquvchilar", hint: "Kiritish, tahrirlash, yangi kelganlarni qabul qilish", group: "work" },
+  PARENTS: { label: "Ota-onalar", hint: "Ota-ona soʻrovlarini tasdiqlash yoki rad etish", group: "work" },
+  GROUPS: { label: "Guruhlar va davomat", hint: "Guruh tuzish, oʻquvchi qoʻshish, davomat belgilash", group: "work" },
   STATS: { label: "Statistika", hint: "Statistika va «Yordamchi» tavsiyalari", group: "work" },
-  STUDENT_ACCESS: { label: "O'quvchi kirishi", hint: "Bloklash, bepul ochish/yopish, hisoblarni birlashtirish, botdagi o'quvchini o'chirish", group: "money" },
-  PAYMENTS: { label: "To'lovlar", hint: "Cheklar, obunalar, offline to'lovlar, qarzdorlar, daromad", group: "money" },
+  STUDENT_ACCESS: { label: "Oʻquvchi kirishi", hint: "Bloklash, bepul ochish/yopish, hisoblarni birlashtirish, botdagi oʻquvchini oʻchirish", group: "money" },
+  PAYMENTS: { label: "Toʻlovlar", hint: "Cheklar, obunalar, offline toʻlovlar, qarzdorlar, daromad", group: "money" },
   BILLING: { label: "Tariflar va narxlar", hint: "Tariflar, karta raqami, esse tekshiruvi narxi", group: "money" },
-  ANNOUNCE: { label: "E'lonlar", hint: "O'quvchi va ota-onalarga xabar yuborish", group: "money" },
-  TRASH: { label: "Korzinka", hint: "O'chirilganlarni tiklash yoki butunlay o'chirish", group: "money" },
+  ANNOUNCE: { label: "Eʼlonlar", hint: "Oʻquvchi va ota-onalarga xabar yuborish", group: "money" },
+  TRASH: { label: "Korzinka", hint: "Oʻchirilganlarni tiklash yoki butunlay oʻchirish", group: "money" },
 };
 
 /** Yangi yordamchiga odatiy ruxsatlar: pulsiz kundalik ish (avvalgi «yordamchi» huquqlari) */
@@ -64,7 +64,7 @@ export function hasPermission(user: { role: RoleName; permissions?: readonly str
 /** Xodim Mini App'ni kim ko'zi bilan ko'radi. Rol o'zgarmaydi: admin huquqlari saqlanadi, faqat ekran almashadi */
 export const STAFF_VIEWS = ["admin", "student", "parent"] as const;
 export type StaffView = (typeof STAFF_VIEWS)[number];
-export const STAFF_VIEW_LABELS: Record<StaffView, string> = { admin: "Admin", student: "O'quvchi", parent: "Ota-ona" };
+export const STAFF_VIEW_LABELS: Record<StaffView, string> = { admin: "Admin", student: "Oʻquvchi", parent: "Ota-ona" };
 
 /** Ota-ona panelini istalgan o'quvchi bo'yicha ko'rish: panelda to'lovlar ham bor, shuning uchun ikkala ruxsat kerak */
 export const canPreviewParents = (user: { role: RoleName; permissions?: readonly string[] | null }) =>

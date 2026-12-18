@@ -27,16 +27,16 @@ export function BackupsPage() {
       <div className="mb-4 flex gap-3 rounded-xl border border-amber-500/25 bg-amber-50 p-3 text-sm text-amber-900">
         <ShieldAlert size={18} className="mt-0.5 shrink-0" />
         <p>
-          Baza faylida barcha o'quvchilar, telefonlar va to'lovlar bor. Faqat o'zingizning ishonchli qurilmangizga yuklang va hech kimga yubormang. Har bir
+          Baza faylida barcha oʻquvchilar, telefonlar va toʻlovlar bor. Faqat oʻzingizning ishonchli qurilmangizga yuklang va hech kimga yubormang. Har bir
           yuklab olish jurnalga yoziladi.
         </p>
       </div>
       {q.isPending && <Spinner className="text-ink-4" />}
-      {q.isError && <Empty title="Ro'yxatni olib bo'lmadi" hint={errMsg(q.error)} />}
+      {q.isError && <Empty title="Roʻyxatni olib boʻlmadi" hint={errMsg(q.error)} />}
       {q.data && !q.data.enabled && (
-        <Empty title="Zaxira papkasi ulanmagan" hint="Serverda API'ga zaxira papkasi (BACKUP_DIR) ulanmagan. Bu odatda staging'da shunday." />
+        <Empty title="Zaxira papkasi ulanmagan" hint="Serverda APIʼga zaxira papkasi (BACKUP_DIR) ulanmagan. Bu odatda stagingʻda shunday." />
       )}
-      {q.data?.enabled && q.data.files.length === 0 && <Empty Icon={Archive} title="Hali zaxira yo'q" />}
+      {q.data?.enabled && q.data.files.length === 0 && <Empty Icon={Archive} title="Hali zaxira yoʻq" />}
       <div className="space-y-3">
         {[...days].map(([day, files]) => (
           <section key={day} className="card p-4">
@@ -65,7 +65,7 @@ function DownloadButton({ file }: { file: BackupFile }) {
         setBusy(true);
         try {
           await api.downloadBackup(file.name);
-          toast(file.sizeBytes > 200 * 1024 ** 2 ? "Yuklab olish boshlandi: jarayonni brauzerning yuklamalar oynasida ko'ring" : "Yuklab olish boshlandi");
+          toast(file.sizeBytes > 200 * 1024 ** 2 ? "Yuklab olish boshlandi: jarayonni brauzerning yuklamalar oynasida koʻring" : "Yuklab olish boshlandi");
         } catch (e) {
           toast(errMsg(e), "error");
         } finally {

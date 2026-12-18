@@ -13,7 +13,7 @@ export const chatApi = {
   /** Rasm/ovoz Authorization bilan olinadi (img/audio src sarlavha yubora olmaydi) */
   media: async (id: string) => {
     const res = await fetch(`/api/admin/chat/media/${id}`, { headers: { Authorization: `Bearer ${loadSession()?.token ?? ""}` } });
-    if (!res.ok) throw new ApiError(res.status, "Faylni olib bo'lmadi");
+    if (!res.ok) throw new ApiError(res.status, "Faylni olib boʻlmadi");
     return URL.createObjectURL(await res.blob());
   },
 };

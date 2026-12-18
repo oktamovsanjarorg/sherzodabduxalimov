@@ -89,7 +89,7 @@ export function App() {
     return (
       <FullScreen
         title="Hisobingiz bloklangan"
-        text={`${(blocked ?? session.error?.message ?? "").replace(/^Hisob bloklangan:?\s*/, "") || "Ustoz hisobingizni vaqtincha yopgan."} Savol bo'lsa, ustoz yoki yordamchiga murojaat qiling.`}
+        text={`${(blocked ?? session.error?.message ?? "").replace(/^Hisob bloklangan:?\s*/, "") || "Ustoz hisobingizni vaqtincha yopgan."} Savol boʻlsa, ustoz yoki yordamchiga murojaat qiling.`}
       />
     );
   if (session.isError)

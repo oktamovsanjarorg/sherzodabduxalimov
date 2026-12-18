@@ -43,13 +43,13 @@ function Basics({ s }: { s: StudentDetail }) {
   const save = useMutation({
     mutationFn: (d: { groupId?: string | null; startedOn?: string | null }) => api.updateStudent(s.studentId, d),
     onSuccess: (_r, d) => {
-      toast("groupId" in d ? "Guruh o'zgartirildi" : "O'qishni boshlagan sana saqlandi");
+      toast("groupId" in d ? "Guruh oʻzgartirildi" : "Oʻqishni boshlagan sana saqlandi");
       refresh();
     },
     onError: (e) => toast(errMsg(e), "error"),
   });
   return (
-    <Section title="Asosiy ma'lumot">
+    <Section title="Asosiy maʼlumot">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Guruh">
           <select className="input" value={s.group?.id ?? ""} disabled={save.isPending} onChange={(e) => save.mutate({ groupId: e.target.value || null })}>
@@ -64,8 +64,8 @@ function Basics({ s }: { s: StudentDetail }) {
           </select>
         </Field>
         <Field
-          label="O'qishni boshlagan sana"
-          hint={s.startedOn ? "Birinchi to'lov davri shu sanadan boshlanadi" : "Kiritilmagan: to'lov davri va qarz hisoblanmaydi"}
+          label="Oʻqishni boshlagan sana"
+          hint={s.startedOn ? "Birinchi toʻlov davri shu sanadan boshlanadi" : "Kiritilmagan: toʻlov davri va qarz hisoblanmaydi"}
         >
           <input
             type="date"
@@ -77,16 +77,16 @@ function Basics({ s }: { s: StudentDetail }) {
         </Field>
       </div>
       <EditButton s={s} className="btn-secondary btn-sm mt-3">
-        <Pencil size={13} /> Ism, telefon va boshqa ma'lumotlar
+        <Pencil size={13} /> Ism, telefon va boshqa maʼlumotlar
       </EditButton>
     </Section>
   );
 }
 
 const MODES = [
-  ["AUTO", "Avtomatik", "Obuna yoki offline guruh bo'yicha"],
-  ["FREE", "Bepul ochiq", "To'lovsiz va tasdiqsiz hamma narsa ochiq"],
-  ["CLOSED", "Yopiq", "Pullik kontent yopiq (obuna/guruh bo'lsa ham)"],
+  ["AUTO", "Avtomatik", "Obuna yoki offline guruh boʻyicha"],
+  ["FREE", "Bepul ochiq", "Toʻlovsiz va tasdiqsiz hamma narsa ochiq"],
+  ["CLOSED", "Yopiq", "Pullik kontent yopiq (obuna/guruh boʻlsa ham)"],
 ] as const;
 
 function Access({ s }: { s: StudentDetail }) {
@@ -139,7 +139,7 @@ function Block({ s }: { s: StudentDetail }) {
     onError: (e) => toast(errMsg(e), "error"),
   });
   return (
-    <Section title="Bloklash" hint="Bloklangan o'quvchi ilovani umuman ocha olmaydi. Ma'lumotlari saqlanadi.">
+    <Section title="Bloklash" hint="Bloklangan oʻquvchi ilovani umuman ocha olmaydi. Maʼlumotlari saqlanadi.">
       {s.blocked ? (
         <div className="flex flex-wrap items-center gap-3">
           <p className="rounded-lg border border-red-500/20 bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -154,7 +154,7 @@ function Block({ s }: { s: StudentDetail }) {
           <input
             aria-label="Bloklash sababi"
             className="input h-10 sm:h-9 sm:flex-1"
-            placeholder="Sabab (ixtiyoriy, o'quvchiga ko'rinadi)"
+            placeholder="Sabab (ixtiyoriy, oʻquvchiga koʻrinadi)"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
@@ -176,7 +176,7 @@ function Delete({ s, isTeacher }: { s: StudentDetail; isTeacher: boolean }) {
   const del = useMutation({
     mutationFn: () => api.deleteStudent(s.studentId, true), // ism yozib tasdiqlangan
     onSuccess: () => {
-      toast("O'quvchi o'chirildi. Korzinkadan 30 kun ichida tiklash mumkin");
+      toast("Oʻquvchi oʻchirildi. Korzinkadan 30 kun ichida tiklash mumkin");
       qc.invalidateQueries({ queryKey: ["roster"] });
       qc.invalidateQueries({ queryKey: ["groups"] });
       navigate("/students", { replace: true });
@@ -185,32 +185,32 @@ function Delete({ s, isTeacher }: { s: StudentDetail; isTeacher: boolean }) {
   });
   if (s.telegramLinked && !isTeacher)
     return (
-      <Section title="O'chirish">
+      <Section title="Oʻchirish">
         <p className="text-sm text-ink-3">
-          Botdan foydalanayotgan o'quvchini faqat ustoz o'chira oladi. Guruhdan chiqarish uchun yuqoridagi guruh tanlovidan foydalaning.
+          Botdan foydalanayotgan oʻquvchini faqat ustoz oʻchira oladi. Guruhdan chiqarish uchun yuqoridagi guruh tanlovidan foydalaning.
         </p>
       </Section>
     );
   return (
     <Section
-      title="O'chirish"
+      title="Oʻchirish"
       hint={
         <>
-          Barcha natijalari, davomati va to'lovlari bilan korzinkaga o'tadi: 30 kun ichida Ko'proq → Korzinka'dan tiklash mumkin.
-          {s.telegramLinked && " Vaqtincha to'xtatish uchun bloklash yaxshiroq."}
+          Barcha natijalari, davomati va toʻlovlari bilan korzinkaga oʻtadi: 30 kun ichida Koʻproq → Korzinkaʼdan tiklash mumkin.
+          {s.telegramLinked && " Vaqtincha toʻxtatish uchun bloklash yaxshiroq."}
         </>
       }
     >
       <div className="flex flex-col gap-2 sm:flex-row">
         <input
-          aria-label="O'chirishni tasdiqlash"
+          aria-label="Oʻchirishni tasdiqlash"
           className="input h-10 sm:h-9 sm:flex-1"
           placeholder={`Tasdiqlash uchun "${first}" deb yozing`}
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
         />
         <button className="btn-danger btn-sm" disabled={confirm.trim().toLowerCase() !== first.toLowerCase() || del.isPending} onClick={() => del.mutate()}>
-          <Trash2 size={13} /> O'chirish
+          <Trash2 size={13} /> Oʻchirish
         </button>
       </div>
     </Section>

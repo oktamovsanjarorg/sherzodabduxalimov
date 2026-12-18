@@ -64,7 +64,7 @@ function Editor({ lesson, onChanged }: { lesson: AdminLesson; onChanged: () => v
   const del = useMutation({
     mutationFn: () => api.deleteLesson(lesson.id),
     onSuccess: () => {
-      toast("Dars o'chirildi. Korzinkadan 30 kun ichida tiklash mumkin");
+      toast("Dars oʻchirildi. Korzinkadan 30 kun ichida tiklash mumkin");
       onChanged();
       navigate("/content");
     },
@@ -80,8 +80,8 @@ function Editor({ lesson, onChanged }: { lesson: AdminLesson; onChanged: () => v
         title={lesson.title}
         actions={
           <>
-            <ConfirmButton onConfirm={() => del.mutate()} label="Dars o'chirilsinmi?" className="btn-danger">
-              <Trash2 size={16} /> O'chirish
+            <ConfirmButton onConfirm={() => del.mutate()} label="Dars oʻchirilsinmi?" className="btn-danger">
+              <Trash2 size={16} /> Oʻchirish
             </ConfirmButton>
             <button className="btn-primary hidden md:inline-flex" onClick={() => save.mutate()} disabled={save.isPending}>
               {save.isPending && <Spinner />} Saqlash
@@ -99,7 +99,7 @@ function Editor({ lesson, onChanged }: { lesson: AdminLesson; onChanged: () => v
               <summary className="cursor-pointer text-sm font-semibold text-ink-3">Yoki tashqi havola (YouTube va h.k.)</summary>
               <div className="mt-2">
                 <input className="input" placeholder="https://youtu.be/…" value={f.videoUrl} onChange={(e) => set("videoUrl", e.target.value)} />
-                <p className="mt-1 text-xs text-ink-3">Diqqat: tashqi havola himoyalanmaydi. Yuklangan video bo'lsa, havola ishlatilmaydi.</p>
+                <p className="mt-1 text-xs text-ink-3">Diqqat: tashqi havola himoyalanmaydi. Yuklangan video boʻlsa, havola ishlatilmaydi.</p>
               </div>
             </details>
           </section>
@@ -107,13 +107,13 @@ function Editor({ lesson, onChanged }: { lesson: AdminLesson; onChanged: () => v
           <section className="card p-5">
             <h2 className="mb-1 font-bold">Konspekt</h2>
             <p className="mb-3 text-xs text-ink-3">
-              Formatlash: <code># Sarlavha</code>, <code>- ro'yxat</code>, <code>**qalin**</code>, <code>*kursiv*</code>
+              Formatlash: <code># Sarlavha</code>, <code>- roʻyxat</code>, <code>**qalin**</code>, <code>*kursiv*</code>
             </p>
             <textarea
               className="textarea min-h-[280px] font-mono text-[13px]"
               value={f.content}
               onChange={(e) => set("content", e.target.value)}
-              placeholder="Dars bo'yicha qisqacha konspekt…"
+              placeholder="Dars boʻyicha qisqacha konspekt…"
             />
           </section>
         </div>
@@ -123,18 +123,18 @@ function Editor({ lesson, onChanged }: { lesson: AdminLesson; onChanged: () => v
             <Field label="Dars nomi">
               <input className="input" value={f.title} onChange={(e) => set("title", e.target.value)} />
             </Field>
-            <Field label="Davomiyligi (daqiqa)" hint={lesson.video?.durationSec ? "Bo'sh qoldirilsa, video davomiyligi olinadi" : undefined}>
+            <Field label="Davomiyligi (daqiqa)" hint={lesson.video?.durationSec ? "Boʻsh qoldirilsa, video davomiyligi olinadi" : undefined}>
               <input className="input" inputMode="numeric" value={f.durationMin} onChange={(e) => set("durationMin", e.target.value.replace(/\D/g, ""))} />
             </Field>
-            <Toggle checked={f.isFree} onChange={(v) => set("isFree", v)} label="Bepul dars" hint="Obunasiz o'quvchilar ham ko'radi" />
-            <Toggle checked={f.isPublished} onChange={(v) => set("isPublished", v)} label="Nashr qilish" hint="O'quvchilarga ko'rinadi" />
+            <Toggle checked={f.isFree} onChange={(v) => set("isFree", v)} label="Bepul dars" hint="Obunasiz oʻquvchilar ham koʻradi" />
+            <Toggle checked={f.isPublished} onChange={(v) => set("isPublished", v)} label="Nashr qilish" hint="Oʻquvchilarga koʻrinadi" />
           </section>
           <section className="card p-5 text-sm text-ink-2">
             <p className="mb-2 font-bold text-ink">Video himoyasi</p>
             <ul className="list-disc space-y-1 pl-5">
-              <li>Video shifrlanadi, yuklab olib bo'lmaydi</li>
+              <li>Video shifrlanadi, yuklab olib boʻlmaydi</li>
               <li>Burchakda «Sherzod-Abduxalimov» belgisi turadi</li>
-              <li>Havola 3 soatda eskiradi, boshqaga ulashib bo'lmaydi</li>
+              <li>Havola 3 soatda eskiradi, boshqaga ulashib boʻlmaydi</li>
             </ul>
           </section>
         </aside>
@@ -220,7 +220,7 @@ function VideoSection({ lesson, onChanged }: { lesson: AdminLesson; onChanged: (
         <div className="mb-2 flex items-center justify-between text-sm">
           <span className="truncate font-semibold">{progress.video.originalName}</span>
           <button className="btn-ghost btn-sm" onClick={() => abort.current?.abort()}>
-            <X size={14} /> To'xtatish
+            <X size={14} /> Toʻxtatish
           </button>
         </div>
         <div className="h-2 overflow-hidden rounded-full bg-surface-3">
@@ -231,7 +231,7 @@ function VideoSection({ lesson, onChanged }: { lesson: AdminLesson; onChanged: (
           {progress.speedBps > 0 && ` · ${formatBytes(progress.speedBps)}/s`}
           {eta !== null && ` · ~${eta > 90 ? `${Math.round(eta / 60)} daq` : `${eta} s`} qoldi`}
         </p>
-        <p className="mt-1 text-xs text-ink-4">Internet uzilsa, yuklash o'zi davom etadi. Sahifani yopmang.</p>
+        <p className="mt-1 text-xs text-ink-4">Internet uzilsa, yuklash oʻzi davom etadi. Sahifani yopmang.</p>
       </div>
     );
   }
@@ -255,7 +255,7 @@ function VideoSection({ lesson, onChanged }: { lesson: AdminLesson; onChanged: (
               {v.status === "PROCESSING" && `Tayyorlanmoqda: ${v.processingPct ?? 0}% (shifrlash va sifatlarga ajratish)`}
               {v.status === "UPLOADING" &&
                 `Yuklash tugallanmagan: ${formatBytes(v.receivedBytes)} / ${formatBytes(v.sizeBytes)}. Davom ettirish uchun xuddi shu faylni qayta tanlang.`}
-              {v.status === "FAILED" && `Xato: ${v.error ?? "noma'lum"}`}
+              {v.status === "FAILED" && `Xato: ${v.error ?? "nomaʼlum"}`}
             </p>
             {v.status === "PROCESSING" && (
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-3">
@@ -268,7 +268,7 @@ function VideoSection({ lesson, onChanged }: { lesson: AdminLesson; onChanged: (
               <RefreshCw size={14} /> Qayta urinish
             </button>
           )}
-          <ConfirmButton onConfirm={() => detach.mutate()} label="Video o'chirilsinmi?">
+          <ConfirmButton onConfirm={() => detach.mutate()} label="Video oʻchirilsinmi?">
             <Trash2 size={14} />
           </ConfirmButton>
         </div>
