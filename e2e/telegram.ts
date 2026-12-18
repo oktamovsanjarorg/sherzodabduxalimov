@@ -36,5 +36,8 @@ export async function openAsTelegram(page: Page, user: TgUser, path = "/") {
     openLink(url) { window.__openedLink = url; }, openTelegramLink(url) { window.__openedLink = url; },
   } };`;
   await page.route("**/assets/telegram-web-app-*.js", (r) => r.fulfill({ contentType: "text/javascript", body: stub }));
+  // Kirish chegarasi (apps/api/src/setup.ts: bitta IP'dan daqiqasiga 30 ta) testlar soni oshganda tasodifiy yiqitmasin:
+  // har Telegram foydalanuvchisi o'z "IP"sidan keladi, prod'dagidek (nginx X-Real-IP)
+  await page.setExtraHTTPHeaders({ "x-real-ip": `10.${(user.id >> 16) & 255}.${(user.id >> 8) & 255}.${user.id & 255}` });
   await page.goto(`http://127.0.0.1:5180${path}`);
 }

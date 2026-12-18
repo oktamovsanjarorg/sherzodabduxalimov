@@ -3,10 +3,10 @@
 @tailwind utilities;
 
 @layer base {
-  /* Fon neytral (oq/kulrang), yashil faqat urg'u: tugma, belgi, havola. --c-surface va --c-section o'zgarsa, lib/telegram.ts dagi CHROME ham o'zgaradi */
+  /* Sahifa foni redesign tokeni bilan bir xil (packages/ui tokens.ts: ground), yashil faqat urg'u: tugma, belgi, havola. --c-surface va --c-section o'zgarsa, lib/telegram.ts dagi CHROME ham o'zgaradi */
   :root {
     --c-bg: 255 255 255;
-    --c-surface: 243 244 246;
+    --c-surface: 225 234 227;
     --c-section: 255 255 255;
     --c-text: 17 24 39;
     --c-hint: 95 102 114;
