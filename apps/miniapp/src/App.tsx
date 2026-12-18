@@ -1,27 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useState } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
-import { AppLayout } from "./components/AppLayout";
-import { PARENT_TABS } from "./components/BottomNav";
 import { Button, EmptyState } from "@onatili/ui";
 import { LogoLoader } from "@onatili/ui/loader";
 import { keepAdminLink, StaffRedirect } from "./components/StaffRedirect";
 import { StaffViewBar } from "./components/StaffViewBar";
 import { STAFF_ROLES } from "@onatili/shared";
 import { api, ApiError } from "./lib/api";
-import { page } from "./lib/lazy-page";
 import { rememberStaff, useStaffView } from "./lib/staffView";
 import { getInitData, setOpeningAdmin } from "./lib/telegram";
+import { ParentRoutes } from "./routes/ParentRoutes";
 import { StudentRoutes } from "./routes/StudentRoutes";
 import { useAuth } from "./store/auth";
 
-const ParentHomePage = page(() => import("./pages/ParentHomePage"), "ParentHomePage");
-const ParentProfilePage = page(() => import("./pages/ParentProfilePage"), "ParentProfilePage");
-const ChatPage = page(() => import("./pages/ChatPage"), "ChatPage");
 const ParentPhonePage = lazy(() => import("./pages/ParentPhonePage").then((m) => ({ default: m.ParentPhonePage })));
 const ClaimCheckPage = lazy(() => import("./pages/ClaimCheckPage").then((m) => ({ default: m.ClaimCheckPage })));
 const StudentNamePage = lazy(() => import("./pages/StudentNamePage").then((m) => ({ default: m.StudentNamePage })));
-const ExternalResultPage = page(() => import("./pages/ExternalResultPage"), "ExternalResultPage");
 
 export function App() {
   const initData = getInitData();
@@ -65,7 +58,7 @@ export function App() {
     return (
       <>
         <StaffViewBar />
-        {staffView === "parent" ? <ParentRoutes /> : <StudentRoutes fallback={<Splash />} />}
+        {staffView === "parent" ? <ParentRoutes fallback={<Splash />} /> : <StudentRoutes fallback={<Splash />} />}
       </>
     );
   }
@@ -76,7 +69,7 @@ export function App() {
         <ParentPhonePage onSkip={() => setPhoneSkipped(true)} />
       </Suspense>
     );
-  if (user?.role === "PARENT") return <ParentRoutes />;
+  if (user?.role === "PARENT") return <ParentRoutes fallback={<Splash />} />;
   // Raqami ustoz roʻyxatidagi oʻquvchiga mos kelgan: natijalar ochilishidan oldin "Bu sizmisiz?"
   if (user?.claimCheck)
     return (
@@ -92,22 +85,6 @@ export function App() {
     );
 
   return <StudentRoutes fallback={<Splash />} />;
-}
-
-function ParentRoutes() {
-  return (
-    <Suspense fallback={<Splash />}>
-      <Routes>
-        <Route element={<AppLayout tabs={PARENT_TABS} />}>
-          <Route index element={<ParentHomePage />} />
-          <Route path="profile" element={<ParentProfilePage />} />
-        </Route>
-        <Route path="chat" element={<ChatPage />} />
-        <Route path="external/:id" element={<ExternalResultPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </Suspense>
-  );
 }
 
 function Splash() {

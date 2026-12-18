@@ -20,3 +20,6 @@ export function nearDay(ymd: string, today: string): "bugun" | "kecha" | null {
 
 /** «bugun», «kecha» yoki «16-dekabr» */
 export const dayWord = (ymd: string, today: string) => nearDay(ymd, today) ?? dayMonth(ymd);
+
+/** 2026-12-18 -> «juma» */
+export const weekdayName = (ymd: string) => (WEEKDAYS[new Date(`${ymd}T00:00:00Z`).getUTCDay()] ?? "").toLowerCase();
