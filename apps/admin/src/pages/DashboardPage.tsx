@@ -38,9 +38,9 @@ export function DashboardPage() {
         <section>
           <h2 className="section-title mb-3 px-1">Tezkor amallar</h2>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {can("STUDENTS") && <Quick to="/students?add=1" Icon={UserPlus} label="O'quvchi qo'shish" />}
+            {can("STUDENTS") && <Quick to="/students?add=1" Icon={UserPlus} label="Oʻquvchi qoʻshish" />}
             {can("GROUPS") && <Quick to="/attendance" Icon={CalendarCheck} label="Davomat" />}
-            {can("PAYMENTS") && <Quick to="/payments" Icon={Wallet} label="Pul to'ladi" />}
+            {can("PAYMENTS") && <Quick to="/payments" Icon={Wallet} label="Pul toʻladi" />}
             {can("ESSAYS") && <Quick to="/essays?tab=group" Icon={PenLine} label="Guruh essesi" />}
           </div>
         </section>
@@ -49,7 +49,7 @@ export function DashboardPage() {
       {/* Ko'rsatkichlar */}
       <section>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="section-title px-1">Ko'rsatkichlar</h2>
+          <h2 className="section-title px-1">Koʻrsatkichlar</h2>
           {can("STATS") && (
             <Link to="/stats" className="tap flex items-center gap-0.5 text-[15px] font-medium text-brand hover:opacity-70 sm:text-sm">
               Batafsil statistika <ChevronRight size={15} />
@@ -60,7 +60,7 @@ export function DashboardPage() {
           <Stat
             Icon={Users}
             value={x.students.total}
-            label="O'quvchi"
+            label="Oʻquvchi"
             hint={x.students.withoutApprovedParent ? `${x.students.withoutApprovedParent} tasida ota-ona tasdiqlanmagan` : "Hammasida ota-ona tasdiqlangan"}
           />
           <Stat

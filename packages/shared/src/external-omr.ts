@@ -33,7 +33,7 @@ export function parseOmrExport(text: string, takenAt: string | null): OmrParsed 
     .replace(/^\uFEFF/, "")
     .split(/\r?\n/)
     .filter((l) => l.trim());
-  if (lines.length < 2) throw new Error("Faylda natija yo'q");
+  if (lines.length < 2) throw new Error("Faylda natija yoʻq");
   const sep = lines[0].includes(";") ? ";" : lines[0].includes("\t") ? "\t" : ",";
   const head = splitCsv(lines[0], sep).map((h) => h.trim());
   const col = (re: RegExp) => head.findIndex((h) => re.test(h));
@@ -75,7 +75,7 @@ export function parseOmrExport(text: string, takenAt: string | null): OmrParsed 
 
   const seen = new Map<string, number>();
   const rows: ExternalRowInput[] = all.map(({ c, answers }) => {
-    const name = (c[nameCol >= 0 ? nameCol : 0] ?? "").trim() || "Noma'lum";
+    const name = (c[nameCol >= 0 ? nameCol : 0] ?? "").trim() || "Nomaʼlum";
     const correct = [...answers].filter((x) => x === "c").length;
     const blank = [...answers].filter((x) => x === "b").length;
     const base = `name:${name.toLowerCase()}`;

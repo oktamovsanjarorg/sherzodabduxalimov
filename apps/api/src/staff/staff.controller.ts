@@ -81,7 +81,7 @@ export class StaffController {
   @Patch("admin/staff/:id/permissions")
   setPermissions(@CurrentUser() user: JwtUser, @Param("id") id: string, @Body() body: unknown) {
     const p = staffPermissionsBody.safeParse(body);
-    if (!p.success) throw new BadRequestException("Ruxsatlar noto'g'ri");
+    if (!p.success) throw new BadRequestException("Ruxsatlar notoʻgʻri");
     return this.staff.setPermissions(user.sub, id, p.data.permissions);
   }
 
@@ -89,7 +89,7 @@ export class StaffController {
   @Patch("admin/invites/:username/permissions")
   setInvitePermissions(@CurrentUser() user: JwtUser, @Param("username") username: string, @Body() body: unknown) {
     const p = staffPermissionsBody.safeParse(body);
-    if (!p.success) throw new BadRequestException("Ruxsatlar noto'g'ri");
+    if (!p.success) throw new BadRequestException("Ruxsatlar notoʻgʻri");
     return this.staff.setInvitePermissions(user.sub, username, p.data.permissions);
   }
 

@@ -16,10 +16,10 @@ export const ATTENDANCE_LABELS: Record<AttendanceStatusName, string> = {
 };
 
 export const PARENT_FLAG_LABELS: Record<string, string> = {
-  same_phone: "Ota-ona raqami o'quvchining raqami bilan bir xil",
-  student_activity: "Bu akkaunt ilovada o'quvchi sifatida dars ko'rgan yoki test yechgan",
-  many_children: "Bu akkaunt 3 tadan ortiq o'quvchiga ulangan",
-  no_student_phone: "O'quvchi o'z raqamini ulashmagan",
+  same_phone: "Ota-ona raqami oʻquvchining raqami bilan bir xil",
+  student_activity: "Bu akkaunt ilovada oʻquvchi sifatida dars koʻrgan yoki test yechgan",
+  many_children: "Bu akkaunt 3 tadan ortiq oʻquvchiga ulangan",
+  no_student_phone: "Oʻquvchi oʻz raqamini ulashmagan",
 };
 
 export const groupInput = z.object({
@@ -30,7 +30,7 @@ export const groupInput = z.object({
 export type GroupInput = z.infer<typeof groupInput>;
 
 export const attendanceSaveInput = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Sana YYYY-MM-DD bo'lishi kerak"),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Sana YYYY-MM-DD boʻlishi kerak"),
   items: z
     .array(
       z.object({
@@ -44,7 +44,7 @@ export const attendanceSaveInput = z.object({
 });
 export type AttendanceSaveInput = z.infer<typeof attendanceSaveInput>;
 
-export const attendanceNotifyInput = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Sana YYYY-MM-DD bo'lishi kerak") });
+export const attendanceNotifyInput = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Sana YYYY-MM-DD boʻlishi kerak") });
 export type AttendanceNotifyResult = { notified: number; students: number; withoutParent: number };
 
 export interface AdminParentInfo {

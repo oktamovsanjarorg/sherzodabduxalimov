@@ -90,7 +90,7 @@ describe("Qo'lda to'lov va obuna (e2e)", () => {
     expect((await req("GET", "/billing", undefined, S)).json().pending.id).toBe(r.json().id);
 
     const jobs = (await queue.getJobs(["waiting", "delayed"])).map((j) => j.data.text);
-    expect(jobs.some((t) => t.includes("Yangi to'lov cheki") && t.includes("120 000"))).toBe(true);
+    expect(jobs.some((t) => t.includes("Yangi toʻlov cheki") && t.includes("120 000"))).toBe(true);
   });
 
   it("ega: chekni ko'radi, rad etadi; o'quvchi qayta yuboradi, ega tasdiqlaydi va obuna ochiladi", async () => {
@@ -104,11 +104,11 @@ describe("Qo'lda to'lov va obuna (e2e)", () => {
     expect(img.rawPayload.equals(JPEG)).toBe(true);
     expect((await req("GET", `/admin/payments/${p.id}/receipt`, undefined, S)).statusCode).toBe(403);
 
-    expect((await req("POST", `/admin/payments/${p.id}/reject`, { reason: "Summa to'liq emas" })).statusCode).toBe(200);
+    expect((await req("POST", `/admin/payments/${p.id}/reject`, { reason: "Summa toʻliq emas" })).statusCode).toBe(200);
     expect((await req("POST", `/admin/payments/${p.id}/approve`)).statusCode).toBe(409);
     const v = (await req("GET", "/billing", undefined, S)).json();
     expect(v.pending).toBeNull();
-    expect(v.history[0]).toMatchObject({ status: "REJECTED", reviewNote: "Summa to'liq emas" });
+    expect(v.history[0]).toMatchObject({ status: "REJECTED", reviewNote: "Summa toʻliq emas" });
 
     // Qayta yuborish
     await upload(`/billing/payments?planId=${planId}`, JPEG);
@@ -123,8 +123,8 @@ describe("Qo'lda to'lov va obuna (e2e)", () => {
     const me = (await req("GET", "/me", undefined, S)).json();
     expect(me.subscription).toMatchObject({ planName: `${TAG} 1 oy` });
     const jobs = (await queue.getJobs(["waiting", "delayed"])).map((j) => j.data.text);
-    expect(jobs.some((t) => t.includes("qabul qilinmadi") && t.includes("Summa to'liq emas"))).toBe(true);
-    expect(jobs.some((t) => t.includes("To'lovingiz tasdiqlandi"))).toBe(true);
+    expect(jobs.some((t) => t.includes("qabul qilinmadi") && t.includes("Summa toʻliq emas"))).toBe(true);
+    expect(jobs.some((t) => t.includes("Toʻlovingiz tasdiqlandi"))).toBe(true);
   });
 
   it("qo'lda berish faol obunani uzaytiradi; bekor qilish kirishni yopadi", async () => {

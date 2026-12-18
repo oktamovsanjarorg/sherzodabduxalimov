@@ -36,8 +36,8 @@ export function AdvisorPage() {
         <h1 className="text-[2rem] leading-none">Yordamchi</h1>
         <p className="mt-2 text-sm text-ink-3">
           {adv.shown.length === 0
-            ? "Hamma narsa joyida: hozir qiladigan ish yo'q."
-            : `${urgent.length ? `${urgent.length} ta shoshilinch` : "Shoshilinch ish yo'q"}${important ? `, ${important} ta muhim` : ""} ish bor. ✕ bilan yashiring: son oshsa yoki 7 kunda hal bo'lmasa yana chiqadi.`}
+            ? "Hamma narsa joyida: hozir qiladigan ish yoʻq."
+            : `${urgent.length ? `${urgent.length} ta shoshilinch` : "Shoshilinch ish yoʻq"}${important ? `, ${important} ta muhim` : ""} ish bor. ✕ bilan yashiring: son oshsa yoki 7 kunda hal boʻlmasa yana chiqadi.`}
         </p>
       </div>
 
@@ -66,7 +66,7 @@ export function AdvisorPage() {
 
       {busy.length > 0 && (
         <section>
-          <SectionTitle title="Bo'limlar bo'yicha" n={rest.length} />
+          <SectionTitle title="Boʻlimlar boʻyicha" n={rest.length} />
           <div className="grid items-start gap-4 lg:grid-cols-2">
             {busy.map((area) => (
               <AreaBlock key={area} area={area} items={byArea(area)} onHide={adv.hide} />

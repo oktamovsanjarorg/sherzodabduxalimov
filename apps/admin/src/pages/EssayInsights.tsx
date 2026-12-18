@@ -48,29 +48,29 @@ export function EssayStats() {
       {s && s.totals.essays > 0 && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Tile label="Yuborilgan esselar" value={s.totals.essays} hint={`${s.totals.students} ta o'quvchi`} />
+            <Tile label="Yuborilgan esselar" value={s.totals.essays} hint={`${s.totals.students} ta oʻquvchi`} />
             <Tile
               label="AI tekshirdi"
               value={s.totals.aiChecked}
               hint={s.totals.aiFailed ? `${s.totals.aiFailed} tasini tekshira olmadi` : `${s.totals.ai} ta yuborilgan`}
             />
-            <Tile label="AI o'rtacha bali" value={s.ai.avg != null ? `${formatScore(s.ai.avg)} / ${ESSAY_MAX_SCORE}` : "—"} hint={`${s.ai.count} ta baho`} />
+            <Tile label="AI oʻrtacha bali" value={s.ai.avg != null ? `${formatScore(s.ai.avg)} / ${ESSAY_MAX_SCORE}` : "—"} hint={`${s.ai.count} ta baho`} />
             <Tile
               label="Ustoz tekshiruvi"
               value={s.totals.teacherReviewed}
-              hint={`${s.totals.teacherWaiting} ta kutmoqda${s.teacher.avg != null ? ` · o'rtacha ${formatScore(s.teacher.avg)}` : ""}`}
+              hint={`${s.totals.teacherWaiting} ta kutmoqda${s.teacher.avg != null ? ` · oʻrtacha ${formatScore(s.teacher.avg)}` : ""}`}
             />
           </div>
 
           <section className="card p-4 sm:p-5">
-            <h2 className="mb-3 font-bold">Kunlar bo'yicha</h2>
+            <h2 className="mb-3 font-bold">Kunlar boʻyicha</h2>
             <DailyChart daily={s.daily} />
           </section>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <CriteriaCard title="AI bahosi: 12 band bo'yicha o'rtacha" stats={s.ai} />
+            <CriteriaCard title="AI bahosi: 12 band boʻyicha oʻrtacha" stats={s.ai} />
             {s.teacher.count > 0 ? (
-              <CriteriaCard title="Ustoz bahosi: 12 band bo'yicha o'rtacha" stats={s.teacher} />
+              <CriteriaCard title="Ustoz bahosi: 12 band boʻyicha oʻrtacha" stats={s.teacher} />
             ) : (
               <section className="card p-4 sm:p-5">
                 <h2 className="mb-3 font-bold">AI ballari taqsimoti</h2>
@@ -97,7 +97,7 @@ export function EssayStats() {
               {s.specials.length > 0 && (
                 <section className="card p-4 sm:p-5">
                   <h2 className="mb-1 font-bold">AI baholamagan holatlar</h2>
-                  <p className="mb-3 text-xs text-ink-3">Mezon bo'yicha bunday essega qat'iy 2 yoki 0 ball qo'yiladi</p>
+                  <p className="mb-3 text-xs text-ink-3">Mezon boʻyicha bunday essega qatʼiy 2 yoki 0 ball qoʻyiladi</p>
                   <ul className="space-y-1.5 text-sm">
                     {s.specials.map((x) => (
                       <li key={x.key} className="flex justify-between gap-3">
@@ -196,9 +196,9 @@ function CriteriaCard({ title, stats }: { title: string; stats: EssayScoreStats 
   return (
     <section className="card p-4 sm:p-5">
       <h2 className="mb-1 font-bold">{title}</h2>
-      <p className="mb-3 text-xs text-ink-3">Har band 2 balldan. Eng zaif 3 band sariq bilan belgilangan: darsda shularga e'tibor bering</p>
+      <p className="mb-3 text-xs text-ink-3">Har band 2 balldan. Eng zaif 3 band sariq bilan belgilangan: darsda shularga eʼtibor bering</p>
       {stats.criteria.length === 0 ? (
-        <p className="text-sm text-ink-3">Bandlar bo'yicha baholangan esse yo'q</p>
+        <p className="text-sm text-ink-3">Bandlar boʻyicha baholangan esse yoʻq</p>
       ) : (
         <ul className="space-y-2">
           {stats.criteria.map((c) => {
@@ -243,8 +243,8 @@ function Buckets({ stats }: { stats: EssayScoreStats }) {
 function TopStudents({ rows, onOpen }: { rows: AdminEssayStats["topStudents"]; onOpen: (id: string) => void }) {
   return (
     <section className="card overflow-hidden">
-      <h2 className="px-4 pt-4 font-bold sm:px-5">Eng faol o'quvchilar</h2>
-      <p className="px-4 pb-3 text-xs text-ink-3 sm:px-5">Bosing: o'quvchining barcha esselari va baholari</p>
+      <h2 className="px-4 pt-4 font-bold sm:px-5">Eng faol oʻquvchilar</h2>
+      <p className="px-4 pb-3 text-xs text-ink-3 sm:px-5">Bosing: oʻquvchining barcha esselari va baholari</p>
       <ul className="divide-y divide-line border-t border-line">
         {rows.map((r) => (
           <li key={r.id}>
@@ -285,7 +285,7 @@ function StudentEssaysModal({
   const q = useQuery({ queryKey: ["essay-log", days, "student", studentId], queryFn: () => api.essayLog(days, "", "", studentId) });
   const list = q.data;
   return (
-    <Modal wide title={st?.name ?? "O'quvchi"} onClose={onClose}>
+    <Modal wide title={st?.name ?? "Oʻquvchi"} onClose={onClose}>
       {q.isPending && <Spinner className="text-ink-4" />}
       <LogList rows={list ?? []} onOpen={setOpen} hideStudent />
       {open && <EssayDetailModal id={open} onClose={() => setOpen(null)} />}
@@ -317,13 +317,13 @@ export function EssayLog() {
     <>
       <div className="mb-4 space-y-3">
         <OfflineAgreement />
-        <p className="text-sm text-ink-3">AI baholagan esseni oching va «Baholash»ni bosing: bahoyingiz o'quvchiga boradi va AI bilan solishtiriladi.</p>
+        <p className="text-sm text-ink-3">AI baholagan esseni oching va «Baholash»ni bosing: bahoyingiz oʻquvchiga boradi va AI bilan solishtiriladi.</p>
       </div>
       <Period value={days} onChange={setDays} />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="relative min-w-[220px] flex-1 sm:max-w-sm">
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-4" />
-          <input className="input pl-9" placeholder="O'quvchi ismi, @username yoki mavzu" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className="input pl-9" placeholder="Oʻquvchi ismi, @username yoki mavzu" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <Chips
           value={mode || "ALL"}
@@ -339,7 +339,7 @@ export function EssayLog() {
         />
       </div>
       {list.isPending && <Spinner className="text-ink-4" />}
-      {rows?.length === 0 && <Empty title="Esse topilmadi" hint="Davrni kengaytiring yoki qidiruvni o'zgartiring." />}
+      {rows?.length === 0 && <Empty title="Esse topilmadi" hint="Davrni kengaytiring yoki qidiruvni oʻzgartiring." />}
       {rows && rows.length > 0 && (
         <>
           <p className="mb-2 text-xs text-ink-3">{list.data?.length === 300 ? `Oxirgi 300 tadan ${rows.length} ta esse` : `${rows.length} ta esse`}</p>
@@ -370,7 +370,7 @@ function LogList({ rows, onOpen, hideStudent }: { rows: AdminEssayLogRow[]; onOp
             )}
             <p className={`truncate text-sm ${hideStudent ? "font-semibold" : "text-ink-2"}`}>«{r.prompt}»</p>
             <p className="truncate text-xs text-ink-3">
-              {fmtShortDateTime(r.createdAt)} · {r.words != null ? `${r.words} so'z` : `${r.pages} varoq`}
+              {fmtShortDateTime(r.createdAt)} · {r.words != null ? `${r.words} soʻz` : `${r.pages} varoq`}
               {r.ai?.provider ? ` · ${r.ai.provider}` : ""}
               {r.teacher?.reviewer ? ` · tekshirdi: ${r.teacher.reviewer}` : ""}
               {r.enteredBy ? ` · kiritdi: ${r.enteredBy}` : ""}

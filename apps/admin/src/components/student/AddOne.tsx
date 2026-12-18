@@ -26,7 +26,7 @@ export function AddOneModal({ groupId, onClose }: { groupId: string; onClose: ()
         contacts: parent.phone.trim() ? [{ ...parent, name: null }] : [],
       }),
     onSuccess: (r) => {
-      toast("O'quvchi qo'shildi");
+      toast("Oʻquvchi qoʻshildi");
       qc.invalidateQueries({ queryKey: ["roster"] });
       qc.invalidateQueries({ queryKey: ["groups"] });
       qc.invalidateQueries({ queryKey: ["users"] });
@@ -36,7 +36,7 @@ export function AddOneModal({ groupId, onClose }: { groupId: string; onClose: ()
   });
   return (
     <Modal
-      title="O'quvchi qo'shish"
+      title="Oʻquvchi qoʻshish"
       onClose={onClose}
       footer={
         <>
@@ -44,7 +44,7 @@ export function AddOneModal({ groupId, onClose }: { groupId: string; onClose: ()
             Bekor qilish
           </button>
           <button className="btn-primary" disabled={d.firstName.trim().length < 2 || save.isPending} onClick={() => save.mutate()}>
-            <UserPlus size={16} /> Qo'shish
+            <UserPlus size={16} /> Qoʻshish
           </button>
         </>
       }
@@ -58,10 +58,10 @@ export function AddOneModal({ groupId, onClose }: { groupId: string; onClose: ()
             <input className="input" value={d.lastName} onChange={(e) => setD({ ...d, lastName: e.target.value })} />
           </Field>
         </div>
-        <Field label="Telefon" hint="O'quvchi botda shu raqamni ulashsa, hisobi avtomatik bog'lanadi">
+        <Field label="Telefon" hint="Oʻquvchi botda shu raqamni ulashsa, hisobi avtomatik bogʻlanadi">
           <input className="input" inputMode="tel" placeholder="90 123 45 67" value={d.phone} onChange={(e) => setD({ ...d, phone: e.target.value })} />
         </Field>
-        <Field label="Ota-ona raqami" hint="Ixtiyoriy, qo'ng'iroq uchun. Keyin kartasida yana qo'shsa bo'ladi">
+        <Field label="Ota-ona raqami" hint="Ixtiyoriy, qoʻngʻiroq uchun. Keyin kartasida yana qoʻshsa boʻladi">
           <div className="grid grid-cols-[7rem_1fr] gap-2">
             <select
               className="input px-2"
@@ -87,7 +87,7 @@ export function AddOneModal({ groupId, onClose }: { groupId: string; onClose: ()
         <Field label="Guruh">
           <GroupSelect value={d.groupId} onChange={(v) => setD({ ...d, groupId: v })} />
         </Field>
-        <Field label="O'qishni boshlagan sana" hint="Birinchi to'lov davri shu sanadan boshlanadi">
+        <Field label="Oʻqishni boshlagan sana" hint="Birinchi toʻlov davri shu sanadan boshlanadi">
           <input className="input" type="date" value={d.startedOn} onChange={(e) => setD({ ...d, startedOn: e.target.value })} />
         </Field>
       </div>

@@ -90,7 +90,7 @@ export interface AdminPlan extends PlanView {
 
 export const planInput = z.object({
   name: z.string().trim().min(2, "Nomi kamida 2 harf").max(80),
-  priceUzs: z.coerce.number().int().min(1000, "Narx kamida 1 000 so'm").max(100_000_000),
+  priceUzs: z.coerce.number().int().min(1000, "Narx kamida 1 000 soʻm").max(100_000_000),
   durationDays: z.coerce.number().int().min(1).max(730),
   description: z.string().trim().max(300).nullable().default(null),
   sortOrder: z.coerce.number().int().default(0),
@@ -103,7 +103,7 @@ export const billingSettingsInput = z.object({
   number: z
     .string()
     .transform((s) => s.replace(/\D/g, ""))
-    .refine((s) => s.length === 16, "Karta raqami 16 ta raqamdan iborat bo'lishi kerak"),
+    .refine((s) => s.length === 16, "Karta raqami 16 ta raqamdan iborat boʻlishi kerak"),
   holder: z.string().trim().min(3, "Karta egasining ismini kiriting").max(80),
   note: z.string().trim().max(300).nullable().default(null),
 });
@@ -205,17 +205,17 @@ export interface OfflineLedger {
 export const offlinePaymentInput = z
   .object({
     studentId: z.string().min(1),
-    month: z.string().regex(MONTH_RE, "Oy YYYY-MM ko'rinishida bo'lishi kerak").optional(),
-    periodStart: z.string().regex(YMD_RE, "Sana YYYY-MM-DD ko'rinishida bo'lishi kerak").optional(),
-    periodEnd: z.string().regex(YMD_RE, "Sana YYYY-MM-DD ko'rinishida bo'lishi kerak").optional(),
-    paidOn: z.string().regex(YMD_RE, "Sana YYYY-MM-DD ko'rinishida bo'lishi kerak").optional(),
+    month: z.string().regex(MONTH_RE, "Oy YYYY-MM koʻrinishida boʻlishi kerak").optional(),
+    periodStart: z.string().regex(YMD_RE, "Sana YYYY-MM-DD koʻrinishida boʻlishi kerak").optional(),
+    periodEnd: z.string().regex(YMD_RE, "Sana YYYY-MM-DD koʻrinishida boʻlishi kerak").optional(),
+    paidOn: z.string().regex(YMD_RE, "Sana YYYY-MM-DD koʻrinishida boʻlishi kerak").optional(),
     amountUzs: z.coerce.number().int().min(0).max(100_000_000).optional(),
     note: z.string().trim().max(300).nullable().default(null),
   })
   .refine((d) => d.month || d.periodStart, { message: "Oy yoki davr boshini yozing" })
   // 1-999 so'm — deyarli doim xato (prod'da «1 so'm» yozuvlari bo'lgan): to'liq summa yoki 0 (chegirma)
   .refine((d) => d.amountUzs === undefined || d.amountUzs === 0 || d.amountUzs >= 1000, {
-    message: "Summa juda kichik: so'mda to'liq yozing (masalan, 500 000)",
+    message: "Summa juda kichik: soʻmda toʻliq yozing (masalan, 500 000)",
   });
 
 export const groupFeeInput = z.object({ monthlyFeeUzs: z.coerce.number().int().min(0).max(100_000_000).nullable() });
@@ -228,7 +228,7 @@ export const studentFeeInput = z.object({
     .min(0)
     .max(100_000_000)
     .nullable()
-    .refine((n) => !n || n >= 1000, "Summa juda kichik: so'mda to'liq yozing. Bepul bo'lsa, «Bepul»ni tanlang"),
+    .refine((n) => !n || n >= 1000, "Summa juda kichik: soʻmda toʻliq yozing. Bepul boʻlsa, «Bepul»ni tanlang"),
 });
 
 /** Eslatma: faqat tanlangan qarzdorlarga (studentIds berilmasa, guruhning hamma qarzdoriga) */

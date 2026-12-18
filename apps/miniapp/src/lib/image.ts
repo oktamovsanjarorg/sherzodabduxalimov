@@ -15,7 +15,7 @@ export async function compressImage(file: File, maxSide = 1600, quality = 0.85):
   ctx.fillRect(0, 0, w, h);
   ctx.drawImage(bitmap, 0, 0, w, h);
   const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", quality));
-  if (!blob) throw new Error("Rasmni o'qib bo'lmadi");
+  if (!blob) throw new Error("Rasmni oʻqib boʻlmadi");
   return blob;
 }
 
@@ -29,7 +29,7 @@ function loadImage(file: File): Promise<HTMLImageElement> {
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error("Bu faylni rasm sifatida ochib bo'lmadi"));
+      reject(new Error("Bu faylni rasm sifatida ochib boʻlmadi"));
     };
     img.src = url;
   });

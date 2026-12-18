@@ -23,7 +23,7 @@ export class ExternalEssayService {
       select: { id: true, testScore: true, essayScore: true },
     });
     if (rows.length !== new Set(items.map((i) => i.resultId)).size) throw new NotFoundException("Natija topilmadi");
-    if (rows.some((r) => r.testScore == null)) throw new BadRequestException("Bu test Milliy sertifikat shkalasida emas: esse qo'shib bo'lmaydi");
+    if (rows.some((r) => r.testScore == null)) throw new BadRequestException("Bu test Milliy sertifikat shkalasida emas: esse qoʻshib boʻlmaydi");
     const test = new Map(rows.map((r) => [r.id, r.testScore!]));
     await this.prisma.$transaction(
       items.map((it) => {
@@ -50,7 +50,7 @@ export class ExternalEssayService {
   async fromFile(testId: string, d: { fileName: string; base64: string }) {
     const table = importTable(d);
     const parsed = parseEssayTable(table);
-    if (!parsed.rows.length) throw new BadRequestException("Faylda ism va ball topilmadi: bir ustunda ism, bitta ustunda ball bo'lsin");
+    if (!parsed.rows.length) throw new BadRequestException("Faylda ism va ball topilmadi: bir ustunda ism, bitta ustunda ball boʻlsin");
     const results = await this.prisma.externalResult.findMany({
       where: { testId },
       select: { id: true, name: true, student: { select: { user: { select: { firstName: true, lastName: true } } } } },

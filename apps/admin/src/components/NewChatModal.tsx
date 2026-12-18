@@ -17,7 +17,7 @@ export function NewChatModal({ onClose }: { onClose: () => void }) {
       <div className="mt-3 min-h-[200px]">
         {term.length < 2 && <p className="px-1 text-sm text-ink-3">Kamida 2 harf yozing.</p>}
         {people.isFetching && <Spinner className="m-4 text-ink-4" />}
-        {people.data?.length === 0 && <p className="px-1 text-sm text-ink-3">Hech kim topilmadi. Odam botga kirgan bo'lishi kerak.</p>}
+        {people.data?.length === 0 && <p className="px-1 text-sm text-ink-3">Hech kim topilmadi. Odam botga kirgan boʻlishi kerak.</p>}
         <ul className="space-y-1">
           {people.data?.map((p) => (
             <li key={p.userId}>
@@ -30,7 +30,7 @@ export function NewChatModal({ onClose }: { onClose: () => void }) {
                 className="w-full rounded-xl px-3 py-2.5 text-left hover:bg-surface-2"
               >
                 <span className="flex items-center gap-2 font-semibold">
-                  {p.name} <Badge tone={p.role === "PARENT" ? "blue" : "gray"}>{p.role === "PARENT" ? "Ota-ona" : "O'quvchi"}</Badge>
+                  {p.name} <Badge tone={p.role === "PARENT" ? "blue" : "gray"}>{p.role === "PARENT" ? "Ota-ona" : "Oʻquvchi"}</Badge>
                 </span>
                 <span className="block truncate text-xs text-ink-3">
                   {[p.about && (p.role === "PARENT" ? `Farzandi: ${p.about}` : p.about), p.username && `@${p.username}`].filter(Boolean).join(" · ")}

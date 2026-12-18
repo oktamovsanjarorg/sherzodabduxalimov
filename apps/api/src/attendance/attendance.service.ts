@@ -112,8 +112,8 @@ export class AttendanceService {
   async deleteGroup(actorId: string, id: string) {
     const g = await this.prisma.group.findUnique({ where: { id }, include: { _count: { select: { attendance: true, students: true } } } });
     if (!g) throw new NotFoundException("Guruh topilmadi");
-    if (g._count.attendance > 0) throw new ConflictException("Guruhda davomat tarixi bor. O'chirish o'rniga «Faolsizlantirish»ni bosing.");
-    if (g._count.students > 0) throw new ConflictException("Avval guruhdagi o'quvchilarni chiqaring");
+    if (g._count.attendance > 0) throw new ConflictException("Guruhda davomat tarixi bor. Oʻchirish oʻrniga «Faolsizlantirish»ni bosing.");
+    if (g._count.students > 0) throw new ConflictException("Avval guruhdagi oʻquvchilarni chiqaring");
     await this.trash.remove({ kind: "GROUP", id, title: g.name, actorId });
     await this.prisma.auditLog.create({ data: { actorId, action: "delete", entity: "Group", entityId: id, meta: { name: g.name } } });
     return { ok: true };
@@ -159,7 +159,7 @@ export class AttendanceService {
 
   async removeStudent(actorId: string, groupId: string, studentId: string) {
     const { count } = await this.prisma.studentProfile.updateMany({ where: { id: studentId, groupId }, data: { groupId: null, mode: "ONLINE" } });
-    if (!count) throw new NotFoundException("O'quvchi bu guruhda emas");
+    if (!count) throw new NotFoundException("Oʻquvchi bu guruhda emas");
     await this.prisma.auditLog.create({ data: { actorId, action: "group.remove", entity: "Group", entityId: groupId, meta: { studentId } } });
     return { ok: true };
   }
@@ -167,7 +167,7 @@ export class AttendanceService {
   // ---------------- Davomat ----------------
 
   async day(groupId: string, date: string): Promise<AttendanceDay> {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new BadRequestException("Sana noto'g'ri");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new BadRequestException("Sana notoʻgʻri");
     const g = await this.mustGroup(groupId);
     const [students, marks] = await Promise.all([this.groupStudents(groupId), this.prisma.attendance.findMany({ where: { groupId, date: toDate(date) } })]);
     const byStudent = new Map(marks.map((m) => [m.studentId, m]));
@@ -189,11 +189,11 @@ export class AttendanceService {
     await this.mustGroup(groupId);
     const date = toDate(d.date);
     const today = new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 10); // Toshkent vaqti
-    if (d.date > today) throw new BadRequestException("Kelajakdagi sana uchun davomat olib bo'lmaydi");
+    if (d.date > today) throw new BadRequestException("Kelajakdagi sana uchun davomat olib boʻlmaydi");
 
     const students = await this.prisma.studentProfile.findMany({ where: { id: { in: d.items.map((i) => i.studentId) } }, select: { id: true, groupId: true } });
     const byId = new Map(students.map((s) => [s.id, s]));
-    if (d.items.some((i) => byId.get(i.studentId)?.groupId !== groupId)) throw new BadRequestException("Ba'zi o'quvchilar bu guruhda emas");
+    if (d.items.some((i) => byId.get(i.studentId)?.groupId !== groupId)) throw new BadRequestException("Baʼzi oʻquvchilar bu guruhda emas");
 
     const prev = new Map(
       (await this.prisma.attendance.findMany({ where: { date, studentId: { in: d.items.map((i) => i.studentId) } } })).map((a) => [a.studentId, a]),
@@ -222,7 +222,7 @@ export class AttendanceService {
 
   /** Shu kun, shu guruhning hali yuborilmagan yozuvlarini tasdiqlangan ota-onalarga yuboradi */
   async notifyParents(actorId: string, groupId: string, dateStr: string): Promise<AttendanceNotifyResult> {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) throw new BadRequestException("Sana noto'g'ri");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) throw new BadRequestException("Sana notoʻgʻri");
     const g = await this.mustGroup(groupId);
     const pending = await this.prisma.attendance.findMany({
       where: { groupId, date: toDate(dateStr), notifiedAt: null },
@@ -254,7 +254,7 @@ export class AttendanceService {
   }
 
   async month(groupId: string, month: string): Promise<AttendanceMonth> {
-    if (!/^\d{4}-\d{2}$/.test(month)) throw new BadRequestException("Oy noto'g'ri (YYYY-MM)");
+    if (!/^\d{4}-\d{2}$/.test(month)) throw new BadRequestException("Oy notoʻgʻri (YYYY-MM)");
     const [y, m] = month.split("-").map(Number);
     const from = new Date(Date.UTC(y, m - 1, 1));
     const to = new Date(Date.UTC(y, m, 1));

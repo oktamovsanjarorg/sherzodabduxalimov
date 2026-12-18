@@ -17,10 +17,10 @@ export function PublishButton({ t, onDone }: { t: ExternalTestDetail; onDone: ()
     onSuccess: (r) => {
       toast(
         r.students + r.parents
-          ? `Natija ochildi, xabar yuborildi: ${r.students} o'quvchi, ${r.parents} ota-ona`
+          ? `Natija ochildi, xabar yuborildi: ${r.students} oʻquvchi, ${r.parents} ota-ona`
           : t.publishedAt
             ? "Hammaga allaqachon yuborilgan"
-            : "Natija ochildi (xabar oladigan o'quvchi yo'q)",
+            : "Natija ochildi (xabar oladigan oʻquvchi yoʻq)",
       );
       onDone();
     },
@@ -31,9 +31,9 @@ export function PublishButton({ t, onDone }: { t: ExternalTestDetail; onDone: ()
       className="btn-primary"
       disabled={(!!t.publishedAt && !waiting) || notify.isPending}
       onClick={() => notify.mutate()}
-      title="Natija o'quvchi va ota-onaga ochiladi. Xabarda natija bo'lmaydi: ilovani ochishga chaqiradi"
+      title="Natija oʻquvchi va ota-onaga ochiladi. Xabarda natija boʻlmaydi: ilovani ochishga chaqiradi"
     >
-      <Send size={15} /> {t.publishedAt ? "Xabar yuborish" : "E'lon qilish"}
+      <Send size={15} /> {t.publishedAt ? "Xabar yuborish" : "Eʼlon qilish"}
       {waiting ? ` (${waiting})` : ""}
     </button>
   );
@@ -42,7 +42,7 @@ export function PublishButton({ t, onDone }: { t: ExternalTestDetail; onDone: ()
 export function UnpublishedNote() {
   return (
     <p className="card border-amber-500/25 bg-amber-50 p-4 text-sm text-amber-900">
-      <b>O'quvchi va ota-onalar bu natijani hali ko'rmaydi.</b> Tekshirib bo'lgach «E'lon qilish»ni bosing: natija ilovada ochiladi va topilgan o'quvchilar
+      <b>Oʻquvchi va ota-onalar bu natijani hali koʻrmaydi.</b> Tekshirib boʻlgach «Eʼlon qilish»ni bosing: natija ilovada ochiladi va topilgan oʻquvchilar
       hamda ularning ota-onalariga xabar boradi.
     </p>
   );
@@ -57,7 +57,7 @@ export function RegradeButton({ t, onDone }: { t: ExternalTestDetail; onDone: ()
   const run = useMutation({
     mutationFn: () => api.externalRegrade(t.id),
     onSuccess: (r) => {
-      toast(r.raised ? `Qayta hisoblandi: ${r.total} o'quvchidan ${r.raised} tasining bali oshdi` : `Qayta hisoblandi: ${r.total} o'quvchi, ballar o'zgarmadi`);
+      toast(r.raised ? `Qayta hisoblandi: ${r.total} oʻquvchidan ${r.raised} tasining bali oshdi` : `Qayta hisoblandi: ${r.total} oʻquvchi, ballar oʻzgarmadi`);
       onDone();
     },
     onError: (e) => toast(errMsg(e), "error"),

@@ -151,9 +151,9 @@ export function Badge({ tone = "gray", children }: { tone?: keyof typeof tones; 
 export function ConfirmButton({
   onConfirm,
   children,
-  label = "O'chirilsinmi?",
+  label = "Oʻchirilsinmi?",
   className = "btn-danger btn-sm",
-  title = "O'chirish",
+  title = "Oʻchirish",
 }: {
   onConfirm: () => void;
   children: ReactNode;
@@ -183,7 +183,7 @@ export function ConfirmButton({
         Ha
       </button>
       <button className="btn-ghost btn-sm shrink-0" onClick={() => setAsk(false)}>
-        Yo'q
+        Yoʻq
       </button>
     </span>
   ) : (

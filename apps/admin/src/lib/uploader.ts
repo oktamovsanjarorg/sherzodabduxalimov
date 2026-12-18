@@ -77,7 +77,7 @@ export async function uploadVideo(file: File, onProgress: (p: UploadProgress) =>
           break;
         }
         if (e instanceof ApiError && e.status >= 400 && e.status < 500) throw e;
-        if (++attempt > 5) throw new Error("Internet bilan muammo: yuklash to'xtadi. Faylni qayta tanlasangiz, shu joydan davom etadi.");
+        if (++attempt > 5) throw new Error("Internet bilan muammo: yuklash toʻxtadi. Faylni qayta tanlasangiz, shu joydan davom etadi.");
         await sleep(Math.min(30_000, 1000 * 2 ** attempt), signal);
       }
     }

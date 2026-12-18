@@ -13,7 +13,7 @@ export function TestCard({ test }: { test: TestSummary }) {
     onSuccess: (a) => navigate(`/attempt/${a.id}`),
     onError: async (e) => {
       if (e instanceof ApiError && e.code === "SUBSCRIPTION_REQUIRED") navigate("/subscribe");
-      if (e instanceof ApiError && e.code === "TRIAL_LIMIT" && (await confirmDialog(`${e.message} Ota-ona holatini ko'rasizmi?`))) navigate("/parents");
+      if (e instanceof ApiError && e.code === "TRIAL_LIMIT" && (await confirmDialog(`${e.message} Ota-ona holatini koʻrasizmi?`))) navigate("/parents");
     },
   });
 
@@ -38,7 +38,7 @@ export function TestCard({ test }: { test: TestSummary }) {
         <span className="block text-xs text-hint">
           {meta}
           {test.inProgressAttemptId && <span className="font-semibold text-brand"> · davom ettirish</span>}
-          {test.isDraft && <span className="font-semibold text-danger"> · qoralama (faqat siz ko'rasiz)</span>}
+          {test.isDraft && <span className="font-semibold text-danger"> · qoralama (faqat siz koʻrasiz)</span>}
         </span>
       </span>
       {start.isPending ? (

@@ -81,20 +81,20 @@ const SPECIAL_TIPS: Partial<Record<EssaySpecialKey, AiEssayResult["tips"]>> = {
   TOO_SHORT: [
     {
       focus: "parts",
-      text: "Kamida 100 so'z yozing: kirish (2–3 gap), asosiy qism (ikki qarash va shaxsiy fikr, dalillar bilan) va xulosa (2–3 gap).",
+      text: "Kamida 100 soʻz yozing: kirish (2–3 gap), asosiy qism (ikki qarash va shaxsiy fikr, dalillar bilan) va xulosa (2–3 gap).",
       example: null,
     },
     { focus: "evidence", text: "Har bir qarashni bitta hayotiy misol yoki dalil bilan asoslang — bu ham hajmni, ham mazmunni oshiradi.", example: null },
   ],
-  CYRILLIC: [{ focus: "spelling", text: "Esse faqat lotin yozuvida yozilishi shart: to'liq kirillcha esse tekshirilmaydi va 0 ball oladi.", example: null }],
+  CYRILLIC: [{ focus: "spelling", text: "Esse faqat lotin yozuvida yozilishi shart: toʻliq kirillcha esse tekshirilmaydi va 0 ball oladi.", example: null }],
   OFF_TOPIC: [
     {
       focus: "views",
-      text: "Topshiriqdagi vaziyatni diqqat bilan o'qing va asosiy qism hamda xulosada aynan shu vaziyat haqida fikr yuriting.",
+      text: "Topshiriqdagi vaziyatni diqqat bilan oʻqing va asosiy qism hamda xulosada aynan shu vaziyat haqida fikr yuriting.",
       example: null,
     },
   ],
-  COPIED: [{ focus: "style", text: "Vaziyat matnini yoki boshqa manbani ko'chirmang: fikrlarni o'z so'zlaringiz bilan bayon qiling.", example: null }],
+  COPIED: [{ focus: "style", text: "Vaziyat matnini yoki boshqa manbani koʻchirmang: fikrlarni oʻz soʻzlaringiz bilan bayon qiling.", example: null }],
   ONLY_INTRO: [{ focus: "parts", text: "Kirishdan keyin asosiy qism (ikki qarash, shaxsiy fikr, dalillar) va xulosani ham yozing.", example: null }],
 };
 
@@ -124,7 +124,7 @@ export async function assessEssay(
   const handwritten = e.imageUrls.length > 0;
   let text = e.text;
   if (!text && handwritten) {
-    if (!deps.read) throw new Error("Qo'lyozmani o'qish sozlanmagan");
+    if (!deps.read) throw new Error("Qoʻlyozmani oʻqish sozlanmagan");
     const got = (await deps.read(e.imageUrls)).trim();
     if (!got || /^NO_ESSAY\b/.test(got) || (got.match(/\S+/g)?.length ?? 0) < 15) return null;
     text = got;
@@ -139,7 +139,7 @@ export async function assessEssay(
     ? {
         special: auto,
         criteria: [],
-        feedback: `${ESSAY_SPECIAL[auto].label}: mezon bo'yicha esse tekshirilmaydi va ${ESSAY_SPECIAL[auto].score} ball bilan baholanadi.${auto === "TOO_SHORT" ? ` Matningizda ${countWords(text)} ta so'z bor, kamida 100 ta kerak.` : ""}`,
+        feedback: `${ESSAY_SPECIAL[auto].label}: mezon boʻyicha esse tekshirilmaydi va ${ESSAY_SPECIAL[auto].score} ball bilan baholanadi.${auto === "TOO_SHORT" ? ` Matningizda ${countWords(text)} ta soʻz bor, kamida 100 ta kerak.` : ""}`,
         mistakes: [],
         tips: SPECIAL_TIPS[auto] ?? [],
       }
@@ -214,7 +214,7 @@ export async function gradeEssayJob(
     await send(
       e.user.telegramId,
       `🤖 <b>AI essengizni tekshirdi</b>\n«${esc(e.prompt.slice(0, 80))}»\nTaxminiy ball: <b>${formatScore(total)} / ${ESSAY_MAX_SCORE}</b>`,
-      miniAppUrl ? { text: "Natija va xatolarni ko'rish", webAppUrl: `${miniAppUrl.replace(/\/$/, "")}/essays/${essayId}` } : undefined,
+      miniAppUrl ? { text: "Natija va xatolarni koʻrish", webAppUrl: `${miniAppUrl.replace(/\/$/, "")}/essays/${essayId}` } : undefined,
     );
   return total;
 }

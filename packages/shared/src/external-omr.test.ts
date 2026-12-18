@@ -81,7 +81,7 @@ describe("Ona tili formati (49 katak)", () => {
     expect(p.sections.map((s) => s.title)).toEqual([
       "Tilshunoslik nazariyasi",
       "Adabiyot nazariyasi va adabiyot tarixi",
-      "O'qish savodxonligi",
+      "Oʻqish savodxonligi",
       "Lingvistik va badiiy tahlil",
     ]);
     expect(p.rows[0].sections.map((s) => [s.max, s.correct])).toEqual([

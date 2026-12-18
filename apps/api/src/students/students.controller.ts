@@ -158,7 +158,7 @@ export class StudentNameController {
     const { me, first, before } = await this.users.renameOwn(u.sub, name);
     if (first) await this.svc.alertNamed(u.sub);
     else if (before !== null)
-      await this.staff.alertOwners(`✏️ O'quvchi ismini o'zgartirdi: <b>${esc(before)}</b> → <b>${esc(`${name.firstName} ${name.lastName}`)}</b>`);
+      await this.staff.alertOwners(`✏️ Oʻquvchi ismini oʻzgartirdi: <b>${esc(before)}</b> → <b>${esc(`${name.firstName} ${name.lastName}`)}</b>`);
     return me;
   }
 }

@@ -1,13 +1,12 @@
+import { UZ_APOSTROPHES } from "./uz";
+
 // Ro'yxatlarda qidiruv: ism, @username, telefon va boshqa matnlar bo'yicha bir xil qoida (admin va API)
 
-/** Katta-kichik harf, apostrof turlari (o' / o‘ / oʻ) va @ farq qilmasin */
-export const searchNorm = (s: string) =>
-  s
-    .toLowerCase()
-    .replace(/[‘’ʻʼ`´]/g, "'")
-    .replace(/@/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
+/**
+ * Katta-kichik harf, apostrof turlari (o' / o‘ / oʻ, a'lo / aʼlo) va @ farq qilmasin.
+ * Interfeys oʻ bilan yoziladi, ma'lumot (ism, mavzu) esa kim qanday kiritgan bo'lsa shunday: ikkalasi teng topiladi.
+ */
+export const searchNorm = (s: string) => s.toLowerCase().replace(UZ_APOSTROPHES, "'").replace(/@/g, "").replace(/\s+/g, " ").trim();
 
 /**
  * q bo'sh bo'lsa — true. Aks holda q ning har bir so'zi maydonlardan birida bo'lishi kerak

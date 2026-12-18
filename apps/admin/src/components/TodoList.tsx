@@ -36,13 +36,13 @@ export function TodoList({ items }: { items: TodoItem[] }) {
       )}
       {rest > 0 && (
         <button className="btn-secondary w-full" onClick={() => setAll(!all)}>
-          {all ? "Kamroq ko'rsatish" : `Yana ${rest} ta ish`}
+          {all ? "Kamroq koʻrsatish" : `Yana ${rest} ta ish`}
         </button>
       )}
       {items.length === 0 && (
         <div className="card flex items-center gap-3 p-4 text-[15px] font-semibold text-emerald-700">
           <CheckCircle2 size={20} />
-          Hammasi joyida, kutayotgan ish yo'q
+          Hammasi joyida, kutayotgan ish yoʻq
         </div>
       )}
       {visible.length === 0 && gone.length > 0 && (
@@ -52,7 +52,7 @@ export function TodoList({ items }: { items: TodoItem[] }) {
       )}
       {gone.length > 0 && (
         <button className={LINK_BTN} onClick={() => restore(gone.map((i) => i.key))}>
-          Yashirilganlarni ko'rsatish ({gone.length})
+          Yashirilganlarni koʻrsatish ({gone.length})
         </button>
       )}
     </section>

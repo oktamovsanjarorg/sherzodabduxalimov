@@ -33,7 +33,7 @@ function AddStudents({ groupId, members, refresh }: Props) {
         <Search size={16} className="absolute left-3 top-3.5 text-ink-4 sm:top-3" />
         <input
           className="input pl-9"
-          placeholder="Qidirib qo'shish (botga kirganlar): ism, @username, telefon"
+          placeholder="Qidirib qoʻshish (botga kirganlar): ism, @username, telefon"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -54,7 +54,7 @@ function AddStudents({ groupId, members, refresh }: Props) {
                 <Badge tone="green">guruhda</Badge>
               ) : (
                 <button className="btn-secondary btn-sm" onClick={() => add.mutate(s.studentId)}>
-                  <UserPlus size={14} /> Qo'shish
+                  <UserPlus size={14} /> Qoʻshish
                 </button>
               )}
             </div>
@@ -72,13 +72,13 @@ function MemberList({ groupId, members, refresh }: Props) {
   return (
     <>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="label mb-0">Guruhdagi o'quvchilar ({members?.length ?? 0})</p>
+        <p className="label mb-0">Guruhdagi oʻquvchilar ({members?.length ?? 0})</p>
         {(members?.length ?? 0) > 8 && <SearchBox className="sm:w-56" value={memberQ} onChange={setMemberQ} placeholder="Guruhdan qidirish" />}
       </div>
       <ul className="divide-y divide-line rounded-xl border border-line">
-        {members?.length === 0 && <li className="p-3 text-sm text-ink-3">Hali o'quvchi yo'q</li>}
+        {members?.length === 0 && <li className="p-3 text-sm text-ink-3">Hali oʻquvchi yoʻq</li>}
         {!!members?.length && memberQ.trim() && !members.some((s) => matches(memberQ, s.name, s.username, s.phone)) && (
-          <li className="p-3 text-sm text-ink-3">«{memberQ.trim()}» bo'yicha topilmadi</li>
+          <li className="p-3 text-sm text-ink-3">«{memberQ.trim()}» boʻyicha topilmadi</li>
         )}
         {members
           ?.filter((s) => matches(memberQ, s.name, s.username, s.phone))

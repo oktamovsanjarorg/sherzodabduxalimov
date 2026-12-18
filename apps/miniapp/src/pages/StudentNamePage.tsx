@@ -35,7 +35,7 @@ export function StudentNamePage() {
           <UserRound size={32} />
         </span>
         <h1 className="mt-3 text-xl font-extrabold">Ism-familiyangizni yozing</h1>
-        <p className="mt-1 text-sm text-hint">Ustoz sizni tanishi uchun hujjatdagidek to'liq yozing. Keyin Sozlamalarda o'zgartirish mumkin.</p>
+        <p className="mt-1 text-sm text-hint">Ustoz sizni tanishi uchun hujjatdagidek toʻliq yozing. Keyin Sozlamalarda oʻzgartirish mumkin.</p>
         <form className="mt-5 w-full space-y-3" onSubmit={submit}>
           <input
             className={field}

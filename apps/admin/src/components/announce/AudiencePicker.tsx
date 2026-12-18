@@ -6,7 +6,7 @@ import { api } from "../../lib/api";
 import { SearchBox, Segmented, Toggle } from "../ui";
 
 const ROLES: { key: AnnounceRole; Icon: LucideIcon; hint: string }[] = [
-  { key: "STUDENT", Icon: GraduationCap, hint: "Botga ulangan o'quvchilar" },
+  { key: "STUDENT", Icon: GraduationCap, hint: "Botga ulangan oʻquvchilar" },
   { key: "PARENT", Icon: UsersRound, hint: "Tasdiqlangan ota-onalar" },
   { key: "ASSISTANT", Icon: Briefcase, hint: "Yordamchilar va ustozlar" },
 ];
@@ -97,8 +97,8 @@ export function AudiencePicker({
           <Toggle
             checked={!value.onlyAccepted}
             onChange={(v) => set({ onlyAccepted: !v })}
-            label="Yangi kelganlarni ham qo'shish"
-            hint="Botdan o'zi kirgan, siz hali qabul qilmagan o'quvchilar (va ularning ota-onalari)"
+            label="Yangi kelganlarni ham qoʻshish"
+            hint="Botdan oʻzi kirgan, siz hali qabul qilmagan oʻquvchilar (va ularning ota-onalari)"
           />
         </div>
       )}
@@ -122,7 +122,7 @@ export function AudiencePicker({
             ))}
           </div>
         )}
-        <SearchBox className="sm:w-full" value={q} onChange={setQ} placeholder="Ism, @username yoki telefon bo'yicha qo'shish" />
+        <SearchBox className="sm:w-full" value={q} onChange={setQ} placeholder="Ism, @username yoki telefon boʻyicha qoʻshish" />
         {q.trim().length >= 2 && (
           <ul className="mt-2 max-h-56 divide-y divide-line overflow-y-auto rounded-xl border border-line">
             {found.data?.length === 0 && <li className="px-3 py-2 text-sm text-ink-3">Topilmadi</li>}

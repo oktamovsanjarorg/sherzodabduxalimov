@@ -7,10 +7,10 @@ export type AdviceArea = "content" | "learning" | "attendance" | "essays" | "pay
 
 export const ADVICE_AREA_LABELS: Record<AdviceArea, string> = {
   content: "Kontent",
-  learning: "O'zlashtirish",
+  learning: "Oʻzlashtirish",
   attendance: "Davomat",
   essays: "Esse",
-  payments: "To'lov",
+  payments: "Toʻlov",
   parents: "Ota-onalar",
   activity: "Faollik",
 };

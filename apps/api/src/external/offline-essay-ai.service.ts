@@ -46,10 +46,10 @@ export class OfflineEssayAiService implements OnModuleDestroy {
    * Tanlanganlar berilsa, avval tekshirilgani ham qayta tekshiriladi.
    */
   async check(actorId: string, testId: string, resultIds: string[]) {
-    if (!this.aiEnabled) throw new ConflictException("AI tekshiruvi hozircha o'chirilgan");
+    if (!this.aiEnabled) throw new ConflictException("AI tekshiruvi hozircha oʻchirilgan");
     const t = await this.prisma.externalTest.findUnique({ where: { id: testId }, select: { essayPrompt: true, essayAi: true } });
     if (!t) throw new NotFoundException("Test topilmadi");
-    if (!t.essayAi) throw new BadRequestException("Bu testda AI baholashi o'chirilgan: «AI ham baholasin»ni yoqing");
+    if (!t.essayAi) throw new BadRequestException("Bu testda AI baholashi oʻchirilgan: «AI ham baholasin»ni yoqing");
     if (!t.essayPrompt) throw new BadRequestException("Avval esse mavzusini (vaziyat matnini) yozing");
     return { queued: await this.enqueue(actorId, testId, resultIds) };
   }
@@ -78,9 +78,9 @@ export class OfflineEssayAiService implements OnModuleDestroy {
     } catch {
       await this.prisma.externalEssay.updateMany({
         where: { id: { in: ids }, status: "CHECKING" },
-        data: { status: "FAILED", error: "Hozir tekshiruvga yuborib bo'lmadi. Birozdan keyin qayta urinib ko'ring." },
+        data: { status: "FAILED", error: "Hozir tekshiruvga yuborib boʻlmadi. Birozdan keyin qayta urinib koʻring." },
       });
-      throw new ServiceUnavailableException("Hozir AI tekshiruviga yuborib bo'lmadi, birozdan keyin qayta urinib ko'ring");
+      throw new ServiceUnavailableException("Hozir AI tekshiruviga yuborib boʻlmadi, birozdan keyin qayta urinib koʻring");
     }
     await this.audit(actorId, "external.essay.ai", testId, { count: ids.length });
     return ids.length;

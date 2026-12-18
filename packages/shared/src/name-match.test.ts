@@ -10,6 +10,15 @@ describe("ism solishtirish", () => {
     expect(nameMatchScore("O‘g‘iloy Qodirova", "Ogiloy Kodirova")).toBe(1);
   });
 
+  it("interfeys yozuvi (oʻ, gʻ, ʼ) va eski yozuvdagi ism bir xil: fayldagi ism bazadagi o'quvchiga bog'lanadi", () => {
+    expect(nameTokens("Gʻulom Qoʻchqorov")).toEqual(nameTokens("G'ulom Qo'chqorov"));
+    expect(nameMatchScore("Oʻgʻiloy Toʻrayeva", "O'g'iloy To'rayeva")).toBe(1);
+    expect(nameMatchScore("Maʼmura Neʼmatova", "Ma'mura Ne'matova")).toBe(1);
+    expect(nameMatchScore("Maʼmura Neʼmatova", "Ma’mura Ne`matova")).toBe(1);
+    expect(nameMatchScore("Ўғилой Қодирова", "Oʻgʻiloy Qodirova")).toBe(1);
+    expect(matches("Gʻulom Qoʻchqorov", "G'ulom Hasanov")).toBe(false); // boshqa familiya baribir boshqa
+  });
+
   it("tartib, katta-kichik harf va kichik xatoga e'tibor bermaydi", () => {
     expect(nameMatchScore("VALIYEV ali", "Ali Valiyev")).toBe(1);
     expect(matches("Nozima Karimova", "Nazima Karimova")).toBe(true);

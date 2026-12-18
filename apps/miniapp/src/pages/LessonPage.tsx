@@ -49,7 +49,7 @@ export function LessonPage() {
           <div className="card text-center">
             <p className="text-sm text-hint">{e.message}</p>
             <button className="btn-primary mt-3" onClick={() => navigate("/parents")}>
-              Ota-ona holatini ko'rish
+              Ota-ona holatini koʻrish
             </button>
           </div>
         ) : (

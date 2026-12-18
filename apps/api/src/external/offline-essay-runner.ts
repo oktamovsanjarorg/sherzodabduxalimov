@@ -77,6 +77,6 @@ export async function markOfflineEssayFailed(prisma: PrismaClient, id: string, m
   console.error(`[essay-ai] offline ${id}: ${message}`);
   await prisma.externalEssay.updateMany({
     where: { id, status: "CHECKING" },
-    data: { status: "FAILED", error: "AI tekshira olmadi. Qayta urinib ko'ring.", aiError: message.slice(0, 500) },
+    data: { status: "FAILED", error: "AI tekshira olmadi. Qayta urinib koʻring.", aiError: message.slice(0, 500) },
   });
 }

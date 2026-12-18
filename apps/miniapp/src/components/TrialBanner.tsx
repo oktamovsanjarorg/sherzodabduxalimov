@@ -23,11 +23,11 @@ export function TrialBanner({ user }: { user: Me }) {
         ? { title: "Ota-ona ulandi", hint: "Ustoz tekshirmoqda", state: "wait" }
         : { title: "Ota-onangizni ulang", hint: "Havolani ota-onangizga yuboring", state: "todo", to: "/parents" },
     paid
-      ? { title: "To'lov qilindi", hint: "Obuna faol", state: "done" }
-      : { title: "To'lov qiling", hint: "Kartaga o'tkazib, chekni yuboring", state: "todo", to: "/subscribe" },
+      ? { title: "Toʻlov qilindi", hint: "Obuna faol", state: "done" }
+      : { title: "Toʻlov qiling", hint: "Kartaga oʻtkazib, chekni yuboring", state: "todo", to: "/subscribe" },
     accepted
       ? { title: "Ustoz tasdiqladi", hint: "Hisobingiz tasdiqlangan", state: "done" }
-      : { title: "Ustoz tasdig'i", hint: "Ustoz ko'rib chiqadi, sizdan hech narsa kerak emas", state: "wait" },
+      : { title: "Ustoz tasdigʻi", hint: "Ustoz koʻrib chiqadi, sizdan hech narsa kerak emas", state: "wait" },
   ];
   const done = steps.filter((s) => s.state === "done").length;
 
@@ -35,13 +35,13 @@ export function TrialBanner({ user }: { user: Me }) {
     <section className="card mt-4 p-0">
       <div className="px-4 pb-2 pt-4">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="text-[15px] font-bold">Hisobni to'liq ochish</p>
+          <p className="text-[15px] font-bold">Hisobni toʻliq ochish</p>
           <span className="shrink-0 text-xs font-bold text-hint">
             {done} / {steps.length}
           </span>
         </div>
         <p className="mt-0.5 text-xs text-hint">
-          Hozircha har bo'limdan bir martadan foydalana olasiz
+          Hozircha har boʻlimdan bir martadan foydalana olasiz
           {used.length > 0 && <> · ishlatilgan: {used.map((k) => LABELS[k]).join(", ")}</>}
         </p>
         <div className="mt-3 h-1 overflow-hidden rounded-full bg-hint/15">

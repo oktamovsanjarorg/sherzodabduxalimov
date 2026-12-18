@@ -223,7 +223,7 @@ export class StudentsService {
       where: { role: "STUDENT", phone: { endsWith: key }, ...(exceptUserId ? { id: { not: exceptUserId } } : {}) },
       select: { firstName: true, lastName: true },
     });
-    if (same) throw new ConflictException(`Bu telefon raqami bilan o'quvchi bor: ${fullName(same)}`);
+    if (same) throw new ConflictException(`Bu telefon raqami bilan oʻquvchi bor: ${fullName(same)}`);
   }
 
   async create(actorId: string, d: StudentNewInput) {
@@ -263,8 +263,8 @@ export class StudentsService {
       .split(/\r?\n/)
       .map((l) => l.trim())
       .filter(Boolean);
-    if (!lines.length) throw new BadRequestException("Ro'yxat bo'sh");
-    if (lines.length > 300) throw new BadRequestException("Bir martada ko'pi bilan 300 ta o'quvchi");
+    if (!lines.length) throw new BadRequestException("Roʻyxat boʻsh");
+    if (lines.length > 300) throw new BadRequestException("Bir martada koʻpi bilan 300 ta oʻquvchi");
     const added: string[] = [];
     const skipped: { line: string; reason: string }[] = [];
     for (const line of lines) {
@@ -287,7 +287,7 @@ export class StudentsService {
 
   async update(actorId: string, studentId: string, d: StudentUpdateInput) {
     const sp = await this.prisma.studentProfile.findUnique({ where: { id: studentId }, include: { user: true } });
-    if (!sp) throw new NotFoundException("O'quvchi topilmadi");
+    if (!sp) throw new NotFoundException("Oʻquvchi topilmadi");
     if (d.groupId !== undefined) await this.mustGroup(d.groupId);
     const phone = d.phone !== undefined ? normUzPhone(d.phone) : undefined;
     if (phone) await this.assertPhoneFree(phone, sp.userId);
@@ -331,8 +331,8 @@ export class StudentsService {
       where: { id: studentId },
       include: { user: { select: { id: true, telegramId: true, firstName: true, lastName: true, role: true } } },
     });
-    if (!sp) throw new NotFoundException("O'quvchi topilmadi");
-    if (STAFF_ROLES.includes(sp.user.role)) throw new ConflictException("Xodimni bu yerdan o'chirib bo'lmaydi");
+    if (!sp) throw new NotFoundException("Oʻquvchi topilmadi");
+    if (STAFF_ROLES.includes(sp.user.role)) throw new ConflictException("Xodimni bu yerdan oʻchirib boʻlmaydi");
     // To'lov tarixi bor yoki botdan foydalanayotgan o'quvchini faqat ega, ismini yozib tasdiqlagach (force) o'chiradi.
     // To'lovlar yozuvi o'chadi, lekin jami summa audit jurnalida qoladi (kim, qachon, qancha)
     const [paid, offline] = await Promise.all([
@@ -341,7 +341,7 @@ export class StudentsService {
     ]);
     const hasMoney = paid._count + offline._count > 0;
     if ((hasMoney || sp.user.telegramId !== null) && !(opts.force && opts.isTeacher))
-      throw new ConflictException(opts.isTeacher ? "O'chirishni tasdiqlang: o'quvchining ismini yozing" : "Bu o'quvchini faqat ustoz o'chira oladi");
+      throw new ConflictException(opts.isTeacher ? "Oʻchirishni tasdiqlang: oʻquvchining ismini yozing" : "Bu oʻquvchini faqat ustoz oʻchira oladi");
     // Korzinkaga: natijalari, davomati, to'lovlari bilan 30 kun saqlanadi va tiklash mumkin
     await this.trash.remove({ kind: "STUDENT", id: sp.user.id, title: fullName(sp.user), actorId });
     if (sp.user.telegramId !== null) await this.prisma.pendingParent.deleteMany({ where: { telegramId: sp.user.telegramId } });
@@ -493,16 +493,16 @@ export class StudentsService {
     const matches = matchesFor(name);
     const parents = sp.parents.map((p) => `${fullName(p.parent)} (${p.status === "APPROVED" ? "tasdiqlangan" : "kutilmoqda"})`).join(", ");
     const text = [
-      `🆕 <b>Yangi o'quvchi: ${esc(name)}</b>`,
+      `🆕 <b>Yangi oʻquvchi: ${esc(name)}</b>`,
       sp.user.username && `Telegram: @${esc(sp.user.username)}`,
       sp.user.phone && `Telefon: ${esc(sp.user.phone)}`,
       `Ota-ona: ${parents ? esc(parents) : "ulanmagan"}`,
-      matches.length ? "\nRo'yxatingizda shunga o'xshash ism bor. O'sha odam bo'lsa, «Bog'lash»ni bosing." : "\nRo'yxatingizda bunday ism topilmadi.",
+      matches.length ? "\nRoʻyxatingizda shunga oʻxshash ism bor. Oʻsha odam boʻlsa, «Bogʻlash»ni bosing." : "\nRoʻyxatingizda bunday ism topilmadi.",
     ]
       .filter(Boolean)
       .join("\n");
     const rich = staffCardHtml({
-      title: "🆕 Yangi o'quvchi",
+      title: "🆕 Yangi oʻquvchi",
       subject: esc(name),
       rows: [
         ["Telegram", sp.user.username && `@${esc(sp.user.username)}`],
@@ -510,18 +510,18 @@ export class StudentsService {
         ["Ota-ona", parents ? esc(parents) : "ulanmagan"],
       ],
       notes: [
-        matches.length ? "Ro'yxatingizda shunga o'xshash ism bor. O'sha odam bo'lsa, <b>«Bog'lash»</b>ni bosing." : "Ro'yxatingizda bunday ism topilmadi.",
+        matches.length ? "Roʻyxatingizda shunga oʻxshash ism bor. Oʻsha odam boʻlsa, <b>«Bogʻlash»</b>ni bosing." : "Roʻyxatingizda bunday ism topilmadi.",
       ],
-      footer: "Guruhni tanlang yoki o'quvchini bog'lang",
+      footer: "Guruhni tanlang yoki oʻquvchini bogʻlang",
     });
     const groupButtons = groups.map((g) => ({ text: `➕ ${g.name}`, data: `st:g:${studentId}:${g.id}` }));
     const keyboard: Keyboard = [
       ...matches.map((m) => [
-        { text: `🔗 Bog'lash: ${m.name}${m.groupName ? ` · ${m.groupName}` : ""}`, data: `c|st:l:${studentId}:${m.studentId}`, style: "primary" as const },
+        { text: `🔗 Bogʻlash: ${m.name}${m.groupName ? ` · ${m.groupName}` : ""}`, data: `c|st:l:${studentId}:${m.studentId}`, style: "primary" as const },
       ]),
       ...Array.from({ length: Math.ceil(groupButtons.length / 2) }, (_, i) => groupButtons.slice(i * 2, i * 2 + 2)),
       [
-        { text: "🌐 Online o'quvchi", data: `st:o:${studentId}` },
+        { text: "🌐 Online oʻquvchi", data: `st:o:${studentId}` },
         { text: "🚫 Begona", data: `c|st:b:${studentId}`, style: "danger" },
       ],
     ];
@@ -540,7 +540,7 @@ export class StudentsService {
   private async clearNotice(studentId: string, result: string, name?: string) {
     const n =
       name ?? (await this.prisma.studentProfile.findUnique({ where: { id: studentId }, select: { user: true } }).then((p) => (p ? fullName(p.user) : "")));
-    await this.notices.clear("st", studentId, result, `🆕 Yangi o'quvchi: <b>${esc(n ?? "")}</b>`);
+    await this.notices.clear("st", studentId, result, `🆕 Yangi oʻquvchi: <b>${esc(n ?? "")}</b>`);
   }
 
   /** Ustoz: botdan kirgan o'quvchi o'zi kiritgan yozuvdagi odam ekanini tasdiqladi */
@@ -553,8 +553,8 @@ export class StudentsService {
         }),
       ),
     );
-    if (!real || !placeholder) throw new NotFoundException("O'quvchi topilmadi");
-    if (real.user.role !== "STUDENT" || real.user.telegramId === null) throw new BadRequestException("Bu o'quvchi botga kirmagan");
+    if (!real || !placeholder) throw new NotFoundException("Oʻquvchi topilmadi");
+    if (real.user.role !== "STUDENT" || real.user.telegramId === null) throw new BadRequestException("Bu oʻquvchi botga kirmagan");
     if (placeholder.user.role !== "STUDENT" || placeholder.user.telegramId !== null)
       throw new ConflictException("Bu yozuv allaqachon boshqa Telegram hisobiga ulangan");
     await this.mergeInto(placeholder.user.id, real.user.id, actorId);
@@ -576,9 +576,9 @@ export class StudentsService {
         }),
       ),
     );
-    if (!keep || !drop) throw new NotFoundException("O'quvchi topilmadi");
+    if (!keep || !drop) throw new NotFoundException("Oʻquvchi topilmadi");
     if ([keep, drop].some((s) => s.user.role !== "STUDENT" || s.user.telegramId === null))
-      throw new BadRequestException("Ikkala hisob ham botga kirgan o'quvchi bo'lishi kerak");
+      throw new BadRequestException("Ikkala hisob ham botga kirgan oʻquvchi boʻlishi kerak");
     await this.prisma.$transaction(async (tx) => {
       await mergeDuplicate(tx, { userId: keep.user.id, studentId: keep.id }, { userId: drop.user.id, studentId: drop.id });
       await tx.auditLog.create({
@@ -604,18 +604,18 @@ export class StudentsService {
       where: { id: studentId },
       data: { acceptedAt: new Date(), ...(groupId ? { groupId, mode: "OFFLINE" as const } : {}) },
     });
-    if (!count) throw new NotFoundException("O'quvchi topilmadi");
+    if (!count) throw new NotFoundException("Oʻquvchi topilmadi");
     if (groupId) await fillStartedOn(this.prisma, [studentId]);
     await this.prisma.auditLog.create({ data: { actorId, action: "student.accept", entity: "StudentProfile", entityId: studentId, meta: { groupId } } });
     const group = groupId ? (await this.prisma.group.findUnique({ where: { id: groupId }, select: { name: true } }))?.name : null;
-    await this.clearNotice(studentId, group ? `✅ ${group} guruhiga qo'shildi` : "✅ Online o'quvchi sifatida qoldi");
+    await this.clearNotice(studentId, group ? `✅ ${group} guruhiga qoʻshildi` : "✅ Online oʻquvchi sifatida qoldi");
     return { ok: true };
   }
 
   /** Ilovaga kirish rejimi: AUTO (obuna/guruh), FREE (bepul ochiq), CLOSED (yopiq) */
   async setAccess(actorId: string, studentId: string, mode: "AUTO" | "FREE" | "CLOSED") {
     const { count } = await this.prisma.studentProfile.updateMany({ where: { id: studentId }, data: { accessMode: mode } });
-    if (!count) throw new NotFoundException("O'quvchi topilmadi");
+    if (!count) throw new NotFoundException("Oʻquvchi topilmadi");
     await this.prisma.auditLog.create({ data: { actorId, action: "student.access", entity: "StudentProfile", entityId: studentId, meta: { mode } } });
     return this.detail(studentId, true);
   }
@@ -623,7 +623,7 @@ export class StudentsService {
   /** Bloklangan o'quvchi ilovani ocha olmaydi (tokeni ham darhol ishlamay qoladi) */
   async setBlocked(actorId: string, studentId: string, blocked: boolean, reason: string | null) {
     const sp = await this.prisma.studentProfile.findUnique({ where: { id: studentId }, select: { userId: true } });
-    if (!sp) throw new NotFoundException("O'quvchi topilmadi");
+    if (!sp) throw new NotFoundException("Oʻquvchi topilmadi");
     await this.prisma.user.update({ where: { id: sp.userId }, data: { isBlocked: blocked, blockedReason: blocked ? reason : null } });
     await this.prisma.auditLog.create({
       data: { actorId, action: blocked ? "student.block" : "student.unblock", entity: "StudentProfile", entityId: studentId, meta: { reason } },
@@ -634,8 +634,8 @@ export class StudentsService {
 
   async resetInvite(studentId: string) {
     const sp = await this.prisma.studentProfile.findUnique({ where: { id: studentId }, include: { user: { select: { telegramId: true } } } });
-    if (!sp) throw new NotFoundException("O'quvchi topilmadi");
-    if (sp.user.telegramId !== null) throw new ConflictException("O'quvchi allaqachon botga ulangan");
+    if (!sp) throw new NotFoundException("Oʻquvchi topilmadi");
+    if (sp.user.telegramId !== null) throw new ConflictException("Oʻquvchi allaqachon botga ulangan");
     const c = code();
     await this.prisma.studentProfile.update({ where: { id: studentId }, data: { inviteCode: c } });
     return { inviteUrl: this.inviteUrl(c) };
@@ -653,7 +653,7 @@ export class StudentsService {
         contacts: contactsInclude,
       },
     });
-    if (!sp || !sp.user) throw new NotFoundException("O'quvchi topilmadi");
+    if (!sp || !sp.user) throw new NotFoundException("Oʻquvchi topilmadi");
     const userId = sp.user.id;
     const months = [0, 1, 2, 3, 4, 5].map((i) => {
       const d = new Date(`${month}-15T00:00:00Z`);
@@ -890,7 +890,7 @@ export class StudentsService {
       const app = this.env.MINIAPP_URL?.replace(/\/$/, "");
       await this.notify.sendWithButton(
         u?.telegramId ?? null,
-        `📝 <b>Ustozingiz ${graded} ta essengizni tekshirgan</b>\nBall, izohlar va varoqlaringizni ilovada ko'ring.`,
+        `📝 <b>Ustozingiz ${graded} ta essengizni tekshirgan</b>\nBall, izohlar va varoqlaringizni ilovada koʻring.`,
         app ? { text: "Esselarim", webAppUrl: `${app}/essays` } : undefined,
       );
     }

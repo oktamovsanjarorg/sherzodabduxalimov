@@ -17,7 +17,7 @@ export const pctTone = (p: number) => (p >= 80 ? "bg-success/15 text-success" : 
 export function AttendanceSection({ d }: { d: ChildDetail }) {
   const [all, setAll] = useState(false);
   const recs = d.attendance.records;
-  if (!recs.length) return <Empty Icon={CalendarCheck} title="Hali davomat olinmagan" hint="Darsdan keyin ustoz belgilagan kunlar shu yerda ko'rinadi." />;
+  if (!recs.length) return <Empty Icon={CalendarCheck} title="Hali davomat olinmagan" hint="Darsdan keyin ustoz belgilagan kunlar shu yerda koʻrinadi." />;
   const shown = all ? recs : recs.slice(0, 12);
   return (
     <>
@@ -35,7 +35,7 @@ export function AttendanceSection({ d }: { d: ChildDetail }) {
       </ul>
       {!all && recs.length > shown.length && (
         <button className="tap mt-2 w-full py-2 text-sm font-bold text-brand" onClick={() => setAll(true)}>
-          Hammasini ko'rsatish ({recs.length})
+          Hammasini koʻrsatish ({recs.length})
         </button>
       )}
     </>
@@ -44,7 +44,7 @@ export function AttendanceSection({ d }: { d: ChildDetail }) {
 
 export function TestsSection({ d }: { d: ChildDetail }) {
   if (!d.tests.length && !d.pendingTests.length)
-    return <Empty Icon={FileSpreadsheet} title="Hali test natijasi yo'q" hint="Ustoz offline test natijalarini e'lon qilganda shu yerda chiqadi." />;
+    return <Empty Icon={FileSpreadsheet} title="Hali test natijasi yoʻq" hint="Ustoz offline test natijalarini eʼlon qilganda shu yerda chiqadi." />;
   return (
     <>
       {d.pendingTests.length > 0 && (
@@ -75,7 +75,7 @@ function TestList({ d }: { d: ChildDetail }) {
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold">{t.title}</span>
               <span className="block text-xs text-hint">
-                {[t.takenAt && formatDate(t.takenAt), `${t.correct}/${t.questionCount} to'g'ri`, `${t.rank}-o'rin / ${t.participants}`]
+                {[t.takenAt && formatDate(t.takenAt), `${t.correct}/${t.questionCount} toʻgʻri`, `${t.rank}-oʻrin / ${t.participants}`]
                   .filter(Boolean)
                   .join(" · ")}
               </span>
@@ -104,7 +104,7 @@ function EssayItem({ e }: { e: ChildEssay }) {
           <span className="block text-xs text-hint">
             {e.kind === "test" ? "Offline test yozma ishi" : "Esse"} · {formatDate(e.date)}
           </span>
-          {e.source === "ai" && <span className="mt-1 block text-xs font-semibold text-amber-600">AI taxmini · ustoz hali ko'rmagan</span>}
+          {e.source === "ai" && <span className="mt-1 block text-xs font-semibold text-amber-600">AI taxmini · ustoz hali koʻrmagan</span>}
         </span>
         <span className={`rounded-full px-2.5 py-1 text-xs font-extrabold ${e.source === "ai" ? "bg-hint/15 text-hint" : pctTone((e.score / e.max) * 100)}`}>
           {formatScore(e.score)}/{e.max}
@@ -138,7 +138,7 @@ function EssayItem({ e }: { e: ChildEssay }) {
 
 export function EssaysSection({ d }: { d: ChildDetail }) {
   if (!d.essays.length)
-    return <Empty Icon={PenLine} title="Hali baholangan esse yo'q" hint="Farzandingiz yozgan esselar, ustoz bahosi va izohi shu yerda ko'rinadi." />;
+    return <Empty Icon={PenLine} title="Hali baholangan esse yoʻq" hint="Farzandingiz yozgan esselar, ustoz bahosi va izohi shu yerda koʻrinadi." />;
   return (
     <ul className="space-y-2">
       {d.essays.map((e) => (
@@ -151,24 +151,24 @@ export function EssaysSection({ d }: { d: ChildDetail }) {
 export function PaymentsSection({ d }: { d: ChildDetail }) {
   const { offline, subscription } = d.payments;
   if (!offline && !subscription)
-    return <Empty Icon={Wallet} title="To'lov ma'lumoti yo'q" hint="Farzandingiz offline guruhda bo'lsa, oylik to'lovlar shu yerda ko'rinadi." />;
+    return <Empty Icon={Wallet} title="Toʻlov maʼlumoti yoʻq" hint="Farzandingiz offline guruhda boʻlsa, oylik toʻlovlar shu yerda koʻrinadi." />;
   return (
     <div className="space-y-3">
       {offline && (
         <div className="card">
           {!!offline.feeUzs && (
             <p className="text-sm text-hint">
-              Oylik to'lov: <b className="text-text">{formatSum(offline.feeUzs)} so'm</b>
+              Oylik toʻlov: <b className="text-text">{formatSum(offline.feeUzs)} soʻm</b>
             </p>
           )}
           {offline.feeUzs === 0 ? (
-            <p className="font-extrabold text-success">Bepul o'qiydi</p>
+            <p className="font-extrabold text-success">Bepul oʻqiydi</p>
           ) : offline.overdueDays ? (
-            <p className="mt-1 font-extrabold text-danger">To'lov {offline.overdueDays} kun kechikmoqda</p>
+            <p className="mt-1 font-extrabold text-danger">Toʻlov {offline.overdueDays} kun kechikmoqda</p>
           ) : offline.coveredUntil ? (
-            <p className="mt-1 font-extrabold text-success">{ymd(offline.coveredUntil)} gacha to'langan</p>
+            <p className="mt-1 font-extrabold text-success">{ymd(offline.coveredUntil)} gacha toʻlangan</p>
           ) : (
-            <p className="mt-1 text-sm text-hint">To'lov ma'lumoti hali kiritilmagan. Savol bo'lsa, ustozga yozing.</p>
+            <p className="mt-1 text-sm text-hint">Toʻlov maʼlumoti hali kiritilmagan. Savol boʻlsa, ustozga yozing.</p>
           )}
         </div>
       )}
@@ -186,9 +186,9 @@ export function PaymentsSection({ d }: { d: ChildDetail }) {
             <li key={h.period} className="flex items-center justify-between gap-3 py-2.5 text-sm">
               <span>
                 <span className="block font-semibold">{h.period}</span>
-                <span className="block text-xs text-hint">To'langan kun: {ymd(h.paidOn)}</span>
+                <span className="block text-xs text-hint">Toʻlangan kun: {ymd(h.paidOn)}</span>
               </span>
-              <span className="font-extrabold tabular-nums">{formatSum(h.amountUzs)} so'm</span>
+              <span className="font-extrabold tabular-nums">{formatSum(h.amountUzs)} soʻm</span>
             </li>
           ))}
         </ul>

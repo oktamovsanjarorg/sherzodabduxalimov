@@ -19,12 +19,12 @@ import { HwEssays } from "./HwEssays";
 import { OfflineEssays } from "./OfflineEssays";
 
 const SUBTITLES = {
-  hw: "O'quvchi varoqqa yozib rasmini yuborgan va ustoz tekshiruvi uchun to'lagan esselar. Baho bot orqali o'quvchiga boradi.",
-  group: "Guruhga bitta mavzu: har o'quvchining qog'ozdagi varog'ini suratga oling. AI'ga yuborasiz yoki o'zingiz baholaysiz.",
-  offline: "Qog'ozda o'tkazilgan Milliy testning yozma ishlari: varoqni suratga oling, AI taxminiy baho beradi, ballni siz tasdiqlaysiz.",
-  mock: "Ilovadagi (online) mock testlarda yozilgan esselar. Ball qo'yilgach, o'quvchiga umumiy natija va daraja bot orqali yuboriladi.",
-  log: "Botda yuborilgan va siz kiritgan barcha esselar: kim yubordi, AI va ustoz qancha ball qo'ydi. Bosing: har band bo'yicha baho, xatolar va tavsiyalar.",
-  stats: "Esselar soni, o'rtacha ball va o'quvchilar qaysi bandlarda zaif.",
+  hw: "Oʻquvchi varoqqa yozib rasmini yuborgan va ustoz tekshiruvi uchun toʻlagan esselar. Baho bot orqali oʻquvchiga boradi.",
+  group: "Guruhga bitta mavzu: har oʻquvchining qogʻozdagi varogʻini suratga oling. AIʼga yuborasiz yoki oʻzingiz baholaysiz.",
+  offline: "Qogʻozda oʻtkazilgan Milliy testning yozma ishlari: varoqni suratga oling, AI taxminiy baho beradi, ballni siz tasdiqlaysiz.",
+  mock: "Ilovadagi (online) mock testlarda yozilgan esselar. Ball qoʻyilgach, oʻquvchiga umumiy natija va daraja bot orqali yuboriladi.",
+  log: "Botda yuborilgan va siz kiritgan barcha esselar: kim yubordi, AI va ustoz qancha ball qoʻydi. Bosing: har band boʻyicha baho, xatolar va tavsiyalar.",
+  stats: "Esselar soni, oʻrtacha ball va oʻquvchilar qaysi bandlarda zaif.",
 } as const;
 
 type Source = keyof typeof SUBTITLES;
@@ -70,7 +70,7 @@ export function EssaysPage() {
               ["group", "Guruh essesi"],
               ["offline", "Offline esse"],
               ["log", "Barcha esselar"],
-              ["hw", <>Qo'lyozma{count(by?.hw)}</>],
+              ["hw", <>Qoʻlyozma{count(by?.hw)}</>],
               ["mock", <>Online esse{count(by?.mock)}</>],
               ["stats", "Statistika"],
             ] as const
@@ -117,7 +117,7 @@ function MockEssays() {
         <SearchBox value={q} onChange={setQ} placeholder="Ism, @username yoki test" />
       </div>
       {list.isPending && <Spinner className="text-ink-4" />}
-      {list.data?.length === 0 && <Empty Icon={PenLine} title={tab === "pending" ? "Tekshiriladigan esse yo'q" : "Hali esse tekshirilmagan"} />}
+      {list.data?.length === 0 && <Empty Icon={PenLine} title={tab === "pending" ? "Tekshiriladigan esse yoʻq" : "Hali esse tekshirilmagan"} />}
       {!!list.data?.length && !shown.length && <NoMatch q={q} onClear={() => setQ("")} />}
       <div className="space-y-2">
         {shown.map((e) => (
@@ -129,7 +129,7 @@ function MockEssays() {
             <div className="min-w-0 flex-1">
               <p className="truncate font-bold">{e.student.name}</p>
               <p className="truncate text-xs text-ink-3">
-                {e.testTitle} · {e.words} ta so'z · {fmtShortDateTime(e.submittedAt)}
+                {e.testTitle} · {e.words} ta soʻz · {fmtShortDateTime(e.submittedAt)}
               </p>
             </div>
             {e.points !== null ? (
@@ -182,7 +182,7 @@ function ReviewModal({ essay, onClose }: { essay: AdminEssay; onClose: () => voi
     onSuccess: async () => {
       if (voice)
         await api.uploadMockVoice(essay.attemptId, essay.questionId, voice).catch((e) => toast(`Baho saqlandi, lekin ovoz yuborilmadi: ${errMsg(e)}`, "error"));
-      toast(`Saqlandi${voice ? " · ovozli izoh bilan" : ""}. O'quvchiga yuborildi`);
+      toast(`Saqlandi${voice ? " · ovozli izoh bilan" : ""}. Oʻquvchiga yuborildi`);
       qc.invalidateQueries({ queryKey: ["essays"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
       onClose();
@@ -215,7 +215,7 @@ function ReviewModal({ essay, onClose }: { essay: AdminEssay; onClose: () => voi
         <div>
           <div className="mb-1 flex items-center justify-between">
             <span className="label mb-0">Esse</span>
-            <span className="text-xs font-semibold text-ink-3">{essay.words} ta so'z</span>
+            <span className="text-xs font-semibold text-ink-3">{essay.words} ta soʻz</span>
           </div>
           {essay.milliy ? (
             <div className="max-h-[55vh] overflow-y-auto">
@@ -239,7 +239,7 @@ function ReviewModal({ essay, onClose }: { essay: AdminEssay; onClose: () => voi
             <p className="text-sm font-bold">
               Jami: {formatScore(rubricTotal(rubric))} / 24 → 75 ballik shkalada {essayTo75(rubricTotal(rubric))}
             </p>
-            <Field label="Taqriz (o'quvchiga yuboriladi)">
+            <Field label="Taqriz (oʻquvchiga yuboriladi)">
               <textarea
                 className="textarea min-h-[110px]"
                 value={comment}
@@ -278,7 +278,7 @@ function ReviewModal({ essay, onClose }: { essay: AdminEssay; onClose: () => voi
                 ))}
               </div>
             </Field>
-            <Field label="Izoh (o'quvchiga yuboriladi)">
+            <Field label="Izoh (oʻquvchiga yuboriladi)">
               <textarea
                 className="textarea min-h-[110px]"
                 value={comment}
@@ -289,7 +289,7 @@ function ReviewModal({ essay, onClose }: { essay: AdminEssay; onClose: () => voi
           </div>
         )}
         {!essay.milliy && points.trim() !== "" && !valid && (
-          <p className="text-sm font-semibold text-red-600">Ball 0 dan {formatScore(essay.maxPoints)} gacha bo'lishi kerak</p>
+          <p className="text-sm font-semibold text-red-600">Ball 0 dan {formatScore(essay.maxPoints)} gacha boʻlishi kerak</p>
         )}
       </div>
     </Modal>

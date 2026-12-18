@@ -15,12 +15,12 @@ export function LessonsPage() {
     <div className="mx-auto page-w">
       <p className="px-1 text-[11px] font-bold uppercase tracking-[0.16em] text-hint">Kurs</p>
       <h1 className="px-1 text-[1.7rem] leading-none">Videodarslar</h1>
-      <p className="mb-4 mt-2 px-1 text-sm text-hint">Mavzular bo'yicha</p>
+      <p className="mb-4 mt-2 px-1 text-sm text-hint">Mavzular boʻyicha</p>
 
       {courses.isPending && <ListSkeleton />}
-      {courses.isError && <p className="card text-sm text-danger">Yuklab bo'lmadi: {courses.error.message}</p>}
+      {courses.isError && <p className="card text-sm text-danger">Yuklab boʻlmadi: {courses.error.message}</p>}
       {courses.data && !courses.data.some((c) => c.topics.some((t) => t.lessons.length)) && (
-        <Empty Icon={PlayCircle} title="Hozircha dars yo'q" hint="Ustoz dars qo'shgach shu yerda chiqadi." />
+        <Empty Icon={PlayCircle} title="Hozircha dars yoʻq" hint="Ustoz dars qoʻshgach shu yerda chiqadi." />
       )}
       {courses.data?.map((c) => (
         <CourseBlock key={c.id} course={c} showTitle={courses.data.length > 1} />

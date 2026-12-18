@@ -37,7 +37,7 @@ export function ParentProfilePage() {
             key: c.id,
             Icon: GraduationCap,
             label: c.name,
-            hint: c.status === "PENDING" ? "Ustoz tasdiqlashi kutilmoqda" : (c.groupName ?? "Online o'quvchi"),
+            hint: c.status === "PENDING" ? "Ustoz tasdiqlashi kutilmoqda" : (c.groupName ?? "Online oʻquvchi"),
             onClick: () => {
               pickChild(c.id);
               navigate("/");
@@ -45,12 +45,12 @@ export function ParentProfilePage() {
           }))}
         />
       ) : (
-        <p className="card text-sm text-hint">Farzandingiz ilovadagi «Ota-onam» bo'limidan yuborgan havolani oching.</p>
+        <p className="card text-sm text-hint">Farzandingiz ilovadagi «Ota-onam» boʻlimidan yuborgan havolani oching.</p>
       )}
 
       <SectionTitle>Aloqa</SectionTitle>
       <MenuList
-        items={[{ key: "chat", Icon: MessageCircle, label: "Ustozga yozish", hint: "Davomat, to'lov yoki darslar haqida", onClick: () => navigate("/chat") }]}
+        items={[{ key: "chat", Icon: MessageCircle, label: "Ustozga yozish", hint: "Davomat, toʻlov yoki darslar haqida", onClick: () => navigate("/chat") }]}
       />
 
       <SectionTitle>Hisob</SectionTitle>

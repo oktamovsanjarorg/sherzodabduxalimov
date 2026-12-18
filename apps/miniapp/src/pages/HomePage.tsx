@@ -58,7 +58,7 @@ export function HomePage() {
 
       <SectionTitle>Tezkor kirish</SectionTitle>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <QuickAction Icon={PlayCircle} label="Videodarslar" hint="Mavzular bo'yicha" onClick={go("/lessons")} />
+        <QuickAction Icon={PlayCircle} label="Videodarslar" hint="Mavzular boʻyicha" onClick={go("/lessons")} />
         <QuickAction Icon={ListChecks} label="Mavzu testlari" hint="Mustahkamlash" onClick={go("/tests")} />
         <QuickAction Icon={ClipboardCheck} label="Mock test" hint="Milliy sertifikat" onClick={go("/mocks")} />
         <QuickAction Icon={FileText} label="Esse yozish" hint="AI yoki ustoz tekshiradi" onClick={go("/essays")} />
@@ -68,7 +68,7 @@ export function HomePage() {
       <div className="card grid grid-cols-3 divide-x divide-hint/15 text-center">
         <Stat value={s ? String(s.lessonsCompleted) : "…"} label="Dars" />
         <Stat value={s ? String(s.testsTaken) : "…"} label="Test" />
-        <Stat value={s?.averagePercent != null ? `${s.averagePercent}%` : "—"} label="O'rtacha" />
+        <Stat value={s?.averagePercent != null ? `${s.averagePercent}%` : "—"} label="Oʻrtacha" />
       </div>
     </div>
   );

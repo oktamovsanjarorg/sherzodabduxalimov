@@ -82,11 +82,11 @@ export function EssayPage() {
               hint="Tekshirilgach bot orqali xabar keladi."
             />
           )}
-          {stuck && <Failed e={{ ...e, error: "Tekshiruv juda uzoq cho'zildi. Qayta yuborib ko'ring." }} onChange={set} />}
+          {stuck && <Failed e={{ ...e, error: "Tekshiruv juda uzoq choʻzildi. Qayta yuborib koʻring." }} onChange={set} />}
           {e.status === "AI_CHECKING" && !stuck && (
             <Waiting
               icon={<Loader2 size={36} className="mx-auto animate-spin text-brand" />}
-              title={e.pages && !e.text ? "AI qo'lyozmani o'qimoqda…" : "AI tekshirmoqda…"}
+              title={e.pages && !e.text ? "AI qoʻlyozmani oʻqimoqda…" : "AI tekshirmoqda…"}
               hint={`Odatda ${e.pages ? "30–60" : "10–30"} soniya. Sahifani yopsangiz ham natija bot orqali keladi.`}
             />
           )}
@@ -130,10 +130,10 @@ export function EssayPage() {
           {e.mode === "AI" && e.text && (
             <details className="card mt-6">
               <summary className="cursor-pointer text-sm font-bold">
-                {e.pages ? "AI qo'lyozmadan o'qigan matn" : "Yuborilgan matn"}
+                {e.pages ? "AI qoʻlyozmadan oʻqigan matn" : "Yuborilgan matn"}
                 {!e.pages && aiAnno?.text.length ? ` · AI ${aiAnno.text.length} ta xatoni belgiladi` : ""}
               </summary>
-              {e.pages > 0 && <p className="mt-2 text-xs text-hint">[?] — AI o'qiy olmagan so'z. Bunday so'zlar xato hisoblanmaydi.</p>}
+              {e.pages > 0 && <p className="mt-2 text-xs text-hint">[?] — AI oʻqiy olmagan soʻz. Bunday soʻzlar xato hisoblanmaydi.</p>}
               {!e.pages && aiAnno?.text.length ? (
                 <div className="mt-2 text-sm">
                   <MarkedText text={e.text} marks={aiAnno.text} />
@@ -185,7 +185,7 @@ function Failed({ e, onChange }: { e: MyEssayDetail; onChange: (e: MyEssayDetail
       </p>
       <p className="mt-1 text-sm text-hint">
         {noEssay
-          ? "Yuklangan rasmda esse matni ko'rinmadi (boshqa material, xira yoki bo'sh varoq bo'lishi mumkin). Esse yozilgan varoqni yorug' joyda, tekis qilib suratga oling. Bu urinish kunlik limitga hisoblanmadi."
+          ? "Yuklangan rasmda esse matni koʻrinmadi (boshqa material, xira yoki boʻsh varoq boʻlishi mumkin). Esse yozilgan varoqni yorugʻ joyda, tekis qilib suratga oling. Bu urinish kunlik limitga hisoblanmadi."
           : e.error}
       </p>
       {noEssay ? (
@@ -218,7 +218,7 @@ function ReviewCard({ r }: { r: EssayReviewView }) {
       </div>
       {r.special && (
         <p className="card text-sm font-semibold text-danger">
-          {r.special.label}: rasmiy mezon bo'yicha esse tekshirilmaydi va {r.totalScore} ball bilan baholanadi.
+          {r.special.label}: rasmiy mezon boʻyicha esse tekshirilmaydi va {r.totalScore} ball bilan baholanadi.
         </p>
       )}
       {r.criteria.length > 0 && (
@@ -303,7 +303,7 @@ function DraftPages({ e, onChange }: { e: MyEssayDetail; onChange: (e: MyEssayDe
       for (const f of [...files].slice(0, MAX_ESSAY_PAGES - e.pages)) last = await api.addEssayPage(e.id, await compressImage(f, 2200, 0.85));
       onChange(last);
     } catch (x) {
-      setErr(x instanceof Error ? x.message : "Yuklab bo'lmadi");
+      setErr(x instanceof Error ? x.message : "Yuklab boʻlmadi");
     } finally {
       setBusy(false);
     }
@@ -328,11 +328,11 @@ function DraftPages({ e, onChange }: { e: MyEssayDetail; onChange: (e: MyEssayDe
         ))}
         {e.pages < MAX_ESSAY_PAGES && <AddPageTile busy={busy} remaining={MAX_ESSAY_PAGES - e.pages} again={e.pages > 0} onFiles={add} />}
       </div>
-      <p className="mt-2 px-1 text-xs text-hint">Varoqni yorug' joyda, tekis qilib, butun sahifa ko'rinadigan qilib suratga oling.</p>
+      <p className="mt-2 px-1 text-xs text-hint">Varoqni yorugʻ joyda, tekis qilib, butun sahifa koʻrinadigan qilib suratga oling.</p>
       {err && <p className="mt-2 px-1 text-sm text-danger">{err}</p>}
       <button className="btn-primary mt-4" disabled={!e.pages || finish.isPending || busy} onClick={() => finish.mutate()}>
         {finish.isPending && <Loader2 size={18} className="animate-spin" />}
-        {e.mode === "AI" ? "AI'ga tekshirishga yuborish" : "Davom etish: to'lov"}
+        {e.mode === "AI" ? "AIʼga tekshirishga yuborish" : "Davom etish: toʻlov"}
       </button>
     </>
   );
@@ -371,10 +371,10 @@ function PayBox({ e, card, onDone }: { e: MyEssayDetail; card: EssayConfig["card
     },
     onError: (x) => setErr(errText(x)),
   });
-  if (!card) return <p className="card mt-4 text-center text-sm text-hint">To'lov hali sozlanmagan</p>;
+  if (!card) return <p className="card mt-4 text-center text-sm text-hint">Toʻlov hali sozlanmagan</p>;
   return (
     <>
-      <p className="mb-2 mt-6 px-1 text-sm font-bold text-hint">Kartaga {formatSum(e.priceUzs ?? 0)} so'm o'tkazing</p>
+      <p className="mb-2 mt-6 px-1 text-sm font-bold text-hint">Kartaga {formatSum(e.priceUzs ?? 0)} soʻm oʻtkazing</p>
       <div className="card">
         <p className="text-xs text-hint">Karta raqami</p>
         <CopyLine text={card.number} display={formatCard(card.number)} />
@@ -410,7 +410,7 @@ function PayBox({ e, card, onDone }: { e: MyEssayDetail; card: EssayConfig["card
           className="card tap flex w-full flex-col items-center gap-2 border-2 border-dashed border-hint/30 py-8 text-hint"
         >
           <ImagePlus size={32} />
-          <span className="text-sm font-semibold">To'lov chekining skrinshotini tanlang</span>
+          <span className="text-sm font-semibold">Toʻlov chekining skrinshotini tanlang</span>
         </button>
       )}
       {err && <p className="mt-2 px-1 text-sm text-danger">{err}</p>}
@@ -455,10 +455,10 @@ function DeleteButton({ id }: { id: string }) {
       className="mx-auto mt-6 flex items-center gap-1 text-sm font-semibold text-danger disabled:opacity-50"
       disabled={del.isPending}
       onClick={async () => {
-        if (await confirmDialog("Bu esse o'chirilsinmi?")) del.mutate();
+        if (await confirmDialog("Bu esse oʻchirilsinmi?")) del.mutate();
       }}
     >
-      <Trash2 size={14} /> Esseni o'chirish
+      <Trash2 size={14} /> Esseni oʻchirish
     </button>
   );
 }

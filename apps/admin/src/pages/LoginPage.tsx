@@ -23,7 +23,7 @@ export function LoginPage() {
     const ready = telegramReady().then(() => history.replaceState(null, "", window.location.pathname));
     Promise.all([api.consumeLink(token), ready])
       .then(([r]) => {
-        if (r.user.role !== "TEACHER" && r.user.role !== "ASSISTANT") throw new Error("Ruxsat yo'q");
+        if (r.user.role !== "TEACHER" && r.user.role !== "ASSISTANT") throw new Error("Ruxsat yoʻq");
         saveSession({ token: r.token, user: r.user, expiresAt: Date.now() + parseTtl(r.expiresIn) - 60_000 });
         navigate("/", { replace: true });
       })

@@ -84,7 +84,7 @@ export function PhotoPicker({
           <button
             onClick={() => onRemove(i)}
             className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white"
-            aria-label="O'chirish"
+            aria-label="Oʻchirish"
           >
             <X size={16} />
           </button>

@@ -24,7 +24,7 @@ export function parseFirstJson(raw: string): unknown {
     return JSON.parse(raw);
   } catch {
     const start = raw.indexOf("{");
-    if (start < 0) throw new Error("AI javobida JSON yo'q");
+    if (start < 0) throw new Error("AI javobida JSON yoʻq");
     let depth = 0;
     let inStr = false;
     for (let i = start; i < raw.length; i++) {
@@ -36,6 +36,6 @@ export function parseFirstJson(raw: string): unknown {
       else if (ch === "{") depth++;
       else if (ch === "}" && --depth === 0) return JSON.parse(raw.slice(start, i + 1));
     }
-    throw new Error("AI javobidagi JSON to'liq emas");
+    throw new Error("AI javobidagi JSON toʻliq emas");
   }
 }

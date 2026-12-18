@@ -29,7 +29,7 @@ export const offlineApi = {
   removePage: (resultId: string, n: number) => request<OfflineEssayDetail>(`${base}/${resultId}/pages/${n}`, { method: "DELETE" }),
   page: async (resultId: string, n: number) => {
     const res = await fetch(`/api${base}/${resultId}/pages/${n}`, { headers: { Authorization: `Bearer ${loadSession()?.token}` } });
-    if (!res.ok) throw new ApiError(res.status, "Rasmni yuklab bo'lmadi");
+    if (!res.ok) throw new ApiError(res.status, "Rasmni yuklab boʻlmadi");
     return URL.createObjectURL(await res.blob());
   },
   /** Ustoz bahosi 12 band bo'yicha; transcript — varoq bilan solishtirilgan matn (yoki null) */

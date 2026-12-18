@@ -25,7 +25,7 @@ import { useToast } from "../lib/toast";
 export function PayDialog({ studentId, month, onClose, onDone }: { studentId: string; month?: string; onClose: () => void; onDone: () => void }) {
   const info = useQuery({ queryKey: ["offline-next", studentId], queryFn: () => api.offlineNextPeriod(studentId), gcTime: 0 });
   return (
-    <Modal title="To'lovni belgilash" onClose={onClose}>
+    <Modal title="Toʻlovni belgilash" onClose={onClose}>
       {info.isPending ? (
         <Spinner className="text-ink-4" />
       ) : info.isError ? (
@@ -79,7 +79,7 @@ function Form({ studentId, info, month, onClose, onDone }: { studentId: string; 
     <>
       <p className="mb-1 text-sm text-ink-2">
         <b>{info.name}</b>
-        {fee ? ` · oylik ${formatSum(fee)} so'm` : ""}
+        {fee ? ` · oylik ${formatSum(fee)} soʻm` : ""}
       </p>
       <p className="mb-4 text-xs text-ink-3">{startHint(info, initial === info.nextPeriodStart)}</p>
       <Field label="Necha oyga">
@@ -106,7 +106,7 @@ function Form({ studentId, info, month, onClose, onDone }: { studentId: string; 
         <Field label="Pul olingan kun">
           <input className="input" type="date" value={paidOn} max={today} onChange={(e) => setPaidOn(e.target.value)} />
         </Field>
-        <Field label="Summa (so'm)">
+        <Field label="Summa (soʻm)">
           <input
             className="input tabular-nums"
             inputMode="numeric"
@@ -119,15 +119,15 @@ function Form({ studentId, info, month, onClose, onDone }: { studentId: string; 
       <AmountHint sum={sum} fee={fee} months={months} tooSmall={tooSmall} />
       {ahead && (
         <p className="mt-3 rounded-lg border border-red-500/20 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
-          Bu davr hali boshlanmagan: {fmtYmd(start)} dan. Oldindan to'lov bo'lmasa, davr boshini to'g'rilang.
+          Bu davr hali boshlanmagan: {fmtYmd(start)} dan. Oldindan toʻlov boʻlmasa, davr boshini toʻgʻrilang.
         </p>
       )}
       {late > PAY_GRACE_DAYS && (
         <p className="mt-3 rounded-lg border border-amber-500/20 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
-          Pul davr boshidan {late} kun keyin olingan ko'rinadi. Oldinroq olgan bo'lsangiz, «Pul olingan kun»ni to'g'rilang.
+          Pul davr boshidan {late} kun keyin olingan koʻrinadi. Oldinroq olgan boʻlsangiz, «Pul olingan kun»ni toʻgʻrilang.
         </p>
       )}
-      {badRange && <p className="mt-3 text-xs font-semibold text-red-600">Davr oxiri boshidan oldin bo'lishi mumkin emas.</p>}
+      {badRange && <p className="mt-3 text-xs font-semibold text-red-600">Davr oxiri boshidan oldin boʻlishi mumkin emas.</p>}
       <div className="mt-3">
         <Field label="Izoh">
           <input className="input" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
@@ -145,7 +145,7 @@ function Form({ studentId, info, month, onClose, onDone }: { studentId: string; 
           Bekor qilish
         </button>
         <button className="btn-primary" disabled={save.isPending || bad} onClick={() => save.mutate()}>
-          <Check size={16} /> {ahead ? "Oldindan to'ladi" : "To'ladi"}
+          <Check size={16} /> {ahead ? "Oldindan toʻladi" : "Toʻladi"}
           {sum ? ` · ${formatSum(sum)}` : ""}
         </button>
       </div>
@@ -157,12 +157,12 @@ const chip = (on: boolean) =>
   `h-10 rounded-full border px-4 text-sm font-semibold sm:h-9 sm:px-3 ${on ? "border-brand bg-brand text-white" : "border-line text-ink-2 hover:bg-surface-2"}`;
 
 function startHint(info: NextInfo, isNext: boolean) {
-  const started = `O'qishni boshlagan: ${info.startedOn ? fmtYmd(info.startedOn) : "kiritilmagan"}. `;
+  const started = `Oʻqishni boshlagan: ${info.startedOn ? fmtYmd(info.startedOn) : "kiritilmagan"}. `;
   if (!isNext)
-    return `${started}Davr tanlangan oy bo'yicha qo'yildi${info.coveredUntil ? `, oxirgi to'langan davr ${shortDate(info.coveredUntil)} gacha` : ""}.`;
-  if (info.coveredUntil) return `${started}Oxirgi to'langan davr ${shortDate(info.coveredUntil)} gacha edi: yangi davr keyingi kundan boshlandi.`;
-  if (info.startedOn) return `${started}Hali to'lamagan: birinchi davr o'qishni boshlagan kundan qo'yildi.`;
-  return `${started}Davr boshini o'zi boshlagan kundan qo'ying (o'quvchi sahifasida sanani kiritsangiz, keyingi safar o'zi qo'yiladi).`;
+    return `${started}Davr tanlangan oy boʻyicha qoʻyildi${info.coveredUntil ? `, oxirgi toʻlangan davr ${shortDate(info.coveredUntil)} gacha` : ""}.`;
+  if (info.coveredUntil) return `${started}Oxirgi toʻlangan davr ${shortDate(info.coveredUntil)} gacha edi: yangi davr keyingi kundan boshlandi.`;
+  if (info.startedOn) return `${started}Hali toʻlamagan: birinchi davr oʻqishni boshlagan kundan qoʻyildi.`;
+  return `${started}Davr boshini oʻzi boshlagan kundan qoʻying (oʻquvchi sahifasida sanani kiritsangiz, keyingi safar oʻzi qoʻyiladi).`;
 }
 
 /** Summa oylikka nisbatan: 2 oylik, oylikdan kam (qisman) va h.k. — xato summa yozilmasin */
@@ -170,15 +170,15 @@ function AmountHint({ sum, fee, months, tooSmall }: { sum: number; fee: number; 
   if (tooSmall)
     return (
       <p className="mt-2 text-xs font-semibold text-red-600">
-        Summa juda kichik: to'liq yozing. Bepul o'qisa, to'lov kiritmang: ro'yxatdagi «Narxi» → «Bepul».
+        Summa juda kichik: toʻliq yozing. Bepul oʻqisa, toʻlov kiritmang: roʻyxatdagi «Narxi» → «Bepul».
       </p>
     );
   if (!sum || !fee) return null;
   const k = sum / fee;
   const text = Number.isInteger(k)
-    ? `${k} oylik to'lov${months && months !== k ? ` — lekin davr ${months} oy: tekshiring` : ""}`
+    ? `${k} oylik toʻlov${months && months !== k ? ` — lekin davr ${months} oy: tekshiring` : ""}`
     : k < 1
-      ? `Oylikdan kam (${Math.round(k * 100)}%): qisman to'lov`
+      ? `Oylikdan kam (${Math.round(k * 100)}%): qisman toʻlov`
       : `Oylikning ${k.toFixed(1).replace(".", ",")} barobari`;
   const warn = !Number.isInteger(k) || (months !== null && months !== k);
   return <p className={`mt-2 text-xs font-semibold ${warn ? "text-amber-800" : "text-ink-3"}`}>{text}</p>;

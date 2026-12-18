@@ -61,7 +61,7 @@ export function TgChatList({ active, onCompose }: { active?: string; onCompose: 
         {list.isPending && <li className="p-6 text-center text-sm text-ink-4">Yuklanmoqda…</li>}
         {list.data && !rows.length && (
           <li className="p-6 text-center text-sm text-ink-4">
-            {filter === "waiting" ? "Hammasiga javob berilgan" : filter === "problems" ? "Muammo yo'q" : "Suhbat yo'q"}
+            {filter === "waiting" ? "Hammasiga javob berilgan" : filter === "problems" ? "Muammo yoʻq" : "Suhbat yoʻq"}
           </li>
         )}
         {rows.map((r) => {

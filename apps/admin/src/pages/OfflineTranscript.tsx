@@ -15,12 +15,12 @@ export function OfflineTranscript({ aiText, value, onChange }: { aiText: string;
   return (
     <details className="rounded-lg border border-line p-3 text-sm" open={value.checked}>
       <summary className="cursor-pointer font-bold">
-        AI o'qigan matn
-        {value.checked && <span className="ml-2 font-semibold text-green-700">· solishtirildi{fixed ? `, ${fixed} ta so'z tuzatildi` : ""}</span>}
+        AI oʻqigan matn
+        {value.checked && <span className="ml-2 font-semibold text-green-700">· solishtirildi{fixed ? `, ${fixed} ta soʻz tuzatildi` : ""}</span>}
       </summary>
       <p className="mt-2 text-xs text-ink-3">
-        Ixtiyoriy, lekin AI'ni o'rgatish uchun juda foydali. Qayta yozmang: varoqqa qarab faqat AI noto'g'ri o'qigan so'zni tuzating. AI ko'pincha o'quvchining
-        imlo yoki vergul xatosini o'zi «tuzatib» yuboradi: shu joylarni varoqdagidek qaytaring. <code>[?]</code> — AI o'qiy olmagan so'z.
+        Ixtiyoriy, lekin AIʼni oʻrgatish uchun juda foydali. Qayta yozmang: varoqqa qarab faqat AI notoʻgʻri oʻqigan soʻzni tuzating. AI koʻpincha oʻquvchining
+        imlo yoki vergul xatosini oʻzi «tuzatib» yuboradi: shu joylarni varoqdagidek qaytaring. <code>[?]</code> — AI oʻqiy olmagan soʻz.
       </p>
       <textarea
         className="input mt-2 min-h-[30vh] font-mono text-[16px] leading-relaxed sm:text-[15px]"

@@ -34,15 +34,15 @@ export function RaschCard({ t }: { t: ExternalTestDetail }) {
           <h2 className="font-bold">Rasch tahlili</h2>
           <p className="mt-1 max-w-3xl text-xs text-ink-3">
             {r.calibrated
-              ? `Savollar qiyinligi shu ${r.n} ta natijadan hisoblandi: kam yechilgan savol qiyin (qiyinlik musbat) va ballga ko'proq ta'sir qiladi (og'irlik 1 dan katta).`
-              : `Qatnashchi ${r.n} ta: qiyinlikni hisoblash uchun kamida 30 ta kerak, shuning uchun hamma savol teng (og'irlik 1).`}{" "}
-            Test bali = 50 + 14 · logit((to'g'ri savollar og'irligi + 0,5) / (jami og'irlik + 1)), 0–75 oralig'ida; guruh o'rtachasiga bog'liq emas.
+              ? `Savollar qiyinligi shu ${r.n} ta natijadan hisoblandi: kam yechilgan savol qiyin (qiyinlik musbat) va ballga koʻproq taʼsir qiladi (ogʻirlik 1 dan katta).`
+              : `Qatnashchi ${r.n} ta: qiyinlikni hisoblash uchun kamida 30 ta kerak, shuning uchun hamma savol teng (ogʻirlik 1).`}{" "}
+            Test bali = 50 + 14 · logit((toʻgʻri savollar ogʻirligi + 0,5) / (jami ogʻirlik + 1)), 0–75 oraligʻida; guruh oʻrtachasiga bogʻliq emas.
           </p>
         </div>
         <div className="flex gap-1 text-xs font-bold">
           {(["q", "hard"] as const).map((k) => (
             <button key={k} className={`h-8 rounded-full px-3 ${sort === k ? "bg-brand text-white" : "bg-surface-3 text-ink-2"}`} onClick={() => setSort(k)}>
-              {k === "q" ? "Tartib bo'yicha" : "Eng qiyini avval"}
+              {k === "q" ? "Tartib boʻyicha" : "Eng qiyini avval"}
             </button>
           ))}
         </div>
@@ -52,10 +52,10 @@ export function RaschCard({ t }: { t: ExternalTestDetail }) {
           <thead className="sticky top-0 bg-surface text-left text-xs text-ink-3">
             <tr>
               <th className="px-4 py-2 font-semibold sm:px-5">Savol</th>
-              <th className="hidden px-2 py-2 font-semibold md:table-cell">Bo'lim</th>
-              <th className="px-2 py-2 text-right font-semibold">To'g'ri</th>
+              <th className="hidden px-2 py-2 font-semibold md:table-cell">Boʻlim</th>
+              <th className="px-2 py-2 text-right font-semibold">Toʻgʻri</th>
               <th className="px-2 py-2 font-semibold">Qiyinlik (logit)</th>
-              <th className="px-4 py-2 text-right font-semibold sm:px-5">Og'irlik</th>
+              <th className="px-4 py-2 text-right font-semibold sm:px-5">Ogʻirlik</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
@@ -124,7 +124,7 @@ export function ResultCardModal({ t, row, onClose }: { t: ExternalTestDetail; ro
             <p className="text-xl font-bold">{f.grade ?? "—"}</p>
           </div>
         </div>
-        <p className="mb-1 mt-4 font-bold">Bo'limlar bo'yicha test sinovi natijalari</p>
+        <p className="mb-1 mt-4 font-bold">Boʻlimlar boʻyicha test sinovi natijalari</p>
         <div className="divide-y divide-line">
           {row.sectionScores.map((s) => line(`${s.title} (${s.correct}/${s.max})`, s.points != null ? s.points.toFixed(3).replace(".", ",") : "—"))}
           {line("Test natijasi", row.testScore != null ? formatScore(row.testScore) : "—", true)}
@@ -137,8 +137,8 @@ export function ResultCardModal({ t, row, onClose }: { t: ExternalTestDetail; ro
       {row.testScore != null && <QuestionBreakdown t={t} row={row} />}
       {t.rasch && (
         <p className="mt-3 text-xs text-ink-3">
-          Hisob: {row.correct}/{t.questionCount} to'g'ri, og'irlangan ulush {got.toFixed(2)} / {all.toFixed(2)} → test bali{" "}
-          {row.testScore != null ? formatScore(row.testScore) : "—"}. Bo'lim bali = test bali × bo'limda yechilgan savollar og'irligi ulushi. Foiz = umumiy /
+          Hisob: {row.correct}/{t.questionCount} toʻgʻri, ogʻirlangan ulush {got.toFixed(2)} / {all.toFixed(2)} → test bali{" "}
+          {row.testScore != null ? formatScore(row.testScore) : "—"}. Boʻlim bali = test bali × boʻlimda yechilgan savollar ogʻirligi ulushi. Foiz = umumiy /
           65.
         </p>
       )}
@@ -157,7 +157,7 @@ function QuestionBreakdown({ t, row }: { t: ExternalTestDetail; row: Row }) {
     <div className="mt-4 text-sm">
       {weak && (
         <p className="mb-2 rounded-lg bg-amber-50 px-3 py-2 text-amber-800">
-          Eng zaif bo'lim: <b>{weak.title}</b> — {weak.correct}/{weak.max} ({formatScore(weak.percent)}%)
+          Eng zaif boʻlim: <b>{weak.title}</b> — {weak.correct}/{weak.max} ({formatScore(weak.percent)}%)
         </p>
       )}
       <p className="mb-1 font-bold">Har savol va olingan ball</p>
@@ -170,7 +170,7 @@ function QuestionBreakdown({ t, row }: { t: ExternalTestDetail; row: Row }) {
               return (
                 <div
                   key={q}
-                  title={`${q}-savol: ${a === "c" ? "to'g'ri" : a === "w" ? "xato" : "bo'sh"}`}
+                  title={`${q}-savol: ${a === "c" ? "toʻgʻri" : a === "w" ? "xato" : "boʻsh"}`}
                   className={`rounded px-1 py-1 text-center ${CELL[a] ?? CELL.b}`}
                 >
                   <p className="text-[10px] opacity-70">{q}</p>
@@ -182,7 +182,7 @@ function QuestionBreakdown({ t, row }: { t: ExternalTestDetail; row: Row }) {
         </div>
       ))}
       <p className="text-xs text-ink-3">
-        Xato yoki bo'sh ({wrong.length} ta): {wrong.join(", ") || "yo'q"}
+        Xato yoki boʻsh ({wrong.length} ta): {wrong.join(", ") || "yoʻq"}
       </p>
     </div>
   );

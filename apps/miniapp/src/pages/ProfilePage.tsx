@@ -18,8 +18,8 @@ export function ProfilePage() {
     { Icon: BarChart3, label: "Statistika", hint: "Natijalar tarixi", to: "/stats" },
     {
       Icon: CreditCard,
-      label: "To'lov va obuna",
-      hint: user.offlineGroup ? `Offline · ${user.offlineGroup.name}` : sub ? `Faol · ${formatDate(sub.endsAt)} gacha` : "Obuna yo'q",
+      label: "Toʻlov va obuna",
+      hint: user.offlineGroup ? `Offline · ${user.offlineGroup.name}` : sub ? `Faol · ${formatDate(sub.endsAt)} gacha` : "Obuna yoʻq",
       to: "/subscribe",
     },
     { Icon: CalendarCheck, label: "Davomatim", hint: "Offline darslar", to: "/my-attendance" },

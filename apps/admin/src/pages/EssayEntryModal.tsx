@@ -32,7 +32,7 @@ export function EssayEntryModal({ onClose, onDone }: { onClose: () => void; onDo
           await entryApi.addPage(e.id, f);
         }
         if (ai) {
-          setStep("AI'ga yuborilmoqda…");
+          setStep("AIʼga yuborilmoqda…");
           await entryApi.check(e.id);
         }
       } catch (err) {
@@ -42,14 +42,14 @@ export function EssayEntryModal({ onClose, onDone }: { onClose: () => void; onDo
       }
       return ai;
     },
-    onSuccess: (ai) => (toast(ai ? "AI'ga yuborildi. Natija «Barcha esselar»da chiqadi" : "Saqlandi. «Barcha esselar»da ochib baholang"), onDone(), onClose()),
+    onSuccess: (ai) => (toast(ai ? "AIʼga yuborildi. Natija «Barcha esselar»da chiqadi" : "Saqlandi. «Barcha esselar»da ochib baholang"), onDone(), onClose()),
     onError: (e) => (toast(errMsg(e), "error"), setStep("")),
   });
 
   const footer = (
     <>
       <button className="btn-secondary" disabled={!valid || send.isPending} onClick={() => send.mutate(false)}>
-        <PenLine size={16} /> O'zim baholayman
+        <PenLine size={16} /> Oʻzim baholayman
       </button>
       <button className="btn-primary" disabled={!valid || send.isPending} onClick={() => send.mutate(true)}>
         {send.isPending ? <Spinner /> : <Sparkles size={16} />} {send.isPending ? step : "AI tekshirsin"}
@@ -60,7 +60,7 @@ export function EssayEntryModal({ onClose, onDone }: { onClose: () => void; onDo
     <Modal title="Esse kiritish" onClose={send.isPending ? () => {} : onClose} footer={footer}>
       <div className="space-y-4">
         <p className="text-sm text-ink-3">
-          O'quvchining qog'ozdagi essesi. Butun guruh uchun «Guruh essesi» bo'limidan foydalaning. O'quvchi esseni siz baholaganingizdan keyin ko'radi.
+          Oʻquvchining qogʻozdagi essesi. Butun guruh uchun «Guruh essesi» boʻlimidan foydalaning. Oʻquvchi esseni siz baholaganingizdan keyin koʻradi.
         </p>
         <StudentPick value={student} onChange={setStudent} />
         <Field label="Esse mavzusi (vaziyat matni)" hint="Berilgan mavzuni aynan yozing: AI esse shu mavzuga mosligini tekshiradi.">
@@ -83,21 +83,21 @@ function StudentPick({ value, onChange }: { value: EssayEntryStudent | null; onC
           <p className="truncate text-xs text-ink-3">{[value.username && `@${value.username}`, value.group].filter(Boolean).join(" · ") || "guruhsiz"}</p>
         </div>
         <button className="btn-ghost btn-sm" onClick={() => onChange(null)}>
-          O'zgartirish
+          Oʻzgartirish
         </button>
       </div>
     );
   return (
     <div>
       <label className="label" htmlFor="essay-entry-student">
-        O'quvchi
+        Oʻquvchi
       </label>
       <div className="relative">
         <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-4" />
         <input id="essay-entry-student" className="input pl-9" placeholder="Ism, @username yoki telefon" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       {found.isFetching && <Spinner className="mt-2 text-ink-4" />}
-      {found.data && !found.data.length && <p className="mt-2 text-sm text-ink-3">O'quvchi topilmadi</p>}
+      {found.data && !found.data.length && <p className="mt-2 text-sm text-ink-3">Oʻquvchi topilmadi</p>}
       <div className="mt-2 max-h-56 space-y-1 overflow-y-auto empty:hidden">
         {found.data?.map((s) => (
           <button key={s.userId} className="w-full rounded-lg px-3 py-2 text-left hover:bg-surface-2" onClick={() => onChange(s)}>
@@ -137,10 +137,10 @@ export function PhotoPick({ files, onChange }: { files: File[]; onChange: (f: Fi
       <PageButtons
         max={MAX_ESSAY_PAGES - files.length}
         disabled={full}
-        label="Varoq qo'shish"
+        label="Varoq qoʻshish"
         onFiles={(add) => onChange([...files, ...add].slice(0, MAX_ESSAY_PAGES))}
       />
-      <p className="text-xs text-ink-3">Ko'pi bilan {MAX_ESSAY_PAGES} ta varoq, tartib bilan.</p>
+      <p className="text-xs text-ink-3">Koʻpi bilan {MAX_ESSAY_PAGES} ta varoq, tartib bilan.</p>
     </div>
   );
 }

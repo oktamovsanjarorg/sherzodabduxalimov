@@ -14,8 +14,8 @@ import { useToast } from "../lib/toast";
 type Tab = PaymentStatusName | "SUBS" | "OFFLINE";
 // Tartib ishlatilish bo'yicha: offline guruh to'lovi har kuni, online chek kam
 const TABS: Tab[] = ["OFFLINE", "PENDING", "SUBS", "APPROVED", "REJECTED"];
-const REASONS = ["Summa to'liq emas", "Chek o'qilmaydi", "Pul kartaga tushmagan", "Boshqa to'lovning cheki"];
-const REVOKE_REASONS = ["Xato tasdiqlangan", "Pul qaytarildi", "Pul kartaga tushmagan", "Boshqa o'quvchiniki"];
+const REASONS = ["Summa toʻliq emas", "Chek oʻqilmaydi", "Pul kartaga tushmagan", "Boshqa toʻlovning cheki"];
+const REVOKE_REASONS = ["Xato tasdiqlangan", "Pul qaytarildi", "Pul kartaga tushmagan", "Boshqa oʻquvchiniki"];
 const date = fmtDate;
 const dateTime = fmtShortDateTime;
 
@@ -31,17 +31,17 @@ export function PaymentsPage() {
   return (
     <>
       <PageHeader
-        title="To'lovlar"
+        title="Toʻlovlar"
         subtitle={
           tab === "OFFLINE"
-            ? "Guruhda o'qiydiganlar: kim shu oy to'lagan, kim qarzdor. Naqd yoki kartaga to'lasa «To'ladi»ni bosing."
-            : "O'quvchi kartaga pul o'tkazib chek yuboradi. Pul tushganini tekshirib tasdiqlang: obuna avtomatik ochiladi."
+            ? "Guruhda oʻqiydiganlar: kim shu oy toʻlagan, kim qarzdor. Naqd yoki kartaga toʻlasa «Toʻladi»ni bosing."
+            : "Oʻquvchi kartaga pul oʻtkazib chek yuboradi. Pul tushganini tekshirib tasdiqlang: obuna avtomatik ochiladi."
         }
         actions={
           // Online obuna kam ishlatiladi: tugma faqat online tablarda
           tab !== "OFFLINE" && (
             <button className="btn-secondary" onClick={() => setGranting(true)}>
-              <Gift size={16} /> Qo'lda obuna berish
+              <Gift size={16} /> Qoʻlda obuna berish
             </button>
           )
         }
@@ -94,8 +94,8 @@ function PaymentList({ status, q, onClearSearch }: { status: PaymentStatusName; 
     return (
       <Empty
         Icon={Receipt}
-        title={status === "PENDING" ? "Tekshiriladigan chek yo'q" : "Ro'yxat bo'sh"}
-        hint={status === "PENDING" ? "Yangi cheklar shu yerda paydo bo'ladi, botga ham xabar keladi." : undefined}
+        title={status === "PENDING" ? "Tekshiriladigan chek yoʻq" : "Roʻyxat boʻsh"}
+        hint={status === "PENDING" ? "Yangi cheklar shu yerda paydo boʻladi, botga ham xabar keladi." : undefined}
       />
     );
 
@@ -121,13 +121,13 @@ function PaymentList({ status, q, onClearSearch }: { status: PaymentStatusName; 
     <>
       {needle && (
         <p className="mb-3 text-xs text-ink-3">
-          {filtered.length} / {list.data.length} ta to'lov topildi
+          {filtered.length} / {list.data.length} ta toʻlov topildi
         </p>
       )}
       {!filtered.length ? (
         <Empty
-          title="To'lov topilmadi"
-          hint={`«${q.trim()}» so'rovi bo'yicha hech qanday to'lov topilmadi`}
+          title="Toʻlov topilmadi"
+          hint={`«${q.trim()}» soʻrovi boʻyicha hech qanday toʻlov topilmadi`}
           action={
             <button className="btn-secondary btn-sm" onClick={onClearSearch}>
               Qidiruvni tozalash
@@ -164,11 +164,11 @@ function ReceiptImage({ id }: { id: string }) {
   return (
     <>
       <button onClick={() => setOpen(true)} className="block w-full overflow-hidden rounded-xl bg-surface-3" title="Kattalashtirish">
-        <img src={img.data} alt="To'lov cheki" className="mx-auto max-h-72 object-contain" />
+        <img src={img.data} alt="Toʻlov cheki" className="mx-auto max-h-72 object-contain" />
       </button>
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" onClick={() => setOpen(false)}>
-          <img src={img.data} alt="To'lov cheki" className="max-h-full max-w-full object-contain" />
+          <img src={img.data} alt="Toʻlov cheki" className="max-h-full max-w-full object-contain" />
         </div>
       )}
     </>
@@ -200,7 +200,7 @@ function PaymentCard({ p }: { p: AdminPayment }) {
         <div className="min-w-0 flex-1">
           <p className="break-words font-bold sm:truncate">{p.student.name}</p>
           <p className="truncate text-xs text-ink-3">
-            {p.student.username ? `@${p.student.username}` : "username yo'q"}
+            {p.student.username ? `@${p.student.username}` : "username yoʻq"}
             {p.student.phone && (
               <a href={`tel:${p.student.phone}`} className="ml-2 inline-flex items-center gap-1 font-semibold text-brand">
                 <Phone size={12} /> {p.student.phone}
@@ -209,7 +209,7 @@ function PaymentCard({ p }: { p: AdminPayment }) {
           </p>
         </div>
         <div className="min-w-0 max-w-[55%] shrink-0 text-right">
-          <p className="whitespace-nowrap text-lg font-bold">{formatSum(p.amountUzs)} so'm</p>
+          <p className="whitespace-nowrap text-lg font-bold">{formatSum(p.amountUzs)} soʻm</p>
           <p className="truncate text-xs text-ink-3">{p.plan ? `${p.plan.name} · ${p.plan.durationDays} kun` : `Esse tekshiruvi: ${p.essay?.prompt ?? ""}`}</p>
         </div>
       </div>
@@ -244,7 +244,7 @@ function PaymentCard({ p }: { p: AdminPayment }) {
         ) : p.status === "APPROVED" ? (
           <>
             <Badge tone="green">
-              {p.hasReceipt ? "Tasdiqlangan" : (p.reviewNote ?? "Qo'lda berilgan")}
+              {p.hasReceipt ? "Tasdiqlangan" : (p.reviewNote ?? "Qoʻlda berilgan")}
               {p.subscription ? ` · ${date(p.subscription.endsAt)} gacha` : ""}
               {p.reviewedBy ? ` · ${p.reviewedBy}` : ""}
             </Badge>
@@ -268,7 +268,7 @@ function RejectModal({ p, revoke = false, onClose, onDone }: { p: AdminPayment; 
   const reject = useMutation({
     mutationFn: () => (revoke ? api.revokePayment(p.id, reason.trim()) : api.rejectPayment(p.id, reason.trim())),
     onSuccess: () => {
-      toast(revoke ? "To'lov bekor qilindi. O'quvchiga xabar yuborildi" : "Rad etildi. O'quvchiga sabab yuborildi");
+      toast(revoke ? "Toʻlov bekor qilindi. Oʻquvchiga xabar yuborildi" : "Rad etildi. Oʻquvchiga sabab yuborildi");
       onDone();
       onClose();
     },
@@ -276,7 +276,7 @@ function RejectModal({ p, revoke = false, onClose, onDone }: { p: AdminPayment; 
   });
   return (
     <Modal
-      title={revoke ? "Tasdiqlangan to'lovni bekor qilish" : "Chekni rad etish"}
+      title={revoke ? "Tasdiqlangan toʻlovni bekor qilish" : "Chekni rad etish"}
       onClose={onClose}
       footer={
         <>
@@ -288,18 +288,18 @@ function RejectModal({ p, revoke = false, onClose, onDone }: { p: AdminPayment; 
             disabled={reason.trim().length < 3 || reject.isPending}
             onClick={() => reject.mutate()}
           >
-            {revoke ? "To'lovni bekor qilish" : "Rad etish"}
+            {revoke ? "Toʻlovni bekor qilish" : "Rad etish"}
           </button>
         </>
       }
     >
       <p className="mb-3 text-sm text-ink-2">
-        <b>{p.student.name}</b> · {formatSum(p.amountUzs)} so'm.{" "}
+        <b>{p.student.name}</b> · {formatSum(p.amountUzs)} soʻm.{" "}
         {revoke
           ? p.plan
-            ? "Shu to'lov bilan ochilgan obuna yopiladi (keyingi to'langan obuna bo'lsa, u darhol boshlanadi). Sabab o'quvchiga yuboriladi."
-            : "Esse hali tekshirilmagan bo'lsa, ustoz navbatidan chiqadi va yana to'lov kutadi. Sabab o'quvchiga yuboriladi."
-          : "Sabab o'quvchiga bot orqali yuboriladi, u chekni qayta yuborishi mumkin."}
+            ? "Shu toʻlov bilan ochilgan obuna yopiladi (keyingi toʻlangan obuna boʻlsa, u darhol boshlanadi). Sabab oʻquvchiga yuboriladi."
+            : "Esse hali tekshirilmagan boʻlsa, ustoz navbatidan chiqadi va yana toʻlov kutadi. Sabab oʻquvchiga yuboriladi."
+          : "Sabab oʻquvchiga bot orqali yuboriladi, u chekni qayta yuborishi mumkin."}
       </p>
       <div className="mb-3 flex flex-wrap gap-2">
         {(revoke ? REVOKE_REASONS : REASONS).map((r) => (
@@ -370,13 +370,13 @@ function Subscribers({ q, onClearSearch }: { q: string; onClearSearch: () => voi
       </div>
       <p className="mb-2 text-xs text-ink-3">
         {view === "lapsed"
-          ? "So'nggi 30 kunda obunasi tugagan va uzaytirmagan o'quvchilar. Ularga qo'ng'iroq qilib eslatish mumkin."
-          : "Bot o'quvchiga obuna tugashiga 3 kun va 1 kun qolganda hamda tugagan kuni avtomatik eslatadi."}
+          ? "Soʻnggi 30 kunda obunasi tugagan va uzaytirmagan oʻquvchilar. Ularga qoʻngʻiroq qilib eslatish mumkin."
+          : "Bot oʻquvchiga obuna tugashiga 3 kun va 1 kun qolganda hamda tugagan kuni avtomatik eslatadi."}
       </p>
       {!rows.length ? (
         <Empty
-          title={needle ? "Obuna topilmadi" : view === "lapsed" ? "Uzaytirmagan o'quvchi yo'q" : "Ro'yxat bo'sh"}
-          hint={needle ? `«${q.trim()}» so'rovi bo'yicha hech qanday obuna topilmadi` : undefined}
+          title={needle ? "Obuna topilmadi" : view === "lapsed" ? "Uzaytirmagan oʻquvchi yoʻq" : "Roʻyxat boʻsh"}
+          hint={needle ? `«${q.trim()}» soʻrovi boʻyicha hech qanday obuna topilmadi` : undefined}
           action={
             needle ? (
               <button className="btn-secondary btn-sm" onClick={onClearSearch}>
@@ -428,7 +428,7 @@ function GrantModal({ onClose }: { onClose: () => void }) {
   const [search, setSearch] = useState("");
   const [student, setStudent] = useState<AdminStudent | null>(null);
   const [planId, setPlanId] = useState("");
-  const [note, setNote] = useState("Naqd to'lov");
+  const [note, setNote] = useState("Naqd toʻlov");
   const plans = useQuery({ queryKey: ["plans"], queryFn: api.plans });
   const active = plans.data?.filter((p) => p.isActive) ?? [];
   const found = useQuery({ queryKey: ["student-search", search], queryFn: () => api.searchStudents(search), enabled: search.trim().length >= 2 });
@@ -449,7 +449,7 @@ function GrantModal({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal
-      title="Qo'lda obuna berish"
+      title="Qoʻlda obuna berish"
       onClose={onClose}
       footer={
         <>
@@ -462,16 +462,16 @@ function GrantModal({ onClose }: { onClose: () => void }) {
         </>
       }
     >
-      <p className="mb-4 text-sm text-ink-2">Naqd to'lagan yoki imtiyozli o'quvchilar uchun. Faol obunasi bo'lsa, uning oxiridan uzaytiriladi.</p>
+      <p className="mb-4 text-sm text-ink-2">Naqd toʻlagan yoki imtiyozli oʻquvchilar uchun. Faol obunasi boʻlsa, uning oxiridan uzaytiriladi.</p>
       <div className="space-y-4">
-        <Field label="O'quvchi">
+        <Field label="Oʻquvchi">
           {student ? (
             <div className="flex items-center gap-2 rounded-lg border border-brand bg-brand-soft px-3 py-2">
               <span className="min-w-0 flex-1 truncate text-sm font-bold">
                 {student.name} {student.username ? <span className="font-normal text-ink-3">@{student.username}</span> : null}
               </span>
               <button className="btn-ghost btn-sm" onClick={() => setStudent(null)}>
-                O'zgartirish
+                Oʻzgartirish
               </button>
             </div>
           ) : (
@@ -500,7 +500,7 @@ function GrantModal({ onClose }: { onClose: () => void }) {
           <select className="input" value={planId} onChange={(e) => setPlanId(e.target.value)}>
             {active.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.name} · {p.durationDays} kun · {formatSum(p.priceUzs)} so'm
+                {p.name} · {p.durationDays} kun · {formatSum(p.priceUzs)} soʻm
               </option>
             ))}
           </select>

@@ -77,7 +77,7 @@ export class EssaysService {
     });
     if (!a || a.question.type !== "ESSAY") throw new NotFoundException("Esse topilmadi");
     const len = a.textAnswer?.length ?? 0;
-    if (marks.some((m) => m.end > len || m.start >= m.end)) throw new BadRequestException("Belgi chegarasi noto'g'ri");
+    if (marks.some((m) => m.end > len || m.start >= m.end)) throw new BadRequestException("Belgi chegarasi notoʻgʻri");
     await this.prisma.attemptAnswer.update({ where: { attemptId_questionId: { attemptId, questionId } }, data: { annotations: marks } });
     await this.prisma.auditLog.create({
       data: { actorId, action: "essay.annotate", entity: "AttemptAnswer", entityId: `${attemptId}:${questionId}`, meta: { marks: marks.length } },
@@ -106,7 +106,7 @@ export class EssaysService {
     const milliy = ans.attempt.test.gradingScale === "MILLIY_SERTIFIKAT";
     const max = milliy ? ESSAY_MAX_SCORE : (tq?.points ?? 0);
     const rubric = milliy ? rubricScore(d.special ?? null, d.criteria ?? []) : null;
-    if (milliy && !d.special && !d.criteria?.length) throw new BadRequestException("Mezonning 12 bandi bo'yicha ball qo'ying");
+    if (milliy && !d.special && !d.criteria?.length) throw new BadRequestException("Mezonning 12 bandi boʻyicha ball qoʻying");
     const p = rubric ? rubric.total : round1(Math.min(max, Math.max(0, d.points ?? 0)));
 
     const score = await this.prisma.$transaction(async (tx) => {
@@ -140,7 +140,7 @@ export class EssaysService {
         m ? level : `\nUmumiy natija: <b>${formatScore(score)}</b> / ${formatScore(ans.attempt.maxScore ?? 0)} ball`
       }${comment?.trim() ? `\n\nUstoz izohi: ${esc(comment.trim())}` : ""}`,
       `/attempt/${attemptId}`,
-      "Natijani ko'rish",
+      "Natijani koʻrish",
     );
     return { points: p, score };
   }

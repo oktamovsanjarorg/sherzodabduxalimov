@@ -79,7 +79,7 @@ describe("E'lonlar (e2e)", () => {
     const a = (
       await req("POST", "/admin/announcements", { text: `${TAG} **Salom**, {ism}!`, audience: audience(), buttonText: "Testlar", buttonUrl: "app:/tests" })
     ).json();
-    expect(a).toMatchObject({ status: "DRAFT", audienceLabel: `O'quvchilar, Ota-onalar · ${TAG} guruh` });
+    expect(a).toMatchObject({ status: "DRAFT", audienceLabel: `Oʻquvchilar, Ota-onalar · ${TAG} guruh` });
     expect((await req("POST", `/admin/announcements/${a.id}/send`, {})).json().status).toBe("SCHEDULED");
 
     const jobs: NotifyJob[] = [];

@@ -61,7 +61,7 @@ export class NotifyService implements OnModuleDestroy {
     return this.queue.add("send", { chatId: String(chatId), text, attendanceId });
   }
   /** O'quvchiga xabar va ostida ilovaning kerakli sahifasini ochadigan tugma (MINIAPP_URL bo'lmasa tugmasiz) */
-  async sendApp(chatId: bigint | string | null, text: string, path: string, label = "Ilovada ko'rish") {
+  async sendApp(chatId: bigint | string | null, text: string, path: string, label = "Ilovada koʻrish") {
     return this.sendWithButton(chatId, text, this.appUrl ? { text: label, webAppUrl: `${this.appUrl}${path}` } : undefined);
   }
   /** rich: xodimlar uchun rich message (html); text esa zaxira (Telegram rich'ni rad etsa yoki TELEGRAM_RICH=0) */

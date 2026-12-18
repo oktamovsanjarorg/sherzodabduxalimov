@@ -48,7 +48,7 @@ export function SettingsPage() {
       </div>
       <p className="mt-2 px-1 text-xs text-hint">Rasm Telegram profilingizdan olinadi.</p>
 
-      <h2 className="mb-2 mt-6 px-1 text-xs font-bold uppercase tracking-wide text-hint">Ko'rinish</h2>
+      <h2 className="mb-2 mt-6 px-1 text-xs font-bold uppercase tracking-wide text-hint">Koʻrinish</h2>
       <div className="card flex items-center gap-3">
         <Moon size={18} className="text-brand" />
         <span className="flex-1 text-sm">
@@ -63,11 +63,11 @@ export function SettingsPage() {
       <div className="card divide-y divide-hint/10 py-1">
         <button className="tap flex w-full items-center gap-3 py-3 text-left" disabled={!botUrl} onClick={() => botUrl && openExternal(botUrl)}>
           <MessageCircle size={18} className="text-brand" />
-          <span className="flex-1 text-sm font-semibold">Botga o'tish</span>
+          <span className="flex-1 text-sm font-semibold">Botga oʻtish</span>
         </button>
         <div className="flex items-start gap-3 py-3">
           <HelpCircle size={18} className="mt-0.5 text-brand" />
-          <span className="flex-1 text-sm text-hint">Savol yoki muammo bo'lsa, ustozning yordamchisiga yozing yoki botga /help yuboring.</span>
+          <span className="flex-1 text-sm text-hint">Savol yoki muammo boʻlsa, ustozning yordamchisiga yozing yoki botga /help yuboring.</span>
         </div>
       </div>
     </FullPage>

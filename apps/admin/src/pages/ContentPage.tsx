@@ -29,16 +29,16 @@ export function ContentPage() {
     <>
       <PageHeader
         title="Darslar"
-        subtitle="Kurs → mavzu → dars va mavzu testi. O'quvchi faqat nashr qilingan kursdagi nashr qilingan dars va testlarni ko'radi."
+        subtitle="Kurs → mavzu → dars va mavzu testi. Oʻquvchi faqat nashr qilingan kursdagi nashr qilingan dars va testlarni koʻradi."
         actions={
           <button className="btn-secondary" onClick={() => create.mutate()} disabled={create.isPending}>
-            <Plus size={16} /> Kurs qo'shish
+            <Plus size={16} /> Kurs qoʻshish
           </button>
         }
       />
       {courses.isPending && <Spinner className="text-ink-4" />}
       {courses.isError && <p className="text-sm text-red-600">{errMsg(courses.error)}</p>}
-      {courses.data?.length === 0 && <Empty title="Hali kurs yo'q" hint="Birinchi kursni yarating, keyin unga mavzu va darslar qo'shing." />}
+      {courses.data?.length === 0 && <Empty title="Hali kurs yoʻq" hint="Birinchi kursni yarating, keyin unga mavzu va darslar qoʻshing." />}
       <div className="space-y-6">
         {courses.data?.map((c) => (
           <CourseCard key={c.id} course={c} />
@@ -113,14 +113,14 @@ function CourseCard({ course }: { course: AdminCourse }) {
   });
   const del = useMutation({
     mutationFn: () => api.deleteCourse(course.id),
-    onSuccess: () => r.ok("Kurs o'chirildi. Korzinkadan 30 kun ichida tiklash mumkin"),
+    onSuccess: () => r.ok("Kurs oʻchirildi. Korzinkadan 30 kun ichida tiklash mumkin"),
     onError: r.fail,
   });
   const addTopic = useMutation({
     mutationFn: () => api.createTopic(course.id, newTopic.trim()),
     onSuccess: () => {
       setNewTopic("");
-      r.ok("Mavzu qo'shildi");
+      r.ok("Mavzu qoʻshildi");
     },
     onError: r.fail,
   });
@@ -142,10 +142,10 @@ function CourseCard({ course }: { course: AdminCourse }) {
 
       {!course.isPublished && (
         <p className="border-b border-line bg-amber-50 px-4 py-2.5 text-sm text-amber-800 sm:px-5">
-          Kurs qoralamada: ichidagi darslar va testlar «Nashr» bo'lsa ham o'quvchiga ko'rinmaydi.
+          Kurs qoralamada: ichidagi darslar va testlar «Nashr» boʻlsa ham oʻquvchiga koʻrinmaydi.
         </p>
       )}
-      {course.topics.length === 0 && <p className="px-4 py-4 text-sm text-ink-3 sm:px-5">Hali mavzu yo'q. Pastda birinchi mavzuni qo'shing.</p>}
+      {course.topics.length === 0 && <p className="px-4 py-4 text-sm text-ink-3 sm:px-5">Hali mavzu yoʻq. Pastda birinchi mavzuni qoʻshing.</p>}
       <div className="divide-y divide-line">
         {course.topics.map((t, i) => (
           <TopicBlock key={t.id} topic={t} index={i} topicIds={course.topics.map((x) => x.id)} />
@@ -180,7 +180,7 @@ function TopicBlock({ topic, index, topicIds }: { topic: AdminTopic; index: numb
   const rename = useMutation({ mutationFn: (title: string) => api.updateTopic(topic.id, title), onSuccess: () => r.ok("Saqlandi"), onError: r.fail });
   const del = useMutation({
     mutationFn: () => api.deleteTopic(topic.id),
-    onSuccess: () => r.ok("Mavzu o'chirildi. Korzinkadan 30 kun ichida tiklash mumkin"),
+    onSuccess: () => r.ok("Mavzu oʻchirildi. Korzinkadan 30 kun ichida tiklash mumkin"),
     onError: r.fail,
   });
   const reorder = useMutation({
@@ -251,7 +251,7 @@ function TopicBlock({ topic, index, topicIds }: { topic: AdminTopic; index: numb
       </ul>
       <div className="mt-2 flex flex-wrap gap-2 sm:ml-9">
         <button className="btn-ghost btn-sm text-brand" onClick={() => addLesson.mutate()} disabled={addLesson.isPending}>
-          <Plus size={14} /> Dars qo'shish
+          <Plus size={14} /> Dars qoʻshish
         </button>
         <Link to={`/tests/new?topicId=${topic.id}`} className="btn-ghost btn-sm text-sky-700">
           <Plus size={14} /> Mavzu testi
@@ -283,7 +283,7 @@ export function VideoBadge({ lesson }: { lesson: AdminLesson }) {
         <Link2 size={11} /> Havola
       </Badge>
     );
-  return <Badge>Video yo'q</Badge>;
+  return <Badge>Video yoʻq</Badge>;
 }
 
 function LessonRow({ lesson, first, last, onMove }: { lesson: AdminLesson; first: boolean; last: boolean; onMove: (d: -1 | 1) => void }) {

@@ -136,7 +136,7 @@ export class ExternalService {
     const r = await this.prisma.externalResult.findFirst({ where: { id: resultId, testId } });
     if (!r) throw new NotFoundException("Natija topilmadi");
     if (studentId && !(await this.prisma.studentProfile.findUnique({ where: { id: studentId }, select: { id: true } })))
-      throw new NotFoundException("O'quvchi topilmadi");
+      throw new NotFoundException("Oʻquvchi topilmadi");
     await this.prisma.externalResult.update({ where: { id: resultId }, data: { studentId, manualMatch: true } });
     await this.prisma.auditLog.create({ data: { actorId, action: "external.link", entity: "ExternalResult", entityId: resultId, meta: { studentId } } });
     return { ok: true };
@@ -181,16 +181,16 @@ export class ExternalService {
       if (s.user.telegramId !== null) {
         await this.notify.sendApp(
           s.user.telegramId,
-          `📊 <b>${title}</b> testi natijangiz tayyor.\nNatijani, xatolaringizni va guruhdagi o'rningizni ilovada ko'ring.`,
+          `📊 <b>${title}</b> testi natijangiz tayyor.\nNatijani, xatolaringizni va guruhdagi oʻrningizni ilovada koʻring.`,
           `/external/${r.id}`,
-          "Natijani ko'rish",
+          "Natijani koʻrish",
         );
         students++;
       }
       for (const p of s.parents) {
         await this.notify.sendApp(
           p.parent.telegramId,
-          `📊 <b>${esc(fullName(s.user))}</b> «${title}» testini topshirdi, natijasi tayyor.\nNatijani ilovada ko'ring.`,
+          `📊 <b>${esc(fullName(s.user))}</b> «${title}» testini topshirdi, natijasi tayyor.\nNatijani ilovada koʻring.`,
           "/",
           "Ilovani ochish",
         );

@@ -46,8 +46,8 @@ export function StudentsPage() {
   return (
     <>
       <PageHeader
-        title="O'quvchilar"
-        subtitle="O'quvchilar, guruhlar va ota-onalar shu yerda. O'quvchini o'zingiz kiritsangiz ham bo'ladi: keyin u botda telefonini ulashsa, hisobi avtomatik bog'lanadi."
+        title="Oʻquvchilar"
+        subtitle="Oʻquvchilar, guruhlar va ota-onalar shu yerda. Oʻquvchini oʻzingiz kiritsangiz ham boʻladi: keyin u botda telefonini ulashsa, hisobi avtomatik bogʻlanadi."
         actions={
           <>
             {isOwner() && (
@@ -55,19 +55,19 @@ export function StudentsPage() {
                 className="btn-secondary"
                 disabled={exporting.isPending}
                 onClick={() => exporting.mutate()}
-                title="O'quvchilar, davomat, to'lovlar, ota-onalar va guruhlar: bitta Excel faylda"
+                title="Oʻquvchilar, davomat, toʻlovlar, ota-onalar va guruhlar: bitta Excel faylda"
               >
-                <Download size={16} /> {exporting.isPending ? "Tayyorlanmoqda…" : "Excel'ga yuklash"}
+                <Download size={16} /> {exporting.isPending ? "Tayyorlanmoqda…" : "Excelʼga yuklash"}
               </button>
             )}
             <button className="btn-secondary" onClick={() => setManaging(true)}>
               <Settings2 size={16} /> Guruhlar
             </button>
             <button className="btn-secondary" onClick={() => setAdding("bulk")}>
-              <ListPlus size={16} /> Ro'yxat bilan
+              <ListPlus size={16} /> Roʻyxat bilan
             </button>
             <button className="btn-primary" onClick={() => setAdding("one")}>
-              <UserPlus size={16} /> O'quvchi qo'shish
+              <UserPlus size={16} /> Oʻquvchi qoʻshish
             </button>
           </>
         }
@@ -91,7 +91,7 @@ export function StudentsPage() {
 
       <div className="relative mb-3 max-w-md">
         <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-4" />
-        <input className="input pl-9" placeholder="Ism, @username, o'zining yoki ota-onasining telefoni" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="input pl-9" placeholder="Ism, @username, oʻzining yoki ota-onasining telefoni" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
 
       {!groupId && <AllUsers q={q.trim()} groups={groups.data ?? []} />}
@@ -99,13 +99,13 @@ export function StudentsPage() {
       {!!groupId && roster.data?.length === 0 && (
         <Empty
           Icon={GraduationCap}
-          title={q ? "Topilmadi" : "Bu yerda hali o'quvchi yo'q"}
-          hint={q ? undefined : "«O'quvchi qo'shish» yoki «Ro'yxat bilan» tugmasi orqali kiriting."}
+          title={q ? "Topilmadi" : "Bu yerda hali oʻquvchi yoʻq"}
+          hint={q ? undefined : "«Oʻquvchi qoʻshish» yoki «Roʻyxat bilan» tugmasi orqali kiriting."}
         />
       )}
       {!!groupId && !!roster.data?.length && (
         <>
-          <p className="mb-2 text-xs text-ink-3">{roster.data.length} ta o'quvchi</p>
+          <p className="mb-2 text-xs text-ink-3">{roster.data.length} ta oʻquvchi</p>
           <div className="card divide-y divide-line">
             {roster.data.map((r) => (
               <Row key={r.studentId} r={r} money={money} showGroup={groupId === "none"} />
@@ -152,7 +152,7 @@ function Row({ r, money, showGroup }: { r: RosterRow; money: boolean; showGroup:
       <div className="min-w-0 flex-1 sm:basis-0">
         <p className="truncate font-semibold">{r.name}</p>
         <p className="truncate text-xs text-ink-3">
-          {[r.phone, r.username && `@${r.username}`, showGroup && (r.group?.name ?? "online")].filter(Boolean).join(" · ") || "ma'lumot yo'q"}
+          {[r.phone, r.username && `@${r.username}`, showGroup && (r.group?.name ?? "online")].filter(Boolean).join(" · ") || "maʼlumot yoʻq"}
         </p>
         {(r.lastActiveAt || r.startedOn) && (
           <p className="truncate text-[11px] text-ink-4">
@@ -174,7 +174,7 @@ function Row({ r, money, showGroup }: { r: RosterRow; money: boolean; showGroup:
         ) : r.parents.contacts ? (
           <Badge>ota-ona raqami bor</Badge>
         ) : (
-          <Badge>ota-ona yo'q</Badge>
+          <Badge>ota-ona yoʻq</Badge>
         )}
         {money && r.payState && <PayStateBadge state={r.payState} />}
         {r.subscriptionEndsAt && <Badge tone={soon ? "amber" : "green"}>obuna {fmtDate(r.subscriptionEndsAt)} gacha</Badge>}

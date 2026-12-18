@@ -11,7 +11,7 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "attendance", label: "Davomat" },
   { key: "tests", label: "Testlar" },
   { key: "essays", label: "Esselar" },
-  { key: "payments", label: "To'lov" },
+  { key: "payments", label: "Toʻlov" },
 ];
 const HL: Record<ChildHighlight["tone"], { cls: string; Icon: LucideIcon }> = {
   good: { cls: "bg-success/10 text-success", Icon: Sparkles },
@@ -37,14 +37,14 @@ function tiles(d: ChildDetail): TileData[] {
   const sub = d.payments.subscription;
   const pay: Omit<TileData, "tab" | "Icon" | "label"> =
     off?.feeUzs === 0
-      ? { value: "Bepul", hint: "to'lov yo'q", tone: "good" }
+      ? { value: "Bepul", hint: "toʻlov yoʻq", tone: "good" }
       : off?.overdueDays
         ? { value: "Kechikkan", hint: `${off.overdueDays} kun`, tone: "bad" }
         : off?.coveredUntil
-          ? { value: "To'langan", hint: `${shortYmd(off.coveredUntil)} gacha`, tone: "good" }
+          ? { value: "Toʻlangan", hint: `${shortYmd(off.coveredUntil)} gacha`, tone: "good" }
           : sub
             ? { value: "Obuna", hint: `${formatDate(sub.endsAt)} gacha` }
-            : { value: "—", hint: "ma'lumot yo'q" };
+            : { value: "—", hint: "maʼlumot yoʻq" };
   return [
     {
       tab: "attendance",
@@ -59,16 +59,16 @@ function tiles(d: ChildDetail): TileData[] {
       Icon: Star,
       label: "Dars bahosi",
       value: m.avgGrade != null ? `${String(m.avgGrade).replace(".", ",")}` : "—",
-      hint: m.avgGrade != null ? "o'rtacha, 5 dan" : "baho qo'yilmagan",
+      hint: m.avgGrade != null ? "oʻrtacha, 5 dan" : "baho qoʻyilmagan",
     },
     {
       tab: "tests",
       Icon: FileSpreadsheet,
       label: "Oxirgi test",
       value: last ? `${Math.round(last.percent)}%` : d.pendingTests.length ? "Kutilmoqda" : "—",
-      hint: last ? `${last.rank}-o'rin / ${last.participants}` : d.pendingTests.length ? "tekshirilmoqda" : "hali yo'q",
+      hint: last ? `${last.rank}-oʻrin / ${last.participants}` : d.pendingTests.length ? "tekshirilmoqda" : "hali yoʻq",
     },
-    { tab: "payments", Icon: Wallet, label: "To'lov", ...pay },
+    { tab: "payments", Icon: Wallet, label: "Toʻlov", ...pay },
   ];
 }
 
@@ -100,7 +100,7 @@ export function ChildPanel({ id }: { id: string }) {
     <div className="space-y-3">
       <div className="card">
         <p className="text-lg font-extrabold">{d.name}</p>
-        <p className="text-sm text-hint">{[d.groupName, d.schedule].filter(Boolean).join(" · ") || "Online o'quvchi"}</p>
+        <p className="text-sm text-hint">{[d.groupName, d.schedule].filter(Boolean).join(" · ") || "Online oʻquvchi"}</p>
       </div>
       {d.highlights.length > 0 && (
         <ul className="space-y-1.5">

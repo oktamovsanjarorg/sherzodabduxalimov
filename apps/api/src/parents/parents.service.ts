@@ -163,7 +163,7 @@ export class ParentsService {
     ]);
     await this.notify.send(
       student.user.telegramId,
-      `👨‍👩‍👦 <b>${esc(fullName(parentNow))}</b> sizning ota-onangiz sifatida ulanish so'rovini yubordi. Ustoz tasdiqlagach, davomat xabarlari unga boradi.`,
+      `👨‍👩‍👦 <b>${esc(fullName(parentNow))}</b> sizning ota-onangiz sifatida ulanish soʻrovini yubordi. Ustoz tasdiqlagach, davomat xabarlari unga boradi.`,
     );
     const card = await this.parentCard(link.id);
     if (card) await this.staff.alertOwners(card.text, card.keyboard, card.rich, { kind: "pl", refId: link.id });
@@ -225,7 +225,7 @@ export class ParentsService {
 
   /** Hal qilingan kartaning birinchi qatori */
   private head(l: { parent: { firstName: string; lastName: string | null }; student: { user: { firstName: string; lastName: string | null } } }) {
-    return `👨‍👩‍👦 Ota-ona so'rovi: <b>${esc(fullName(l.parent))}</b> → <b>${esc(fullName(l.student.user))}</b>`;
+    return `👨‍👩‍👦 Ota-ona soʻrovi: <b>${esc(fullName(l.parent))}</b> → <b>${esc(fullName(l.student.user))}</b>`;
   }
 
   reviewKeyboard(id: string): Keyboard {
@@ -239,12 +239,12 @@ export class ParentsService {
 
   async approve(actorId: string, id: string) {
     const l = await this.prisma.parentLink.findUnique({ where: { id }, include: linkInclude });
-    if (!l) throw new NotFoundException("So'rov topilmadi");
+    if (!l) throw new NotFoundException("Soʻrov topilmadi");
     if (l.status === "APPROVED") throw new ConflictException("Allaqachon tasdiqlangan");
     // Rad etilganni qayta tasdiqlash: o'quvchining faol ota-onalari chegarasi tekshiriladi
     if (l.status === "REJECTED") {
       const active = await this.prisma.parentLink.count({ where: { studentId: l.studentId, status: { in: ["PENDING", "APPROVED"] }, id: { not: id } } });
-      if (active >= MAX_PARENTS) throw new ConflictException(`O'quvchida allaqachon ${MAX_PARENTS} ta ota-ona ulangan`);
+      if (active >= MAX_PARENTS) throw new ConflictException(`Oʻquvchida allaqachon ${MAX_PARENTS} ta ota-ona ulangan`);
     }
     await this.prisma.parentLink.update({ where: { id }, data: { status: "APPROVED", reviewedById: actorId, reviewedAt: new Date(), rejectReason: null } });
     await this.prisma.auditLog.create({ data: { actorId, action: "parent.approve", entity: "ParentLink", entityId: id } });
@@ -261,7 +261,7 @@ export class ParentsService {
     const r = reason.trim();
     if (!r) throw new BadRequestException("Rad etish sababini yozing");
     const l = await this.prisma.parentLink.findUnique({ where: { id }, include: linkInclude });
-    if (!l) throw new NotFoundException("So'rov topilmadi");
+    if (!l) throw new NotFoundException("Soʻrov topilmadi");
     if (l.status === "REJECTED") throw new ConflictException("Allaqachon rad etilgan");
     await this.prisma.parentLink.update({
       where: { id },
@@ -271,11 +271,11 @@ export class ParentsService {
     await this.notices.clear("pl", id, "❌ Rad etildi", this.head(l));
     await this.notify.send(
       l.student.user.telegramId,
-      `❌ Ota-ona ulanish so'rovi rad etildi.\nSabab: ${esc(r)}\n\nIlovani ochib, haqiqiy ota-onangizni qayta ulang.`,
+      `❌ Ota-ona ulanish soʻrovi rad etildi.\nSabab: ${esc(r)}\n\nIlovani ochib, haqiqiy ota-onangizni qayta ulang.`,
     );
     await this.notify.send(
       l.parent.telegramId,
-      `❌ <b>${esc(fullName(l.student.user))}</b>ning ota-onasi sifatida ulanish so'rovingiz rad etildi.\nSabab: ${esc(r)}\n\nSavollar bo'lsa, ustozga murojaat qiling.`,
+      `❌ <b>${esc(fullName(l.student.user))}</b>ning ota-onasi sifatida ulanish soʻrovingiz rad etildi.\nSabab: ${esc(r)}\n\nSavollar boʻlsa, ustozga murojaat qiling.`,
     );
     return { ok: true };
   }

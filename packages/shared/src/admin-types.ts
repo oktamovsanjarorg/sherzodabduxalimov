@@ -20,7 +20,7 @@ export const lessonInput = z.object({
   videoUrl: z
     .string()
     .trim()
-    .url("Havola noto'g'ri")
+    .url("Havola notoʻgʻri")
     .max(1000)
     .nullable()
     .optional()
@@ -67,7 +67,7 @@ export const questionInput = z
     difficulty: z.number().int().min(1).max(5).default(2),
     correctText: z.string().trim().max(500).nullable().optional(),
     options: z
-      .array(z.object({ id: z.string().optional(), text: z.string().trim().min(1, "Variant matni bo'sh").max(1000), isCorrect: z.boolean() }))
+      .array(z.object({ id: z.string().optional(), text: z.string().trim().min(1, "Variant matni boʻsh").max(1000), isCorrect: z.boolean() }))
       .max(10)
       .default([]),
   })
@@ -75,12 +75,12 @@ export const questionInput = z
     const correct = q.options.filter((o) => o.isCorrect).length;
     if (q.type === "ESSAY") return; // esse: variant ham, kalit ham yo'q, ustoz baholaydi
     if (q.type === "TEXT") {
-      if (!q.correctText) ctx.addIssue({ code: "custom", path: ["correctText"], message: "To'g'ri javobni yozing" });
+      if (!q.correctText) ctx.addIssue({ code: "custom", path: ["correctText"], message: "Toʻgʻri javobni yozing" });
       return;
     }
     if (q.options.length < 2) ctx.addIssue({ code: "custom", path: ["options"], message: "Kamida 2 ta variant kerak" });
-    if (q.type === "SINGLE" && correct !== 1) ctx.addIssue({ code: "custom", path: ["options"], message: "Bitta to'g'ri javob belgilang" });
-    if (q.type === "MULTIPLE" && correct < 1) ctx.addIssue({ code: "custom", path: ["options"], message: "Kamida bitta to'g'ri javob belgilang" });
+    if (q.type === "SINGLE" && correct !== 1) ctx.addIssue({ code: "custom", path: ["options"], message: "Bitta toʻgʻri javob belgilang" });
+    if (q.type === "MULTIPLE" && correct < 1) ctx.addIssue({ code: "custom", path: ["options"], message: "Kamida bitta toʻgʻri javob belgilang" });
   });
 export type QuestionInput = z.input<typeof questionInput>;
 

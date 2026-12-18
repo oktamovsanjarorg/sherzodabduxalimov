@@ -32,7 +32,7 @@ export function LedgerRow({ r, month, ...a }: { r: OfflineLedgerRow; month: stri
           {!r.approvedParents && <span className="ml-2 font-semibold text-amber-800">ota-ona ulanmagan</span>}
         </p>
         <p className="text-xs text-ink-3">
-          {r.startedOn ? `Boshlagan ${fmtYmd(r.startedOn)}` : "Boshlagan sanasi yo'q"}
+          {r.startedOn ? `Boshlagan ${fmtYmd(r.startedOn)}` : "Boshlagan sanasi yoʻq"}
           {r.lastLesson && ` · oxirgi darsi ${shortDate(r.lastLesson)}`}
         </p>
       </div>
@@ -51,14 +51,14 @@ function Details({ r }: { r: OfflineLedgerRow }) {
     <>
       {r.paid ? (
         <span className="text-[11px] text-ink-3">
-          {formatSum(r.paid.amountUzs)} so'm{r.paid.note ? ` · ${r.paid.note}` : ""} · {periodLabel(r.paid.periodStart, r.paid.periodEnd)} · to'ladi{" "}
+          {formatSum(r.paid.amountUzs)} soʻm{r.paid.note ? ` · ${r.paid.note}` : ""} · {periodLabel(r.paid.periodStart, r.paid.periodEnd)} · toʻladi{" "}
           {shortDate(r.paid.paidOn)}
         </span>
       ) : (
-        <span className="text-[11px] text-ink-3">{r.coveredUntil ? `${shortDate(r.coveredUntil)} gacha to'lagan` : "Hali to'lov kiritilmagan"}</span>
+        <span className="text-[11px] text-ink-3">{r.coveredUntil ? `${shortDate(r.coveredUntil)} gacha toʻlagan` : "Hali toʻlov kiritilmagan"}</span>
       )}
       {r.paid && r.paid.lateDays > PAY_GRACE_DAYS && <span className="text-[11px] text-ink-4">davr boshidan {r.paid.lateDays} kun keyin</span>}
-      {!!r.ownFeeUzs && <Badge tone="blue">chegirma: {formatSum(r.ownFeeUzs)} so'm</Badge>}
+      {!!r.ownFeeUzs && <Badge tone="blue">chegirma: {formatSum(r.ownFeeUzs)} soʻm</Badge>}
     </>
   );
 }
@@ -79,7 +79,7 @@ function RowButtons({ r, month, onPay, onFee, onChanged }: { r: OfflineLedgerRow
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {first && (
-        <button className="btn-secondary btn-sm" title="Davomat bo'yicha birinchi darsi" disabled={start.isPending} onClick={() => start.mutate(first)}>
+        <button className="btn-secondary btn-sm" title="Davomat boʻyicha birinchi darsi" disabled={start.isPending} onClick={() => start.mutate(first)}>
           {shortDate(first)} da boshlagan
         </button>
       )}
@@ -87,13 +87,13 @@ function RowButtons({ r, month, onPay, onFee, onChanged }: { r: OfflineLedgerRow
         Narxi
       </button>
       {r.paid ? (
-        <ConfirmButton label="To'lov o'chsinmi?" title="To'lov belgisini olib tashlash" className="btn-ghost btn-sm" onConfirm={() => unmark.mutate()}>
+        <ConfirmButton label="Toʻlov oʻchsinmi?" title="Toʻlov belgisini olib tashlash" className="btn-ghost btn-sm" onConfirm={() => unmark.mutate()}>
           <Undo2 size={14} />
         </ConfirmButton>
       ) : (
         r.state !== "FREE" && (
           <button className="btn-primary btn-sm" onClick={onPay}>
-            To'ladi
+            Toʻladi
           </button>
         )
       )}

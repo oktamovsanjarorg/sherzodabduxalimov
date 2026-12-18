@@ -14,7 +14,7 @@ export function Paywall({ title = "Bu dars obunachilar uchun" }: { title?: strin
         <p className="mt-1 text-sm text-hint">Obuna bilan barcha videodarslar, mavzu testlari va mock imtihonlar ochiladi.</p>
       </div>
       <button className="btn-primary mt-1" onClick={() => navigate("/subscribe")}>
-        Obuna bo'lish
+        Obuna boʻlish
       </button>
     </div>
   );

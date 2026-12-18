@@ -5,7 +5,7 @@ import { tg } from "./telegram";
 /** Avtorizatsiya talab qiladigan faylni yuklab olish (oddiy havola sarlavha yubora olmaydi) */
 export async function downloadAuthed(path: string, fallbackName: string) {
   const res = await fetch(`/api${path}`, { headers: { Authorization: `Bearer ${loadSession()?.token}` } });
-  if (!res.ok) throw new ApiError(res.status, "Faylni tayyorlab bo'lmadi");
+  if (!res.ok) throw new ApiError(res.status, "Faylni tayyorlab boʻlmadi");
   const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? fallbackName;
   const url = URL.createObjectURL(await res.blob());
   const a = document.createElement("a");

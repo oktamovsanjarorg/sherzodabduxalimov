@@ -12,7 +12,7 @@ export function importTable(d: { fileName: string; base64: string }): string[][]
   try {
     return kind.kind === "xlsx" ? readXlsx(buf) : csvRows(buf.toString("utf8"));
   } catch (e) {
-    throw new BadRequestException(e instanceof Error ? e.message : "Faylni o'qib bo'lmadi");
+    throw new BadRequestException(e instanceof Error ? e.message : "Faylni oʻqib boʻlmadi");
   }
 }
 

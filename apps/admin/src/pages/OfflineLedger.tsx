@@ -24,16 +24,16 @@ const FILTERS: [Filter, string, OfflinePayState[] | null][] = [
   ["ALL", "Hammasi", null],
   ["DEBTOR", "Qarzdor", ["DEBTOR"]],
   ["WAITING", "Kutilmoqda", ["NEW", "DUE"]],
-  ["NO_START", "Sanasi yo'q", ["NO_START"]],
-  ["PAID", "To'lagan", ["PAID"]],
+  ["NO_START", "Sanasi yoʻq", ["NO_START"]],
+  ["PAID", "Toʻlagan", ["PAID"]],
   ["FREE", "Bepul", ["FREE"]],
 ];
 const HINTS: Record<Exclude<Filter, "ALL">, string> = {
-  DEBTOR: `To'lov kunidan ${PAY_GRACE_DAYS} kundan ko'p o'tgan. Aslida to'lagan bo'lsa, «To'ladi»ni bosib, pul olingan kunni yozing.`,
-  WAITING: `Yangi o'quvchi yoki davri endi tugagan: ${PAY_GRACE_DAYS} kun muhlat bor, qarzdor emas.`,
-  NO_START: "Boshlagan sanasi yo'q, qarzini hisoblab bo'lmaydi. Tugmadagi sana — davomatdagi birinchi darsi.",
-  PAID: "Bugungi kun to'langan davr ichida.",
-  FREE: "Oylik narxi 0: qarzdorlarga qo'shilmaydi, eslatma bormaydi.",
+  DEBTOR: `Toʻlov kunidan ${PAY_GRACE_DAYS} kundan koʻp oʻtgan. Aslida toʻlagan boʻlsa, «Toʻladi»ni bosib, pul olingan kunni yozing.`,
+  WAITING: `Yangi oʻquvchi yoki davri endi tugagan: ${PAY_GRACE_DAYS} kun muhlat bor, qarzdor emas.`,
+  NO_START: "Boshlagan sanasi yoʻq, qarzini hisoblab boʻlmaydi. Tugmadagi sana — davomatdagi birinchi darsi.",
+  PAID: "Bugungi kun toʻlangan davr ichida.",
+  FREE: "Oylik narxi 0: qarzdorlarga qoʻshilmaydi, eslatma bormaydi.",
 };
 
 /** Offline guruhlar: kim to'lagan, kimning muddati keldi, kim qarzdor */
@@ -60,8 +60,8 @@ export function OfflineLedgerView({ q = "", onClearSearch }: { q?: string; onCle
     return (
       <Empty
         Icon={Users}
-        title="Faol guruh yo'q"
-        hint="Guruhlarni Davomat bo'limida yaratib, o'quvchilarni qo'shing. Guruhdagi o'quvchiga ilova obunasiz ochiladi."
+        title="Faol guruh yoʻq"
+        hint="Guruhlarni Davomat boʻlimida yaratib, oʻquvchilarni qoʻshing. Guruhdagi oʻquvchiga ilova obunasiz ochiladi."
       />
     );
   const l = ledger.data;
@@ -97,10 +97,10 @@ export function OfflineLedgerView({ q = "", onClearSearch }: { q?: string; onCle
       ) : (
         <>
           <div className="mb-3 grid grid-cols-2 gap-2 sm:max-w-lg">
-            <Stat label="Shu oyda qo'lga tushdi" value={`${formatSum(l.totals.receivedUzs)} so'm`} />
-            <Stat label="Shu oy uchun to'langan" value={`${formatSum(l.totals.sumUzs)} so'm`} />
+            <Stat label="Shu oyda qoʻlga tushdi" value={`${formatSum(l.totals.receivedUzs)} soʻm`} />
+            <Stat label="Shu oy uchun toʻlangan" value={`${formatSum(l.totals.sumUzs)} soʻm`} />
           </div>
-          <div className="no-scrollbar hscroll mb-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Holat bo'yicha">
+          <div className="no-scrollbar hscroll mb-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Holat boʻyicha">
             {FILTERS.map(([id, label, states]) => {
               const n = states ? l.rows.filter((r) => states.includes(r.state)).length : l.rows.length;
               return n || id === filter || id === "ALL" ? (
@@ -126,13 +126,13 @@ export function OfflineLedgerView({ q = "", onClearSearch }: { q?: string; onCle
           )}
           {needle && (
             <p className="mb-2 text-xs text-ink-3">
-              {rows.length} / {l.rows.length} ta o'quvchi topildi
+              {rows.length} / {l.rows.length} ta oʻquvchi topildi
             </p>
           )}
           {!rows.length ? (
             <Empty
-              title={needle ? "O'quvchi topilmadi" : shown ? "Bu holatda o'quvchi yo'q" : "Guruhda o'quvchi yo'q"}
-              hint={needle ? `«${q.trim()}» so'rovi bo'yicha hech qanday o'quvchi topilmadi` : shown ? undefined : "Davomat → Guruhlar bo'limidan qo'shing."}
+              title={needle ? "Oʻquvchi topilmadi" : shown ? "Bu holatda oʻquvchi yoʻq" : "Guruhda oʻquvchi yoʻq"}
+              hint={needle ? `«${q.trim()}» soʻrovi boʻyicha hech qanday oʻquvchi topilmadi` : shown ? undefined : "Davomat → Guruhlar boʻlimidan qoʻshing."}
               action={
                 needle && onClearSearch ? (
                   <button className="btn-secondary btn-sm" onClick={onClearSearch}>
@@ -201,14 +201,14 @@ function FeeEditor({ groupId, fee, defaultFee, onSaved }: { groupId: string; fee
     >
       <input
         className="input w-40"
-        aria-label="Guruhning oylik to'lovi (so'm)"
+        aria-label="Guruhning oylik toʻlovi (soʻm)"
         inputMode="numeric"
         placeholder={defaultFee ? `Umumiy: ${formatSum(defaultFee)}` : "Oylik summa"}
-        title="Bo'sh qoldirilsa, Tariflardagi umumiy oylik narx olinadi"
+        title="Boʻsh qoldirilsa, Tariflardagi umumiy oylik narx olinadi"
         value={v}
         onChange={(e) => setV(e.target.value.replace(/\D/g, ""))}
       />
-      <span className="text-sm text-ink-3">{v ? "so'm/oy (shu guruh uchun)" : defaultFee ? "umumiy narx" : "so'm/oy"}</span>
+      <span className="text-sm text-ink-3">{v ? "soʻm/oy (shu guruh uchun)" : defaultFee ? "umumiy narx" : "soʻm/oy"}</span>
       {changed && (
         <button className="btn-primary btn-sm" disabled={save.isPending}>
           Saqlash

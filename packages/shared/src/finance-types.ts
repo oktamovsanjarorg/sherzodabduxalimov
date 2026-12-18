@@ -14,7 +14,7 @@ export const AI_PROVIDER_LABELS: Record<AiProvider, string> = {
 export const EXPENSE_CATEGORIES = ["AI", "SERVER", "ADS", "SALARY", "RENT", "OTHER"] as const;
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
 export const EXPENSE_LABELS: Record<ExpenseCategory, string> = {
-  AI: "🤖 AI hisobini to'ldirish",
+  AI: "🤖 AI hisobini toʻldirish",
   SERVER: "🖥 Server, domen",
   ADS: "📣 Reklama",
   SALARY: "👥 Maosh",
@@ -66,9 +66,9 @@ export function spentFromBalances(balances: number[]): number {
 const price = z.object({ input: z.number().min(0).max(1000), cached: z.number().min(0).max(1000), output: z.number().min(0).max(1000) });
 
 export const expenseInput = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Sana noto'g'ri"),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Sana notoʻgʻri"),
   category: z.enum(EXPENSE_CATEGORIES),
-  amount: z.number({ message: "Summani kiriting" }).positive("Summa 0 dan katta bo'lsin").max(1e12),
+  amount: z.number({ message: "Summani kiriting" }).positive("Summa 0 dan katta boʻlsin").max(1e12),
   currency: z.enum(["UZS", "USD"]),
   provider: z.enum(AI_PROVIDERS).nullish(),
   note: z.string().trim().max(300).nullish(),

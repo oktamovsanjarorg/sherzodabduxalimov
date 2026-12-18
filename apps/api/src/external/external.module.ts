@@ -27,7 +27,7 @@ const csvBody = z
     content: z.string().min(1).max(2_000_000).optional(),
     base64: z.string().min(1).max(1_000_000).optional(),
   })
-  .refine((d) => d.content || d.base64, { message: "Fayl bo'sh" });
+  .refine((d) => d.content || d.base64, { message: "Fayl boʻsh" });
 const importBody = (b: unknown) => {
   const d = parse(csvBody.and(z.object({ targetId: z.string().max(40).nullish() })), b);
   return { file: { fileName: d.fileName, title: d.title, content: importText(d) }, targetId: d.targetId ?? null };

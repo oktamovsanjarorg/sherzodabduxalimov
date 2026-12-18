@@ -80,7 +80,7 @@ function Body({ d, onChanged, onClose }: { d: OfflineEssayDetail; onChanged: () 
     <div className="space-y-4">
       {busy && (
         <p className="flex items-center gap-2 rounded-lg bg-amber-50 p-3 text-sm font-semibold text-amber-800">
-          <Spinner /> AI o'qimoqda va tekshirmoqda. Bir necha daqiqa olishi mumkin, oynani yopsangiz ham davom etadi.
+          <Spinner /> AI oʻqimoqda va tekshirmoqda. Bir necha daqiqa olishi mumkin, oynani yopsangiz ham davom etadi.
         </p>
       )}
       {d.error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{d.error}</p>}
@@ -89,7 +89,7 @@ function Body({ d, onChanged, onClose }: { d: OfflineEssayDetail; onChanged: () 
           <div key={n} className="relative">
             <Page resultId={d.resultId} n={n} anno={d.ai?.annotations?.pages[n] ?? EMPTY_PAGE} />
             {!busy && (
-              <ConfirmButton className="btn-secondary btn-sm absolute right-2 top-2 shadow" label="Varoq o'chirilsinmi?" onConfirm={() => removePage.mutate(n)}>
+              <ConfirmButton className="btn-secondary btn-sm absolute right-2 top-2 shadow" label="Varoq oʻchirilsinmi?" onConfirm={() => removePage.mutate(n)}>
                 <Trash2 size={14} />
               </ConfirmButton>
             )}
@@ -107,15 +107,15 @@ function Body({ d, onChanged, onClose }: { d: OfflineEssayDetail; onChanged: () 
         <h3 className="font-bold">Sizning bahoyingiz</h3>
         {d.review ? (
           <p className="text-xs text-ink-3">
-            Baholagan: {d.review.reviewer ?? "—"} · {fmtDateTime(d.review.reviewedAt)}. O'zgartirsangiz yangi baho saqlanadi.
+            Baholagan: {d.review.reviewer ?? "—"} · {fmtDateTime(d.review.reviewedAt)}. Oʻzgartirsangiz yangi baho saqlanadi.
           </p>
         ) : (
-          d.ai && <p className="text-xs text-ink-3">Bandlar AI bahosi bilan to'ldirildi. Rozi bo'lmagan bandingizni o'zgartiring.</p>
+          d.ai && <p className="text-xs text-ink-3">Bandlar AI bahosi bilan toʻldirildi. Rozi boʻlmagan bandingizni oʻzgartiring.</p>
         )}
         <RubricForm comments value={rubric} onChange={setRubric} aiHint={d.ai ? Object.fromEntries(d.ai.criteria.map((c) => [c.key, c.score])) : undefined} />
         <textarea
           className="input min-h-[90px] py-2 text-[16px] sm:text-sm"
-          placeholder="Izoh: umumiy xulosa va maslahat (o'quvchiga natijasida ko'rinadi)"
+          placeholder="Izoh: umumiy xulosa va maslahat (oʻquvchiga natijasida koʻrinadi)"
           value={comment}
           maxLength={3000}
           onChange={(e) => setComment(e.target.value)}

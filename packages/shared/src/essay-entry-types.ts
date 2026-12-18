@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { ESSAY_PROMPT_MAX, type EssayStatusName } from "./essay-types";
 
-const prompt = z.string().trim().min(10, "Mavzuni to'liq yozing").max(ESSAY_PROMPT_MAX, `Mavzu ${ESSAY_PROMPT_MAX} belgidan oshmasin`);
+const prompt = z.string().trim().min(10, "Mavzuni toʻliq yozing").max(ESSAY_PROMPT_MAX, `Mavzu ${ESSAY_PROMPT_MAX} belgidan oshmasin`);
 
 /**
  * Ustoz/yordamchi o'quvchining qog'ozdagi essesini admin panelda kiritadi (offline testsiz): varoq rasmlari.

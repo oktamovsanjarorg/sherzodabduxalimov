@@ -93,7 +93,7 @@ export class ChatInboxService {
     const m = await this.prisma.chatMessage.findUnique({ where: { id }, select: { userId: true, mediaKind: true, mediaFileId: true } });
     if (!m?.mediaFileId || (ownerId && m.userId !== ownerId)) throw new NotFoundException("Fayl topilmadi");
     const data = await downloadTelegramFile(this.env.BOT_TOKEN, m.mediaFileId).catch(() => null);
-    if (!data) throw new NotFoundException("Faylni Telegram'dan olib bo'lmadi (20 MB dan katta bo'lishi mumkin)");
+    if (!data) throw new NotFoundException("Faylni Telegramʼdan olib boʻlmadi (20 MB dan katta boʻlishi mumkin)");
     return { mime: MIME[m.mediaKind ?? ""] ?? "application/octet-stream", data };
   }
 

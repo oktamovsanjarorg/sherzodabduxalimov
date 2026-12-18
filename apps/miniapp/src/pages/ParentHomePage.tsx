@@ -52,7 +52,7 @@ export function ParentHomePage() {
       )}
       {children.isPending && <div className="skeleton h-40" />}
       {children.data && !list.length && !canPreview && (
-        <Empty Icon={Users} title="Hali farzand ulanmagan" hint="Farzandingiz ilovadagi «Ota-onam» bo'limidan yuborgan havolani oching." />
+        <Empty Icon={Users} title="Hali farzand ulanmagan" hint="Farzandingiz ilovadagi «Ota-onam» boʻlimidan yuborgan havolani oching." />
       )}
       {list.length > 1 && (
         <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1">
@@ -71,7 +71,7 @@ export function ParentHomePage() {
         <div className="card">
           <p className="font-extrabold">{current.name}</p>
           <p className="mt-2 flex items-center gap-2 text-sm text-hint">
-            <Clock size={16} className="shrink-0" /> Ustoz tasdiqlashi kutilmoqda. Tasdiqlangach, davomat, test va to'lovlar shu yerda ko'rinadi.
+            <Clock size={16} className="shrink-0" /> Ustoz tasdiqlashi kutilmoqda. Tasdiqlangach, davomat, test va toʻlovlar shu yerda koʻrinadi.
           </p>
         </div>
       )}

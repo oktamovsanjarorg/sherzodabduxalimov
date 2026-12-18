@@ -113,7 +113,7 @@ export const studentCreateInput = z.object({
   /** O'qishni boshlagan sana (YYYY-MM-DD). Bo'sh qoldirilsa: bugun */
   startedOn: z
     .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Sana noto'g'ri")
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Sana notoʻgʻri")
     .nullish()
     .transform((v) => v || null),
 });
@@ -137,14 +137,14 @@ const optionalText = (max: number) =>
 export const studentInfoInput = z.object({
   birthDate: z
     .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Sana noto'g'ri")
-    .refine((v) => !Number.isNaN(Date.parse(v)) && v >= "1940-01-01" && Date.parse(v) < Date.now(), "Tug'ilgan sana noto'g'ri")
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Sana notoʻgʻri")
+    .refine((v) => !Number.isNaN(Date.parse(v)) && v >= "1940-01-01" && Date.parse(v) < Date.now(), "Tugʻilgan sana notoʻgʻri")
     .nullish()
     .transform((v) => v || null),
   school: optionalText(120),
   address: optionalText(200),
   note: optionalText(1000),
-  contacts: z.array(studentContactInput).max(MAX_CONTACTS, `Ko'pi bilan ${MAX_CONTACTS} ta raqam`),
+  contacts: z.array(studentContactInput).max(MAX_CONTACTS, `Koʻpi bilan ${MAX_CONTACTS} ta raqam`),
 });
 export type StudentInfoInput = z.infer<typeof studentInfoInput>;
 

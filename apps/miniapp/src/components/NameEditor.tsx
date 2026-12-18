@@ -50,14 +50,14 @@ export function NameEditor() {
         </span>
         {isStudent && (
           <button className="btn-ghost h-9 w-auto px-3 text-xs" onClick={start}>
-            O'zgartirish
+            Oʻzgartirish
           </button>
         )}
       </div>
     );
   return (
     <form className="space-y-2 py-3" onSubmit={submit}>
-      <p className="text-xs text-hint">Hujjatdagidek to'liq yozing. O'zgarganini ustoz ko'radi.</p>
+      <p className="text-xs text-hint">Hujjatdagidek toʻliq yozing. Oʻzgarganini ustoz koʻradi.</p>
       <input
         className={field}
         value={firstName}

@@ -17,7 +17,7 @@ export function TestsPage() {
     <>
       <PageHeader
         title="Testlar"
-        subtitle="Mavzu testi o'z mavzusining darslari ostida, mock test ilovadagi «Mock testlar» bo'limida chiqadi. Savollar «Savollar banki»dan olinadi."
+        subtitle="Mavzu testi oʻz mavzusining darslari ostida, mock test ilovadagi «Mock testlar» boʻlimida chiqadi. Savollar «Savollar banki»dan olinadi."
         actions={
           <>
             <Link to="/tests/new?type=TOPIC" className="btn-secondary">
@@ -44,7 +44,7 @@ export function TestsPage() {
         <SearchBox value={q} onChange={setQ} placeholder="Test yoki mavzu nomi" />
       </div>
       {tests.isPending && <Spinner className="text-ink-4" />}
-      {tests.data && list.length === 0 && (q.trim() ? <NoMatch q={q} onClear={() => setQ("")} /> : <Empty Icon={ListChecks} title="Test yo'q" />)}
+      {tests.data && list.length === 0 && (q.trim() ? <NoMatch q={q} onClear={() => setQ("")} /> : <Empty Icon={ListChecks} title="Test yoʻq" />)}
       <div className="card divide-y divide-line overflow-hidden empty:hidden">
         {list.map((t) => (
           <Link key={t.id} to={`/tests/${t.id}`} className="flex flex-wrap items-center gap-3 px-5 py-4 hover:bg-surface-2">
@@ -56,7 +56,7 @@ export function TestsPage() {
               </p>
             </div>
             {/* Mavzusi o'chirilgan mavzu testi o'quvchi ilovasida hech qayerda chiqmaydi */}
-            {t.type === "TOPIC" && !t.topicId && <Badge tone="red">Mavzusiz: ko'rinmaydi</Badge>}
+            {t.type === "TOPIC" && !t.topicId && <Badge tone="red">Mavzusiz: koʻrinmaydi</Badge>}
             {t.isFree && <Badge tone="brand">Bepul</Badge>}
             {t.isPublished ? <Badge tone="green">Nashr</Badge> : <Badge>Qoralama</Badge>}
           </Link>

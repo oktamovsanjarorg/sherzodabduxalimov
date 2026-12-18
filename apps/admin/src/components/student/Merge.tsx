@@ -21,7 +21,7 @@ export function StudentMerge({ s }: { s: StudentDetail }) {
   const merge = useMutation({
     mutationFn: (dropId: string) => api.mergeStudent(s.studentId, dropId),
     onSuccess: (r) => {
-      toast(`${r.name} hisobi qo'shildi`);
+      toast(`${r.name} hisobi qoʻshildi`);
       setPick(null);
       qc.invalidateQueries({ queryKey: ["student", s.studentId] });
       qc.invalidateQueries({ queryKey: ["roster"] });
@@ -30,8 +30,8 @@ export function StudentMerge({ s }: { s: StudentDetail }) {
   });
   return (
     <Section
-      title="Ikkinchi Telegram hisobini qo'shish"
-      hint="O'quvchi boshqa telefondan ham kirgan bo'lsa: o'sha hisobdagi natijalar, davomat, to'lovlar va ota-onalar shu hisobga o'tadi. Ikkinchi hisob o'chadi."
+      title="Ikkinchi Telegram hisobini qoʻshish"
+      hint="Oʻquvchi boshqa telefondan ham kirgan boʻlsa: oʻsha hisobdagi natijalar, davomat, toʻlovlar va ota-onalar shu hisobga oʻtadi. Ikkinchi hisob oʻchadi."
     >
       <SearchBox value={q} onChange={setQ} placeholder="Ism, @username yoki telefon" />
       <ul className="mt-2 divide-y divide-line">
@@ -51,11 +51,11 @@ export function StudentMerge({ s }: { s: StudentDetail }) {
       {pick && (
         <div className="mt-3 rounded-lg border border-amber-400 bg-amber-50 p-3 text-sm">
           <p>
-            <b>{pick.name}</b> hisobidagi hamma narsa <b>{s.name}</b> ga o'tadi va u hisob o'chadi. Qaytarib bo'lmaydi.
+            <b>{pick.name}</b> hisobidagi hamma narsa <b>{s.name}</b> ga oʻtadi va u hisob oʻchadi. Qaytarib boʻlmaydi.
           </p>
           <div className="mt-2 flex gap-2">
             <button className="btn-danger btn-sm" disabled={merge.isPending} onClick={() => merge.mutate(pick.studentId)}>
-              <MergeIcon size={13} /> Qo'shish
+              <MergeIcon size={13} /> Qoʻshish
             </button>
             <button className="btn-secondary btn-sm" onClick={() => setPick(null)}>
               Bekor qilish

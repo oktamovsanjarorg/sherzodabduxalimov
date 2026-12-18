@@ -23,11 +23,11 @@ export function ViewSwitch() {
       window.location.replace(`${url}/?view=${view}`);
     } catch (e) {
       setBusy(false);
-      toast(e instanceof Error ? e.message : "Ilovani ochib bo'lmadi", "error");
+      toast(e instanceof Error ? e.message : "Ilovani ochib boʻlmadi", "error");
     }
   };
   return (
-    <div className="flex items-center gap-0.5" role="group" aria-label="Ilovani ko'rish">
+    <div className="flex items-center gap-0.5" role="group" aria-label="Ilovani koʻrish">
       {VIEWS.map(({ view, Icon }) => (
         <button
           key={view}
@@ -35,7 +35,7 @@ export function ViewSwitch() {
           className="flex h-9 items-center gap-1 whitespace-nowrap rounded-lg px-1.5 text-[13px] font-medium text-ink-2 hover:bg-surface-3/70 hover:text-ink disabled:opacity-50"
           disabled={busy}
           onClick={() => void go(view)}
-          title={`Ilovani ko'rish: ${STAFF_VIEW_LABELS[view]}`}
+          title={`Ilovani koʻrish: ${STAFF_VIEW_LABELS[view]}`}
         >
           <Icon size={16} className="text-ink-3" /> {STAFF_VIEW_LABELS[view]}
         </button>

@@ -33,7 +33,7 @@ export function StudentFind({ q, noTests, onClear }: { q: string; noTests: boole
   return (
     <section className="mt-4">
       <h2 className="mb-2 text-sm font-bold text-ink-2">
-        O'quvchilar natijalari ({res.data.length}
+        Oʻquvchilar natijalari ({res.data.length}
         {res.data.length >= 50 ? "+" : ""})
       </h2>
       <div className="card divide-y divide-line overflow-hidden">
