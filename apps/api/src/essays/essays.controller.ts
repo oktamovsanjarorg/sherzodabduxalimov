@@ -16,6 +16,11 @@ export class EssaysController {
     return this.svc.config(u.sub);
   }
 
+  /** Ustoz bergan mavzular (guruh esselari): esse yuborishda bir bosishda tanlanadi */
+  @Get("topics") topics(@CurrentUser() u: JwtUser) {
+    return this.svc.topics(u.sub);
+  }
+
   @Get() list(@CurrentUser() u: JwtUser) {
     return this.svc.list(u.sub);
   }

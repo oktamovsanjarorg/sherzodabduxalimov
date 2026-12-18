@@ -17,6 +17,7 @@ import {
   ESSAY_MAX_SCORE,
   ESSAY_SPECIAL,
   countMarks,
+  essayBands,
   type EssayAnnotations,
   rubricScore,
   type EssaySpecialKey,
@@ -38,6 +39,7 @@ import { dirname, join, resolve } from "node:path";
 import { essayAi } from "../ai/essay/setup";
 import { type AnyEssayAiJob, createEssayAiQueue } from "../ai/queue";
 import { awaitsRequeue } from "./ai-pause";
+import { essayTopics } from "./essay-topics";
 import { BillingService, sniffImage } from "../billing/billing.service";
 import { AccessService } from "../access/access.service";
 import { ENV, type Env } from "../config/env";
@@ -183,6 +185,10 @@ export class EssaysService implements OnModuleDestroy {
       card,
       staffPreview: staff,
     };
+  }
+
+  topics(userId: string) {
+    return essayTopics(this.prisma, userId);
   }
 
   async list(userId: string): Promise<MyEssaySummary[]> {
@@ -464,6 +470,9 @@ export class EssaysService implements OnModuleDestroy {
       // Ustoz kiritgan esse o'quvchiga faqat baholangach ko'rinadi: keyingi AI jarayoni unga ko'rsatilmaydi
       status: e.enteredById ? "REVIEWED" : e.status,
       score: r ? { total: r.totalScore, max: ESSAY_MAX_SCORE } : null,
+      source: r?.source ?? null,
+      bands: r ? essayBands(r.criteria, r.special) : [],
+      groupEssay: !!e.batchId,
       createdAt: e.createdAt.toISOString(),
     };
   }

@@ -247,6 +247,12 @@ export interface MyEssaySummary {
   prompt: string;
   status: EssayStatusName;
   score: { total: number; max: number } | null;
+  /** score kimniki: TEACHER — yakuniy baho, AI — taxmin; baho yo'q bo'lsa null */
+  source: "TEACHER" | "AI" | null;
+  /** 12 band mezon tartibida; baho yo'q yoki maxsus holat (mavzuga mos emas, ...) bo'lsa bo'sh */
+  bands: import("./today-types").EssayBand[];
+  /** Guruhda yozilgan esse (ustoz kiritgan) */
+  groupEssay: boolean;
   createdAt: string;
 }
 

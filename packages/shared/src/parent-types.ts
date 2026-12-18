@@ -1,5 +1,6 @@
 import type { AttendanceStatusName } from "./attendance-types";
 import type { MyExternalResult } from "./external-types";
+import type { ChildLessonLine } from "./today-types";
 
 /** Ota-ona: farzandlar ro'yxati (yengil) */
 export interface ChildView {
@@ -53,6 +54,8 @@ export interface ChildDetail {
   name: string;
   groupName: string | null;
   schedule: string | null;
+  /** Tepadagi bitta gap: bugungi (yoki oxirgi) dars */
+  lesson: ChildLessonLine;
   attendance: {
     /** Oxirgi 30 kun */
     month: { came: number; total: number; late: number; absent: number; avgGrade: number | null };
