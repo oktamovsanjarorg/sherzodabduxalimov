@@ -55,7 +55,7 @@ export default tseslint.config(
     rules: { "@typescript-eslint/parameter-properties": "off", "@typescript-eslint/consistent-type-imports": "off" },
   },
   {
-    files: ["apps/admin/src/**/*.{ts,tsx}", "apps/miniapp/src/**/*.{ts,tsx}"],
+    files: ["apps/admin/src/**/*.{ts,tsx}", "apps/miniapp/src/**/*.{ts,tsx}", "packages/ui/src/**/*.{ts,tsx}"],
     plugins: { "react-hooks": reactHooks },
     languageOptions: { globals: globals.browser },
     rules: {
@@ -99,7 +99,7 @@ export default tseslint.config(
   {
     // Interfeys matni (ilova, panel, bot, API xabarlari): oʻ, gʻ, ʼ to'g'ri belgi bilan. `eslint --fix` o'zi tuzatadi.
     // Mustasno: testlar (ma'lumot namunalari) va AI'ga boradigan matn (prompt, sxema, dalillar: model sifati shu yozuvda o'lchangan)
-    files: ["apps/*/src/**/*.{ts,tsx}", "packages/shared/src/**/*.ts"],
+    files: ["apps/*/src/**/*.{ts,tsx}", "packages/shared/src/**/*.ts", "packages/ui/src/**/*.{ts,tsx}"],
     ignores: [
       "**/*.test.{ts,tsx}",
       "apps/api/src/ai/deepseek.ts",

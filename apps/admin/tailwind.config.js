@@ -1,8 +1,11 @@
+import { dsPreset } from "../../packages/ui/src/tailwind-preset";
 import { themeColors, themePlugin, themeTextColors } from "./theme-palette.js";
 
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ["./index.html", "./src/**/*.{ts,tsx}"],
+  // Redesign tokenlari (packages/ui): faqat ds-* klasslar, eski ko'rinishga tegmaydi
+  presets: [dsPreset],
+  content: ["./index.html", "./src/**/*.{ts,tsx}", "../../packages/ui/src/**/*.{ts,tsx}"],
   // Qorong'i rejim: <html data-theme="dark"> (src/lib/theme.ts). Ranglar o'zi almashadi, dark: kamdan-kam kerak
   darkMode: ["selector", '[data-theme="dark"]'],
   theme: {

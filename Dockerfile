@@ -12,6 +12,7 @@ COPY apps/miniapp/package.json apps/miniapp/
 COPY apps/admin/package.json apps/admin/
 COPY packages/db/package.json packages/db/
 COPY packages/shared/package.json packages/shared/
+COPY packages/ui/package.json packages/ui/
 RUN pnpm install --frozen-lockfile
 # Prisma klienti node_modules ichiga yoziladi: shu bosqichda yaratilsa, quyidagi katta qatlam sxema o'zgarmaguncha bir xil qoladi
 COPY packages/db/prisma packages/db/prisma
