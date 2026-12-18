@@ -182,7 +182,16 @@ describe("Offline test natijalari: CSV import (e2e)", () => {
     expect((await req("GET", `/admin/external-tests/${im.id}/results.xlsx`, undefined, A)).statusCode).toBe(403);
     const x = await req("GET", `/admin/external-tests/${im.id}/results.xlsx`);
     expect(x.statusCode).toBe(200);
-    expect(x.headers["content-disposition"]).toBe('attachment; filename="natijalar-2026-09-01.xlsx"');
+    expect(x.headers["content-disposition"]).toContain("filename*=UTF-8''natijalar-2026-09-01.xlsx");
+
+    // Imzolangan havola: sarlavhasiz ochiladi (brauzer o'zi saqlaydi), faqat shu test uchun
+    const { url } = (await req("POST", `/admin/external-tests/${im.id}/results-link`)).json();
+    const viaLink = await app.inject({ method: "GET", url });
+    expect(viaLink.statusCode).toBe(200);
+    expect(viaLink.rawPayload.equals(x.rawPayload)).toBe(true);
+    expect((await app.inject({ method: "GET", url: url.replace(im.id, `${im.id}x`) })).statusCode).toBe(401);
+    expect((await app.inject({ method: "GET", url: `/api/admin/external-tests/${im.id}/results-file` })).statusCode).toBe(401);
+    expect((await req("POST", `/admin/external-tests/${im.id}/results-link`, undefined, A)).statusCode).toBe(403);
     const files = unzipSync(new Uint8Array(x.rawPayload));
     const strings = strFromU8(files["xl/sharedStrings.xml"]);
     for (const w of ["Aziza", "Bobur", "Umumiy ball", "Daraja", "O'qish savodxonligi", "Esse (24)"]) expect(strings).toContain(w);

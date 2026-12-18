@@ -3,8 +3,8 @@ import { useMutation } from "@tanstack/react-query";
 import { Copy, FileSpreadsheet, ImageDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Modal, Segmented, Spinner } from "../components/ui";
-import { errMsg } from "../lib/api";
-import { downloadAuthed } from "../lib/download";
+import { api, errMsg } from "../lib/api";
+import { downloadByLink } from "../lib/download";
 import { fmtDate } from "../lib/format";
 import { leaderboardImage, resultCardImage, saveImage, slug } from "../lib/result-image";
 import { useToast } from "../lib/toast";
@@ -32,7 +32,7 @@ export function ResultsShareModal({ t, onClose }: { t: ExternalTestDetail; onClo
     };
   }, [t, limit, short, toast]);
   const fail = (e: unknown) => toast(errMsg(e), "error");
-  const excel = useMutation({ mutationFn: () => downloadAuthed(`/admin/external-tests/${t.id}/results.xlsx`, "natijalar.xlsx"), onError: fail });
+  const excel = useMutation({ mutationFn: async () => downloadByLink((await api.externalResultsLink(t.id)).url, "natijalar.xlsx"), onError: fail });
   const save = useMutation({ mutationFn: async () => img && saveImage(img.canvas, `${slug(t.title)}-natijalar.png`), onError: fail });
   const copy = () =>
     navigator.clipboard.writeText(caption).then(
