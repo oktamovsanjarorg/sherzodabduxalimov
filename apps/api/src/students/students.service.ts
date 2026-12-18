@@ -822,7 +822,8 @@ export class StudentsService {
     if (!placeholder) return false;
     const me = await this.prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
     if (me?.role !== "STUDENT") return false;
-    await this.mergeInto(placeholder.id, userId);
+    // via: "phone" — ilova keyin "Bu sizmisiz?" deb so'raydi (claim-check.ts): raqam boshqa odamniki bo'lishi mumkin
+    await this.mergeInto(placeholder.id, userId, userId, "phone");
     await this.staff.alertOwners(`🔗 Siz kiritgan <b>${esc(fullName(placeholder))}</b> botga ulandi (telefon raqami orqali)`);
     return true;
   }
@@ -831,7 +832,7 @@ export class StudentsService {
    * Qo'lda kiritilgan yozuvni (placeholder) haqiqiy Telegram hisobiga ko'chiradi: guruh, davomat,
    * offline to'lovlar, ota-onalar, ism-familiya (ustoz yozgani) va telefon. So'ng placeholder o'chiriladi.
    */
-  private async mergeInto(placeholderUserId: string, realUserId: string, actorId = realUserId) {
+  private async mergeInto(placeholderUserId: string, realUserId: string, actorId = realUserId, via?: "phone") {
     const graded = await this.prisma.$transaction(async (tx) => {
       const ph = await tx.user.findUniqueOrThrow({ where: { id: placeholderUserId }, include: { student: true } });
       const real = await tx.user.findUniqueOrThrow({ where: { id: realUserId }, include: { student: true } });
@@ -881,7 +882,9 @@ export class StudentsService {
           ...(ph.isBlocked ? { isBlocked: true, blockedReason: ph.blockedReason } : {}),
         },
       });
-      await tx.auditLog.create({ data: { actorId, action: "student.claim", entity: "StudentProfile", entityId: rs.id, meta: { from: ps.id } } });
+      await tx.auditLog.create({
+        data: { actorId, action: "student.claim", entity: "StudentProfile", entityId: rs.id, meta: { from: ps.id, ...(via ? { via } : {}) } },
+      });
       return movedGraded;
     });
     // Ustoz baholagan esselar haqida xabar: botga ulanmagan paytda bormagan edi

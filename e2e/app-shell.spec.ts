@@ -9,15 +9,16 @@ const nav = (page: Page) => page.getByRole("navigation", { name: "Asosiy menyu" 
 const tab = (page: Page, name: string) => nav(page).getByRole("button", { name, exact: true });
 const path = (page: Page) => new URL(page.url()).pathname;
 
-/** GET /me/today javobida nashr qilingan dars bor deb ko'rsatadi (bazaga kontent qo'shmasdan) */
-async function withLessons(page: Page) {
+/** GET /me/today javobida nashr qilingan dars bor yoki yo'qligini belgilaydi (bazadagi kontentga bog'lanmasdan: seed dars qo'shadi) */
+async function withLessons(page: Page, hasLessons = true) {
   await page.route("**/api/me/today", async (route) => {
     const res = await route.fetch();
-    await route.fulfill({ response: res, json: { ...(await res.json()), hasLessons: true } });
+    await route.fulfill({ response: res, json: { ...(await res.json()), hasLessons } });
   });
 }
 
 test("pastki menyu: Bugun, Esse, Natijalar, Profil; Darslar kontent chiqquncha yashirin", async ({ page }) => {
+  await withLessons(page, false);
   await signUpStudent(page, "Karkas");
   await expect(nav(page).getByRole("button")).toHaveText(["Bugun", "Esse", "Natijalar", "Profil"]);
   await expect(tab(page, "Bugun")).toHaveAttribute("aria-current", "page");

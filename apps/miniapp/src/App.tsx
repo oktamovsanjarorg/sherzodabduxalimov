@@ -19,6 +19,7 @@ const ParentHomePage = page(() => import("./pages/ParentHomePage"), "ParentHomeP
 const ParentProfilePage = page(() => import("./pages/ParentProfilePage"), "ParentProfilePage");
 const ChatPage = page(() => import("./pages/ChatPage"), "ChatPage");
 const ParentPhonePage = lazy(() => import("./pages/ParentPhonePage").then((m) => ({ default: m.ParentPhonePage })));
+const ClaimCheckPage = lazy(() => import("./pages/ClaimCheckPage").then((m) => ({ default: m.ClaimCheckPage })));
 const StudentNamePage = lazy(() => import("./pages/StudentNamePage").then((m) => ({ default: m.StudentNamePage })));
 const ExternalResultPage = page(() => import("./pages/ExternalResultPage"), "ExternalResultPage");
 
@@ -76,6 +77,13 @@ export function App() {
       </Suspense>
     );
   if (user?.role === "PARENT") return <ParentRoutes />;
+  // Raqami ustoz roʻyxatidagi oʻquvchiga mos kelgan: natijalar ochilishidan oldin "Bu sizmisiz?"
+  if (user?.claimCheck)
+    return (
+      <Suspense fallback={<Splash />}>
+        <ClaimCheckPage />
+      </Suspense>
+    );
   if (user?.needsName)
     return (
       <Suspense fallback={<Splash />}>
