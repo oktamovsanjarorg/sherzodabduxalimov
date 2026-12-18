@@ -48,7 +48,7 @@ for (const { app, url } of KIT_APPS) {
 
       // Varaq: belgilar varaq ichida, kichik varaq bosiladi
       // Daraja va davomat chizig'i (R-04b): kelmagan kun rangdan tashqari shakl bilan ham farqlanadi (ichi bo'sh ramka, bahosiz)
-      const marks = page.getByTestId("kit-marks");
+      const marks = page.getByTestId("kit-grade");
       await expect(marks.locator("[data-grade]")).toHaveText("B+");
       const strip = marks.getByRole("img", { name: "8 darsdan 7 tasiga keldi" });
       await expect(strip.locator("i")).toHaveCount(10);

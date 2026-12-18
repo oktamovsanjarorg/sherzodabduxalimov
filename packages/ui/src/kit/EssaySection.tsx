@@ -26,7 +26,7 @@ const DAYS: AttendanceDay[] = [4, 5, 4, 5, 4, 0, 5, 5].map((g) => (g ? { status:
 /** Daraja va davomat chizigʻi: "Bugun", "Natijalar" va ota-ona ekranida bir xil */
 function Marks() {
   return (
-    <Card data-testid="kit-marks">
+    <Card data-testid="kit-grade">
       <CardHead title="Daraja va davomat" />
       <div className="flex items-center gap-3">
         <Grade value="B+" />
