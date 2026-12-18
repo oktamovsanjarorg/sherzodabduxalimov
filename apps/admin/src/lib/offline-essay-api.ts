@@ -8,7 +8,7 @@ import type {
   VoiceView,
 } from "@onatili/shared";
 import { ApiError, json, request } from "./api";
-import { compressImage } from "./image";
+import { compressImage } from "@onatili/ui/image";
 import { loadSession } from "./session";
 
 const base = "/admin/offline-essays";

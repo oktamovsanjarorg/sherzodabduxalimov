@@ -8,7 +8,7 @@ import { MessageEditor } from "../components/announce/MessageEditor";
 import { SendDialog } from "../components/announce/SendDialog";
 import { TelegramPreview } from "../components/announce/TelegramPreview";
 import { Field, MobileBar, PageHeader, Spinner, Toggle } from "../components/ui";
-import { LogoLoader } from "../components/LogoLoader";
+import { LogoLoader } from "@onatili/ui/loader";
 import { errMsg } from "../lib/api";
 import { announceApi } from "../lib/announce-api";
 import { useToast } from "../lib/toast";

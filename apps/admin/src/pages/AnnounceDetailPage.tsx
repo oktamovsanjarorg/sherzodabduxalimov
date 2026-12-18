@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { TelegramPreview } from "../components/announce/TelegramPreview";
 import { Badge, Chips, ConfirmButton, PageHeader, SearchBox } from "../components/ui";
-import { LogoLoader } from "../components/LogoLoader";
+import { LogoLoader } from "@onatili/ui/loader";
 import { errMsg } from "../lib/api";
 import { announceApi } from "../lib/announce-api";
 import { fmtDateTime, fmtShortDateTime, plainText } from "../lib/format";

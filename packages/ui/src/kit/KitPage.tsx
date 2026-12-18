@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { BasicsSection } from "./BasicsSection";
+import { CameraSection } from "./CameraSection";
 import { EssaySection } from "./EssaySection";
 import { FormsSection } from "./FormsSection";
 import { TokensSection } from "./TokensSection";
@@ -9,6 +10,7 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
   { id: "basics", title: "Asosiy komponentlar", body: <BasicsSection /> },
   { id: "essay", title: "Esse: siyoh va qalam", body: <EssaySection /> },
   { id: "forms", title: "Maydon, filtr, holat", body: <FormsSection /> },
+  { id: "camera", title: "Kamera, rasm, yuklanish", body: <CameraSection /> },
   { id: "tokens", title: "Rang va shrift", body: <TokensSection /> },
 ];
 

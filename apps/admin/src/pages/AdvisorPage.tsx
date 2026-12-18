@@ -2,7 +2,7 @@ import { ADVICE_AREA_LABELS, type Advice, type AdviceArea } from "@onatili/share
 import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2 } from "lucide-react";
 import { AREA_ICON, AdviceItem, LEVEL, useAdvice, useReconcileAdvice } from "../components/Advisor";
-import { LogoLoader } from "../components/LogoLoader";
+import { LogoLoader } from "@onatili/ui/loader";
 import { api, errMsg } from "../lib/api";
 import { fmtDateTime } from "../lib/format";
 import { can } from "../lib/session";

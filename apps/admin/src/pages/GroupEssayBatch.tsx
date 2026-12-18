@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ChevronRight, Megaphone, Sparkles, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Badge, ConfirmButton, SearchBox, Spinner } from "../components/ui";
-import { LogoLoader } from "../components/LogoLoader";
+import { LogoLoader } from "@onatili/ui/loader";
 import { errMsg } from "../lib/api";
 import { fmtShortDateTime } from "../lib/format";
 import { batchApi } from "../lib/essay-entry-api";

@@ -4,7 +4,7 @@ import { ChevronRight, ClipboardList, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Badge, Empty, NoMatch, SearchBox } from "../components/ui";
-import { LogoLoader } from "../components/LogoLoader";
+import { LogoLoader } from "@onatili/ui/loader";
 import { errMsg } from "../lib/api";
 import { fmtDate } from "../lib/format";
 import { offlineApi } from "../lib/offline-essay-api";

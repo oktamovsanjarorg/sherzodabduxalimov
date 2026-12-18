@@ -10,7 +10,7 @@ import type {
   EssayEntryStudent,
 } from "@onatili/shared";
 import { json, request } from "./api";
-import { compressImage } from "./image";
+import { compressImage } from "@onatili/ui/image";
 
 const base = "/admin/essay-entry";
 const batches = "/admin/essay-batches";

@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { cx } from "./cx";
 import { useSurface } from "./surface";
 
-/** Mezonning bitta bandi. `@onatili/shared` dagi EssayBand shu shaklga mos (paket unga bogʻlanmagan) */
+/** Mezonning bitta bandi. `@onatili/shared` dagi EssayBand shu shaklga mos */
 export interface Band {
   score: number;
   max: number;

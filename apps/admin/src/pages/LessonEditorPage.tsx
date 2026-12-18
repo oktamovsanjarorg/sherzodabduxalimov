@@ -4,7 +4,7 @@ import { AlertTriangle, ArrowLeft, CheckCircle2, Film, RefreshCw, Trash2, Upload
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ConfirmButton, Field, PageHeader, Spinner, Toggle, MobileBar } from "../components/ui";
-import { LogoLoader } from "../components/LogoLoader";
+import { LogoLoader } from "@onatili/ui/loader";
 import { api, errMsg } from "../lib/api";
 import { useToast } from "../lib/toast";
 import { formatBytes, uploadVideo, type UploadProgress } from "../lib/uploader";

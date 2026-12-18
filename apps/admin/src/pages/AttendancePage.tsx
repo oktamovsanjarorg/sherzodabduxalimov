@@ -4,7 +4,7 @@ import { CheckCheck, MessageSquare, Plus, Send } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Empty, NoMatch, PageHeader, SearchBox, Spinner, Segmented } from "../components/ui";
-import { LogoLoader } from "../components/LogoLoader";
+import { LogoLoader } from "@onatili/ui/loader";
 import { matches } from "../lib/search";
 import { api, errMsg } from "../lib/api";
 import { useToast } from "../lib/toast";
