@@ -1,3 +1,4 @@
+import { DownloadsModule } from "./downloads/downloads.module";
 import { ExportModule } from "./export/export.module";
 import { DynamicModule, Global, Module } from "@nestjs/common";
 import { AccessModule } from "./access/access.module";
@@ -62,6 +63,7 @@ export class AppModule {
         ReviewModule,
         VoiceModule,
         ExportModule,
+        DownloadsModule,
         BackupsModule,
         ExternalModule,
         AdvisorModule,

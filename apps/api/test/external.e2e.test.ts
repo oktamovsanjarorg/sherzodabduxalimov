@@ -184,14 +184,26 @@ describe("Offline test natijalari: CSV import (e2e)", () => {
     expect(x.statusCode).toBe(200);
     expect(x.headers["content-disposition"]).toContain("filename*=UTF-8''natijalar-2026-09-01.xlsx");
 
-    // Imzolangan havola: sarlavhasiz ochiladi (brauzer o'zi saqlaydi), faqat shu test uchun
-    const { url } = (await req("POST", `/admin/external-tests/${im.id}/results-link`)).json();
-    const viaLink = await app.inject({ method: "GET", url });
+    // Imzolangan havola: sarlavhasiz ochiladi (brauzer o'zi saqlaydi), faqat shu test uchun; bot=true: ustozning chatiga ham ketadi
+    await queue.obliterate({ force: true });
+    const link = (await req("POST", "/admin/downloads/link", { kind: "external-results", id: im.id })).json();
+    expect(link.bot).toBe(true);
+    const viaLink = await app.inject({ method: "GET", url: link.url });
     expect(viaLink.statusCode).toBe(200);
+    expect(viaLink.headers["content-disposition"]).toContain("filename*=UTF-8''natijalar-2026-09-01.xlsx");
     expect(viaLink.rawPayload.equals(x.rawPayload)).toBe(true);
-    expect((await app.inject({ method: "GET", url: url.replace(im.id, `${im.id}x`) })).statusCode).toBe(401);
-    expect((await app.inject({ method: "GET", url: `/api/admin/external-tests/${im.id}/results-file` })).statusCode).toBe(401);
-    expect((await req("POST", `/admin/external-tests/${im.id}/results-link`, undefined, A)).statusCode).toBe(403);
+    await app.inject({ method: "GET", url: link.url }); // qayta ochish: ikkinchi marta yuborilmaydi
+    const docs = (await queue.getJobs(["waiting", "delayed", "active"])).filter((j) => j.data.document);
+    expect(docs).toHaveLength(1);
+    expect(docs[0].data.chatId).toBe(String(TG.owner));
+    expect(docs[0].data.document?.name).toBe("natijalar-2026-09-01.xlsx");
+    expect(Buffer.from(docs[0].data.document?.base64 ?? "", "base64").equals(x.rawPayload)).toBe(true);
+    expect(docs[0].data.text).toContain("natijalar");
+    expect((await app.inject({ method: "GET", url: link.url.slice(0, -3) + "abc" })).statusCode).toBe(401);
+    expect((await app.inject({ method: "GET", url: "/api/admin/downloads/file" })).statusCode).toBe(401);
+    expect((await req("POST", "/admin/downloads/link", { kind: "external-results", id: im.id }, A)).statusCode).toBe(403);
+    expect((await req("POST", "/admin/downloads/link", { kind: "nomalum", id: "" })).statusCode).toBe(403);
+    await queue.obliterate({ force: true });
     const files = unzipSync(new Uint8Array(x.rawPayload));
     const strings = strFromU8(files["xl/sharedStrings.xml"]);
     for (const w of ["Aziza", "Bobur", "Umumiy ball", "Daraja", "O'qish savodxonligi", "Esse (24)"]) expect(strings).toContain(w);

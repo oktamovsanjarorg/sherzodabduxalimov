@@ -28,7 +28,13 @@ export interface NotifyJob {
   notice?: { kind: "st" | "pl" | "pay" | "msg"; refId: string };
   /** Yozishmada allaqachon saqlangan (ustoz javobi): worker uni «bot xabari» sifatida qayta yozmaydi */
   chatLogged?: boolean;
+  /** Hujjat (Excel va h.k.): worker uni sendDocument bilan yuboradi, text — izoh. Fayl base64 */
+  document?: { name: string; base64: string };
 }
+
+/** Telegram Bot API: hujjat 50 MB gacha. Navbat (Redis) xotirasi uchun bizda qattiqroq chegara */
+export const TG_DOC_MAX = 50 * 1024 * 1024;
+export const QUEUE_DOC_MAX = 20 * 1024 * 1024;
 
 export function createNotifyQueue(redisUrl: string, prefix: string) {
   return new Queue<NotifyJob>(NOTIFY_QUEUE, {
@@ -73,6 +79,15 @@ export class NotifyService implements OnModuleDestroy {
   async sendChat(chatId: bigint | string | null, text: string, extra: TgExtra = {}, notice?: NotifyJob["notice"], chatLogged = false) {
     if (chatId === null) return null;
     return this.queue.add("send", { chatId: String(chatId), text, extra, ...(notice ? { notice } : {}), ...(chatLogged ? { chatLogged } : {}) });
+  }
+  /**
+   * Faylni chatga hujjat qilib yuborish (fon ishi). jobId bir xil bo'lsa ikki marta yuborilmaydi.
+   * Katta fayl yoki chat yo'q bo'lsa jim o'tkazib yuboriladi; yuborish navbatga qo'yilgan bo'lsa true.
+   */
+  async sendDocument(chatId: bigint | string | null, file: Buffer, name: string, caption: string, jobId: string) {
+    if (chatId === null || file.length > Math.min(TG_DOC_MAX, QUEUE_DOC_MAX)) return false;
+    await this.queue.add("send", { chatId: String(chatId), text: caption, document: { name, base64: file.toString("base64") } }, { jobId, removeOnFail: true });
+    return true;
   }
   async sendWithButton(chatId: bigint | string | null, text: string, button?: NotifyJob["button"]) {
     if (chatId === null) return null;
