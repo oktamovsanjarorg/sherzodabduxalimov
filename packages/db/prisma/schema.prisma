@@ -131,6 +131,8 @@ model StudentProfile {
   followUps       PaymentFollowUp[]
   /// Ustoz ko'rib chiqqan (guruhga qo'shgan yoki "o'quvchim" deb tasdiqlagan). Botdan o'zi kirgan yangi o'quvchida null
   acceptedAt      DateTime?
+  /// Ko'rib chiqish navbatidan arxivga olingan payt (ustoz yoki 90 kun faolsizlikdan keyin avtomatik). O'chirilmaydi, qaytarish mumkin
+  archivedAt      DateTime?
   /// O'qishni boshlagan sana: birinchi to'lov davri shundan boshlanadi. Ustoz kiritadi
   startedOn       DateTime?         @db.Date
   /// O'quvchining o'z oylik narxi (so'm): null — guruhniki, 0 — bepul o'qiydi, boshqasi — chegirma

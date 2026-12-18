@@ -6,6 +6,7 @@ import {
   studentBlockInput,
   studentBulkInput,
   studentNewInput,
+  studentReviewBulkInput,
   studentInfoInput,
   studentNameInput,
   studentUpdateInput,
@@ -19,6 +20,7 @@ import { StaffService } from "../staff/staff.service";
 import { UsersService } from "../users/users.service";
 import { StudentContactsService } from "./student-contacts.service";
 import { StudentInfoService } from "./student-info.service";
+import { StudentReviewBulkService } from "./student-review-bulk.service";
 import { StudentsService } from "./students.service";
 
 /** Ustoz va yordamchi: o'quvchilar ro'yxati va kartasi. To'lov ma'lumotlari faqat egaga */
@@ -28,6 +30,7 @@ export class StudentsController {
   constructor(
     private readonly svc: StudentsService,
     private readonly info: StudentInfoService,
+    private readonly bulkReview: StudentReviewBulkService,
   ) {}
 
   @Perm("STUDENTS", "EXTERNAL")
@@ -49,8 +52,13 @@ export class StudentsController {
   }
 
   /** Botdan o'zi kirgan, hali ko'rib chiqilmagan o'quvchilar */
-  @Get("students/new") newcomers() {
-    return this.svc.newcomers();
+  @Get("students/new") newcomers(@Query("view") view?: string) {
+    return this.svc.newcomers(view === "old" || view === "archive" ? view : "active");
+  }
+
+  /** Navbatdagi ko'p o'quvchi bilan bir amal: guruhga, online, arxivga, qaytarish, rad etish */
+  @Post("students/review-bulk") @HttpCode(200) reviewBulk(@CurrentUser() u: JwtUser, @Body() b: unknown) {
+    return this.bulkReview.run(u.sub, parse(studentReviewBulkInput, b), can(u, "STUDENT_ACCESS"));
   }
 
   /** "Mening o'quvchim": guruhga qo'shish (yoki online qoldirish) */
@@ -157,7 +165,7 @@ export class StudentNameController {
     const name = parse(studentNameInput, b);
     const { me, first, before } = await this.users.renameOwn(u.sub, name);
     if (first) await this.svc.alertNamed(u.sub);
-    else if (before !== null)
+    else if (before !== null && !(await this.svc.isUserAwaitingReview(u.sub)))
       await this.staff.alertOwners(`✏️ O'quvchi ismini o'zgartirdi: <b>${esc(before)}</b> → <b>${esc(`${name.firstName} ${name.lastName}`)}</b>`);
     return me;
   }

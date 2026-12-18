@@ -7,6 +7,8 @@ import type {
   StudentAdvice,
   PaymentInsights,
   NewcomersResult,
+  InboxView,
+  StudentReviewBulkInput,
   DuplicateRow,
   TeacherStats,
   AdminPayment,
@@ -311,7 +313,8 @@ export const api = {
   deleteVideo: (id: string) => request(`/admin/videos/${id}`, json("DELETE")),
 
   groups: () => request<AdminGroup[]>("/admin/groups"),
-  newcomers: () => request<NewcomersResult>("/admin/students/new"),
+  newcomers: (view: InboxView = "active") => request<NewcomersResult>(`/admin/students/new?view=${view}`),
+  reviewBulk: (d: StudentReviewBulkInput) => request<{ done: number; skipped: number }>("/admin/students/review-bulk", json("POST", d)),
   duplicates: () => request<DuplicateRow[]>("/admin/students/duplicates"),
   trash: () => request<TrashRow[]>("/admin/trash"),
   restoreTrash: (id: string) => request<{ ok: true; kind: string; entityId: string }>(`/admin/trash/${id}/restore`, json("POST")),
