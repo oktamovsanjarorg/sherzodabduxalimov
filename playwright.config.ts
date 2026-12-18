@@ -11,6 +11,7 @@ export const E2E_OWNER = "e2e_browser_owner";
 const CI = !!process.env.CI;
 const apiEnv = {
   OWNER_USERNAMES: E2E_OWNER,
+  OWNER_IDS: "",
   API_PORT: "4100",
   ADMIN_URL: "http://127.0.0.1:5181/admin",
   // Testlarda bot yangiliklari ustozlarga yuborilmasin

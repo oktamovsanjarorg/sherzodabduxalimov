@@ -13,15 +13,17 @@ export const BOT_TOKEN = "123456:E2E_TEST_TOKEN";
 
 export const OWNER = "e2e_owner";
 
-export async function createApp(extraControllers: Type[] = [], opts: { rateLimit?: boolean } = {}) {
+export async function createApp(extraControllers: Type[] = [], opts: { rateLimit?: boolean; env?: Record<string, string> } = {}) {
   const env = loadEnv({
     ...process.env,
     BOT_TOKEN,
     JWT_SECRET: "e2e-secret-e2e-secret",
     OWNER_USERNAMES: OWNER,
+    OWNER_IDS: "",
     ADMIN_URL: "https://test.local/admin",
     MEDIA_DIR: process.env.E2E_MEDIA_DIR ?? "/tmp/onatili-e2e-media",
     QUEUE_PREFIX: "onatili-e2e",
+    ...opts.env,
   });
   const mod = await Test.createTestingModule({
     imports: [AppModule.forRoot(env)],

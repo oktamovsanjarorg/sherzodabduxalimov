@@ -64,7 +64,7 @@ docker compose logs -f bot api
 ## Admin panel
 
 - Kirish: botga `/admin` yoziladi. Bot 5 daqiqalik bir martalik havola yuboradi.
-- Egalar (TEACHER) `.env` dagi `OWNER_USERNAMES` orqali belgilanadi. Egalar yordamchilarni (ASSISTANT) "Xodimlar" sahifasidan qo'shadi.
+- Egalar (TEACHER) `.env` dagi `OWNER_IDS` (Telegram ID) orqali belgilanadi; u bo'sh bo'lsa eski `OWNER_USERNAMES` ishlaydi ([DEPLOY.md](docs/DEPLOY.md)). Egalar yordamchilarni (ASSISTANT) "Xodimlar" sahifasidan qo'shadi.
 
 ## Video himoyasi
 
