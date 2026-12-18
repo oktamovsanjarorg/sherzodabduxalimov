@@ -1,8 +1,14 @@
 import { useState, type ReactNode } from "react";
+import { BasicsSection } from "./BasicsSection";
+import { FormsSection } from "./FormsSection";
 import { TokensSection } from "./TokensSection";
 
 /** Kit boʻlimi: har R-01 boʻlagi oʻz boʻlimini shu roʻyxatga qoʻshadi */
-const SECTIONS: { id: string; title: string; body: ReactNode }[] = [{ id: "tokens", title: "Rang va shrift", body: <TokensSection /> }];
+const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
+  { id: "basics", title: "Asosiy komponentlar", body: <BasicsSection /> },
+  { id: "forms", title: "Maydon, filtr, holat", body: <FormsSection /> },
+  { id: "tokens", title: "Rang va shrift", body: <TokensSection /> },
+];
 
 /**
  * /_kit: dizayn tizimining koʻrgazmasi (ikkala ilovada bir xil sahifa). Foydalanuvchiga havola berilmaydi:
