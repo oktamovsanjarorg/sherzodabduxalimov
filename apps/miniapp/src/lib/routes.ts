@@ -29,3 +29,21 @@ export const LEGACY: readonly (readonly [from: string, to: string])[] = [
   ["lessons", "/darslar"],
   ["profile", "/profil"],
 ];
+
+/** Ota-ona ilovasining manzillari (R-07). Tablar: Farzandim, Ustozga yozish, Profil */
+export const P = {
+  child: "/",
+  essays: "/esse",
+  tests: "/sinov",
+  test: (id: string) => `/sinov/${id}`,
+  attendance: "/davomat",
+  payment: "/tolov",
+  chat: "/chat",
+  profile: "/profil",
+} as const;
+
+/** Ota-onaga bot yuborgan eski tugmalar (`/external/:id`) va ochiq qolgan eski ilova */
+export const PARENT_LEGACY: readonly (readonly [from: string, to: string])[] = [
+  ["external/:id", "/sinov/:id"],
+  ["profile", "/profil"],
+];

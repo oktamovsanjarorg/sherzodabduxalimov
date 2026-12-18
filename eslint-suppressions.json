@@ -403,11 +403,6 @@
       "count": 4
     }
   },
-  "apps/miniapp/src/pages/ParentHomePage.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    }
-  },
   "apps/miniapp/src/pages/ProfilePage.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
