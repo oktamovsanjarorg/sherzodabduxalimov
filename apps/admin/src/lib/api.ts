@@ -168,6 +168,8 @@ export const api = {
   backups: () => request<BackupList>("/admin/backups"),
   externalTests: () => request<{ tests: ExternalTestSummary[] }>("/admin/external-tests"),
   externalTest: (id: string) => request<ExternalTestDetail>(`/admin/external-tests/${id}`),
+  /** Excel uchun 2 daqiqalik imzolangan havola (blob emas, oddiy yuklash) */
+  externalResultsLink: (id: string) => request<{ url: string }>(`/admin/external-tests/${id}/results-link`, json("POST")),
   externalRanking: (days: number) => request<ExternalRankingRow[]>(`/admin/external-tests/ranking?days=${days}`),
   externalCsvPreview: (d: { fileName: string; base64: string; title: string | null; targetId?: string }) =>
     request<ExternalPreview>("/admin/external-tests/csv/preview", json("POST", d)),
