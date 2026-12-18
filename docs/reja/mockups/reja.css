@@ -1,0 +1,228 @@
+/* docs/reja maketlari uchun qo'shimcha: asos ../../redesign/mockups/ds.css, bu yerda faqat yetishmagan bo'laklar.
+   Kodga ko'chganda packages/ui tokenlariga qo'shiladi (UIUX.md, 2-bo'lim). */
+.desk.w1440 {
+  width: 1440px;
+  min-height: 900px;
+}
+.state > .spec {
+  max-width: 1440px;
+  font-size: 13px;
+  color: #33463b;
+  line-height: 1.5;
+}
+.phone + .spec,
+.state.narrow > .spec {
+  max-width: 390px;
+}
+/* Kompyuterda sahifa ichidagi tab: tagi chiziqli */
+.tabs {
+  display: flex;
+  gap: 22px;
+  border-bottom: 1px solid var(--line);
+}
+.tabs > * {
+  padding: 10px 0 11px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink2);
+  white-space: nowrap;
+}
+.tabs > .on {
+  color: var(--ink);
+  box-shadow: inset 0 -2.5px 0 var(--deep);
+}
+/* Ustun: kompyuterda yonma-yon panellar (ro'yxat, tafsilot, kontekst) */
+.pane {
+  background: var(--paper);
+  border-radius: var(--r-card);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+.pane > .ph2 {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pane > .pb {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+}
+/* Raqamli ko'rsatkich: bezaksiz, serif raqam */
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.stat .num {
+  font-size: 30px;
+}
+.stat.big .num {
+  font-size: 40px;
+}
+/* Klaviatura tugmasi (kompyuterda tezkor amallar) */
+.kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  background: var(--paper);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+/* Qadamlar: sinovning 4 qadami (bajarilgan, joriy, kutmoqda) */
+.flow {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 10px;
+}
+.flow > * {
+  border-radius: var(--r-ctl);
+  padding: 12px 14px;
+  background: var(--soft);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border-top: 3px solid var(--brand);
+}
+.flow > .now {
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1.5px var(--deep);
+  border-top-color: var(--deep);
+}
+.flow > .wait {
+  background: #edf1ee;
+  border-top-color: #cfdad3;
+  color: var(--ink2);
+}
+/* Yoqish-o'chirish */
+.sw {
+  width: 44px;
+  height: 26px;
+  border-radius: 13px;
+  background: #cfdad3;
+  position: relative;
+  flex: none;
+}
+.sw::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+}
+.sw.on {
+  background: var(--brand);
+}
+.sw.on::after {
+  left: 21px;
+}
+/* Belgilash katagi (ruxsatlar jadvali) */
+.chk {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1.5px solid #b9c7be;
+  display: inline-grid;
+  place-items: center;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+.chk.on {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+/* Jurnal qatori: vaqt, kim, nima */
+.mono {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink2);
+  white-space: nowrap;
+}
+/* Bo'sh yoki to'siq holati: markazda */
+.center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+  padding: 24px;
+}
+.center .mark {
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  background: var(--soft);
+  color: var(--brand-ink);
+  display: grid;
+  place-items: center;
+}
+.center .mark.bad {
+  background: var(--pen-soft);
+  color: var(--pen);
+}
+/* Telegram suhbati (bot maketlari) */
+.chat {
+  flex: 1;
+  background: #cfe0d2;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kb {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  background: var(--paper);
+}
+.kb > * {
+  min-height: 44px;
+  border-radius: 9px;
+  background: var(--soft);
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  font-size: 14.5px;
+}
+/* Sayt (kompyuter) */
+.site {
+  width: 1440px;
+  background: var(--paper);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.site .bar {
+  height: 72px;
+  background: none;
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 0 80px;
+  overflow: visible;
+}
+.site .band {
+  padding: 64px 80px;
+}
+.site .display {
+  font: 600 60px/1.05 var(--serif);
+  letter-spacing: -0.02em;
+}
