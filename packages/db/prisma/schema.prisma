@@ -854,6 +854,8 @@ model ExternalResult {
   username    String?
   /// Qo'lda bog'langan: qayta importda avtomatik moslash uni almashtirmaydi
   manualMatch Boolean         @default(false)
+  /// «Ro'yxatda yo'q (begona)»: sinovga tashqaridan kelgan odam. Bazaga qo'shilmaydi, bog'lanmagan deb sanalmaydi, xabar bormaydi
+  outsider    Boolean         @default(false)
   correct     Int
   wrong       Int
   blank       Int

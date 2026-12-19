@@ -96,6 +96,8 @@ export interface ExternalTestSummary {
   questionCount: number;
   participants: number;
   matched: number;
+  /** «Ro'yxatda yo'q (begona)» deb belgilanganlar: bog'lanmagan hisoblanmaydi */
+  outsiders: number;
   avgPercent: number | null;
   takenAt: string | null;
   importedAt: string;
@@ -120,6 +122,8 @@ export interface ExternalFindRow {
 }
 
 export interface ExternalTestDetail extends ExternalTestSummary {
+  /** E'lon qilinganda xabar oladiganlar (hali xabar olmagan, bog'langan o'quvchilar va tasdiqlangan ota-onalar) */
+  audience: { students: number; parents: number };
   sections: ExternalSection[];
   rasch: ExternalRasch | null;
   /** Skaner kaliti (har savol harfi, "" harfsiz). Bo'sh: harflarsiz yuklangan, kalitni tahrirlab bo'lmaydi */
@@ -141,6 +145,8 @@ export interface ExternalTestDetail extends ExternalTestSummary {
     username: string | null;
     student: { id: string; name: string } | null;
     manualMatch: boolean;
+    /** Sinovga tashqaridan kelgan odam (bazada yo'q, xabar bormaydi) */
+    outsider: boolean;
     correct: number;
     wrong: number;
     blank: number;
