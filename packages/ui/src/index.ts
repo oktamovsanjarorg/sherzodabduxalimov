@@ -16,3 +16,9 @@ export { BAND_GROUPS, Bands, fmtScore, LOW_BAND, type Band, type BandsProps } fr
 export { AiNote, Score, TeacherNote } from "./components/Ink";
 export { AttendanceStrip, Grade, type AttendanceDay } from "./components/Marks";
 export { SheetAdd, SheetImage, type SheetImageProps, type SheetMark } from "./components/SheetImage";
+export { Tabs, type TabOption } from "./components/Tabs";
+export { Pane, Stat } from "./components/Pane";
+export { Flow, type FlowStep } from "./components/Flow";
+export { Check, Kbd, Switch } from "./components/Toggles";
+export { Blocker, Lock, StaleBar } from "./components/Blocker";
+export { DateField } from "./components/DateField";
