@@ -31,6 +31,7 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException("Token yaroqsiz");
     }
     req.user = payload;
+    if (payload.imp) await this.checkViewAs(req, { ...payload, imp: payload.imp });
 
     // Har bir so'rovda hisob bazadan tekshiriladi: o'chirilgan yoki bloklangan foydalanuvchining tokeni
     // (o'quvchida 1 soat, xodimda 12 soat) darhol kuchini yo'qotadi; rol ham bazadagisi olinadi.
@@ -50,5 +51,17 @@ export class AuthGuard implements CanActivate {
     const perms = this.reflector.getAllAndOverride<Permission[] | undefined>(PERMS_KEY, targets);
     if (perms?.length && !perms.some((p) => permissions.includes(p))) throw new ForbiddenException("Bu bo'lim uchun ruxsatingiz yo'q");
     return true;
+  }
+
+  /**
+   * «Ko'rish rejimi» tokeni: faqat o'qish (har yozuvchi so'rov — POST/PUT/PATCH/DELETE — server darajasida rad etiladi),
+   * va kirgan ustoz hanuz faol ustoz bo'lishi shart (ustoz bloklansa yoki roli olinsa, token darhol o'ladi)
+   */
+  private async checkViewAs(req: { method?: string }, payload: JwtUser & { imp: { by: string } }) {
+    const method = (req.method ?? "GET").toUpperCase();
+    if (!["GET", "HEAD", "OPTIONS"].includes(method))
+      throw new ForbiddenException({ code: ERROR_CODES.VIEW_ONLY, message: "Ko'rish rejimida hech narsani o'zgartirib bo'lmaydi" });
+    const actor = await this.prisma.user.findUnique({ where: { id: payload.imp.by }, select: { role: true, isBlocked: true } });
+    if (!actor || actor.isBlocked || actor.role !== "TEACHER") throw new UnauthorizedException("Ko'rish rejimi o'chirildi");
   }
 }

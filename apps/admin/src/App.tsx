@@ -19,6 +19,7 @@ const LessonEditorPage = page(() => import("./pages/LessonEditorPage"), "LessonE
 const QuestionsPage = page(() => import("./pages/QuestionsPage"), "QuestionsPage");
 const BillingSettingsPage = page(() => import("./pages/BillingSettingsPage"), "BillingSettingsPage");
 const PaymentsPage = page(() => import("./pages/PaymentsPage"), "PaymentsPage");
+const ViewAsPage = page(() => import("./pages/ViewAsPage"), "ViewAsPage");
 const StaffPage = page(() => import("./pages/StaffPage"), "StaffPage");
 const BackupsPage = page(() => import("./pages/BackupsPage"), "BackupsPage");
 const FinancePage = page(() => import("./pages/FinancePage"), "FinancePage");
@@ -80,6 +81,14 @@ export function App() {
         <Route path="announcements/new" element={gated("ANNOUNCE", <AnnounceComposerPage />)} />
         <Route path="announcements/:id/edit" element={gated("ANNOUNCE", <AnnounceComposerPage />)} />
         <Route path="announcements/:id" element={gated("ANNOUNCE", <AnnounceDetailPage />)} />
+        <Route
+          path="view-as"
+          element={
+            <Gate owner>
+              <ViewAsPage />
+            </Gate>
+          }
+        />
         <Route path="trash" element={gated("TRASH", <TrashPage />)} />
         <Route
           path="staff"

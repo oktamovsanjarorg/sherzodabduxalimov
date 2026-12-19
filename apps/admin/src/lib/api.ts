@@ -1,4 +1,6 @@
 import type {
+  ViewAsHit,
+  ViewAsResponse,
   PlatformAdvice,
   Me,
   Permission,
@@ -129,6 +131,9 @@ export interface TrashRow {
 
 export const api = {
   /** Mini App manzili: o'quvchi yoki ota-ona ko'rinishiga o'tish */
+  /** «Ko'rish rejimi»: o'quvchi/ota-onani qidirish va ularning ilovasini faqat o'qish tokeni bilan ochish (faqat ega) */
+  viewAsSearch: (q: string) => request<ViewAsHit[]>(`/admin/view-as/search?${new URLSearchParams({ q })}`),
+  viewAsOpen: (userId: string) => request<ViewAsResponse>("/admin/view-as", json("POST", { userId })),
   appUrl: () => request<{ url: string | null }>("/me/app-url"),
   users: (q: string) => request<AdminUserRow[]>(`/admin/users?${new URLSearchParams(q ? { q } : {})}`),
   roster: (groupId: string, q: string) =>

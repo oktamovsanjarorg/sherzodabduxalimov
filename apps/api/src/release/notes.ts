@@ -11,6 +11,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-18-view-as",
+    title: "Ko'rish rejimi: ilovani o'quvchi ko'zi bilan",
+    items: [
+      "<b>Boshqaruv → Ko'rish rejimi</b> (faqat ega): o'quvchi yoki ota-onani qidirib, ularning ilovasini <b>aynan o'zi ko'rgandek</b> ochasiz. Xato yoki shikoyat bo'lsa, o'quvchi nimani ko'rayotganini haqiqiy holida ko'rasiz.",
+      "<b>Faqat ko'rish</b>: test topshirish, esse, to'lov, xabar yuborish bloklangan, o'quvchiga hech narsa bormaydi. Tepada «👁 Ko'rish rejimi» tasmasi turadi, 25 daqiqada o'zi yopiladi, har ochilish yozib boriladi.",
+    ],
+  },
+  {
     id: "2026-12-18-excel-to-bot",
     title: "Excel yuklash: botga ham keladi",
     items: [
