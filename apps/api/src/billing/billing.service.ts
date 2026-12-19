@@ -21,6 +21,7 @@ import { esc } from "../notify/telegram";
 import { staffCardHtml } from "../notify/rich";
 import { StaffNoticeService } from "../notify/staff-notice.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { GroupReceiptService } from "./group-receipt.service";
 import { OfflineBillingService } from "./offline.service";
 
 const DAY = 86_400_000;
@@ -59,6 +60,7 @@ export class BillingService {
     private readonly prisma: PrismaService,
     private readonly notify: NotifyService,
     private readonly offline: OfflineBillingService,
+    private readonly groupReceipt: GroupReceiptService,
     private readonly notices: StaffNoticeService,
     @Inject(ENV) env: Env,
   ) {
@@ -131,7 +133,7 @@ export class BillingService {
     ]);
     const mine = payments.map((p): MyPayment => ({
       id: p.id,
-      planName: p.plan?.name ?? "Esse tekshiruvi",
+      planName: p.plan?.name ?? (p.isGroupFee ? "Oylik toʻlov" : "Esse tekshiruvi"),
       amountUzs: p.amountUzs,
       status: p.status,
       reviewNote: p.reviewNote,
@@ -144,17 +146,21 @@ export class BillingService {
       // Obuna sahifasida faqat obuna to'lovi kutilayotgani ko'rsatiladi (esse to'lovi esse sahifasida)
       pending: mine.find((p, i) => p.status === "PENDING" && payments[i].planId) ?? null,
       history: mine,
-      offline,
+      offline: offline && { ...offline, pending: mine.find((p, i) => p.status === "PENDING" && payments[i].isGroupFee) ?? null },
     };
   }
 
-  async submit(userId: string, target: { planId?: string; essayId?: string }, payerNote: string | null, body: unknown): Promise<MyPayment> {
+  async submit(userId: string, target: { planId?: string; essayId?: string; group?: boolean }, payerNote: string | null, body: unknown): Promise<MyPayment> {
     if (!Buffer.isBuffer(body) || !body.length) throw new BadRequestException("Chek rasmini yuboring");
     const ext = sniffImage(body);
     if (!ext) throw new BadRequestException("Faqat rasm (JPG, PNG, WEBP) qabul qilinadi");
 
-    let item: { planId: string | null; essayId: string | null; title: string; amountUzs: number };
-    if (target.essayId) {
+    let item: { planId: string | null; essayId: string | null; title: string; amountUzs: number; group?: boolean };
+    if (target.group) {
+      item = { planId: null, essayId: null, title: "Oylik toʻlov (guruh)", amountUzs: await this.groupReceipt.amountFor(userId), group: true };
+      if (await this.prisma.payment.count({ where: { userId, status: "PENDING", isGroupFee: true } }))
+        throw new ConflictException("Avvalgi chekingiz hali tekshirilmoqda");
+    } else if (target.essayId) {
       const e = await this.prisma.essay.findFirst({ where: { id: target.essayId, userId } });
       if (!e || e.mode !== "TEACHER") throw new NotFoundException("Esse topilmadi");
       if (e.status !== "AWAITING_PAYMENT" || !e.priceUzs) throw new ConflictException("Bu esse uchun toʻlov kerak emas");
@@ -181,13 +187,16 @@ export class BillingService {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`payment:${userId}`}))`;
       const dup = item.essayId
         ? await tx.payment.count({ where: { essayId: item.essayId } })
-        : await tx.payment.count({ where: { userId, status: "PENDING", planId: { not: null } } });
+        : item.group
+          ? await tx.payment.count({ where: { userId, status: "PENDING", isGroupFee: true } })
+          : await tx.payment.count({ where: { userId, status: "PENDING", planId: { not: null } } });
       if (dup) throw new ConflictException("Avvalgi chekingiz hali tekshirilmoqda");
       return tx.payment.create({
         data: {
           userId,
           planId: item.planId,
           essayId: item.essayId,
+          isGroupFee: !!item.group,
           method: "MANUAL",
           amountUzs: item.amountUzs,
           payerNote: payerNote?.trim().slice(0, 300) || null,
@@ -262,6 +271,7 @@ export class BillingService {
       student: { id: p.user.id, name: fullName(p.user), username: p.user.username, phone: p.user.phone },
       plan: p.plan,
       essay: p.essay ? { id: p.essay.id, prompt: p.essay.prompt } : null,
+      isGroupFee: p.isGroupFee,
       method: p.method,
       amountUzs: p.amountUzs,
       status: p.status,
@@ -296,6 +306,7 @@ export class BillingService {
         where: { id },
         include: { plan: true, essay: { select: { id: true, prompt: true } }, user: { select: { telegramId: true } } },
       });
+      if (p.isGroupFee) return { payment: p, sub: null };
       if (p.essayId) {
         // Esse tekshiruvi: esse ustoz navbatiga tushadi
         await tx.essay.updateMany({ where: { id: p.essayId, status: "AWAITING_PAYMENT" }, data: { status: "SUBMITTED" } });
@@ -305,6 +316,7 @@ export class BillingService {
       await tx.payment.update({ where: { id }, data: { subscriptionId: sub.id } });
       return { payment: p, sub };
     });
+    if (payment.isGroupFee) return this.approveGroup(actorId, payment);
     await this.audit(actorId, "payment.approve", "Payment", id, sub ? { subscriptionId: sub.id, endsAt: sub.endsAt } : { essayId: payment.essayId });
     await this.notices.clear("pay", id, "✅ Toʻlov tasdiqlandi");
     if (!sub) {
@@ -323,6 +335,21 @@ export class BillingService {
       "Ilovani ochish",
     );
     return { ok: true, endsAt: sub.endsAt.toISOString() };
+  }
+
+  /** F-02: guruh cheki tasdiqlandi — "To'ladi" belgisi qo'yiladi (ota-onaga xabarni shu yuboradi). Xato bo'lsa chek PENDING'ga qaytadi */
+  private async approveGroup(actorId: string, p: { id: string; userId: string; amountUzs: number }) {
+    try {
+      const r = await this.groupReceipt.approve(actorId, p);
+      await this.audit(actorId, "payment.approve", "Payment", p.id, { groupFee: true, month: r.month });
+    } catch (e) {
+      await this.prisma.payment.updateMany({ where: { id: p.id }, data: { status: "PENDING", reviewedById: null } });
+      throw e;
+    }
+    await this.notices.clear("pay", p.id, "✅ Toʻlov tasdiqlandi");
+    const u = await this.prisma.user.findUniqueOrThrow({ where: { id: p.userId }, select: { telegramId: true } });
+    await this.notify.sendApp(u.telegramId, `✅ <b>Toʻlovingiz tasdiqlandi</b>\n${formatSum(p.amountUzs)} soʻm. Rahmat!`, "/subscribe", "Toʻlovlar");
+    return { ok: true, endsAt: null };
   }
 
   async reject(actorId: string, id: string, reason: string) {
@@ -447,10 +474,11 @@ export class BillingService {
       if (p.essayId) await tx.essay.updateMany({ where: { id: p.essayId, status: "SUBMITTED" }, data: { status: "AWAITING_PAYMENT" } });
       return p;
     });
+    if (p.isGroupFee) await this.groupReceipt.revoke(actorId, p);
     await this.audit(actorId, "payment.revoke", "Payment", id, { reason, subscriptionId: p.subscriptionId, essayId: p.essayId });
     await this.notify.sendApp(
       p.user.telegramId,
-      `↩️ <b>Toʻlov bekor qilindi</b>\n${p.plan ? esc(p.plan.name) : "Esse tekshiruvi"} · ${formatSum(p.amountUzs)} soʻm\nSabab: ${esc(reason)}\n\nSavol boʻlsa, ustozga murojaat qiling.`,
+      `↩️ <b>Toʻlov bekor qilindi</b>\n${p.plan ? esc(p.plan.name) : p.isGroupFee ? "Oylik toʻlov" : "Esse tekshiruvi"} · ${formatSum(p.amountUzs)} soʻm\nSabab: ${esc(reason)}\n\nSavol boʻlsa, ustozga murojaat qiling.`,
       "/subscribe",
       "Toʻlov va obuna",
     );

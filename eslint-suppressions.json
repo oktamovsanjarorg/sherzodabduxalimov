@@ -98,9 +98,6 @@
   "apps/admin/src/pages/PaymentsPage.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
-    },
-    "max-lines": {
-      "count": 1
     }
   },
   "apps/admin/src/pages/QuestionsPage.tsx": {

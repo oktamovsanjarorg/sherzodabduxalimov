@@ -4,6 +4,7 @@ import { Check, CheckCircle2, Clock, ImagePlus, Loader2, XCircle } from "lucide-
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CopyLine } from "../components/CopyLine";
+import { GroupReceipt } from "../components/GroupReceipt";
 import { FullPage } from "../components/FullPage";
 import { api, ApiError } from "../lib/api";
 import { formatDate, useBackButton } from "../lib/hooks";
@@ -133,11 +134,14 @@ function OfflineCard({ o, card }: { o: MyOfflineBilling; card: BillingView["card
                 Oylik summa: <b>{formatSum(o.monthlyFeeUzs)} soʻm</b>
               </p>
             ) : null}
-            <p className="mt-2 text-xs text-hint">Oʻtkazgandan keyin chekni ustozga koʻrsating: ustoz toʻlovni belgilaydi va bu yerda «Toʻlangan» chiqadi.</p>
+            <p className="mt-2 text-xs text-hint">
+              Oʻtkazgandan keyin chekni pastdan yuboring yoki ustozga koʻrsating: ustoz toʻlovni belgilaydi va bu yerda «Toʻlangan» chiqadi.
+            </p>
             {card.note && <p className="mt-2 text-xs text-hint">{card.note}</p>}
           </div>
         </>
       )}
+      {card && !!o.monthlyFeeUzs && <GroupReceipt amountUzs={o.monthlyFeeUzs} pending={o.pending} />}
       {o.months.length > 0 && (
         <>
           <p className="mb-2 mt-6 px-1 text-sm font-bold text-hint">Oylik toʻlovlar{o.monthlyFeeUzs ? ` · ${formatSum(o.monthlyFeeUzs)} soʻm` : ""}</p>

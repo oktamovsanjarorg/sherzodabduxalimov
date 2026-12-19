@@ -8,6 +8,8 @@ import { useToast } from "../../lib/toast";
 import { Badge, ConfirmButton } from "../ui";
 import { PayStateBadge } from "./PayStateBadge";
 
+const UNDO_MS = 60_000;
+
 interface Actions {
   onPay: () => void;
   onFee: () => void;
@@ -15,7 +17,7 @@ interface Actions {
 }
 
 /** Guruh ro'yxatidagi bitta o'quvchi: holati, davri va shu yerdagi amallar */
-export function LedgerRow({ r, month, ...a }: { r: OfflineLedgerRow; month: string } & Actions) {
+export function LedgerRow({ r, month, groupName, ...a }: { r: OfflineLedgerRow; month: string; groupName?: string } & Actions) {
   return (
     <div className="flex flex-wrap items-center gap-3 px-4 py-3">
       <div className="w-full min-w-0 sm:w-auto sm:flex-1">
@@ -32,6 +34,7 @@ export function LedgerRow({ r, month, ...a }: { r: OfflineLedgerRow; month: stri
           {!r.approvedParents && <span className="ml-2 font-semibold text-amber-800">ota-ona ulanmagan</span>}
         </p>
         <p className="text-xs text-ink-3">
+          {groupName && <b className="font-semibold text-ink-2">{groupName} · </b>}
           {r.startedOn ? `Boshlagan ${fmtYmd(r.startedOn)}` : "Boshlagan sanasi yoʻq"}
           {r.lastLesson && ` · oxirgi darsi ${shortDate(r.lastLesson)}`}
         </p>
@@ -66,7 +69,11 @@ function Details({ r }: { r: OfflineLedgerRow }) {
 function RowButtons({ r, month, onPay, onFee, onChanged }: { r: OfflineLedgerRow; month: string } & Actions) {
   const toast = useToast();
   const onError = (e: unknown) => toast(errMsg(e), "error");
-  const unmark = useMutation({ mutationFn: () => api.unmarkOffline(r.studentId, r.paid?.month ?? month), onSuccess: onChanged, onError });
+  const unmark = useMutation({
+    mutationFn: () => api.unmarkOffline(r.studentId, r.paid?.month ?? month),
+    onSuccess: () => (toast("Toʻlov belgisi olib tashlandi"), onChanged()),
+    onError,
+  });
   const start = useMutation({
     mutationFn: (startedOn: string) => api.updateStudent(r.studentId, { startedOn }),
     onSuccess: () => {
@@ -76,6 +83,8 @@ function RowButtons({ r, month, onPay, onFee, onChanged }: { r: OfflineLedgerRow
     onError,
   });
   const first = r.state === "NO_START" ? r.firstLesson : null;
+  // Xato bosilgan bo'lsa: 1 daqiqa ichida bir bosishda qaytariladi (tasdiq so'ralmaydi), keyin tasdiq bilan
+  const fresh = !!r.paid && Date.now() - new Date(r.paid.paidAt).getTime() < UNDO_MS;
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {first && (
@@ -86,7 +95,11 @@ function RowButtons({ r, month, onPay, onFee, onChanged }: { r: OfflineLedgerRow
       <button className="btn-ghost btn-sm" onClick={onFee}>
         Narxi
       </button>
-      {r.paid ? (
+      {r.paid && fresh ? (
+        <button className="btn-secondary btn-sm" disabled={unmark.isPending} onClick={() => !unmark.isPending && unmark.mutate()}>
+          <Undo2 size={14} /> Bekor qilish
+        </button>
+      ) : r.paid ? (
         <ConfirmButton label="Toʻlov oʻchsinmi?" title="Toʻlov belgisini olib tashlash" className="btn-ghost btn-sm" onConfirm={() => unmark.mutate()}>
           <Undo2 size={14} />
         </ConfirmButton>

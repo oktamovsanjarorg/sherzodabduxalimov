@@ -615,6 +615,10 @@ model Payment {
   reviewNote     String?
   subscriptionId String?       @unique
   subscription   Subscription? @relation(fields: [subscriptionId], references: [id])
+  /// Offline guruh oylik to'lovi cheki (F-02): tasdiqlansa OfflinePayment yaratiladi
+  isGroupFee     Boolean       @default(false)
+  /// Tasdiqlanganda yaratilgan OfflinePayment oyi (bekor qilishda shu o'chiriladi)
+  offlineMonth   String?
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 

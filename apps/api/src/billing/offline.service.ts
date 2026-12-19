@@ -200,12 +200,18 @@ export class OfflineBillingService {
     // Summa noma'lum (guruhga oylik summa kiritilmagan): 0 so'm deb saqlanmaydi, aks holda hisobotlar buziladi
     if (amountUzs === null) throw new BadRequestException("Oylik narx nomaʼlum: Tariflarda oylik tarif yoʻq. Toʻlov summasini yozing");
     const period = { periodStart: dateCol(start), periodEnd: dateCol(end), paidOn: dateCol(paidOn) };
-    const p = await this.prisma.offlinePayment.upsert({
-      where: { studentId_month: { studentId: d.studentId, month: monthKey } },
-      // Guruhdan chiqqan o'quvchining eski to'lovini tahrirlash ham mumkin: unda create ishlamaydi (existing bor)
-      create: { studentId: d.studentId, groupId: s.group?.id ?? null, month: monthKey, amountUzs, note: d.note, markedById: actorId, ...period },
-      update: { amountUzs, note: d.note, markedById: actorId, ...period },
-    });
+    // T-11: ikki marta bosish / ikki xodim bir vaqtda. Yangi yozuvni `createMany skipDuplicates` yaratadi: faqat bittasi
+    // "birinchi" bo'ladi va ota-onaga xabar faqat o'sha yuboradi. Ikkinchisi tahrir (summa/davr yangilanadi, xabar yo'q).
+    const base = { amountUzs, note: d.note, markedById: actorId, ...period };
+    let first = false;
+    if (!existing && s.group) {
+      const made = await this.prisma.offlinePayment.createMany({
+        data: { studentId: d.studentId, groupId: s.group.id, month: monthKey, ...base },
+        skipDuplicates: true,
+      });
+      first = made.count === 1;
+    }
+    const p = await this.prisma.offlinePayment.update({ where: { studentId_month: { studentId: d.studentId, month: monthKey } }, data: base });
     const late = Math.max(0, daysBetween(start, paidOn));
     await this.prisma.auditLog.create({
       data: {
@@ -217,7 +223,7 @@ export class OfflineBillingService {
       },
     });
     // Faqat birinchi belgilashda: ota-onaga "to'lov qabul qilindi"
-    if (!existing) {
+    if (first) {
       const whole = start === bounds.start && end === bounds.end;
       const what = whole ? `${monthLabel(monthKey)} oyi` : `${periodLabel(start, end)} davri`;
       const text = `✅ <b>${esc(fullName(s.user))}</b>ning ${what} uchun toʻlovi qabul qilindi${amountUzs ? ` (${formatSum(amountUzs)} soʻm)` : ""}. Rahmat!`;
@@ -271,7 +277,7 @@ export class OfflineBillingService {
       select: { id: true, startedOn: true, feeUzs: true, createdAt: true, group: { select: { name: true, isActive: true, monthlyFeeUzs: true } } },
     });
     if (!s?.group?.isActive) return null;
-    if (s.feeUzs === 0) return { groupName: s.group.name, monthlyFeeUzs: 0, months: [] };
+    if (s.feeUzs === 0) return { groupName: s.group.name, monthlyFeeUzs: 0, months: [], pending: null };
     // O'qishni boshlashdan oldingi oylar "to'lanmagan" bo'lib ko'rinmasin (admin sahifasidagi qoida bilan bir xil)
     const firstMonth = s.startedOn ? s.startedOn.toISOString().slice(0, 7) : currentMonth(s.createdAt);
     const now = currentMonth();
@@ -289,6 +295,7 @@ export class OfflineBillingService {
         const p = pickPayment(paid, m);
         return { month: m, paid: !!p, amountUzs: p?.amountUzs ?? null };
       }),
+      pending: null,
     };
   }
 }
