@@ -28,6 +28,7 @@ import { deepseekBalance } from "./ai/deepseek";
 import { openaiBalance } from "./finance/ai-finance";
 import { setAiUsageSink } from "./ai/usage";
 import { ANNOUNCE_QUEUE, recordDelivery, recordFinalFailure, runAnnouncement, type AnnounceJob } from "./announce/announce-runner";
+import { backfillPageImages } from "./media/page-image";
 
 const env = loadEnv();
 const prisma = new PrismaClient();
@@ -170,6 +171,12 @@ const cron = new Worker(
       env.MINIAPP_URL,
     );
     if (r.sent) console.log(`[cron] obuna eslatmalari: ${r.sent} ta yuborildi`);
+    // T-01: eski varaqlarning kichik nusxasi. Faqat tunda (Toshkent 01–05), har soatda ko'pi bilan 25 ta
+    const tashkentHour = (new Date().getUTCHours() + 5) % 24;
+    if (tashkentHour >= 1 && tashkentHour < 5) {
+      const made = await backfillPageImages(prisma, env.MEDIA_DIR).catch((e) => (console.error("[cron] varaq nusxalari:", e.message), 0));
+      if (made) console.log(`[cron] varaq nusxalari: ${made} ta yaratildi`);
+    }
     const purged = await purgeExpiredTrash(prisma, env.MEDIA_DIR);
     if (purged) console.log(`[cron] korzinka: ${purged} ta yozuv muddati o'tib butunlay o'chirildi`);
     const ai = await watchEssayAi({

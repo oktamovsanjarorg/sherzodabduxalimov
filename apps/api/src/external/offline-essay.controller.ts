@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put, Res } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put, Query, Res } from "@nestjs/common";
 import { offlineEssayCheckBody, offlineEssayConfirmBody, offlineEssaySettingsBody } from "@onatili/shared";
 import type { FastifyReply } from "fastify";
 import { parse } from "../admin/zod";
@@ -52,8 +52,13 @@ export class OfflineEssayController {
     return this.svc.removePage(resultId, n);
   }
 
-  @Get(":resultId/pages/:n") async page(@Param("resultId") resultId: string, @Param("n", ParseIntPipe) n: number, @Res() res: FastifyReply) {
-    const r = await this.svc.page(resultId, n);
+  @Get(":resultId/pages/:n") async page(
+    @Param("resultId") resultId: string,
+    @Param("n", ParseIntPipe) n: number,
+    @Query("full") full: string | undefined,
+    @Res() res: FastifyReply,
+  ) {
+    const r = await this.svc.page(resultId, n, full === "1");
     return res.header("Content-Type", r.mime).header("Cache-Control", "private, no-store").send(r.data);
   }
 

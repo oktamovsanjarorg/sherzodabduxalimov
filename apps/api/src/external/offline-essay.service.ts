@@ -8,7 +8,7 @@ import {
   type OfflineEssayTestDetail,
 } from "@onatili/shared";
 import { Prisma } from "@onatili/db";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { sniffImage } from "../billing/billing.service";
 import { ENV, type Env } from "../config/env";
@@ -18,6 +18,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { toVoiceView } from "../voice/voice.service";
 import { OfflineEssayAiService } from "./offline-essay-ai.service";
 import { offlineAiView, teacherReviewView } from "./offline-essay-runner";
+import { makeSmall, readPage, removePageFiles } from "../media/page-image";
 
 const MIME = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" } as const;
 const fullName = (u: { firstName: string; lastName: string | null }) => [u.firstName, u.lastName].filter(Boolean).join(" ");
@@ -146,6 +147,7 @@ export class OfflineEssayService {
     const rel = `essays/external/${r.testId}/${r.id}/${Date.now()}.${ext}`;
     await mkdir(dirname(this.abs(rel)), { recursive: true });
     await writeFile(this.abs(rel), body);
+    await makeSmall(this.abs(rel), body);
     await this.prisma.externalEssay.upsert({
       where: { resultId },
       create: { resultId, imageUrls: [rel] },
@@ -163,23 +165,23 @@ export class OfflineEssayService {
       where: { resultId },
       data: { ...OfflineEssayService.RESET, imageUrls: r.essay.imageUrls.filter((_, i) => i !== n) },
     });
-    await rm(this.abs(rel), { force: true });
+    await removePageFiles(this.abs(rel));
     return this.detail(resultId);
   }
 
-  async page(resultId: string, n: number) {
+  async page(resultId: string, n: number, full = false) {
     const e = await this.prisma.externalEssay.findUnique({ where: { resultId }, select: { imageUrls: true } });
     const rel = e?.imageUrls[n];
-    const data = rel ? await readFile(this.abs(rel)).catch(() => null) : null;
-    if (!data) throw new NotFoundException("Varoq topilmadi");
-    return { mime: MIME[sniffImage(data) ?? "jpg"], data };
+    const p = rel ? await readPage(this.abs(rel), full) : null;
+    if (!p) throw new NotFoundException("Varoq topilmadi");
+    return { mime: p.webp ? MIME.webp : MIME[sniffImage(p.data) ?? "jpg"], data: p.data };
   }
 
   /** O'quvchi o'z esse varog'ini: faqat o'zining va e'lon qilingan testdagi natija */
-  async myPage(user: JwtUser, resultId: string, n: number) {
+  async myPage(user: JwtUser, resultId: string, n: number, full = false) {
     const own = await this.prisma.externalResult.count({ where: { id: resultId, student: visibleStudent(user), test: { publishedAt: { not: null } } } });
     if (!own) throw new NotFoundException("Varoq topilmadi");
-    return this.page(resultId, n);
+    return this.page(resultId, n, full);
   }
 
   async detail(resultId: string): Promise<OfflineEssayDetail> {

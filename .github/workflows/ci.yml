@@ -106,7 +106,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm --filter @onatili/db run deploy
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install --with-deps chromium webkit
       - run: pnpm e2e
       # Telefon skrinshotlari (e2e/.results/mobile) har doim: dizayn o'zgarishini ko'zdan kechirish uchun
       - uses: actions/upload-artifact@v4
