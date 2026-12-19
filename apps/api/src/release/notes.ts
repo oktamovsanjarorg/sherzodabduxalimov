@@ -11,6 +11,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-19-sinov",
+    title: "Sinov: 4 qadam bitta sahifada",
+    items: [
+      "<b>Testlar</b> boʻlimida sinov sahifasi tepasida 4 qadam: fayl, ismlar, yozma ish, eʼlon. Har birining tagida nima qolgani yozilgan.",
+      "<b>Ismlarni bogʻlash</b>: topilmagan ismlar birma-bir ochiladi. Kompyuterda <b>1</b> bogʻlash, <b>2</b> yangi oʻquvchi qoʻshish, <b>3</b> roʻyxatda yoʻq (begona: sinovga tashqaridan kelgan odam, xabar bormaydi).",
+      "<b>Eʼlon qilish</b> tugmasi nechta yozma ish baholanmaganini aytadi va kimga xabar borishi oldindan koʻrinadi. Yozma ishda AI taklifi har sinovda alohida yoqiladi, taxminiy narxi koʻrinadi.",
+    ],
+  },
+  {
     id: "2026-12-19-grading",
     title: "Baholash: bitta navbat, bitta ekran",
     items: [

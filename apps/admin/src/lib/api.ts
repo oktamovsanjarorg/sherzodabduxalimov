@@ -166,8 +166,8 @@ export const api = {
     request<ExternalPreview>("/admin/external-tests/csv/preview", json("POST", d)),
   externalCsvImport: (d: { fileName: string; base64: string; title: string | null; targetId?: string }) =>
     request<{ id: string; created: number; updated: number; matched: number }>("/admin/external-tests/csv/import", json("POST", d)),
-  externalLink: (testId: string, resultId: string, studentId: string | null) =>
-    request(`/admin/external-tests/${testId}/results/${resultId}`, json("PATCH", { studentId })),
+  externalLink: (testId: string, resultId: string, studentId: string | null, outsider = false) =>
+    request(`/admin/external-tests/${testId}/results/${resultId}`, json("PATCH", { studentId, outsider })),
   externalEssays: (id: string, items: { resultId: string; score: number | null }[]) =>
     request<{ updated: number }>(`/admin/external-tests/${id}/essays`, json("POST", { items })),
   externalEssayFile: (id: string, d: { fileName: string; base64: string }) =>

@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, Global, HttpCode, Module, Param, ParseIntPipe, Patch, Post, Query, Res } from "@nestjs/common";
 import type { FastifyReply } from "fastify";
 import { z } from "zod";
+import { externalLinkBody } from "@onatili/shared";
 import { parse } from "../admin/zod";
 import { CurrentUser, type JwtUser, Perm } from "../auth/decorators";
 import { ExternalEssayService } from "./external-essay.service";
@@ -119,7 +120,8 @@ export class AdminExternalController {
   }
 
   @Patch(":id/results/:rid") link(@CurrentUser() u: JwtUser, @Param("id") id: string, @Param("rid") rid: string, @Body() b: unknown) {
-    return this.svc.link(u.sub, id, rid, parse(z.object({ studentId: z.string().max(40).nullable() }), b).studentId);
+    const d = parse(externalLinkBody, b);
+    return this.svc.link(u.sub, id, rid, d.studentId, d.outsider ?? false);
   }
 
   @Post(":id/notify") @HttpCode(200) notify(@CurrentUser() u: JwtUser, @Param("id") id: string) {
