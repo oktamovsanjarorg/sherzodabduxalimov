@@ -1,6 +1,6 @@
 import { MAX_ESSAY_PAGES, type EssayBatchCheckResult, type EssayBatchDetail, type EssayBatchRow, formatScore } from "@onatili/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ChevronRight, Megaphone, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeft, Camera, ChevronRight, Megaphone, Sparkles, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Badge, ConfirmButton, SearchBox, Spinner } from "../components/ui";
 import { LogoLoader } from "@onatili/ui/loader";
@@ -11,6 +11,7 @@ import { matches } from "../lib/search";
 import { useToast } from "../lib/toast";
 import { EssayDetailModal, scoreTone } from "./EssayDetail";
 import { PageButtons } from "../components/camera/PageButtons";
+import { SequentialCamera } from "../components/camera/SequentialCamera";
 
 /** «AI'ga yuborish» natijasi: yuborilmay qolganlarning sababi ham aytiladi */
 function checkMessage(r: EssayBatchCheckResult) {
@@ -27,6 +28,7 @@ export function GroupEssayBatch({ id, onBack }: { id: string; onBack: () => void
   const qc = useQueryClient();
   const [open, setOpen] = useState<string | null>(null);
   const [find, setFind] = useState("");
+  const [seq, setSeq] = useState<string | null>(null);
   const q = useQuery({
     queryKey: ["essay-batch", id],
     queryFn: () => batchApi.detail(id),
@@ -50,6 +52,22 @@ export function GroupEssayBatch({ id, onBack }: { id: string; onBack: () => void
     (r) => r.essay && r.essay.pages > 0 && (r.essay.status === "DRAFT" || r.essay.status === "AI_FAILED") && r.essay.teacher === null,
   ).length;
   const rows = d.rows.filter((r) => matches(find, `${r.name} ${r.phone4 ?? ""}`));
+  const empty = d.rows.filter((r) => !r.essay?.pages);
+  const cur = seq ? d.rows.find((r) => r.userId === seq) : undefined;
+  // Ketma-ket kamera: varoq yuklangach keyingi varoqsiz o'quvchiga o'tadi
+  const seqDone = async (files: File[]) => {
+    if (!cur || !files.length) return setSeq(null);
+    try {
+      for (const f of files.slice(0, MAX_ESSAY_PAGES)) await batchApi.addPage(id, cur.userId, f);
+    } catch (e) {
+      toast(errMsg(e), "error");
+    }
+    await refresh();
+    const after = empty.filter((r) => r.userId !== cur.userId);
+    const nextRow = after.find((r) => d.rows.indexOf(r) > d.rows.indexOf(cur)) ?? after[0];
+    setSeq(nextRow?.userId ?? null);
+    if (!nextRow) toast("Hamma oʻquvchining varogʻi olindi");
+  };
   return (
     <div className="space-y-4">
       <button className="btn-ghost btn-sm" onClick={onBack}>
@@ -79,6 +97,19 @@ export function GroupEssayBatch({ id, onBack }: { id: string; onBack: () => void
         Har oʻquvchining varogʻini suratga oling (koʻpi bilan {MAX_ESSAY_PAGES} ta). AI oʻzidan tekshirmaydi: xohlasangiz «AIʼga yuborish»ni bosing yoki esseni
         ochib oʻzingiz baholang. Oʻquvchilar natijani «Eʼlon qilish»dan keyin koʻradi.
       </p>
+      {empty.length > 0 && (
+        <button className="btn-secondary w-full sm:w-auto" onClick={() => setSeq(empty[0].userId)}>
+          <Camera size={16} /> Ketma-ket suratga olish ({empty.length} ta oʻquvchi)
+        </button>
+      )}
+      {cur && (
+        <SequentialCamera
+          name={cur.name}
+          position={{ n: d.rows.length - empty.length + 1, of: d.rows.length }}
+          max={MAX_ESSAY_PAGES}
+          onDone={(f) => void seqDone(f)}
+        />
+      )}
       <SearchBox value={find} onChange={setFind} placeholder="Oʻquvchi ismi yoki telefon oxiri" />
       <div className="card divide-y divide-line overflow-hidden empty:hidden">
         {rows.map((r) => (
@@ -195,8 +226,21 @@ function Row({ batchId, r, onOpen, onChanged }: { batchId: string; r: EssayBatch
   // AI tekshirayotgan essega varoq qo'shilmaydi (baholanganiga qo'shsa bo'ladi: adashib olingan varoq o'rniga)
   const locked = e?.status === "AI_CHECKING";
   const full = (e?.pages ?? 0) >= MAX_ESSAY_PAGES || locked;
+  const [over, setOver] = useState(false);
+  // Kompyuterda: rasm faylini qatorga tashlash
+  const drop = (ev: React.DragEvent) => {
+    ev.preventDefault();
+    setOver(false);
+    const files = Array.from(ev.dataTransfer.files).filter((f) => f.type.startsWith("image/"));
+    if (files.length && !full) upload.mutate(files);
+  };
   return (
-    <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+    <div
+      className={`flex flex-wrap items-center gap-3 px-4 py-3 ${over ? "bg-ds-well outline-dashed outline-2 -outline-offset-2 outline-ds-brand" : ""}`}
+      onDragOver={(ev) => (ev.preventDefault(), setOver(!full))}
+      onDragLeave={() => setOver(false)}
+      onDrop={drop}
+    >
       <button className="flex min-w-0 flex-1 basis-48 items-center gap-2 text-left" onClick={onOpen} disabled={!e?.pages}>
         <span className="min-w-0 flex-1">
           <span className="block truncate font-bold">
