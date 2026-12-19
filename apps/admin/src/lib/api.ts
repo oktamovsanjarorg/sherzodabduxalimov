@@ -1,4 +1,6 @@
 import type {
+  ViewAsHit,
+  ViewAsResponse,
   PlatformAdvice,
   Me,
   Permission,
@@ -66,6 +68,7 @@ import type {
   TestInput,
 } from "@onatili/shared";
 import { clearSession, loadSession } from "./session";
+import { downloadByLink } from "./download";
 
 export class ApiError extends Error {
   constructor(
@@ -128,6 +131,9 @@ export interface TrashRow {
 
 export const api = {
   /** Mini App manzili: o'quvchi yoki ota-ona ko'rinishiga o'tish */
+  /** «Ko'rish rejimi»: o'quvchi/ota-onani qidirish va ularning ilovasini faqat o'qish tokeni bilan ochish (faqat ega) */
+  viewAsSearch: (q: string) => request<ViewAsHit[]>(`/admin/view-as/search?${new URLSearchParams({ q })}`),
+  viewAsOpen: (userId: string) => request<ViewAsResponse>("/admin/view-as", json("POST", { userId })),
   appUrl: () => request<{ url: string | null }>("/me/app-url"),
   users: (q: string) => request<AdminUserRow[]>(`/admin/users?${new URLSearchParams(q ? { q } : {})}`),
   roster: (groupId: string, q: string) =>
@@ -150,26 +156,11 @@ export const api = {
   approvePayment: (id: string) => request<{ ok: true; endsAt: string | null }>(`/admin/payments/${id}/approve`, json("POST")),
   rejectPayment: (id: string, reason: string) => request(`/admin/payments/${id}/reject`, json("POST", { reason })),
   revokePayment: (id: string, reason: string) => request(`/admin/payments/${id}/revoke`, json("POST", { reason })),
-  /** Hamma ma'lumot bitta Excel faylda: avtorizatsiya sarlavhasi kerak, shuning uchun oddiy havola emas, blob */
-  exportXlsx: async () => {
-    const res = await fetch("/api/admin/export/xlsx", { headers: { Authorization: `Bearer ${loadSession()?.token}` } });
-    if (!res.ok) throw new ApiError(res.status, "Faylni tayyorlab boʻlmadi");
-    const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? "onatili.xlsx";
-    const url = URL.createObjectURL(await res.blob());
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    return name;
-  },
+  /** Yuklash uchun 2 daqiqalik imzolangan havola (blob emas). bot: fayl botga ham yuboriladi */
+  downloadLink: (kind: string, id = "") => request<{ url: string; bot: boolean }>("/admin/downloads/link", json("POST", { kind, id })),
   backups: () => request<BackupList>("/admin/backups"),
   externalTests: () => request<{ tests: ExternalTestSummary[] }>("/admin/external-tests"),
   externalTest: (id: string) => request<ExternalTestDetail>(`/admin/external-tests/${id}`),
-  /** Excel uchun 2 daqiqalik imzolangan havola (blob emas, oddiy yuklash) */
-  externalResultsLink: (id: string) => request<{ url: string }>(`/admin/external-tests/${id}/results-link`, json("POST")),
   externalRanking: (days: number) => request<ExternalRankingRow[]>(`/admin/external-tests/ranking?days=${days}`),
   externalCsvPreview: (d: { fileName: string; base64: string; title: string | null; targetId?: string }) =>
     request<ExternalPreview>("/admin/external-tests/csv/preview", json("POST", d)),
@@ -202,13 +193,7 @@ export const api = {
    */
   downloadBackup: async (name: string) => {
     const { url } = await request<{ url: string }>(`/admin/backups/${encodeURIComponent(name)}/link`, json("POST"));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = name;
-    a.rel = "noopener";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    downloadByLink(url, name);
   },
   /** Chek rasmi: avtorizatsiya sarlavhasi kerak, shuning uchun <img src> emas, blob */
   receipt: async (id: string) => {

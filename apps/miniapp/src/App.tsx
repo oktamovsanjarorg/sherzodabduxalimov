@@ -10,13 +10,29 @@ import { rememberStaff, useStaffView } from "./lib/staffView";
 import { getInitData, setOpeningAdmin } from "./lib/telegram";
 import { ParentRoutes } from "./routes/ParentRoutes";
 import { StudentRoutes } from "./routes/StudentRoutes";
+import { ViewAsBar } from "./components/ViewAsBar";
+import { getViewAs } from "./lib/viewAs";
 import { useAuth } from "./store/auth";
 
 const ParentPhonePage = lazy(() => import("./pages/ParentPhonePage").then((m) => ({ default: m.ParentPhonePage })));
 const ClaimCheckPage = lazy(() => import("./pages/ClaimCheckPage").then((m) => ({ default: m.ClaimCheckPage })));
 const StudentNamePage = lazy(() => import("./pages/StudentNamePage").then((m) => ({ default: m.StudentNamePage })));
 
+/** Ko'rish rejimida tasma doim ustida, ostida esa o'quvchi/ota-onaning o'zi ko'radigan ilova */
 export function App() {
+  const viewAs = getViewAs();
+  const name = useAuth((s) => s.user?.firstName ?? null);
+  if (!viewAs) return <AppInner />;
+  return (
+    <>
+      <ViewAsBar name={name} />
+      <AppInner />
+    </>
+  );
+}
+
+function AppInner() {
+  const viewAs = getViewAs();
   const initData = getInitData();
   const setSession = useAuth((s) => s.setSession);
   const user = useAuth((s) => s.user);
@@ -26,9 +42,16 @@ export function App() {
 
   const session = useQuery({
     queryKey: ["session"],
-    enabled: Boolean(initData),
+    enabled: Boolean(initData) || Boolean(viewAs),
     staleTime: Infinity,
     queryFn: async () => {
+      if (viewAs) {
+        // Ko'rish rejimi: kirish yo'q, token tayyor. Ilova o'sha foydalanuvchi sifatida oddiy ishlaydi
+        useAuth.setState({ token: viewAs });
+        const me = await api.me();
+        setSession(viewAs, me);
+        return me;
+      }
       const res = await api.loginTelegram(initData!, staffView === "admin");
       keepAdminLink(res.adminUrl);
       if (res.adminUrl) rememberStaff(res.adminUrl);
@@ -41,7 +64,7 @@ export function App() {
     },
   });
 
-  if (!initData) return <FullScreen title="Ilovani Telegram ichida oching" text="Bot orqali «Ilovani ochish» tugmasini bosing." />;
+  if (!initData && !viewAs) return <FullScreen title="Ilovani Telegram ichida oching" text="Bot orqali «Ilovani ochish» tugmasini bosing." />;
   if (session.isPending) return <Splash />;
   if (blocked || (session.error instanceof ApiError && session.error.code === "BLOCKED"))
     return (
@@ -63,7 +86,7 @@ export function App() {
     );
   }
   // Ota-ona havolasi orqali kelgan: raqam ilovaning o'zida so'raladi
-  if (user?.pendingParentInvite && !phoneSkipped)
+  if (user?.pendingParentInvite && !phoneSkipped && !viewAs)
     return (
       <Suspense fallback={<Splash />}>
         <ParentPhonePage onSkip={() => setPhoneSkipped(true)} />
@@ -71,13 +94,13 @@ export function App() {
     );
   if (user?.role === "PARENT") return <ParentRoutes fallback={<Splash />} />;
   // Raqami ustoz roʻyxatidagi oʻquvchiga mos kelgan: natijalar ochilishidan oldin "Bu sizmisiz?"
-  if (user?.claimCheck)
+  if (user?.claimCheck && !viewAs)
     return (
       <Suspense fallback={<Splash />}>
         <ClaimCheckPage />
       </Suspense>
     );
-  if (user?.needsName)
+  if (user?.needsName && !viewAs)
     return (
       <Suspense fallback={<Splash />}>
         <StudentNamePage />

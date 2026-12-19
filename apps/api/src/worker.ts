@@ -21,7 +21,7 @@ import { MediaPaths } from "./media/paths";
 import { VIDEO_QUEUE, redisConnection, type TranscodeJob } from "./media/queue";
 import { transcode } from "./media/transcode";
 import { NOTIFY_QUEUE, createNotifyQueue, type NotifyJob } from "./notify/notify.service";
-import { deleteTelegramMessage, editTelegramMessage, sendTelegramMessage, sendTelegramVoice } from "./notify/telegram";
+import { deleteTelegramMessage, editTelegramMessage, sendTelegramDocument, sendTelegramMessage, sendTelegramVoice } from "./notify/telegram";
 import { logBotOut, logNotifyFailure, logNotifyJob } from "./notify/chat-log";
 import { deepseekBalance } from "./ai/deepseek";
 import { openaiBalance } from "./finance/ai-finance";
@@ -86,6 +86,13 @@ const notifier = new Worker<NotifyJob>(
   NOTIFY_QUEUE,
   async (job) => {
     const d = job.data;
+    if (d.document) {
+      const r = await sendTelegramDocument(env.BOT_TOKEN, d.chatId, Buffer.from(d.document.base64, "base64"), d.document.name, d.text);
+      if (r.ok) return;
+      // 403/400: bot bloklangan yoki chat yo'q, 413: fayl katta: qayta urinish befoyda
+      if (r.status === 403 || r.status === 400 || r.status === 413) return void console.warn(`[notify] hujjat ${d.chatId}: ${r.status} ${r.description}`);
+      throw new Error(`Telegram ${r.status}: ${r.description ?? ""}`);
+    }
     const extra = env.TELEGRAM_RICH === "1" ? d.extra : { ...d.extra, rich: undefined };
     const r = d.deleteMessageId
       ? await deleteTelegramMessage(env.BOT_TOKEN, d.chatId, d.deleteMessageId)

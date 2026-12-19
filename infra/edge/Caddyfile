@@ -46,6 +46,15 @@ app.sherzodabduxalimov.uz {
 			roll_size 10mb
 			roll_keep 5
 		}
+		# Imzolangan yuklash havolasi (?t=...) va zaxira havolasi log'da ochiq qolmasin
+		format filter {
+			wrap json
+			fields {
+				request>uri query {
+					replace t REDACTED
+				}
+			}
+		}
 	}
 }
 

@@ -1,22 +1,5 @@
-import { ApiError } from "./api";
-import { loadSession } from "./session";
+import { api } from "./api";
 import { tg } from "./telegram";
-
-/** Avtorizatsiya talab qiladigan faylni yuklab olish (oddiy havola sarlavha yubora olmaydi) */
-export async function downloadAuthed(path: string, fallbackName: string) {
-  const res = await fetch(`/api${path}`, { headers: { Authorization: `Bearer ${loadSession()?.token}` } });
-  if (!res.ok) throw new ApiError(res.status, "Faylni tayyorlab boʻlmadi");
-  const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? fallbackName;
-  const url = URL.createObjectURL(await res.blob());
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-  return name;
-}
 
 /**
  * Imzolangan havola bo'yicha yuklash: brauzer faylni o'zi saqlaydi (Content-Disposition), blob kerak emas.
@@ -36,3 +19,16 @@ export function downloadByLink(path: string, fileName: string) {
     a.remove();
   }
 }
+
+/**
+ * Hamma yuklashlar uchun yagona yo'l: server 2 daqiqalik imzolangan havola beradi (kind: "external-results", "export-all"),
+ * fayl shu havola bilan yuklanadi. bot=true: fayl adminning Telegram chatiga ham (fon ishida) yuboriladi.
+ */
+export async function downloadFile(kind: string, fileName: string, id = "") {
+  const { url, bot } = await api.downloadLink(kind, id);
+  downloadByLink(url, fileName);
+  return { fileName, bot };
+}
+
+/** Yuklash xabari: bot=true bo'lsa "Botga ham yuborildi" qo'shiladi */
+export const downloadedMsg = (r: { fileName: string; bot: boolean }) => `${r.fileName} yuklab olindi${r.bot ? ". Botga ham yuborildi ✅" : ""}`;

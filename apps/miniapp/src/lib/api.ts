@@ -23,6 +23,7 @@ import type {
 } from "@onatili/shared";
 import { useAuth } from "../store/auth";
 import { getInitData } from "./telegram";
+import { getViewAs } from "./viewAs";
 
 export interface MyParents {
   inviteUrl: string;
@@ -81,6 +82,8 @@ let relogin: Promise<boolean> | null = null;
 /** Yangi token oladi. Bir vaqtda kelgan so'rovlar bitta kirishni kutadi */
 function refreshToken() {
   relogin ??= (async () => {
+    // Ko'rish rejimida token yangilanmaydi: muddati tugasa, ega qayta ochadi
+    if (getViewAs()) return false;
     const initData = getInitData();
     if (!initData) return false;
     const res = await fetch("/api/auth/telegram", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData }) });

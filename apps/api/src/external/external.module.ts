@@ -17,7 +17,7 @@ import { OfflineEssayReviewService } from "./offline-essay-review.service";
 import { OfflineEssayService } from "./offline-essay.service";
 import { importText } from "./import-text";
 import { resultsXlsx } from "./results-xlsx";
-import { ResultsDownloadController, attachment } from "./results-download.controller";
+import { attachment } from "../downloads/attachment";
 
 // CSV: 300 o'quvchi x 200 savol ham 200 KB dan oshmaydi. Excel (.xlsx) va CSV fayl baytlari base64 da keladi
 const csvBody = z
@@ -163,7 +163,7 @@ export class MyExternalController {
 // Global: o'quvchi sahifasi va ota-ona ko'rinishi ham natijalarni oladi
 @Global()
 @Module({
-  controllers: [AdminExternalController, ResultsDownloadController, MyExternalController, OfflineEssayController],
+  controllers: [AdminExternalController, MyExternalController, OfflineEssayController],
   providers: [
     ExternalService,
     ExternalStudentService,

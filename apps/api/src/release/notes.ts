@@ -11,6 +11,22 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-18-view-as",
+    title: "Koʻrish rejimi: ilovani oʻquvchi koʻzi bilan",
+    items: [
+      "<b>Boshqaruv → Koʻrish rejimi</b> (faqat ega): oʻquvchi yoki ota-onani qidirib, ularning ilovasini <b>aynan oʻzi koʻrgandek</b> ochasiz. Xato yoki shikoyat boʻlsa, oʻquvchi nimani koʻrayotganini haqiqiy holida koʻrasiz.",
+      "<b>Faqat koʻrish</b>: test topshirish, esse, toʻlov, xabar yuborish bloklangan, oʻquvchiga hech narsa bormaydi. Tepada «👁 Koʻrish rejimi» tasmasi turadi, 25 daqiqada oʻzi yopiladi, har ochilish yozib boriladi.",
+    ],
+  },
+  {
+    id: "2026-12-18-excel-to-bot",
+    title: "Excel yuklash: botga ham keladi",
+    items: [
+      "<b>Offline testlar → Natijalar → Excel</b> va <b>Oʻquvchilar → «Hamma maʼlumot Excel»</b> tugmalari endi faylni yuklab olish bilan birga <b>shu botga, sizning chatingizga ham</b> yuboradi (toʻgʻri fayl nomi bilan). Yuklash tugagach «Botga ham yuborildi ✅» chiqadi.",
+      "Telefon va Edgeʼda yuklash ishonchliroq boʻldi. Fayl 20 MB dan katta boʻlsa botga yuborilmaydi, faqat yuklanadi.",
+    ],
+  },
+  {
     id: "2026-12-14-external-key-edit",
     title: "Offline test: kalitni keyin tuzatish",
     items: [

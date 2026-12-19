@@ -88,19 +88,29 @@ export class AccessService {
    * Cheklangan rejimda bo'limdan bir marta foydalanishni yozadi, ikkinchisida rad etadi.
    * refId berilsa (dars), o'sha narsani qayta ochish mumkin. Asosiy kalit (userId, kind) parallel so'rovlarni ham to'sadi.
    */
-  async useTrial(userId: string, kind: TrialKind, refId?: string) {
+  async useTrial(userId: string, kind: TrialKind, refId?: string, opts: { readOnly?: boolean } = {}) {
     if (!(await this.trialState(userId)).limited) return;
+    if (opts.readOnly) {
+      // «Ko'rish rejimi»: o'quvchining sinov huquqi sarflanmaydi, lekin sarflangan bo'lsa o'zi ko'rgandek rad etiladi
+      const used = await this.prisma.trialUse.findUnique({ where: { userId_kind: { userId, kind } }, select: { refId: true } });
+      if (used && !(refId && used.refId === refId)) throw this.trialLimit();
+      return;
+    }
     try {
       await this.prisma.trialUse.create({ data: { userId, kind, refId } });
     } catch (e) {
       if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")) throw e;
       const used = await this.prisma.trialUse.findUnique({ where: { userId_kind: { userId, kind } }, select: { refId: true } });
       if (refId && used?.refId === refId) return;
-      throw new ForbiddenException({
-        code: ERROR_CODES.TRIAL_LIMIT,
-        message: "Cheklangan rejimda har boʻlimdan bir marta foydalanish mumkin. Toʻliq ochilishi uchun ustoz tasdigʻi, ota-ona tasdigʻi va toʻlov kerak.",
-      });
+      throw this.trialLimit();
     }
+  }
+
+  private trialLimit() {
+    return new ForbiddenException({
+      code: ERROR_CODES.TRIAL_LIMIT,
+      message: "Cheklangan rejimda har boʻlimdan bir marta foydalanish mumkin. Toʻliq ochilishi uchun ustoz tasdigʻi, ota-ona tasdigʻi va toʻlov kerak.",
+    });
   }
 
   assertAccess(isFree: boolean, paidOpen: boolean) {
