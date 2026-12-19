@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { cx, FOCUS } from "./cx";
 
 /** Roʻyxat: qatorlar orasida chiziq. Odatda `<Card flush>` ichida */
@@ -33,7 +33,8 @@ export interface RowProps {
   chevron?: boolean;
   selected?: boolean;
   href?: string;
-  onClick?: () => void;
+  /** `href` bilan birga: ilova ichidagi oʻtish uchun (`e.preventDefault()` va router) */
+  onClick?: (e: MouseEvent<HTMLElement>) => void;
 }
 
 /** Roʻyxat qatori, kamida 58px. `href` yoki `onClick` boʻlsa butun qator bosiladi */

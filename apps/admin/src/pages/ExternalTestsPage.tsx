@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Download, FileSpreadsheet, FileText, Link2, PenLine, Trash2, Trophy, Upload } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { GradeSwitch } from "../components/nav-ui";
 import { Badge, Chips, ConfirmButton, Empty, Modal, NoMatch, PageHeader, SearchBox, Segmented, Spinner } from "../components/ui";
 import { LogoLoader } from "@onatili/ui/loader";
 import { matches } from "../lib/search";
@@ -31,7 +30,6 @@ export function ExternalTestsPage() {
   const navigate = useNavigate();
   return (
     <>
-      <GradeSwitch current="external" />
       <PageHeader
         title="Offline testlar"
         subtitle="Qogʻozda oʻtkazilgan test natijalarini CSV (matrix.csv) orqali import qiling: tahlil va reyting chiqadi. Oʻquvchi va ota-ona natijani «Eʼlon qilish»dan keyin koʻradi."
@@ -151,7 +149,7 @@ export function ExternalTestPage() {
   const refresh = () => (qc.invalidateQueries({ queryKey: ["external"] }), qc.invalidateQueries({ queryKey: ["external", id] }));
   const remove = useMutation({
     mutationFn: () => api.externalDelete(id),
-    onSuccess: () => (toast("Korzinkaga oʻtdi: natijalar va esse baholari bilan 30 kun saqlanadi, ega tiklay oladi"), refresh(), navigate("/external")),
+    onSuccess: () => (toast("Oʻchirilganlarga oʻtdi: natijalar va esse baholari bilan 30 kun saqlanadi, ega tiklay oladi"), refresh(), navigate("/external")),
     onError: (e) => toast(errMsg(e), "error"),
   });
   const [essayOpen, setEssayOpen] = useState(false);
@@ -190,7 +188,7 @@ export function ExternalTestPage() {
             {t.rasch && <KeyButton t={t} onDone={refresh} />}
             {t.rasch && <MergeButton t={t} onDone={refresh} />}
             <PublishButton t={t} onDone={refresh} />
-            <ConfirmButton label="Korzinkaga oʻtkazilsinmi? 30 kun ichida tiklash mumkin" onConfirm={() => remove.mutate()}>
+            <ConfirmButton label="Oʻchirilganlarga oʻtkazilsinmi? 30 kun ichida tiklash mumkin" onConfirm={() => remove.mutate()}>
               <Trash2 size={14} />
             </ConfirmButton>
           </>

@@ -17,11 +17,6 @@
       "count": 3
     }
   },
-  "apps/admin/src/components/Layout.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    }
-  },
   "apps/admin/src/components/RubricForm.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1

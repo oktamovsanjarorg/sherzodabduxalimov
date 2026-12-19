@@ -69,7 +69,7 @@ function Editor({ initial }: { initial: AdminTestDetail | null }) {
   const del = useMutation({
     mutationFn: () => api.deleteTest(initial!.id),
     onSuccess: () => {
-      toast("Test oʻchirildi. Korzinkadan 30 kun ichida tiklash mumkin");
+      toast("Test oʻchirildi. Oʻchirilganlardan 30 kun ichida tiklash mumkin");
       qc.invalidateQueries({ queryKey: ["tests"] });
       navigate("/tests");
     },
