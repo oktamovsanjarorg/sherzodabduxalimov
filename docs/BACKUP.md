@@ -10,15 +10,17 @@
 
 ## Qachon va qayerda
 
-- Har kuni 03:00 (Toshkent) — `scripts/backup.sh` (cron, o'rnatilgan nusxa: `/home/ubuntu/.onatili/backup.sh`)
-- Serverda: `/home/ubuntu/onatili-backups/` — 14 kunlik, 8 haftalik, 12 oylik
-- Server tashqarisida: shifrlangan nusxa (AES-256) egalarga **Telegram'da fayl** bo'lib keladi
-- Xato bo'lsa egalarga ogohlantirish keladi; jurnal: `/home/ubuntu/onatili-backups/backup.log`
+- Har kuni **03:20** (Toshkent), production serverda (Contabo `apps1`): baza, media va sozlamalar.
+- Serverda: `/home/ubuntu/onatili-backups/` (14 kun). Server tashqarisida: **S3** (`s3://uzbek-talim-backups-…/onatili/`, 90 kun). S3 kaliti `~/.aws/onatili.env` (IAM `onatili-contabo-backup`, o'chirish huquqi yo'q).
+- Xato bo'lsa egalarga Telegram'da ogohlantirish keladi. Jurnal: `~/onatili-backups/backup.log`.
+- Tekshirish (ish-serverdan): `ssh prod "sudo prod-check backups"`: oxirgi baza va media fayllari hamda «zaxira OK» qatori. Migratsiyali PR'dan oldin shu yangi bo'lishi shart.
+
+> `scripts/backup.sh` repo'dagi eski nusxa (Telegram orqali yuborish, 03:00). Amaldagi skript prod serverda va undan farq qiladi ([DEPLOY.md](DEPLOY.md), «Zaxira»).
 
 ## Shifrlash kaliti
 
-`/home/ubuntu/.onatili/backup.key`. **Uning nusxasi server tashqarisida (parol menejeri, qog'oz) saqlanishi shart**:
-server yo'qolsa, Telegram'dagi faylni faqat shu kalit bilan ochish mumkin.
+`/home/ubuntu/.onatili/backup.key` (prod serverda). **Uning nusxasi server tashqarisida (parol menejeri, qog'oz) saqlanishi shart**:
+server yo'qolsa, shifrlangan nusxani faqat shu kalit bilan ochish mumkin.
 
 ## Tiklash
 

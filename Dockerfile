@@ -18,6 +18,9 @@ COPY packages/db/prisma packages/db/prisma
 RUN pnpm --filter @onatili/db exec prisma generate
 
 FROM deps AS build
+# Brauzer xato hisobotida ko'rinadigan versiya (CI commit SHA beradi)
+ARG APP_VERSION=""
+ENV APP_VERSION=$APP_VERSION
 COPY . .
 RUN pnpm build
 # Runtime uchun node_modules'siz nusxa: har commit'da faqat shu kichik qatlam o'zgaradi

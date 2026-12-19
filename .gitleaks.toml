@@ -1,0 +1,7 @@
+# Sir qidirish (CI: "Security" ishi). Standart qoidalar + faqat test fixture'lari ruxsat ro'yxatida.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Testlardagi soxta qiymatlar (haqiqiy sir emas)"
+paths = ['''apps/api/test/backup-token\.test\.ts''']

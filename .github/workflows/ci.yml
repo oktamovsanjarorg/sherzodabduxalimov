@@ -71,6 +71,28 @@ jobs:
       - name: Test
         run: pnpm test
 
+  # Repo public: sir qidirish (butun tarix) va yuqori xavfli zaifliklar. Test tokenlari .gitleaks.toml da ruxsat ro'yxatida.
+  security:
+    name: Security (gitleaks, audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks (sir qidirish)
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz | tar xz gitleaks
+          ./gitleaks detect --no-banner --redact --verbose
+      - name: Enable pnpm (corepack)
+        run: corepack enable
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: pnpm audit (prod, yuqori va undan og'iri qizil)
+        run: pnpm audit --prod --audit-level=high
+
   # Brauzer smoke (samarqand-matematika'dagi "Browser (Playwright)" bilan bir xil tuzilish).
   # Auto-deploy uni ham kutadi (scripts/auto-deploy.sh REQUIRED): brauzerda buzilgan versiya prodga chiqmaydi.
   e2e:
@@ -143,6 +165,7 @@ jobs:
           target: app
           push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           provenance: false
+          build-args: APP_VERSION=${{ github.sha }}
           tags: ghcr.io/oktamovsanjarorg/onatili-app:${{ github.sha }}
           labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
           cache-from: type=gha,scope=app
@@ -154,6 +177,7 @@ jobs:
           target: web
           push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           provenance: false
+          build-args: APP_VERSION=${{ github.sha }}
           tags: ghcr.io/oktamovsanjarorg/onatili-web:${{ github.sha }}
           labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
           cache-from: type=gha,scope=web

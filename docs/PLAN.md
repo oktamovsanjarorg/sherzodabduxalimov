@@ -1,3 +1,5 @@
+> **Tarixiy hujjat.** Bu loyiha boshidagi reja; hozirgi reja va holat: [docs/reja](reja/README.md) (ishlar: [ISHLAR.md](reja/ISHLAR.md)). Quyidagi texnologiya va tuzilma o'zgargan bo'lishi mumkin.
+
 # Ona-tili platformasi — Telegram Mini App (reja)
 
 ## Context
