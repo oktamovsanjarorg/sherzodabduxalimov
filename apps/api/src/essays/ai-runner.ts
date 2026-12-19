@@ -179,7 +179,12 @@ export async function gradeEssayJob(
 ) {
   const e = await prisma.essay.findUnique({ where: { id: essayId }, include: { user: { select: { telegramId: true } } } });
   if (!e || e.status !== "AI_CHECKING") return null; // o'chirilgan yoki allaqachon tekshirilgan
-  const done = await assessEssay(e, { grade, read, locate, onRead: (text) => prisma.essay.update({ where: { id: essayId }, data: { text } }) });
+  const done = await assessEssay(e, {
+    grade,
+    read,
+    locate,
+    onRead: (text) => prisma.essay.updateMany({ where: { id: essayId }, data: { text } }).then(() => {}),
+  });
   if (!done) {
     if (!e.text && e.imageUrls.length)
       await prisma.essay.updateMany({ where: { id: essayId, status: "AI_CHECKING" }, data: { status: "AI_FAILED", error: NO_ESSAY_ERROR } });

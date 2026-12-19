@@ -2,10 +2,13 @@ import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import rateLimit from "@fastify/rate-limit";
 import { MAX_RECEIPT_BYTES, MAX_VOICE_BYTES, UPLOAD_CHUNK_BYTES } from "@onatili/shared";
 import type { FastifyRequest } from "fastify";
+import { HttpAdapterHost } from "@nestjs/core";
+import { ErrorLogFilter } from "./common/error-log.filter";
 
 /** main.ts va testlar uchun umumiy sozlash */
 export async function configureApp(app: NestFastifyApplication, opts: { rateLimit?: boolean } = {}) {
   app.setGlobalPrefix("api");
+  app.useGlobalFilters(new ErrorLogFilter(app.get(HttpAdapterHost).httpAdapter));
   if (opts.rateLimit !== false) {
     // So'rovlar soni chegarasi: bitta IP'dan daqiqasiga 600 ta, kirish (auth) uchun 30 ta — kod/token tanlab
     // topishga urinishlarni to'xtatadi. Haqiqiy IP nginx'dan X-Real-IP orqali keladi.

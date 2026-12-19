@@ -35,3 +35,4 @@ export * from "./doc-capture";
 export * from "./pan-zoom";
 export * from "./brand";
 export * from "./student-contacts";
+export * from "./telegram-stale";
