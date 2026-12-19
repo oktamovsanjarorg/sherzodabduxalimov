@@ -11,6 +11,7 @@ import { TrashService } from "../trash/trash.service";
 import { userSearchWhere } from "../users/user-search";
 import { awaitsRequeue } from "./ai-pause";
 import { EssaysService } from "./essays.service";
+import { makeSmall, removePageFiles } from "../media/page-image";
 
 const fullName = (u: { firstName: string; lastName: string | null }) => [u.firstName, u.lastName].filter(Boolean).join(" ");
 /** AI'ga yuborish mumkin bo'lgan holatlar (qoralama yoki AI xato bergan) */
@@ -68,12 +69,13 @@ export class EssayEntryService {
     const rel = `essays/${id}/${Date.now()}.${ext}`;
     await mkdir(dirname(this.abs(rel)), { recursive: true });
     await writeFile(this.abs(rel), body);
+    await makeSmall(this.abs(rel), body);
     // Baholanmagan: varoq o'zgardi, eski AI xatosi endi tegishli emas. Baholangan: baho va holat joyida (ustoz kerak bo'lsa qayta baholaydi)
     const data = e.graded ? { imageUrls: { push: rel } } : { imageUrls: { push: rel }, status: "DRAFT" as const, error: null, text: null };
     // push atomar: bir vaqtda yuklangan ikki varoq ikkalasi ham qo'shiladi
     const { count } = await this.prisma.essay.updateMany({ where: { id, status: e.status }, data });
     if (!count) {
-      await rm(this.abs(rel), { force: true });
+      await removePageFiles(this.abs(rel));
       throw new ConflictException("Esse o'zgardi, sahifani yangilang");
     }
     return this.view(await this.prisma.essay.findUniqueOrThrow({ where: { id } }));
@@ -92,7 +94,7 @@ export class EssayEntryService {
     const data = e.graded ? { imageUrls, annotations } : { imageUrls, annotations, status: "DRAFT" as const, error: null, text: null };
     const { count } = await this.prisma.essay.updateMany({ where: { id, status: e.status, imageUrls: { equals: e.imageUrls } }, data });
     if (!count) throw new ConflictException("Varoqlar o'zgardi, sahifani yangilang");
-    await rm(this.abs(rel), { force: true });
+    await removePageFiles(this.abs(rel));
     if (e.graded) await this.shiftAiMarks(id, n);
     if (e.graded) await this.prisma.auditLog.create({ data: { actorId, action: "essay.enter.page.delete", entity: "Essay", entityId: id, meta: { n } } });
     return { id, status: e.graded ? e.status : "DRAFT", pages: imageUrls.length };

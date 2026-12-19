@@ -36,7 +36,15 @@ export default defineConfig({
     screenshot: "only-on-failure",
     launchOptions: process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {},
   },
-  projects: [{ name: "chromium" }],
+  projects: [
+    { name: "chromium" },
+    {
+      // T-04: iPhone (Safari) dvigateli. Telegram iOS'da shu ishlaydi: Chromium bunga kafolat bermaydi
+      name: "webkit",
+      testMatch: /(smoke|query-cache)\.spec\.ts/,
+      use: { ...devices["iPhone 14"], launchOptions: {} },
+    },
+  ],
   webServer: [
     {
       // build'dan keyin (CI'da `pnpm build` oldin ishlaydi); .env bo'lmasa ham ishga tushadi
