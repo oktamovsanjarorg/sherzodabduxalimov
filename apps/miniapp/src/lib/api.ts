@@ -163,8 +163,8 @@ export const api = {
   myExternals: () => request<MyExternalResult[]>("/me/external"),
   myExternal: (id: string) => request<MyExternalResultDetail>(`/me/external/${id}`),
   /** Offline test essesi varog'i: avtorizatsiya kerak, shuning uchun blob URL */
-  myExternalEssayPage: async (id: string, n: number) => {
-    const res = await authFetch(`/me/external/${id}/essay-pages/${n}`);
+  myExternalEssayPage: async (id: string, n: number, full = false) => {
+    const res = await authFetch(`/me/external/${id}/essay-pages/${n}${full ? "?full=1" : ""}`);
     if (!res.ok) throw new ApiError(res.status, "Rasmni yuklab bo'lmadi");
     return URL.createObjectURL(await res.blob());
   },
@@ -196,8 +196,9 @@ export const api = {
   cancelEssay: (id: string) => post<MyEssayDetail>(`/essays/${id}/cancel`),
   deleteEssay: (id: string) => request<{ ok: true }>(`/essays/${id}`, { method: "DELETE" }),
   /** Varoq rasmi: avtorizatsiya kerak, shuning uchun blob URL */
-  essayPage: async (id: string, n: number) => {
-    const res = await authFetch(`/essays/${id}/pages/${n}`);
+  /** full — asl rasm (kattalashtirganda); aks holda 1600 px WebP nusxa */
+  essayPage: async (id: string, n: number, full = false) => {
+    const res = await authFetch(`/essays/${id}/pages/${n}${full ? "?full=1" : ""}`);
     if (!res.ok) throw new ApiError(res.status, "Rasmni yuklab bo'lmadi");
     return URL.createObjectURL(await res.blob());
   },

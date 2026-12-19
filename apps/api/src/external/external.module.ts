@@ -153,9 +153,10 @@ export class MyExternalController {
     @CurrentUser() u: JwtUser,
     @Param("id") id: string,
     @Param("n", ParseIntPipe) n: number,
+    @Query("full") full: string | undefined,
     @Res() res: FastifyReply,
   ) {
-    const r = await this.essays.myPage(u, id, n);
+    const r = await this.essays.myPage(u, id, n, full === "1");
     return res.header("Content-Type", r.mime).header("Cache-Control", "private, no-store").send(r.data);
   }
 }

@@ -35,18 +35,25 @@ export function ExternalEssaySheets({ r }: { r: MyExternalResultDetail }) {
 function Sheet({ id, n }: { id: string; n: number }) {
   const img = useQuery({ queryKey: ["external-essay-page", id, n], queryFn: () => api.myExternalEssayPage(id, n), staleTime: Infinity });
   const [full, setFull] = useState(false);
+  const orig = useQuery({
+    queryKey: ["external-essay-page-full", id, n],
+    queryFn: () => api.myExternalEssayPage(id, n, true),
+    staleTime: Infinity,
+    gcTime: 60_000,
+    enabled: full,
+  });
   if (img.isError) return <p className="rounded-xl bg-hint/10 px-3 py-2 text-xs text-hint">{n + 1}-varoqni yuklab bo'lmadi</p>;
   if (!img.data) return <div className="skeleton aspect-[3/4] w-full" />;
-  const page = <img src={img.data} alt={`${n + 1}-varoq`} className="block w-full" />;
+  const sheet = (src: string) => <img src={src} alt={`${n + 1}-varoq`} className="block w-full" />;
   return (
     <>
       <button onClick={() => setFull(true)} className="block w-full overflow-hidden rounded-xl bg-section text-left">
-        {page}
+        {sheet(img.data)}
         <span className="block px-3 py-1.5 text-xs text-hint">{n + 1}-varoq · kattalashtirish uchun bosing</span>
       </button>
       {full && (
         <PageViewer title={`${n + 1}-varoq`} onClose={() => setFull(false)}>
-          {page}
+          {sheet(orig.data ?? img.data)}
         </PageViewer>
       )}
     </>

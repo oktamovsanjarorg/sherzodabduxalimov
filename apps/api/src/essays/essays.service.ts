@@ -33,7 +33,7 @@ import {
   formatScore,
 } from "@onatili/shared";
 import { Queue } from "bullmq";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { essayAi } from "../ai/essay/setup";
 import { type AnyEssayAiJob, createEssayAiQueue } from "../ai/queue";
@@ -47,6 +47,7 @@ import { NotifyService } from "../notify/notify.service";
 import { esc } from "../notify/telegram";
 import { PrismaService } from "../prisma/prisma.service";
 import { toVoiceView } from "../voice/voice.service";
+import { makeSmall, readPage, removePageFiles } from "../media/page-image";
 
 const ESSAY_KEY = "essay";
 const MIME = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" } as const;
@@ -227,6 +228,7 @@ export class EssaysService implements OnModuleDestroy {
     const rel = `essays/${id}/${Date.now()}.${ext}`;
     await mkdir(dirname(this.abs(rel)), { recursive: true });
     await writeFile(this.abs(rel), body);
+    await makeSmall(this.abs(rel), body);
     // Bir vaqtda ikki rasm kelsa ham ikkalasi saqlanadi (push)
     await this.prisma.essay.update({ where: { id }, data: { imageUrls: { push: rel } } });
     return this.detail(userId, id);
@@ -243,7 +245,7 @@ export class EssaysService implements OnModuleDestroy {
       data: { imageUrls: e.imageUrls.filter((_, i) => i !== n) },
     });
     if (!count) throw new ConflictException("Rasmlar o'zgardi, sahifani yangilab qayta urinib ko'ring");
-    await rm(this.abs(rel), { force: true });
+    await removePageFiles(this.abs(rel));
     return this.detail(userId, id);
   }
 
@@ -354,16 +356,16 @@ export class EssaysService implements OnModuleDestroy {
   }
 
   /** Varoq rasmi: egasi yoki xodim */
-  async page(user: { sub: string; role: RoleName }, id: string, n: number): Promise<{ mime: string; data: Buffer }> {
+  async page(user: { sub: string; role: RoleName }, id: string, n: number, full = false): Promise<{ mime: string; data: Buffer }> {
     const staff = STAFF_ROLES.includes(user.role);
     // O'quvchi: faqat o'ziga ko'rinadigan esse (ustoz kiritgani — baholangandan keyin)
     const e = await this.prisma.essay.findFirst({ where: { id, ...(staff ? {} : visibleToStudent) }, select: { userId: true, imageUrls: true } });
     if (!e) throw new NotFoundException("Esse topilmadi");
     if (e.userId !== user.sub && !staff) throw new ForbiddenException("Ruxsat yo'q");
     const rel = e.imageUrls[n];
-    const data = rel ? await readFile(this.abs(rel)).catch(() => null) : null;
-    if (!data) throw new NotFoundException("Varoq topilmadi");
-    return { mime: MIME[sniffImage(data) ?? "jpg"], data };
+    const p = rel ? await readPage(this.abs(rel), full) : null;
+    if (!p) throw new NotFoundException("Varoq topilmadi");
+    return { mime: p.webp ? MIME.webp : MIME[sniffImage(p.data) ?? "jpg"], data: p.data };
   }
 
   // ---------------- Ustoz / yordamchi ----------------
