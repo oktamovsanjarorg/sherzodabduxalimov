@@ -2,7 +2,8 @@ import { OFFLINE_ESSAY_MAX_PAGES, OFFLINE_ESSAY_STATUS_LABELS, formatScore, type
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, ClipboardList, Sparkles } from "lucide-react";
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { R } from "../lib/routes";
 import { Badge, Empty, NoMatch, SearchBox } from "../components/ui";
 import { LogoLoader } from "@onatili/ui/loader";
 import { errMsg } from "../lib/api";
@@ -11,7 +12,6 @@ import { offlineApi } from "../lib/offline-essay-api";
 import { matches } from "../lib/search";
 import { useToast } from "../lib/toast";
 import { OfflineAgreement } from "./OfflineAgreement";
-import { OfflineEssayReview } from "./OfflineEssayReview";
 import { EssaySettings } from "./OfflineEssaySettings";
 import { PageButtons } from "../components/camera/PageButtons";
 
@@ -58,7 +58,7 @@ export function OfflineEssays() {
 function TestEssays({ testId }: { testId: string }) {
   const toast = useToast();
   const qc = useQueryClient();
-  const [open, setOpen] = useState<string | null>(null);
+  const navigate = useNavigate();
   const [find, setFind] = useState("");
   const t = useQuery({
     queryKey: ["offline-essays", testId],
@@ -111,10 +111,9 @@ function TestEssays({ testId }: { testId: string }) {
       {!rows.length && find.trim() && <NoMatch q={find} onClear={() => setFind("")} />}
       <div className="card divide-y divide-line overflow-hidden empty:hidden">
         {rows.map((r) => (
-          <Row key={r.resultId} r={r} onOpen={() => setOpen(r.resultId)} onChanged={refresh} />
+          <Row key={r.resultId} r={r} onOpen={() => navigate(R.grade("test", r.resultId))} onChanged={refresh} />
         ))}
       </div>
-      {open && <OfflineEssayReview resultId={open} onClose={() => setOpen(null)} onChanged={refresh} />}
     </>
   );
 }

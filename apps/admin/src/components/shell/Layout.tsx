@@ -16,7 +16,7 @@ import { pageTitle, usePanelNav, type PanelLink } from "./nav";
 import { Sidebar } from "./Sidebar";
 
 /** Oʻz chetini oʻzi beradigan sahifalar: yangi dizayndagi (packages/ui Page) va butun ekranli «Xabarlar» */
-const BARE = /^\/(yana|xabarlar)(\/|$)/;
+const BARE = /^\/(yana|xabarlar|baholash\/ish)(\/|$)/;
 
 /**
  * Panel karkasi (R-08): telefonda tepada ☰ va pastda 5 tab, kompyuterda yon menyu.

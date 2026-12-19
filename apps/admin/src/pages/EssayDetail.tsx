@@ -1,13 +1,13 @@
 import { ESSAY_STATUS_LABELS, MAX_ESSAY_PAGES, type EssayReviewView, formatScore } from "@onatili/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bot, ImageOff, PenLine, Sparkles, Trash2, UserCheck } from "lucide-react";
-import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { R } from "../lib/routes";
 import { Badge, ConfirmButton, Modal, Spinner } from "../components/ui";
 import { api, errMsg } from "../lib/api";
 import { entryApi } from "../lib/essay-entry-api";
 import { fmtDateTime } from "../lib/format";
 import { useToast } from "../lib/toast";
-import { ReviewModal } from "./HwEssays";
 import { PageButtons } from "../components/camera/PageButtons";
 
 /** Ballga qarab rang: 18+ yaxshi, 12+ o'rtacha, undan pasti zaif (24 ballik mezon) */
@@ -21,7 +21,7 @@ export function EssayDetailModal({ id, onClose }: { id: string; onClose: () => v
     queryFn: () => api.essayDetail(id),
     refetchInterval: (x) => (x.state.data?.status === "AI_CHECKING" ? 5000 : false),
   });
-  const [grading, setGrading] = useState(false);
+  const navigate = useNavigate();
   const e = q.data;
   const ai = e?.reviews.find((r) => r.source === "AI");
   const teacher = e?.reviews.find((r) => r.source === "TEACHER");
@@ -32,13 +32,12 @@ export function EssayDetailModal({ id, onClose }: { id: string; onClose: () => v
   const canAi = entered && (e?.status === "DRAFT" || e?.status === "AI_FAILED" || (e?.status === "REVIEWED" && !ai));
   // Kiritilgan esse: varoqni o'chirish/qo'shish mumkin (baholangan bo'lsa ham), AI tekshirayotgan paytdan tashqari
   const editable = entered && e?.status !== "AI_CHECKING";
-  if (e && grading) return <ReviewModal essay={e} onClose={() => setGrading(false)} />;
   const footer = e && (
     <>
       {entered && e.status !== "AI_CHECKING" && <DeleteEntry id={e.id} graded={!!(ai || teacher)} onDone={onClose} />}
       {canAi && <EntryCheck id={e.id} retry={e.status === "AI_FAILED"} />}
       {canGrade && (
-        <button className="btn-primary" onClick={() => setGrading(true)}>
+        <button className="btn-primary" onClick={() => navigate(R.grade("essay", e.id))}>
           <PenLine size={15} /> {teacher ? "Qayta baholash" : "Baholash"}
         </button>
       )}

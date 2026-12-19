@@ -4,6 +4,8 @@ import type { PrismaService } from "../../prisma/prisma.service";
 const DAY = 86_400_000;
 /** E'lon qilinmagan, kutayotgan ishi yo'q guruh essesi shuncha kun navbatda turadi (varaqlar hali yuklanmagan bo'lishi mumkin) */
 const IDLE_BATCH_DAYS = 30;
+/** Bitta manbadan navbatga shuncha id beriladi (keyingisiga o'tish uchun yetadi) */
+const MAX_IDS = 200;
 const TEACHER = { source: "TEACHER" as const };
 
 type Counted = Exclude<GradingSource, { kind: "MOCK" }>;
@@ -14,8 +16,16 @@ interface Item {
 
 /** Eng eski kutayotgan ish birinchi */
 function counts(waiting: Item[], done: number, noPages: number) {
-  const first = waiting.reduce<Item | null>((a, b) => (!a || b.since < a.since ? b : a), null);
-  return { waiting: waiting.length, done, noPages, oldestAt: first?.since.toISOString() ?? null, nextId: first?.id ?? null };
+  const sorted = [...waiting].sort((a, b) => a.since.getTime() - b.since.getTime());
+  const first = sorted[0];
+  return {
+    waiting: waiting.length,
+    done,
+    noPages,
+    oldestAt: first?.since.toISOString() ?? null,
+    nextId: first?.id ?? null,
+    ids: sorted.slice(0, MAX_IDS).map((x) => x.id),
+  };
 }
 
 /** Qog'oz sinov yozma ishi: varag'i yuklangan, ball hali kiritilmagan. Faqat Milliy shkaladagi natijalar (test bali bor) */
@@ -95,18 +105,42 @@ async function groupEssays(prisma: PrismaService): Promise<Counted[]> {
 /** Ilovadan ustozga yuborilgan esselar: to'lovi tasdiqlangan (SUBMITTED). Navbat tartibi: «Esselar» sahifasidagi kabi updatedAt */
 async function sent(prisma: PrismaService): Promise<Counted> {
   const where = { mode: "TEACHER" as const, status: "SUBMITTED" as const };
-  const [waiting, first] = await Promise.all([
+  const [waiting, rows] = await Promise.all([
     prisma.essay.count({ where }),
-    prisma.essay.findFirst({ where, orderBy: { updatedAt: "asc" }, select: { id: true, updatedAt: true } }),
+    prisma.essay.findMany({ where, orderBy: { updatedAt: "asc" }, take: MAX_IDS, select: { id: true, updatedAt: true } }),
   ]);
-  return { kind: "SENT", waiting, done: 0, noPages: 0, oldestAt: first?.updatedAt.toISOString() ?? null, nextId: first?.id ?? null };
+  const first = rows[0];
+  return {
+    kind: "SENT",
+    waiting,
+    done: 0,
+    noPages: 0,
+    oldestAt: first?.updatedAt.toISOString() ?? null,
+    nextId: first?.id ?? null,
+    ids: rows.map((r) => r.id),
+  };
 }
 
-/** Ilovadagi sinov essesi (bosh sahifadagi eski hisob bilan bir xil shart) */
-const mock = (prisma: PrismaService) =>
-  prisma.attemptAnswer.count({
-    where: { question: { type: "ESSAY" }, points: null, textAnswer: { not: null }, attempt: { status: { in: ["SUBMITTED", "EXPIRED"] } } },
-  });
+const MOCK_WHERE = {
+  question: { type: "ESSAY" as const },
+  points: null,
+  textAnswer: { not: null },
+  attempt: { status: { in: ["SUBMITTED" as const, "EXPIRED" as const] } },
+};
+
+/** Ilovadagi sinov essesi: «attemptId:questionId» (baholash manzili), eng eskisi birinchi */
+async function mock(prisma: PrismaService) {
+  const [waiting, rows] = await Promise.all([
+    prisma.attemptAnswer.count({ where: MOCK_WHERE }),
+    prisma.attemptAnswer.findMany({
+      where: MOCK_WHERE,
+      orderBy: { attempt: { finishedAt: "asc" } },
+      take: MAX_IDS,
+      select: { attemptId: true, questionId: true },
+    }),
+  ]);
+  return { waiting, ids: rows.map((r) => `${r.attemptId}:${r.questionId}`) };
+}
 
 /**
  * Bitta baholash navbati: sinov yozma ishi, guruh essesi va ustozga yuborilganlar. Faqat o'qiydi.
@@ -125,7 +159,7 @@ export async function gradingQueue(prisma: PrismaService): Promise<GradingQueue>
     // Kutayotgani borlar tepada, ichida eng eskisi birinchi; qolgani (faqat varaqsiz) oxirida
     .sort((a, b) => (a.oldestAt ?? "9").localeCompare(b.oldestAt ?? "9"));
   const first = counted.find((x) => x.nextId);
-  const sources: GradingSource[] = m > 0 ? [...counted, { kind: "MOCK", waiting: m }] : counted;
+  const sources: GradingSource[] = m.waiting > 0 ? [...counted, { kind: "MOCK", ...m }] : counted;
   return {
     waiting: sources.reduce((n, x) => n + x.waiting, 0),
     oldestAt: first?.oldestAt ?? null,
@@ -141,7 +175,7 @@ export async function gradingWaiting(prisma: PrismaService): Promise<number> {
     prisma.externalResult.count({ where: { testScore: { not: null }, essayScore: null, essay: { imageUrls: { isEmpty: false } } } }),
     prisma.essay.count({ where: { batchId: { not: null }, reviews: { none: TEACHER }, OR: [{ imageUrls: { isEmpty: false } }, { text: { not: null } }] } }),
     prisma.essay.count({ where: { mode: "TEACHER", status: "SUBMITTED" } }),
-    mock(prisma),
+    prisma.attemptAnswer.count({ where: MOCK_WHERE }),
   ]);
   return test + group + s + m;
 }

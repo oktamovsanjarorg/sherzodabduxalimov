@@ -833,7 +833,7 @@ model ExternalTest {
   /// Ustoz keyin o'zgartirgan kalit: {"25": "B", "30": "annul"}. Qayta importda tozalanadi (fayl asosiy)
   keyEdits      Json             @default("{}")
   /// «AI ham baholasin»: varoq yuklangach AI o'zi taxminiy baho beradi (mavzu yozilgan bo'lsa). Yakuniy ball baribir ustozniki
-  essayAi       Boolean          @default(true)
+  essayAi       Boolean          @default(false)
   results       ExternalResult[]
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt

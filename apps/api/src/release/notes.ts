@@ -11,6 +11,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-19-grading",
+    title: "Baholash: bitta navbat, bitta ekran",
+    items: [
+      "<b>Baholash</b> boʻlimida endi hamma esse bitta roʻyxatda: sinov yozma ishi, guruh essesi, ustozga yuborilgan va ilovadagi esselar. <b>Navbatdan boshlash</b> eng eskisini ochadi, <b>Saqlash va keyingisi</b> keyingisiga oʻtkazadi.",
+      "Bir esseni ikki xodim ochsa, roʻyxatda <b>«Kim oldi»</b> chiqadi: ochilgan ish 10 daqiqa band turadi. Yarim toʻldirilgan baho sahifa yangilansa ham saqlanib qoladi.",
+      "AI taklifi uzuq ramkada (qalamda), siz bosgan baho toʻla rangda. Kompyuterda klaviatura: <b>Tab</b> keyingi band, <b>0 1 2</b> ball, <b>Ctrl+Enter</b> saqlash. Yangi qogʻoz sinovlarda AI taklifi standart oʻchiq: kerak boʻlsa sinov sozlamasidan yoqasiz.",
+    ],
+  },
+  {
     id: "2026-12-18-view-as",
     title: "Koʻrish rejimi: ilovani oʻquvchi koʻzi bilan",
     items: [

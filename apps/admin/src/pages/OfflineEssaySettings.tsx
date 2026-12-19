@@ -1,3 +1,4 @@
+import { R } from "../lib/routes";
 import type { OfflineEssayTestDetail } from "@onatili/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, PenLine, Sparkles } from "lucide-react";
@@ -91,7 +92,7 @@ export function TestEssayCard({ testId }: { testId: string }) {
         <h2 className="flex flex-1 items-center gap-2 font-bold">
           <PenLine size={16} /> Esse
         </h2>
-        <Link to={`/essays?tab=offline&test=${testId}`} className="btn-secondary btn-sm">
+        <Link to={`${R.gradingTests}?test=${testId}`} className="btn-secondary btn-sm">
           Varoqlar va baholash <ChevronRight size={14} />
         </Link>
       </div>

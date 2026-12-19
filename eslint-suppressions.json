@@ -79,14 +79,6 @@
       "count": 1
     }
   },
-  "apps/admin/src/pages/HwEssays.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 3
-    },
-    "max-lines": {
-      "count": 1
-    }
-  },
   "apps/admin/src/pages/LessonEditorPage.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2

@@ -15,7 +15,10 @@ const AttendancePage = page(() => import("./pages/AttendancePage"), "AttendanceP
 const ContentPage = page(() => import("./pages/ContentPage"), "ContentPage");
 const StatsPage = page(() => import("./pages/StatsPage"), "StatsPage");
 const TrashPage = page(() => import("./pages/TrashPage"), "TrashPage");
-const EssaysPage = page(() => import("./pages/EssaysPage"), "EssaysPage");
+const GradingPage = page(() => import("./pages/grading/GradingPage"), "GradingPage");
+const GradeScreen = page(() => import("./pages/grading/GradeScreen"), "GradeScreen");
+const GradingTests = page(() => import("./pages/grading/Sections"), "GradingTests");
+const GradingGroups = page(() => import("./pages/grading/Sections"), "GradingGroups");
 const ParentsPage = page(() => import("./pages/ParentsPage"), "ParentsPage");
 const MessagesPage = page(() => import("./pages/MessagesPage"), "MessagesPage");
 const LessonEditorPage = page(() => import("./pages/LessonEditorPage"), "LessonEditorPage");
@@ -63,7 +66,10 @@ export function App() {
       >
         <Route index element={<DashboardPage />} />
         <Route path={R.attendance} element={gated("GROUPS", <AttendancePage />)} />
-        <Route path={R.grading} element={gated("ESSAYS", <EssaysPage />)} />
+        <Route path={R.grading} element={gated("ESSAYS", <GradingPage />)} />
+        <Route path={R.gradePattern} element={gated("ESSAYS", <GradeScreen />)} />
+        <Route path={R.gradingTests} element={gated("ESSAYS", <GradingTests />)} />
+        <Route path={R.gradingGroups} element={gated("ESSAYS", <GradingGroups />)} />
         <Route path={R.payments} element={gated("PAYMENTS", <PaymentsPage />)} />
         <Route path={R.students} element={gated("STUDENTS", <StudentsPage />)} />
         <Route path={R.student(":id")} element={gated("STUDENTS", <StudentDetailPage />)} />
