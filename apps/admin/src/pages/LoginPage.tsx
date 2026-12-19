@@ -57,7 +57,7 @@ export function LoginPage() {
           <Note tone="ok" className="w-full">
             Telefonda: bot menyusidagi «Panel» tugmasi panelni Telegram ichida ochadi, havola kerak emas.
           </Note>
-          <p className="text-ds-xs text-ds-ink2">Bu kompyuter umumiy boʻlsa, ish tugagach «Chiqish»ni bosing.</p>
+          <p className="text-ds-xs text-ds-ink2">Bu kompyuter umumiy boʻlsa, ish tugagach «Chiqish»ni bosing. Sessiya brauzer yopilganda tugaydi.</p>
         </div>
       </Card>
     </div>
