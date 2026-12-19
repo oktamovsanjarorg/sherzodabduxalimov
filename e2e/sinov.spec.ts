@@ -47,7 +47,7 @@ async function cleanup() {
   await prisma.user.deleteMany({ where: { firstName: "Botir", lastName: "Zokirov", telegramId: null } });
 }
 
-function row(testId: string, name: string, studentId: string | null, essayScore: number | null) {
+function row(testId: string, name: string, studentId: string | null, essayScore: number | null, percent = 66.7) {
   return {
     testId,
     key: `name:${name.toLowerCase()}`,
@@ -58,7 +58,7 @@ function row(testId: string, name: string, studentId: string | null, essayScore:
     blank: 5,
     score: 30,
     maxScore: 45,
-    percent: 66.7,
+    percent,
     scaledScore: essayScore == null ? null : 60,
     grade: essayScore == null ? null : "B",
     testScore: 40,
@@ -86,9 +86,9 @@ test.beforeAll(async () => {
   await prisma.externalResult.createMany({
     data: [
       row(t.id, "Valiyev Ali", ali, 20),
-      row(t.id, "Qodirov Islombek", null, null),
-      row(t.id, "Karimova Dilnoza", null, null),
-      row(t.id, "Zokirov Botir", null, 18),
+      row(t.id, "Qodirov Islombek", null, null, 70),
+      row(t.id, "Karimova Dilnoza", null, null, 60),
+      row(t.id, "Zokirov Botir", null, 18, 50),
     ],
   });
 });
