@@ -37,7 +37,7 @@ const KIND: Record<string, { label: string; Icon: typeof Users; open?: (id: stri
 };
 const daysLeft = (iso: string) => Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000));
 
-/** Korzinka: o'chirilgan narsalar 30 kun saqlanadi va bir bosishda joyiga tiklanadi */
+/** Oʻchirilganlar: o'chirilgan narsalar 30 kun saqlanadi va bir bosishda joyiga tiklanadi */
 export function TrashPage() {
   const toast = useToast();
   const qc = useQueryClient();
@@ -63,12 +63,12 @@ export function TrashPage() {
   return (
     <>
       <PageHeader
-        title="Korzinka"
+        title="Oʻchirilganlar"
         subtitle="Oʻchirilgan oʻquvchilar, darslar, savollar, testlar (offline ham), guruhlar, toʻlov belgilari, ota-ona ulanishlari va sinov esselari 30 kun shu yerda turadi. «Tiklash» — barcha maʼlumotlari bilan (natijalar, esse baholari, davomat, toʻlovlar, video) joyiga qaytadi. 30 kundan keyin oʻzi butunlay oʻchadi."
       />
       {list.isPending && <Spinner className="text-ink-4" />}
       {list.isError && <p className="text-sm text-red-600">{errMsg(list.error)}</p>}
-      {list.data?.length === 0 && <Empty title="Korzinka boʻsh" hint="Oʻchirilgan narsalar shu yerga tushadi." />}
+      {list.data?.length === 0 && <Empty title="Oʻchirilganlar yoʻq" hint="Oʻchirilgan narsalar shu yerga tushadi." />}
       {!!list.data?.length && (
         <div className="card divide-y divide-line">
           {list.data.map((r) => {

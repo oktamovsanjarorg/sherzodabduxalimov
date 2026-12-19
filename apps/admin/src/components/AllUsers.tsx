@@ -80,7 +80,7 @@ function Row({ u, groups }: { u: AdminUserRow; groups: AdminGroup[] }) {
   const del = useMutation({
     mutationFn: () => api.deleteStudent(u.studentId!, true),
     onSuccess: () => {
-      toast("Oʻchirildi. Korzinkadan 30 kun ichida tiklash mumkin");
+      toast("Oʻchirildi. Oʻchirilganlardan 30 kun ichida tiklash mumkin");
       refresh();
     },
     onError,

@@ -73,7 +73,7 @@ function GroupHeader({ group, refresh, onDeleted }: { group: AdminGroup; refresh
     onSuccess: () => {
       onDeleted();
       refresh();
-      toast("Guruh oʻchirildi. Korzinkadan 30 kun ichida tiklash mumkin");
+      toast("Guruh oʻchirildi. Oʻchirilganlardan 30 kun ichida tiklash mumkin");
     },
     onError: (e) => toast(errMsg(e), "error"),
   });

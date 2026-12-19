@@ -11,7 +11,6 @@ import { matches } from "../lib/search";
 import { api, errMsg } from "../lib/api";
 import { fmtShortDateTime } from "../lib/format";
 import { useToast } from "../lib/toast";
-import { GradeSwitch } from "../components/nav-ui";
 import { EssayEntryModal } from "./EssayEntryModal";
 import { EssayLog, EssayStats } from "./EssayInsights";
 import { GroupEssays } from "./GroupEssays";
@@ -46,7 +45,6 @@ export function EssaysPage() {
   const count = (n?: number) => (n ? <span className="ml-1.5 rounded-full bg-red-600 px-1.5 text-[11px] text-white">{n}</span> : null);
   return (
     <>
-      {!inBatch && <GradeSwitch current="essays" />}
       {!inBatch && (
         <PageHeader
           title="Esselar"

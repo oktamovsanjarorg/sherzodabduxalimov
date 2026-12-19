@@ -64,7 +64,7 @@ function Editor({ lesson, onChanged }: { lesson: AdminLesson; onChanged: () => v
   const del = useMutation({
     mutationFn: () => api.deleteLesson(lesson.id),
     onSuccess: () => {
-      toast("Dars oʻchirildi. Korzinkadan 30 kun ichida tiklash mumkin");
+      toast("Dars oʻchirildi. Oʻchirilganlardan 30 kun ichida tiklash mumkin");
       onChanged();
       navigate("/content");
     },

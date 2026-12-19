@@ -28,7 +28,7 @@ export function KeyButton({ t, onDone }: { t: ExternalTestDetail; onDone: () => 
 }
 
 const MERGE_INFO =
-  "Bir test ikki marta yuklanib qolgan boʻlsa: tanlangan (takror) testdagi esse ballari, varoq rasmlari va ovozli izohlar shu testga koʻchadi, takror test Korzinkaga tushadi (30 kun ichida tiklash mumkin). Shu testdagi javoblar va test bali oʻzgarmaydi.";
+  "Bir test ikki marta yuklanib qolgan boʻlsa: tanlangan (takror) testdagi esse ballari, varoq rasmlari va ovozli izohlar shu testga koʻchadi, takror test Oʻchirilganlarga tushadi (30 kun ichida tiklash mumkin). Shu testdagi javoblar va test bali oʻzgarmaydi.";
 
 function MergeModal({ t, onClose, onDone }: { t: ExternalTestDetail; onClose: () => void; onDone: () => void }) {
   const toast = useToast();

@@ -229,7 +229,7 @@ function Newcomer({ s, groups }: { s: NewcomerRow; groups: AdminGroup[] }) {
             <ConfirmButton label="Bloklansinmi?" className="btn-ghost btn-sm h-9 text-ink-2" onConfirm={() => block.mutate()}>
               <Ban size={14} /> Bloklash
             </ConfirmButton>
-            <ConfirmButton label="Korzinkaga oʻtsinmi?" className="btn-ghost btn-sm h-9 text-red-600" onConfirm={() => del.mutate()}>
+            <ConfirmButton label="Oʻchirilganlarga oʻtsinmi?" className="btn-ghost btn-sm h-9 text-red-600" onConfirm={() => del.mutate()}>
               <Trash2 size={14} /> Oʻchirish
             </ConfirmButton>
           </>

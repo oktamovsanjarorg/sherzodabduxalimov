@@ -113,7 +113,7 @@ function CourseCard({ course }: { course: AdminCourse }) {
   });
   const del = useMutation({
     mutationFn: () => api.deleteCourse(course.id),
-    onSuccess: () => r.ok("Kurs oʻchirildi. Korzinkadan 30 kun ichida tiklash mumkin"),
+    onSuccess: () => r.ok("Kurs oʻchirildi. Oʻchirilganlardan 30 kun ichida tiklash mumkin"),
     onError: r.fail,
   });
   const addTopic = useMutation({
@@ -180,7 +180,7 @@ function TopicBlock({ topic, index, topicIds }: { topic: AdminTopic; index: numb
   const rename = useMutation({ mutationFn: (title: string) => api.updateTopic(topic.id, title), onSuccess: () => r.ok("Saqlandi"), onError: r.fail });
   const del = useMutation({
     mutationFn: () => api.deleteTopic(topic.id),
-    onSuccess: () => r.ok("Mavzu oʻchirildi. Korzinkadan 30 kun ichida tiklash mumkin"),
+    onSuccess: () => r.ok("Mavzu oʻchirildi. Oʻchirilganlardan 30 kun ichida tiklash mumkin"),
     onError: r.fail,
   });
   const reorder = useMutation({

@@ -199,7 +199,7 @@ export function QuestionModal({
   const del = useMutation({
     mutationFn: () => api.deleteQuestion(question!.id),
     onSuccess: () => {
-      toast("Savol oʻchirildi. Korzinkadan 30 kun ichida tiklash mumkin");
+      toast("Savol oʻchirildi. Oʻchirilganlardan 30 kun ichida tiklash mumkin");
       qc.invalidateQueries({ queryKey: ["questions"] });
       onClose();
     },
