@@ -26,7 +26,7 @@ test("pastki menyu: Bugun, Esse, Natijalar, Profil; Darslar kontent chiqquncha y
   await tab(page, "Esse").click();
   await expect.poll(() => path(page)).toBe("/esse");
   await expect(tab(page, "Esse")).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("button", { name: "Yangi esse" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Esse yuborish" })).toBeVisible();
 
   await tab(page, "Natijalar").click();
   await expect.poll(() => path(page)).toBe("/natijalar");

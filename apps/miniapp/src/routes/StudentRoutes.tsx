@@ -10,9 +10,9 @@ import { TodayPage } from "../pages/today/TodayPage";
 
 // Bugun va Profil darhol yuklanadi; qolgan sahifalar (video pleyer, test, esse) ochilganda
 const AttemptPage = page(() => import("../pages/AttemptPage"), "AttemptPage");
-const EssayPage = page(() => import("../pages/EssayPage"), "EssayPage");
-const EssaysPage = page(() => import("../pages/EssaysPage"), "EssaysPage");
-const NewEssayPage = page(() => import("../pages/EssaysPage"), "NewEssayPage");
+const EssayPage = page(() => import("../pages/essay/EssayPage"), "EssayPage");
+const EssaysPage = page(() => import("../pages/essay/EssaysPage"), "EssaysPage");
+const NewEssayPage = page(() => import("../pages/essay/NewEssayPage"), "NewEssayPage");
 const LessonPage = page(() => import("../pages/LessonPage"), "LessonPage");
 const LessonsPage = page(() => import("../pages/LessonsPage"), "LessonsPage");
 const MocksPage = page(() => import("../pages/MocksPage"), "MocksPage");
