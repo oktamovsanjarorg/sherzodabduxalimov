@@ -5,8 +5,14 @@
 export const R = {
   today: "/",
   attendance: "/davomat",
-  /** Baholash: hozircha esse boʻlimlari, R-10 da bitta navbat */
+  /** Baholash: bitta navbat (R-10) */
   grading: "/baholash",
+  /** Bitta ishni baholash: tur (essay | test | mock) va id; `skip` — oʻtkazib yuborilganlar */
+  gradePattern: "/baholash/ish/:kind/:id",
+  grade: (kind: string, id: string) => `/baholash/ish/${kind}/${encodeURIComponent(id)}`,
+  /** Qogʻoz sinov yozma ishlari (varoq yuklash, AIʼga yuborish) va guruh esselari (kamera) */
+  gradingTests: "/baholash/sinov",
+  gradingGroups: "/baholash/guruh",
   payments: "/tolovlar",
   students: "/oquvchilar",
   student: (id: string) => `/oquvchilar/${id}`,

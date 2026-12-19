@@ -14,7 +14,7 @@ import { GroupEssayBatch } from "./GroupEssayBatch";
 export function GroupEssays() {
   const [params, setParams] = useSearchParams();
   const open = params.get("batch");
-  const setOpen = (id: string | null) => setParams(id ? { tab: "group", batch: id } : { tab: "group" }, { replace: !id });
+  const setOpen = (id: string | null) => setParams(id ? { batch: id } : {}, { replace: !id });
   const [creating, setCreating] = useState(false);
   const list = useQuery({ queryKey: ["essay-batches"], queryFn: batchApi.list, enabled: !open });
   if (open) return <GroupEssayBatch id={open} onBack={() => setOpen(null)} />;

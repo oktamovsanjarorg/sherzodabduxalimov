@@ -55,6 +55,8 @@ interface GradingCounts {
   oldestAt: string | null;
   /** Navbatdagi (eng eski) ish: TEST'da natija id, qolganida esse id */
   nextId: string | null;
+  /** Kutayotgan ishlar, eng eskisi birinchi (ko'pi bilan 200): «Saqlash va keyingisi» shundan keyingisini oladi */
+  ids: string[];
 }
 
 /**
@@ -66,7 +68,7 @@ export type GradingSource =
   | ({ kind: "TEST"; id: string; title: string; date: string | null; published: boolean } & GradingCounts)
   | ({ kind: "GROUP_ESSAY"; id: string; title: string; groupName: string; date: string; published: boolean } & GradingCounts)
   | ({ kind: "SENT" } & GradingCounts)
-  | { kind: "MOCK"; waiting: number };
+  | { kind: "MOCK"; waiting: number; ids: string[] };
 
 export interface GradingQueue {
   /** Hamma manbadagi kutayotgan esselar */
@@ -78,4 +80,43 @@ export interface GradingQueue {
   sources: GradingSource[];
   /** Barcha erkin esselar soni ("Barcha esselar" havolasi uchun) */
   totalEssays: number;
+}
+
+/** Boshqa xodim ochgan ish (F-06): 10 daqiqa band, keyin o'zi bo'shaydi */
+export interface GradingClaim {
+  /** true: ish sizga band qilindi (yoki avvaldan sizniki edi) */
+  ok: boolean;
+  /** Band qilgan xodim ismi (ok=false bo'lsa — boshqa xodim) */
+  by: string | null;
+}
+
+/** Baholash tezligi (audit jurnalidan): «Bugun baholandi» va bitta ishga ketgan o'rtacha vaqt */
+export interface GradingPace {
+  gradedToday: number;
+  /** Xodimlar bo'yicha bugun baholangani */
+  byStaff: { name: string; count: number }[];
+  /** Oxirgi 14 kunda bitta ishga ketgan o'rtacha soniya; o'lchash uchun ish yetmasa null */
+  avgSeconds: number | null;
+  /** Hisobga olingan ishlar soni */
+  sample: number;
+}
+
+/**
+ * Navbatdagi bitta ish (ro'yxat qatori). kind: essay — erkin yoki guruh essesi (id = esse), test — qog'oz sinov yozma ishi
+ * (id = natija), mock — ilovadagi sinov essesi (id = «attemptId:questionId»)
+ */
+export interface GradingItem {
+  kind: "essay" | "test" | "mock";
+  id: string;
+  name: string;
+  /** Qayerdan: guruh nomi, sinov nomi yoki esse mavzusi */
+  where: string;
+  pages: number;
+  /** Navbatga tushgan payt (ISO) */
+  since: string;
+  /** AI taxmini (24 ballik); AI baholamagan bo'lsa null */
+  ai: number | null;
+  /** AI o'qiy olmagan: ustoz o'zi baholaydi */
+  aiFailed: boolean;
+  group: "GROUP_ESSAY" | "TEST" | "SENT" | "MOCK";
 }
