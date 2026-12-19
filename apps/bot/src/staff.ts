@@ -3,6 +3,7 @@
  * va ustozga kelgan kartalardagi tugmalar. Hamma qaror API'da (internal/review, internal/queue).
  */
 import { type Bot, InlineKeyboard } from "grammy";
+import { isStaleMessageError } from "@onatili/shared";
 
 type Internal = <T>(path: string, body: object) => Promise<T>;
 
@@ -56,7 +57,9 @@ export function registerStaff(bot: Bot, internal: Internal, redact: (e: unknown)
         await ctx
           .editMessageText({ html: q.rich }, { reply_markup })
           .catch(() => ctx.editMessageText(q.text, { parse_mode: "HTML", reply_markup }))
-          .catch(() => {}); // "message is not modified": ko'rinish o'zgarmagan
+          .catch((e: unknown) => {
+            if (!isStaleMessageError(e)) throw e; // ko'rinish o'zgarmagan yoki xabar yo'q
+          });
         return;
       }
       // Hal qilingan karta chatdan olib tashlanadi (API boshqa ustozlardagi nusxalarni ham o'chiradi).
@@ -84,6 +87,8 @@ export function registerStaff(bot: Bot, internal: Internal, redact: (e: unknown)
         await ctx.editMessageReplyMarkup({ reply_markup: r.keyboard ? markup(r.keyboard) : undefined });
       }
     } catch (e) {
+      // Karta allaqachon o'chirilgan/o'zgargan (boshqa xodim birinchi bosgan): javob toast bilan berilgan, xato emas
+      if (isStaleMessageError(e)) return;
       console.error("review:", redact(e));
       await ctx.answerCallbackQuery({ text: "Hozir bajarib bo'lmadi, admin paneldan urinib ko'ring.", show_alert: true }).catch(() => {});
     }

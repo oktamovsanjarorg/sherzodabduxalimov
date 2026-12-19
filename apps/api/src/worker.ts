@@ -16,6 +16,7 @@ import { purgeExpiredTrash } from "./trash/trash.service";
 import { announceReleaseNotes } from "./release/announce-notes";
 import { readFile, rm } from "node:fs/promises";
 import { resolve } from "node:path";
+import { isRecordGone } from "./common/record-gone";
 import { loadEnv } from "./config/env";
 import { MediaPaths } from "./media/paths";
 import { VIDEO_QUEUE, redisConnection, type TranscodeJob } from "./media/queue";
@@ -246,6 +247,11 @@ const essayAi = new Worker<AnyEssayAiJob>(
   async (job) => {
     gate.check();
     await gradeAnyEssay(job.data).catch((e: unknown) => {
+      // Esse navbatda turganda o'chirilgan: xato emas, ish o'tkazib yuboriladi
+      if (isRecordGone(e)) {
+        console.warn(`[essay-ai] ${JSON.stringify(job.data)} (ish ${job.id}): yozuv o'chirilgan, o'tkazib yuborildi`);
+        return;
+      }
       throw pauseOnAccountError(e, alerts, gate);
     });
   },
