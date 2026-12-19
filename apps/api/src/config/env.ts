@@ -12,7 +12,9 @@ const schema = z.object({
   JWT_TTL: z.string().default("1h"),
   INIT_DATA_MAX_AGE_SEC: z.coerce.number().default(86400),
   CORS_ORIGINS: z.string().default("http://localhost:5180"),
-  // Ega (TEACHER) bo'ladigan Telegram username'lar, vergul bilan, @ belgisisiz
+  // Ega (TEACHER) bo'ladigan Telegram ID'lar, vergul bilan. To'ldirilgan bo'lsa OWNER_USERNAMES huquq bermaydi (src/staff/owners.ts)
+  OWNER_IDS: z.preprocess(noComment, z.string().default("")),
+  // O'tish davri uchun eski usul: OWNER_IDS bo'sh bo'lsagina ishlaydi. Telegram username'lar, vergul bilan, @ belgisisiz
   OWNER_USERNAMES: z.string().default(""),
   // Bot username (@ belgisisiz): ota-onaga yuboriladigan t.me havolasi uchun
   BOT_USERNAME: z.string().default("sherzodabduxalimovbot"),

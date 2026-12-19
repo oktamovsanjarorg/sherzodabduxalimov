@@ -6,6 +6,7 @@ import { ENV, type Env } from "../config/env";
 import { NotifyService, type Keyboard, type NotifyJob } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { UsersService } from "../users/users.service";
+import { Owners, normUsername } from "./owners";
 
 export interface TelegramProfile {
   id: number | bigint;
@@ -18,11 +19,10 @@ export interface TelegramProfile {
 
 const LOGIN_TOKEN_TTL_MS = 5 * 60 * 1000;
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
-export const normUsername = (u?: string | null) => (u ?? "").trim().replace(/^@/, "").toLowerCase();
 
 @Injectable()
 export class StaffService {
-  private readonly owners: Set<string>;
+  private readonly owners: Owners;
 
   constructor(
     @Inject(ENV) private readonly env: Env,
@@ -31,20 +31,16 @@ export class StaffService {
     private readonly users: UsersService,
     private readonly notify: NotifyService,
   ) {
-    this.owners = new Set(env.OWNER_USERNAMES.split(",").map(normUsername).filter(Boolean));
+    this.owners = new Owners(env);
   }
 
   appUrl() {
     return this.env.MINIAPP_URL?.replace(/\/$/, "") ?? null;
   }
 
-  isOwnerUsername(username?: string | null) {
-    return this.owners.has(normUsername(username));
-  }
-
   /**
    * Telegram foydalanuvchisini yaratadi yoki yangilaydi va rolini belgilaydi:
-   * ega ro'yxatidagi username: TEACHER; taklif qilingan username: taklifdagi rol.
+   * ega ro'yxatidagi Telegram ID (o'tish davrida username): TEACHER; taklif qilingan username: taklifdagi rol.
    */
   /** via: qayerdan kirdi — bot (/start) yoki ilova (Mini App). Shu payt faollik sifatida yoziladi */
   async upsertTelegramUser(tg: TelegramProfile, via?: "bot" | "app") {
@@ -106,8 +102,8 @@ export class StaffService {
     });
 
     const uname = normUsername(tg.username);
-    if (uname && this.owners.has(uname) && user.role !== "TEACHER") {
-      user = await this.prisma.user.update({ where: { id: user.id }, data: { role: "TEACHER" } });
+    if (this.owners.grants(tg)) {
+      if (user.role !== "TEACHER") user = await this.prisma.user.update({ where: { id: user.id }, data: { role: "TEACHER" } });
     } else if (uname) {
       const invite = await this.prisma.staffInvite.findUnique({ where: { username: uname } });
       if (invite) {
@@ -163,16 +159,16 @@ export class StaffService {
       this.prisma.user.findMany({
         where: { role: { in: ["TEACHER", "ASSISTANT"] } },
         orderBy: [{ role: "desc" }, { createdAt: "asc" }],
-        select: { id: true, firstName: true, lastName: true, username: true, role: true, permissions: true, createdAt: true },
+        select: { id: true, telegramId: true, firstName: true, lastName: true, username: true, role: true, permissions: true, createdAt: true },
       }),
       this.prisma.staffInvite.findMany({ orderBy: { createdAt: "asc" } }),
     ]);
     return {
-      staff: staff.map(({ createdAt: _c, ...s }) => ({
+      staff: staff.map(({ createdAt: _c, telegramId, ...s }) => ({
         ...s,
         role: s.role as "TEACHER" | "ASSISTANT",
         permissions: effectivePermissions(s.role, s.permissions),
-        isOwner: this.isOwnerUsername(s.username),
+        isOwner: this.owners.isOwner({ telegramId, username: s.username, role: s.role }),
       })),
       invites: invites.map((i) => ({ username: i.username, role: i.role, permissions: [...i.permissions], createdAt: i.createdAt.toISOString() })),
     };
@@ -182,7 +178,7 @@ export class StaffService {
   async addAssistant(actorId: string, rawUsername: string, permissions: Permission[]) {
     const username = normUsername(rawUsername);
     if (!/^[a-z0-9_]{4,32}$/.test(username)) throw new BadRequestException("Telegram username noto'g'ri");
-    if (this.owners.has(username)) throw new BadRequestException("Bu foydalanuvchi allaqachon ega");
+    if (this.owners.hasUsername(username)) throw new BadRequestException("Bu foydalanuvchi allaqachon ega");
 
     const existing = await this.prisma.user.findFirst({ where: { username: { equals: username, mode: "insensitive" } } });
     if (existing) {
@@ -221,7 +217,7 @@ export class StaffService {
     if (userId === actorId) throw new BadRequestException("O'zingizni o'chira olmaysiz");
     const u = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!u || !STAFF_ROLES.includes(u.role as RoleName)) throw new NotFoundException("Xodim topilmadi");
-    if (this.isOwnerUsername(u.username)) throw new ForbiddenException("Egani o'chirib bo'lmaydi");
+    if (this.owners.isOwner(u)) throw new ForbiddenException("Egani o'chirib bo'lmaydi");
     await this.prisma.user.update({ where: { id: userId }, data: { role: "STUDENT" } });
     await this.audit(actorId, "staff.remove", userId, { username: u.username });
     return { ok: true };
