@@ -181,7 +181,7 @@ export const api = {
 
   billing: () => request<BillingView>("/billing"),
   /** Chek rasmi xom baytlar sifatida yuboriladi */
-  submitPayment: (target: { planId: string } | { essayId: string }, image: Blob, note: string) =>
+  submitPayment: (target: { planId: string } | { essayId: string } | { group: "1" }, image: Blob, note: string) =>
     request<MyPayment>(`/billing/payments?${new URLSearchParams({ ...target, ...(note ? { note } : {}) })}`, {
       method: "POST",
       body: image,

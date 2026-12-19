@@ -1,32 +1,33 @@
-import { formatSum, type AdminPayment, type AdminStudent, type AdminSubscription, type PaymentStatusName } from "@onatili/shared";
+import { formatSum, type AdminStudent, type AdminSubscription } from "@onatili/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Gift, ImageOff, MessageSquare, Phone, Receipt, RotateCcw, Search, X } from "lucide-react";
+import { Check, Gift, Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { OfflineLedgerView } from "./OfflineLedger";
-import { Badge, ConfirmButton, Empty, Field, Modal, PageHeader, Spinner, Segmented } from "../components/ui";
+import { PaymentList } from "../components/payments/PaymentCard";
+import { PendingReceipts } from "../components/payments/PendingReceipts";
+import { Badge, ConfirmButton, Empty, Field, Modal, PageHeader, Segmented } from "../components/ui";
 import { LogoLoader } from "@onatili/ui/loader";
 import { matches } from "../lib/search";
 import { api, errMsg } from "../lib/api";
-import { fmtDate, fmtShortDateTime } from "../lib/format";
+import { fmtDate } from "../lib/format";
 import { useToast } from "../lib/toast";
 
-type Tab = PaymentStatusName | "SUBS" | "OFFLINE";
-// Tartib ishlatilish bo'yicha: offline guruh to'lovi har kuni, online chek kam
-const TABS: Tab[] = ["OFFLINE", "PENDING", "SUBS", "APPROVED", "REJECTED"];
-const REASONS = ["Summa toʻliq emas", "Chek oʻqilmaydi", "Pul kartaga tushmagan", "Boshqa toʻlovning cheki"];
-const REVOKE_REASONS = ["Xato tasdiqlangan", "Pul qaytarildi", "Pul kartaga tushmagan", "Boshqa oʻquvchiniki"];
+// R-12: uch bo'lim. Kutilayotgan cheklar (guruh va online) har doim tepada; tarix (tasdiqlangan/rad etilgan) alohida
+type Tab = "OFFLINE" | "SUBS" | "HISTORY";
+const TABS: Tab[] = ["OFFLINE", "SUBS", "HISTORY"];
 const date = fmtDate;
-const dateTime = fmtShortDateTime;
 
 export function PaymentsPage() {
   const [params, setParams] = useSearchParams();
-  const tab: Tab = TABS.includes(params.get("tab") as Tab) ? (params.get("tab") as Tab) : "OFFLINE";
+  const raw = params.get("tab") ?? "";
+  // Eski havolalar: ?tab=PENDING — guruhlar (cheklar tepasida), APPROVED/REJECTED — tarix
+  const tab: Tab = TABS.includes(raw as Tab) ? (raw as Tab) : raw === "APPROVED" || raw === "REJECTED" ? "HISTORY" : "OFFLINE";
   const setTab = (t: Tab) => setParams(t === "OFFLINE" ? {} : { tab: t }, { replace: true });
+  const [history, setHistory] = useState<"APPROVED" | "REJECTED">(raw === "REJECTED" ? "REJECTED" : "APPROVED");
   const [granting, setGranting] = useState(false);
   const [q, setQ] = useState("");
-  const pending = useQuery({ queryKey: ["payments", "PENDING"], queryFn: () => api.payments("PENDING"), refetchInterval: 15_000 });
-  const n = pending.data?.length ?? 0;
+  const clear = () => setQ("");
 
   return (
     <>
@@ -34,29 +35,29 @@ export function PaymentsPage() {
         title="Toʻlovlar"
         subtitle={
           tab === "OFFLINE"
-            ? "Guruhda oʻqiydiganlar: kim shu oy toʻlagan, kim qarzdor. Naqd yoki kartaga toʻlasa «Toʻladi»ni bosing."
-            : "Oʻquvchi kartaga pul oʻtkazib chek yuboradi. Pul tushganini tekshirib tasdiqlang: obuna avtomatik ochiladi."
+            ? "Qarzdorlar birinchi. Naqd yoki kartaga toʻlasa «Toʻladi»ni bosing: summa va davr tayyor."
+            : tab === "SUBS"
+              ? "Online obuna: oʻquvchi kartaga pul oʻtkazib chek yuboradi, tasdiqlansa obuna ochiladi."
+              : "Tasdiqlangan va rad etilgan cheklar."
         }
         actions={
-          // Online obuna kam ishlatiladi: tugma faqat online tablarda
-          tab !== "OFFLINE" && (
+          tab === "SUBS" && (
             <button className="btn-secondary" onClick={() => setGranting(true)}>
               <Gift size={16} /> Qoʻlda obuna berish
             </button>
           )
         }
       />
+      <PendingReceipts />
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Segmented
           value={tab}
           onChange={setTab}
           options={
             [
-              ["OFFLINE", "Offline guruhlar"],
-              ["PENDING", `Cheklar${n ? ` (${n})` : ""}`],
+              ["OFFLINE", "Guruhlar"],
               ["SUBS", "Online obunalar"],
-              ["APPROVED", "Tasdiqlangan"],
-              ["REJECTED", "Rad etilgan"],
+              ["HISTORY", "Cheklar tarixi"],
             ] as const
           }
         />
@@ -64,256 +65,35 @@ export function PaymentsPage() {
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-4" />
           <input className="input pl-9 pr-8" placeholder="Ism, @username, telefon, summa..." value={q} onChange={(e) => setQ(e.target.value)} />
           {q && (
-            <button
-              type="button"
-              onClick={() => setQ("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-4 hover:text-ink"
-              aria-label="Tozalash"
-            >
+            <button type="button" onClick={clear} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-4 hover:text-ink" aria-label="Tozalash">
               <X size={15} />
             </button>
           )}
         </div>
       </div>
       {tab === "SUBS" ? (
-        <Subscribers q={q} onClearSearch={() => setQ("")} />
+        <Subscribers q={q} onClearSearch={clear} />
       ) : tab === "OFFLINE" ? (
-        <OfflineLedgerView q={q} onClearSearch={() => setQ("")} />
+        <OfflineLedgerView q={q} onClearSearch={clear} />
       ) : (
-        <PaymentList status={tab} q={q} onClearSearch={() => setQ("")} />
+        <>
+          <div className="mb-3">
+            <Segmented
+              value={history}
+              onChange={setHistory}
+              options={
+                [
+                  ["APPROVED", "Tasdiqlangan"],
+                  ["REJECTED", "Rad etilgan"],
+                ] as const
+              }
+            />
+          </div>
+          <PaymentList status={history} q={q} onClearSearch={clear} />
+        </>
       )}
       {granting && <GrantModal onClose={() => setGranting(false)} />}
     </>
-  );
-}
-
-function PaymentList({ status, q, onClearSearch }: { status: PaymentStatusName; q: string; onClearSearch: () => void }) {
-  const list = useQuery({ queryKey: ["payments", status], queryFn: () => api.payments(status) });
-  if (list.isPending) return <LogoLoader small className="py-24" />;
-  if (!list.data?.length)
-    return (
-      <Empty
-        Icon={Receipt}
-        title={status === "PENDING" ? "Tekshiriladigan chek yoʻq" : "Roʻyxat boʻsh"}
-        hint={status === "PENDING" ? "Yangi cheklar shu yerda paydo boʻladi, botga ham xabar keladi." : undefined}
-      />
-    );
-
-  const needle = q.trim().toLowerCase();
-  const filtered = list.data.filter((p) =>
-    matches(
-      q,
-      p.student.name,
-      p.student.username,
-      p.student.phone,
-      p.plan?.name,
-      p.essay?.prompt,
-      p.payerNote,
-      p.reviewNote,
-      p.reviewedBy,
-      dateTime(p.createdAt),
-      date(p.createdAt),
-      p.amountUzs,
-    ),
-  );
-
-  return (
-    <>
-      {needle && (
-        <p className="mb-3 text-xs text-ink-3">
-          {filtered.length} / {list.data.length} ta toʻlov topildi
-        </p>
-      )}
-      {!filtered.length ? (
-        <Empty
-          title="Toʻlov topilmadi"
-          hint={`«${q.trim()}» soʻrovi boʻyicha hech qanday toʻlov topilmadi`}
-          action={
-            <button className="btn-secondary btn-sm" onClick={onClearSearch}>
-              Qidiruvni tozalash
-            </button>
-          }
-        />
-      ) : (
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          {filtered.map((p) => (
-            <PaymentCard key={p.id} p={p} />
-          ))}
-        </div>
-      )}
-    </>
-  );
-}
-
-function ReceiptImage({ id }: { id: string }) {
-  const [open, setOpen] = useState(false);
-  // blob: URL keshda qoladi (qayta ochilganda qayta yuklanmaydi). Rasm kichik, xotira muammo emas.
-  const img = useQuery({ queryKey: ["receipt", id], queryFn: () => api.receipt(id), staleTime: Infinity, gcTime: 10 * 60_000 });
-  if (img.isPending)
-    return (
-      <div className="flex h-48 items-center justify-center rounded-xl bg-surface-3">
-        <Spinner className="text-ink-4" />
-      </div>
-    );
-  if (!img.data)
-    return (
-      <div className="flex h-24 items-center justify-center gap-2 rounded-xl bg-surface-3 text-sm text-ink-3">
-        <ImageOff size={16} /> Chek yuklanmadi
-      </div>
-    );
-  return (
-    <>
-      <button onClick={() => setOpen(true)} className="block w-full overflow-hidden rounded-xl bg-surface-3" title="Kattalashtirish">
-        <img src={img.data} alt="Toʻlov cheki" className="mx-auto max-h-72 object-contain" />
-      </button>
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" onClick={() => setOpen(false)}>
-          <img src={img.data} alt="Toʻlov cheki" className="max-h-full max-w-full object-contain" />
-        </div>
-      )}
-    </>
-  );
-}
-
-function PaymentCard({ p }: { p: AdminPayment }) {
-  const toast = useToast();
-  const qc = useQueryClient();
-  const [rejecting, setRejecting] = useState(false);
-  const [revoking, setRevoking] = useState(false);
-  const done = () => {
-    qc.invalidateQueries({ queryKey: ["payments"] });
-    qc.invalidateQueries({ queryKey: ["subscriptions"] });
-    qc.invalidateQueries({ queryKey: ["dashboard"] });
-  };
-  const approve = useMutation({
-    mutationFn: () => api.approvePayment(p.id),
-    onSuccess: (r) => {
-      toast(r.endsAt ? `Tasdiqlandi. Obuna ${date(r.endsAt)} gacha` : "Tasdiqlandi. Esse ustoz navbatiga tushdi");
-      done();
-    },
-    onError: (e) => toast(errMsg(e), "error"),
-  });
-
-  return (
-    <div className="card p-4">
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="break-words font-bold sm:truncate">{p.student.name}</p>
-          <p className="truncate text-xs text-ink-3">
-            {p.student.username ? `@${p.student.username}` : "username yoʻq"}
-            {p.student.phone && (
-              <a href={`tel:${p.student.phone}`} className="ml-2 inline-flex items-center gap-1 font-semibold text-brand">
-                <Phone size={12} /> {p.student.phone}
-              </a>
-            )}
-          </p>
-        </div>
-        <div className="min-w-0 max-w-[55%] shrink-0 text-right">
-          <p className="whitespace-nowrap text-lg font-bold">{formatSum(p.amountUzs)} soʻm</p>
-          <p className="truncate text-xs text-ink-3">{p.plan ? `${p.plan.name} · ${p.plan.durationDays} kun` : `Esse tekshiruvi: ${p.essay?.prompt ?? ""}`}</p>
-        </div>
-      </div>
-
-      {p.hasReceipt && (
-        <div className="mt-3">
-          <ReceiptImage id={p.id} />
-        </div>
-      )}
-      {p.payerNote && (
-        <p className="mt-2 flex items-start gap-2 rounded-lg bg-surface-2 px-3 py-2 text-sm">
-          <MessageSquare size={15} className="mt-0.5 shrink-0 text-ink-4" /> {p.payerNote}
-        </p>
-      )}
-      {p.status === "PENDING" && p.activeUntil && (
-        <p className="mt-2 text-xs text-ink-3">Hozir obunasi bor: {date(p.activeUntil)} gacha. Tasdiqlansa shu sanadan uzaytiriladi.</p>
-      )}
-
-      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
-        <span className="text-xs text-ink-4">{dateTime(p.createdAt)}</span>
-        <span className="flex-1" />
-        {p.status === "PENDING" ? (
-          <div className="flex w-full gap-2 sm:w-auto">
-            <button className="btn-danger shrink-0 px-3 sm:px-4" onClick={() => setRejecting(true)}>
-              <X size={16} /> Rad etish
-            </button>
-            <button className="btn-primary min-w-0 flex-1 sm:flex-none" onClick={() => approve.mutate()} disabled={approve.isPending}>
-              <Check size={16} /> <span className="sm:hidden">Pul tushdi</span>
-              <span className="hidden sm:inline">Pul tushdi, tasdiqlash</span>
-            </button>
-          </div>
-        ) : p.status === "APPROVED" ? (
-          <>
-            <Badge tone="green">
-              {p.hasReceipt ? "Tasdiqlangan" : (p.reviewNote ?? "Qoʻlda berilgan")}
-              {p.subscription ? ` · ${date(p.subscription.endsAt)} gacha` : ""}
-              {p.reviewedBy ? ` · ${p.reviewedBy}` : ""}
-            </Badge>
-            <button className="btn-ghost btn-sm text-red-600" onClick={() => setRevoking(true)}>
-              <RotateCcw size={14} /> Bekor qilish
-            </button>
-          </>
-        ) : (
-          <Badge tone="red">Rad etilgan: {p.reviewNote}</Badge>
-        )}
-      </div>
-      {rejecting && <RejectModal p={p} onClose={() => setRejecting(false)} onDone={done} />}
-      {revoking && <RejectModal p={p} revoke onClose={() => setRevoking(false)} onDone={done} />}
-    </div>
-  );
-}
-
-function RejectModal({ p, revoke = false, onClose, onDone }: { p: AdminPayment; revoke?: boolean; onClose: () => void; onDone: () => void }) {
-  const toast = useToast();
-  const [reason, setReason] = useState("");
-  const reject = useMutation({
-    mutationFn: () => (revoke ? api.revokePayment(p.id, reason.trim()) : api.rejectPayment(p.id, reason.trim())),
-    onSuccess: () => {
-      toast(revoke ? "Toʻlov bekor qilindi. Oʻquvchiga xabar yuborildi" : "Rad etildi. Oʻquvchiga sabab yuborildi");
-      onDone();
-      onClose();
-    },
-    onError: (e) => toast(errMsg(e), "error"),
-  });
-  return (
-    <Modal
-      title={revoke ? "Tasdiqlangan toʻlovni bekor qilish" : "Chekni rad etish"}
-      onClose={onClose}
-      footer={
-        <>
-          <button className="btn-secondary" onClick={onClose}>
-            {revoke ? "Yopish" : "Bekor qilish"}
-          </button>
-          <button
-            className="btn bg-red-600 text-white hover:bg-red-700"
-            disabled={reason.trim().length < 3 || reject.isPending}
-            onClick={() => reject.mutate()}
-          >
-            {revoke ? "Toʻlovni bekor qilish" : "Rad etish"}
-          </button>
-        </>
-      }
-    >
-      <p className="mb-3 text-sm text-ink-2">
-        <b>{p.student.name}</b> · {formatSum(p.amountUzs)} soʻm.{" "}
-        {revoke
-          ? p.plan
-            ? "Shu toʻlov bilan ochilgan obuna yopiladi (keyingi toʻlangan obuna boʻlsa, u darhol boshlanadi). Sabab oʻquvchiga yuboriladi."
-            : "Esse hali tekshirilmagan boʻlsa, ustoz navbatidan chiqadi va yana toʻlov kutadi. Sabab oʻquvchiga yuboriladi."
-          : "Sabab oʻquvchiga bot orqali yuboriladi, u chekni qayta yuborishi mumkin."}
-      </p>
-      <div className="mb-3 flex flex-wrap gap-2">
-        {(revoke ? REVOKE_REASONS : REASONS).map((r) => (
-          <button
-            key={r}
-            className={`rounded-full border px-3 py-1 text-xs font-semibold ${reason === r ? "border-brand bg-brand-soft text-brand-dark" : "border-line text-ink-2 hover:bg-surface-2"}`}
-            onClick={() => setReason(r)}
-          >
-            {r}
-          </button>
-        ))}
-      </div>
-      <textarea className="input min-h-[80px] py-2" placeholder="Sabab" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
-    </Modal>
   );
 }
 

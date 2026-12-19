@@ -1,5 +1,5 @@
-import { currentMonth, formatSum, monthLabel, PAY_GRACE_DAYS, type OfflineLedgerRow, type OfflinePayState } from "@onatili/shared";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { currentMonth, formatSum, monthLabel, PAY_GRACE_DAYS, type OfflineLedger, type OfflineLedgerRow, type OfflinePayState } from "@onatili/shared";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, ChevronLeft, ChevronRight, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PayDialog } from "../components/PayDialog";
@@ -36,24 +36,41 @@ const HINTS: Record<Exclude<Filter, "ALL">, string> = {
   FREE: "Oylik narxi 0: qarzdorlarga qoʻshilmaydi, eslatma bormaydi.",
 };
 
+const ALL = "ALL";
+const ORDER: OfflinePayState[] = ["DEBTOR", "NO_START", "DUE", "NEW", "PAID", "FREE"];
+type Row = OfflineLedgerRow & { groupName: string };
+
+/** Hamma guruhni bitta ro'yxatga birlashtiradi: qarzdorlar tepada, ichida eng uzoq kechikkani birinchi */
+function mergeLedgers(list: OfflineLedger[]) {
+  const rows: Row[] = list
+    .flatMap((l) => l.rows.map((r) => ({ ...r, groupName: l.group.name })))
+    .sort((a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state) || b.days - a.days || a.name.localeCompare(b.name));
+  const sum = (k: keyof OfflineLedger["totals"]) => list.reduce((t, l) => t + l.totals[k], 0);
+  return { rows, receivedUzs: sum("receivedUzs"), sumUzs: sum("sumUzs"), debtors: sum("debtors") };
+}
+
 /** Offline guruhlar: kim to'lagan, kimning muddati keldi, kim qarzdor */
 export function OfflineLedgerView({ q = "", onClearSearch }: { q?: string; onClearSearch?: () => void } = {}) {
   const qc = useQueryClient();
   const groups = useQuery({ queryKey: ["groups"], queryFn: api.groups });
   const active = groups.data?.filter((g) => g.isActive) ?? [];
   // ?group= : Yordamchidagi «Qarzdorlar ro'yxati» havolasi shu guruhni ochadi
-  const [groupId, setGroupId] = useState(() => new URLSearchParams(window.location.search).get("group") ?? "");
+  const [groupId, setGroupId] = useState(() => new URLSearchParams(window.location.search).get("group") ?? ALL);
   const [month, setMonth] = useState(currentMonth());
   const [paying, setPaying] = useState<OfflineLedgerRow | null>(null);
   const [pricing, setPricing] = useState<OfflineLedgerRow | null>(null);
   const [reminding, setReminding] = useState(false);
   const [filter, setFilter] = useState<Filter>("ALL");
-  const firstId = active[0]?.id;
-  useEffect(() => {
-    if (!groupId && firstId) setGroupId(firstId);
-  }, [firstId, groupId]);
-
-  const ledger = useQuery({ queryKey: ["offline-ledger", groupId, month], queryFn: () => api.offlineLedger(groupId, month), enabled: !!groupId });
+  const all = groupId === ALL;
+  const ids = all ? active.map((g) => g.id) : [groupId];
+  const ledgers = useQueries({
+    queries: ids.map((id) => ({ queryKey: ["offline-ledger", id, month], queryFn: () => api.offlineLedger(id, month), enabled: !!id })),
+  });
+  const loaded = ledgers.length > 0 && ledgers.every((q) => q.data);
+  const data = ledgers.flatMap((q) => (q.data ? [q.data] : []));
+  const merged = loaded ? mergeLedgers(data) : null;
+  // Bitta guruh tanlanganda: uning narxi va eslatmasi; hammasi tanlansa — yig'indi
+  const single = !all && data[0] ? data[0] : null;
   const refresh = () => qc.invalidateQueries({ queryKey: ["offline-ledger"] });
   if (groups.isPending) return <LogoLoader small className="py-24" />;
   if (!active.length)
@@ -64,7 +81,11 @@ export function OfflineLedgerView({ q = "", onClearSearch }: { q?: string; onCle
         hint="Guruhlarni Davomat boʻlimida yaratib, oʻquvchilarni qoʻshing. Guruhdagi oʻquvchiga ilova obunasiz ochiladi."
       />
     );
-  const l = ledger.data;
+  const l = merged && {
+    rows: merged.rows,
+    totals: { receivedUzs: merged.receivedUzs, sumUzs: merged.sumUzs, debtors: merged.debtors },
+    lastReminderAt: single?.lastReminderAt ?? null,
+  };
   const isCurrent = month === currentMonth();
   const needle = q.trim().toLowerCase();
   const shown = FILTERS.find(([id]) => id === filter)?.[2];
@@ -74,6 +95,7 @@ export function OfflineLedgerView({ q = "", onClearSearch }: { q?: string; onCle
     <>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <select aria-label="Guruh" className="input w-auto min-w-[180px]" value={groupId} onChange={(e) => setGroupId(e.target.value)}>
+          <option value={ALL}>Hamma guruh</option>
           {active.map((g) => (
             <option key={g.id} value={g.id}>
               {g.name} ({g.studentCount})
@@ -89,7 +111,7 @@ export function OfflineLedgerView({ q = "", onClearSearch }: { q?: string; onCle
             <ChevronRight size={18} />
           </button>
         </div>
-        {l && <FeeEditor groupId={l.group.id} fee={l.group.ownFeeUzs} defaultFee={l.group.defaultFeeUzs} onSaved={refresh} />}
+        {single && <FeeEditor groupId={single.group.id} fee={single.group.ownFeeUzs} defaultFee={single.group.defaultFeeUzs} onSaved={refresh} />}
       </div>
 
       {!l ? (
@@ -116,7 +138,7 @@ export function OfflineLedgerView({ q = "", onClearSearch }: { q?: string; onCle
             })}
           </div>
           {filter !== "ALL" && <p className="mb-2 text-xs text-ink-3">{HINTS[filter]}</p>}
-          {isCurrent && l.totals.debtors > 0 && (
+          {isCurrent && single && l.totals.debtors > 0 && (
             <div className="mb-3 flex flex-wrap items-center gap-3">
               <button className="btn-secondary" onClick={() => setReminding(true)}>
                 <Bell size={16} /> Qarzdorlarga eslatma
@@ -144,20 +166,28 @@ export function OfflineLedgerView({ q = "", onClearSearch }: { q?: string; onCle
           ) : (
             <div className="card divide-y divide-line">
               {rows.map((r) => (
-                <LedgerRow key={r.studentId} r={r} month={month} onPay={() => setPaying(r)} onFee={() => setPricing(r)} onChanged={refresh} />
+                <LedgerRow
+                  key={r.studentId}
+                  r={r}
+                  groupName={all ? r.groupName : undefined}
+                  month={month}
+                  onPay={() => setPaying(r)}
+                  onFee={() => setPricing(r)}
+                  onChanged={refresh}
+                />
               ))}
             </div>
           )}
         </>
       )}
       {paying && <PayDialog studentId={paying.studentId} onClose={() => setPaying(null)} onDone={refresh} />}
-      {reminding && <RemindDialog groupId={groupId} onClose={() => setReminding(false)} />}
-      {pricing && l && (
+      {reminding && single && <RemindDialog groupId={groupId} onClose={() => setReminding(false)} />}
+      {pricing && (single ?? data.find((x) => x.rows.some((r) => r.studentId === pricing.studentId))) && (
         <FeeDialog
           studentId={pricing.studentId}
           name={pricing.name}
           ownFeeUzs={pricing.ownFeeUzs}
-          groupFeeUzs={l.group.monthlyFeeUzs}
+          groupFeeUzs={(single ?? data.find((x) => x.rows.some((r) => r.studentId === pricing.studentId)))?.group.monthlyFeeUzs ?? null}
           onClose={() => setPricing(null)}
           onDone={refresh}
         />

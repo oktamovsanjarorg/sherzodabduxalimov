@@ -51,6 +51,8 @@ export interface AdminPayment {
   /** Obuna to'lovi bo'lsa tarif, esse tekshiruvi bo'lsa esse */
   plan: { id: string; name: string; durationDays: number } | null;
   essay: { id: string; prompt: string } | null;
+  /** Offline guruh oylik to'lovi cheki (F-02) */
+  isGroupFee: boolean;
   method: PaymentMethodName;
   amountUzs: number;
   status: PaymentStatusName;
@@ -240,4 +242,6 @@ export interface MyOfflineBilling {
   /** 0 — bepul o'qiydi (months bo'sh) */
   monthlyFeeUzs: number | null;
   months: { month: string; paid: boolean; amountUzs: number | null }[];
+  /** Yuborilgan, hali tekshirilmagan chek (F-02) */
+  pending: MyPayment | null;
 }

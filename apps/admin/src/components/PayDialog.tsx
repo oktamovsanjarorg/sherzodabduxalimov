@@ -144,7 +144,7 @@ function Form({ studentId, info, month, onClose, onDone }: { studentId: string; 
         <button className="btn-secondary" onClick={onClose}>
           Bekor qilish
         </button>
-        <button className="btn-primary" disabled={save.isPending || bad} onClick={() => save.mutate()}>
+        <button className="btn-primary" disabled={save.isPending || bad} onClick={() => !save.isPending && save.mutate()}>
           <Check size={16} /> {ahead ? "Oldindan toʻladi" : "Toʻladi"}
           {sum ? ` · ${formatSum(sum)}` : ""}
         </button>
