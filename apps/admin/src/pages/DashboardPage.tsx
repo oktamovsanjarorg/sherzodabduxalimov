@@ -7,7 +7,8 @@ import { TodoList } from "../components/TodoList";
 import { LogoLoader } from "@onatili/ui/loader";
 import { api, errMsg } from "../lib/api";
 import { can } from "../lib/session";
-import { todoItems } from "../lib/todo";
+import { useReconcileDismissed } from "../lib/dismiss";
+import { COUNT_KEYS, todoCounts, todoItems } from "../lib/todo";
 
 const WEEKDAYS = ["yakshanba", "dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba"];
 const MONTHS = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"];
@@ -16,6 +17,7 @@ const today = (d = new Date()) => `${WEEKDAYS[d.getDay()]}, ${d.getDate()}-${MON
 
 export function DashboardPage() {
   const d = useQuery({ queryKey: ["dashboard"], queryFn: api.dashboard, refetchInterval: 30_000 });
+  useReconcileDismissed(d.data && todoCounts(d.data), (k) => COUNT_KEYS.has(k));
 
   if (d.isPending) return <LogoLoader small className="py-24" />;
   if (d.isError) return <p className="text-sm text-red-600">{errMsg(d.error)}</p>;

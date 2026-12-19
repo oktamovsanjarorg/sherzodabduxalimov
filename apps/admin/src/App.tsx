@@ -1,7 +1,10 @@
 import { Navigate, Route, Routes } from "react-router-dom";
-import { Layout } from "./components/Layout";
+import { ContentTabs } from "./components/ContentTabs";
+import { LegacyRedirect } from "./components/LegacyRedirect";
+import { Layout } from "./components/shell/Layout";
 import type { Permission } from "@onatili/shared";
 import { page } from "./lib/lazy-page";
+import { LEGACY, R } from "./lib/routes";
 import { can, isOwner, loadSession } from "./lib/session";
 import { DashboardPage } from "./pages/DashboardPage";
 import { LoginPage } from "./pages/LoginPage";
@@ -17,6 +20,7 @@ const ParentsPage = page(() => import("./pages/ParentsPage"), "ParentsPage");
 const MessagesPage = page(() => import("./pages/MessagesPage"), "MessagesPage");
 const LessonEditorPage = page(() => import("./pages/LessonEditorPage"), "LessonEditorPage");
 const QuestionsPage = page(() => import("./pages/QuestionsPage"), "QuestionsPage");
+const MorePage = page(() => import("./pages/more/MorePage"), "MorePage");
 const BillingSettingsPage = page(() => import("./pages/BillingSettingsPage"), "BillingSettingsPage");
 const PaymentsPage = page(() => import("./pages/PaymentsPage"), "PaymentsPage");
 const StaffPage = page(() => import("./pages/StaffPage"), "StaffPage");
@@ -43,6 +47,7 @@ function Gate({ children, perm, owner }: { children: JSX.Element; perm?: Permiss
 }
 
 const gated = (perm: Permission, el: JSX.Element) => <Gate perm={perm}>{el}</Gate>;
+const owner = (el: JSX.Element) => <Gate owner>{el}</Gate>;
 
 export function App() {
   return (
@@ -56,55 +61,39 @@ export function App() {
         }
       >
         <Route index element={<DashboardPage />} />
-        {/* «Ko'proq» endi ☰ menyuda */}
-        <Route path="more" element={<Navigate to="/" replace />} />
-        <Route path="stats" element={gated("STATS", <StatsPage />)} />
-        <Route path="advisor" element={gated("STATS", <AdvisorPage />)} />
-        <Route path="content" element={gated("CONTENT", <ContentPage />)} />
-        <Route path="lessons/:id" element={gated("CONTENT", <LessonEditorPage />)} />
-        <Route path="questions" element={gated("CONTENT", <QuestionsPage />)} />
-        <Route path="tests" element={gated("CONTENT", <TestsPage />)} />
-        <Route path="tests/:id" element={gated("CONTENT", <TestEditorPage />)} />
-        <Route path="essays" element={gated("ESSAYS", <EssaysPage />)} />
-        <Route path="external" element={gated("EXTERNAL", <ExternalTestsPage />)} />
-        <Route path="external/:id" element={gated("EXTERNAL", <ExternalTestPage />)} />
-        <Route path="students" element={gated("STUDENTS", <StudentsPage />)} />
-        <Route path="students/:id" element={gated("STUDENTS", <StudentDetailPage />)} />
-        <Route path="attendance" element={gated("GROUPS", <AttendancePage />)} />
-        <Route path="parents" element={gated("PARENTS", <ParentsPage />)} />
-        <Route path="messages" element={gated("PARENTS", <MessagesPage />)} />
-        <Route path="messages/:userId" element={gated("PARENTS", <MessagesPage />)} />
-        <Route path="payments" element={gated("PAYMENTS", <PaymentsPage />)} />
-        <Route path="billing" element={gated("BILLING", <BillingSettingsPage />)} />
-        <Route path="announcements" element={gated("ANNOUNCE", <AnnouncementsPage />)} />
-        <Route path="announcements/new" element={gated("ANNOUNCE", <AnnounceComposerPage />)} />
-        <Route path="announcements/:id/edit" element={gated("ANNOUNCE", <AnnounceComposerPage />)} />
-        <Route path="announcements/:id" element={gated("ANNOUNCE", <AnnounceDetailPage />)} />
-        <Route path="trash" element={gated("TRASH", <TrashPage />)} />
-        <Route
-          path="staff"
-          element={
-            <Gate owner>
-              <StaffPage />
-            </Gate>
-          }
-        />
-        <Route
-          path="finance"
-          element={
-            <Gate owner>
-              <FinancePage />
-            </Gate>
-          }
-        />
-        <Route
-          path="backups"
-          element={
-            <Gate owner>
-              <BackupsPage />
-            </Gate>
-          }
-        />
+        <Route path={R.attendance} element={gated("GROUPS", <AttendancePage />)} />
+        <Route path={R.grading} element={gated("ESSAYS", <EssaysPage />)} />
+        <Route path={R.payments} element={gated("PAYMENTS", <PaymentsPage />)} />
+        <Route path={R.students} element={gated("STUDENTS", <StudentsPage />)} />
+        <Route path={R.student(":id")} element={gated("STUDENTS", <StudentDetailPage />)} />
+        <Route path={R.parents} element={gated("PARENTS", <ParentsPage />)} />
+        <Route path={R.messages} element={gated("PARENTS", <MessagesPage />)} />
+        <Route path={R.chat(":userId")} element={gated("PARENTS", <MessagesPage />)} />
+        <Route path={R.tests} element={gated("EXTERNAL", <ExternalTestsPage />)} />
+        <Route path={R.test(":id")} element={gated("EXTERNAL", <ExternalTestPage />)} />
+        <Route path={R.stats} element={gated("STATS", <StatsPage />)} />
+        <Route path={R.advisor} element={gated("STATS", <AdvisorPage />)} />
+        <Route path={R.finance} element={owner(<FinancePage />)} />
+        <Route path={R.announcements} element={gated("ANNOUNCE", <AnnouncementsPage />)} />
+        <Route path={R.announcementNew} element={gated("ANNOUNCE", <AnnounceComposerPage />)} />
+        <Route path={R.announcementEdit(":id")} element={gated("ANNOUNCE", <AnnounceComposerPage />)} />
+        <Route path={R.announcement(":id")} element={gated("ANNOUNCE", <AnnounceDetailPage />)} />
+        <Route element={gated("CONTENT", <ContentTabs />)}>
+          <Route path={R.content} element={<ContentPage />} />
+          <Route path={R.lesson(":id")} element={<LessonEditorPage />} />
+          <Route path={R.contentTests} element={<TestsPage />} />
+          <Route path={R.contentTest(":id")} element={<TestEditorPage />} />
+          <Route path={R.questions} element={<QuestionsPage />} />
+        </Route>
+        <Route path={R.more} element={<MorePage />} />
+        <Route path={R.staff} element={owner(<StaffPage />)} />
+        <Route path={R.billing} element={gated("BILLING", <BillingSettingsPage />)} />
+        <Route path={R.trash} element={gated("TRASH", <TrashPage />)} />
+        <Route path={R.backups} element={owner(<BackupsPage />)} />
+        {/* Eski manzillar (xatchoʻp, ochiq qolgan eski panel): yangisiga, soʻrov qatori bilan */}
+        {LEGACY.map(([from, to]) => (
+          <Route key={from} path={from} element={<LegacyRedirect to={to} />} />
+        ))}
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

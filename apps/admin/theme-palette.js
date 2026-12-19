@@ -20,7 +20,8 @@ const triplet = (c) => (typeof c === "string" ? rgb(c) : c).join(" ");
  * deyarli oq yuzalar, yumshoq yashil urg'u (foydalanuvchi tanlovi, 2026-12-05). Admin faqat yorug' rejimda; qorong'i ustun Mini App bilan umumiy uslub uchun qoladi
  */
 const OWN = {
-  page: ["#dbe7de", "#0a0c0b"],
+  // Sahifa foni: dizayn tizimidagi --ground bilan bir xil (packages/ui tokens, DESIGN.md)
+  page: ["#e1eae3", "#0a0c0b"],
   surface: ["#fbfdfb", "#151918"],
   // Yon panel: yumshoq shalfey yashil — fon bilan bir oilada, sahifadan to'qroq; matn kontrasti ink-2 da 5.5:1.
   // To'q #91af9f bachkana, tosh/kulrang yoqmadi; foydalanuvchi 4 yashil variantdan shuni tanladi (2026-12-07)
