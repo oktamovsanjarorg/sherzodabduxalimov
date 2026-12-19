@@ -43,27 +43,38 @@ export interface SheetImageProps {
   thumb?: boolean;
   onClick?: () => void;
   className?: string;
+  /** Rasmning balandligi / eni: berilsa varaq rasm shaklida chiqadi (belgilar rasmning oʻzida turadi, kesilmaydi). Standart 4:3 (3/4 varaq) */
+  ratio?: number;
+  /** Belgilar ustidan chiziladigan qoʻshimcha qatlam (masalan, ustozning qalam chiziqlari) */
+  children?: ReactNode;
 }
 
 /** Qoʻlyozma varaq va ustidagi ustoz belgilari. Bosilsa kattalashtirish ilovaning ishi (`onClick`) */
-export function SheetImage({ src, alt, marks = [], thumb, onClick, className }: SheetImageProps) {
-  const box = cx("relative block aspect-[3/4] overflow-hidden rounded-lg border border-ds-line", thumb ? "w-[72px] flex-none" : "w-full", className);
+export function SheetImage({ src, alt, marks = [], thumb, onClick, className, ratio, children }: SheetImageProps) {
+  const box = cx(
+    "relative block overflow-hidden rounded-lg border border-ds-line",
+    ratio ? "" : "aspect-[3/4]",
+    thumb ? "w-[72px] flex-none" : "w-full",
+    className,
+  );
+  const style = { background: PAPER, ...(ratio ? { aspectRatio: `1 / ${ratio}` } : {}) };
   const body: ReactNode = (
     <>
       {src ? <img src={src} alt="" loading="lazy" draggable={false} className="absolute inset-0 size-full object-cover" /> : null}
       {thumb ? null : marks.map((m, i) => <Mark key={i} m={m} />)}
+      {thumb ? null : children}
     </>
   );
   const label = marks.length && !thumb ? `${alt}, ustoz belgilagan ${marks.length} ta xato: ${marks.map((m) => m.label).join(", ")}` : alt;
   if (onClick) {
     return (
-      <button type="button" aria-label={label} onClick={onClick} className={cx(box, FOCUS)} style={{ background: PAPER }}>
+      <button type="button" aria-label={label} onClick={onClick} className={cx(box, FOCUS)} style={style}>
         {body}
       </button>
     );
   }
   return (
-    <span role="img" aria-label={label} className={box} style={{ background: PAPER }}>
+    <span role="img" aria-label={label} className={box} style={style}>
       {body}
     </span>
   );

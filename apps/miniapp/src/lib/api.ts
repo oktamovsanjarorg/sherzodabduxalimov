@@ -3,6 +3,7 @@ import type {
   MyExternalResultDetail,
   CreateEssayInput,
   EssayConfig,
+  EssayTopic,
   MyEssayDetail,
   MyEssaySummary,
   BillingView,
@@ -191,6 +192,7 @@ export const api = {
 
   essayConfig: () => request<EssayConfig>("/essays/config"),
   essays: () => request<MyEssaySummary[]>("/essays"),
+  essayTopics: () => request<EssayTopic[]>("/essays/topics"),
   essay: (id: string) => request<MyEssayDetail>(`/essays/${id}`),
   createEssay: (d: CreateEssayInput) => post<MyEssayDetail>("/essays", d),
   addEssayPage: (id: string, image: Blob) =>
