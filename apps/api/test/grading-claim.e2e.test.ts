@@ -1,6 +1,6 @@
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { PrismaClient } from "@onatili/db";
-import type { GradingClaim, GradingItem, GradingPace, GradingQueue } from "@onatili/shared";
+import { tashkentToday, type GradingClaim, type GradingItem, type GradingPace, type GradingQueue } from "@onatili/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { gaps } from "../src/admin/today/grading-pace";
 import { OWNER, createApp, login } from "./helpers";
@@ -60,7 +60,8 @@ describe("R-10: baholashda band qilish (F-06) va tezlik o'lchovi", () => {
   });
 
   it("o'lchov: bugun baholangan va bitta ishga ketgan vaqt audit jurnalidan", async () => {
-    const t0 = Date.now() - 10 * 60_000;
+    // Toshkent yarim tunidan keyingi dastlabki daqiqalarda ham hammasi "bugun"ga tushsin
+    const t0 = Math.max(Date.now() - 10 * 60_000, new Date(`${tashkentToday()}T00:00:00+05:00`).getTime() + 1000);
     // 6 ta baho: 60 soniyadan; oxirgisidan oldingi tanaffus (30 daqiqa) hisobga olinmaydi
     const times = [0, 60, 120, 180, 240, 300].map((s) => new Date(t0 + s * 1000));
     for (const [i, createdAt] of times.entries())
