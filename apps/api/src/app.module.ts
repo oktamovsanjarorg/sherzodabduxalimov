@@ -14,6 +14,7 @@ import { ViewAsModule } from "./viewas/viewas.module";
 import { AuthModule } from "./auth/auth.module";
 import { ContentModule } from "./content/content.module";
 import { ENV, type Env } from "./config/env";
+import { ClientErrorsController } from "./common/client-errors.controller";
 import { HealthController } from "./health/health.controller";
 import { MediaModule } from "./media/media.module";
 import { PrismaModule } from "./prisma/prisma.module";
@@ -74,7 +75,7 @@ export class AppModule {
         ChatModule,
         FinanceModule,
       ],
-      controllers: [HealthController],
+      controllers: [HealthController, ClientErrorsController],
     };
   }
 }

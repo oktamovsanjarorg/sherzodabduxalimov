@@ -9,11 +9,13 @@ import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { App } from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { installClientErrorReporting } from "./lib/client-errors";
 import { ToastProvider } from "./lib/toast";
 import { initTelegram, telegramReady } from "./lib/telegram";
 import { initTheme } from "./lib/theme";
 
 initTheme();
+installClientErrorReporting();
 // Telegram skripti fonda yuklanadi: kelgach panel ranglari va «Orqaga» ulanadi (initTheme ranglarni qayta yuboradi)
 void telegramReady().then(() => {
   initTelegram();

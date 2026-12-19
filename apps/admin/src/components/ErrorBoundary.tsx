@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { reportClientError } from "../lib/client-errors";
 
 /**
  * Sahifada kutilmagan xato bo'lsa butun panel bo'sh oq ekranga aylanmasin: xato matni va «Qayta yuklash» chiqadi.
@@ -12,6 +13,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey?: s
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
+    reportClientError(error);
     console.error("[admin] sahifa xatosi:", error, info.componentStack);
   }
 
