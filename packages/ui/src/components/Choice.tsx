@@ -29,7 +29,7 @@ export function Segment<T extends string>({ label, options, value, onChange, cla
           aria-checked={o.value === value}
           onClick={() => onChange(o.value)}
           className={cx(
-            "grid min-h-[38px] flex-1 place-items-center whitespace-nowrap rounded-ds-chip px-2 text-[14px] font-semibold",
+            "grid min-h-[40px] flex-1 place-items-center whitespace-nowrap rounded-ds-chip px-2 text-[14px] font-semibold",
             o.value === value ? "bg-ds-paper text-ds-ink" : "text-ds-ink2",
             FOCUS,
           )}
@@ -56,7 +56,7 @@ export function Chips<T extends string>({ label, options, value, onChange, class
             aria-checked={on}
             onClick={() => onChange(o.value)}
             className={cx(
-              "inline-flex h-9 flex-none items-center gap-1.5 whitespace-nowrap rounded-full px-[13px] text-[14px] font-[550]",
+              "inline-flex h-10 flex-none items-center gap-1.5 whitespace-nowrap rounded-full px-[13px] text-[14px] font-[550]",
               on ? "bg-ds-deep text-white" : onPaper ? "bg-ds-soft" : "bg-ds-paper",
               FOCUS,
             )}
