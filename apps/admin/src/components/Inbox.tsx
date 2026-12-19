@@ -1,11 +1,11 @@
-import type { AdminGroup, DuplicateRow, NewcomerRow } from "@onatili/shared";
+import type { AdminGroup, DuplicateRow } from "@onatili/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeftRight, Ban, BookOpen, ChevronDown, ChevronRight, ClipboardList, FileText, Inbox as InboxIcon, Link2, Trash2, UserCheck } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, Inbox as InboxIcon, Link2 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { NewcomersPanel } from "./NewcomersPanel";
 import { Badge, ConfirmButton } from "./ui";
 import { api, errMsg } from "../lib/api";
-import { fmtShortDateTime } from "../lib/format";
 import { can } from "../lib/session";
 import { useToast } from "../lib/toast";
 import { LinkCard } from "../pages/ParentsPage";
@@ -15,11 +15,12 @@ import { LinkCard } from "../pages/ParentsPage";
  * bloklash / o'chirish) va ota-ona so'rovlari (tasdiqlash / rad etish) — hammasi bitta joyda.
  */
 export function Inbox({ groups }: { groups: AdminGroup[] }) {
-  const news = useQuery({ queryKey: ["newcomers"], queryFn: api.newcomers, refetchInterval: 30_000 });
+  const news = useQuery({ queryKey: ["newcomers"], queryFn: () => api.newcomers(), refetchInterval: 30_000 });
   const parents = useQuery({ queryKey: ["parent-links", "PENDING"], queryFn: () => api.parentLinks("PENDING"), refetchInterval: 30_000 });
   const isTeacher = can("STUDENT_ACCESS");
   const dups = useQuery({ queryKey: ["duplicates"], queryFn: api.duplicates, enabled: isTeacher, refetchInterval: 60_000 });
   const n = news.data?.total ?? 0;
+  const oldN = (news.data?.counts.old ?? 0) + (news.data?.counts.archive ?? 0);
   const p = parents.data?.length ?? 0;
   const d = dups.data?.length ?? 0;
   const [open, setOpen] = useState(() => readOpen());
@@ -27,8 +28,10 @@ export function Inbox({ groups }: { groups: AdminGroup[] }) {
     setOpen(!open);
     writeOpen(!open);
   };
-  if (!n && !p && !d) return null;
-  const parts = [d && `ikki marta: ${d}`, n && `yangi kirganlar: ${n}`, p && `ota-ona so'rovlari: ${p}`].filter(Boolean).join(" · ");
+  if (!n && !p && !d && !oldN) return null;
+  const parts = [d && `ikki marta: ${d}`, n && `yangi kirganlar: ${n}`, p && `ota-ona so'rovlari: ${p}`, !n && oldN && `eski so'rovlar: ${oldN}`]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <section className="card mb-4 overflow-hidden">
       {/* O'quvchilar ko'payganda blok ro'yxat va guruh tablarini pastga surib yubormasligi uchun: yig'iladi, ochilganda balandligi cheklangan */}
@@ -66,19 +69,7 @@ export function Inbox({ groups }: { groups: AdminGroup[] }) {
               </div>
             </>
           )}
-          {n > 0 && (
-            <>
-              <p className="mb-2 mt-3 text-sm font-bold text-ink-2">Botdan yangi kirganlar ({n})</p>
-              <p className="mb-3 text-xs text-ink-2">
-                O'quvchingiz bo'lsa — guruhiga qo'shing yoki online o'quvchi deb belgilang. Begona bo'lsa — bloklang yoki o'chiring.
-              </p>
-              <div className="space-y-2">
-                {news.data!.rows.map((s) => (
-                  <Newcomer key={s.studentId} s={s} groups={groups.filter((g) => g.isActive)} />
-                ))}
-              </div>
-            </>
-          )}
+          {n + (news.data?.counts.old ?? 0) + (news.data?.counts.archive ?? 0) > 0 && <NewcomersPanel groups={groups} />}
           {p > 0 && (
             <>
               <p className="mb-2 mt-5 flex items-center justify-between text-sm font-bold text-ink-2">
@@ -115,128 +106,6 @@ function writeOpen(v: boolean) {
   } catch {
     /* saqlab bo'lmasa ham ishlayveradi */
   }
-}
-
-function Newcomer({ s, groups }: { s: NewcomerRow; groups: AdminGroup[] }) {
-  const toast = useToast();
-  const qc = useQueryClient();
-  const isTeacher = can("STUDENT_ACCESS");
-  const [groupId, setGroupId] = useState(groups[0]?.id ?? "");
-  const done = (msg: string) => {
-    toast(msg);
-    for (const k of ["newcomers", "roster", "groups", "dashboard"]) qc.invalidateQueries({ queryKey: [k] });
-  };
-  const accept = useMutation({
-    mutationFn: (g: string | null) => api.acceptStudent(s.studentId, g),
-    onSuccess: (_r, g) => done(g ? `${s.name} guruhga qo'shildi` : `${s.name} online o'quvchi sifatida qoldi`),
-    onError: (e) => toast(errMsg(e), "error"),
-  });
-  const block = useMutation({
-    mutationFn: () => api.blockStudent(s.studentId, true, "Begona: ustoz o'quvchisi emas"),
-    onSuccess: () => done(`${s.name} bloklandi`),
-    onError: (e) => toast(errMsg(e), "error"),
-  });
-  const del = useMutation({
-    mutationFn: () => api.deleteStudent(s.studentId, true),
-    onSuccess: () => done(`${s.name} o'chirildi`),
-    onError: (e) => toast(errMsg(e), "error"),
-  });
-  const link = useMutation({
-    mutationFn: (placeholderId: string) => api.linkStudent(s.studentId, placeholderId),
-    onSuccess: (r) => done(`${r.name} Telegram hisobiga ulandi`),
-    onError: (e) => toast(errMsg(e), "error"),
-  });
-  const busy = accept.isPending || block.isPending || del.isPending || link.isPending;
-  const act = s.activity;
-  return (
-    <div className="card flex flex-wrap items-center gap-3 p-3">
-      <Link to={`/students/${s.studentId}`} className="flex min-w-0 flex-1 basis-60 items-center gap-3">
-        {s.photoUrl ? (
-          <img src={s.photoUrl} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
-        ) : (
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-4 font-bold text-ink-2">{s.name.slice(0, 1)}</span>
-        )}
-        <div className="min-w-0">
-          <p className="flex items-center gap-1 truncate font-bold">
-            {s.name} <ChevronRight size={14} className="shrink-0 text-ink-5" />
-          </p>
-          <p className="truncate text-xs text-ink-3">
-            {[s.username && `@${s.username}`, s.phone, `kirdi ${fmtShortDateTime(s.createdAt)}`].filter(Boolean).join(" · ")}
-          </p>
-          <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-ink-3">
-            {!s.nameConfirmed && <Badge tone="amber">ismini hali yozmagan</Badge>}
-            {s.parentStatus === "APPROVED" ? (
-              <Badge tone="green">ota-ona ✓</Badge>
-            ) : s.parentStatus === "PENDING" ? (
-              <Badge tone="blue">ota-ona kutilmoqda</Badge>
-            ) : (
-              <Badge>ota-ona yo'q</Badge>
-            )}
-            <span className="inline-flex items-center gap-0.5">
-              <BookOpen size={11} /> {act.lessons}
-            </span>
-            <span className="inline-flex items-center gap-0.5">
-              <ClipboardList size={11} /> {act.tests}
-            </span>
-            <span className="inline-flex items-center gap-0.5">
-              <FileText size={11} /> {act.essays}
-            </span>
-          </p>
-        </div>
-      </Link>
-      {s.matches.length > 0 && (
-        <div className="basis-full rounded-xl border border-emerald-500/20 bg-emerald-50 p-2">
-          <p className="mb-1 text-xs font-bold text-emerald-800">Ro'yxatingizdagi shu o'quvchi bo'lishi mumkin:</p>
-          <div className="flex flex-wrap gap-2">
-            {s.matches.map((m) => {
-              const who = `${m.name}${m.groupName ? ` · ${m.groupName}` : ""}`;
-              return isTeacher ? (
-                <ConfirmButton
-                  key={m.studentId}
-                  label={`${m.name} bilan birlashtirilsinmi?`}
-                  className="btn-secondary btn-sm h-9"
-                  onConfirm={() => link.mutate(m.studentId)}
-                >
-                  <Link2 size={14} /> {who}
-                </ConfirmButton>
-              ) : (
-                <Badge key={m.studentId}>{who}</Badge>
-              );
-            })}
-          </div>
-        </div>
-      )}
-      <div className="flex flex-wrap items-center gap-2">
-        {groups.length > 0 && (
-          <div className="flex">
-            <select className="input h-9 rounded-r-none border-r-0 py-0" value={groupId} onChange={(e) => setGroupId(e.target.value)} aria-label="Guruh">
-              {groups.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
-            <button className="btn-primary btn-sm h-9 rounded-l-none" disabled={busy || !groupId} onClick={() => accept.mutate(groupId)}>
-              <UserCheck size={14} /> Guruhga
-            </button>
-          </div>
-        )}
-        <button className="btn-secondary btn-sm h-9" disabled={busy} onClick={() => accept.mutate(null)}>
-          Online o'quvchi
-        </button>
-        {isTeacher && (
-          <>
-            <ConfirmButton label="Bloklansinmi?" className="btn-ghost btn-sm h-9 text-ink-2" onConfirm={() => block.mutate()}>
-              <Ban size={14} /> Bloklash
-            </ConfirmButton>
-            <ConfirmButton label="Korzinkaga o'tsinmi?" className="btn-ghost btn-sm h-9 text-red-600" onConfirm={() => del.mutate()}>
-              <Trash2 size={14} /> O'chirish
-            </ConfirmButton>
-          </>
-        )}
-      </div>
-    </div>
-  );
 }
 
 function Duplicate({ r }: { r: DuplicateRow }) {

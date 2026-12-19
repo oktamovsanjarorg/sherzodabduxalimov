@@ -215,11 +215,23 @@ export const studentBlockInput = z.object({
     .transform((v) => v || null),
 });
 
-/** Yangi kirganlar: rows eng ko'pi 100 ta, total esa kutayotganlarning haqiqiy soni */
+/** Ko'rib chiqish bo'limi: faol (oxirgi 30 kun), eski so'rovlar, arxiv */
+export type InboxView = "active" | "old" | "archive";
+
+/** Yangi kirganlar: rows tanlangan bo'limdagi eng ko'pi 300 ta, total — faol (navbatdagi) soni, counts — har bir bo'lim soni */
 export interface NewcomersResult {
   total: number;
+  counts: Record<InboxView, number>;
   rows: NewcomerRow[];
 }
+
+/** Ommaviy amal: guruhga qo'shish, online qoldirish, arxivga olish, arxivdan qaytarish, rad etish (bloklash) */
+export const studentReviewBulkInput = z.object({
+  ids: z.array(z.string().min(1)).min(1).max(200),
+  action: z.enum(["group", "online", "archive", "restore", "reject"]),
+  groupId: z.string().min(1).nullish(),
+});
+export type StudentReviewBulkInput = z.infer<typeof studentReviewBulkInput>;
 
 /** Botdan o'zi kirgan, ustoz hali ko'rib chiqmagan o'quvchi */
 export interface NewcomerRow {
@@ -230,6 +242,12 @@ export interface NewcomerRow {
   phone: string | null;
   photoUrl: string | null;
   createdAt: string;
+  /** Oxirgi faollik: kirgan yoki botni/ilovani oxirgi ochgan payt */
+  lastSeenAt: string;
+  /** Arxivga olingan payt (arxiv bo'limida) */
+  archivedAt: string | null;
+  /** Bir xil telefon yoki ismli boshqa ko'rib chiqilmagan o'quvchilar (takroriy bo'lishi mumkin) */
+  duplicateOf: { studentId: string; name: string }[];
   /** Ota-ona ulash so'rovi bor-yo'qligi */
   parentStatus: "NONE" | "PENDING" | "APPROVED";
   /** Ilovada nimadir qilganmi (dars, test, esse) */

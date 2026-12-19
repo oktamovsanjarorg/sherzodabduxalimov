@@ -19,6 +19,7 @@ import {
   type StudentDetail,
   type NewcomerRow,
   type NewcomersResult,
+  type InboxView,
   type DuplicateRow,
 } from "@onatili/shared";
 import { randomBytes } from "node:crypto";
@@ -33,6 +34,7 @@ import { defaultMonthlyFee, effectiveFee } from "../billing/fee";
 import { effective, paidNowWhere, pickPayment } from "../billing/offline-period";
 import { fillStartedOn, payStateOf, payStateSelect } from "../billing/offline-state";
 import { NotifyService, type Keyboard } from "../notify/notify.service";
+import { dupKeys, lastSeen, viewWhere } from "./inbox-archive";
 import { mergeDuplicate } from "./merge-duplicate";
 import { moveStudentWork } from "./merge-work";
 import { contactRows, contactsInclude, infoView } from "./student-info.service";
@@ -360,22 +362,27 @@ export class StudentsService {
     return { ok: true };
   }
 
-  async newcomers(): Promise<NewcomersResult> {
-    // bloklangan: hal qilingan, shuning uchun ro'yxat va umumiy son bir xil qoida bilan
-    const where: Prisma.StudentProfileWhereInput = { acceptedAt: null, user: { role: "STUDENT", telegramId: { not: null }, isBlocked: false } };
-    const [total, found] = await Promise.all([this.prisma.studentProfile.count({ where }), this.newcomerRows(where)]);
-    return { total, rows: found };
+  /** view: faol (30 kun) — navbat; eski; arxiv. total har doim navbatdagi (faol) son */
+  async newcomers(view: InboxView = "active"): Promise<NewcomersResult> {
+    const [active, old, archive, rows] = await Promise.all([
+      this.prisma.studentProfile.count({ where: viewWhere("active") }),
+      this.prisma.studentProfile.count({ where: viewWhere("old") }),
+      this.prisma.studentProfile.count({ where: viewWhere("archive") }),
+      this.newcomerRows(viewWhere(view)),
+    ]);
+    return { total: active, counts: { active, old, archive }, rows };
   }
 
-  /** Ro'yxat 100 ta bilan cheklangan; haqiqiy son newcomers()'da */
+  /** Ro'yxat 300 ta bilan cheklangan; haqiqiy son newcomers()'da */
   private async newcomerRows(where: Prisma.StudentProfileWhereInput): Promise<NewcomerRow[]> {
     const rows = await this.prisma.studentProfile.findMany({
       where,
       orderBy: { createdAt: "desc" },
-      take: 100,
+      take: 300,
       select: {
         id: true,
         createdAt: true,
+        archivedAt: true,
         parents: { select: { status: true } },
         user: {
           select: {
@@ -387,6 +394,9 @@ export class StudentsService {
             photoUrl: true,
             isBlocked: true,
             nameLocked: true,
+            lastAppAt: true,
+            lastBotAt: true,
+            createdAt: true,
             _count: {
               select: { lessonProgress: { where: { completedAt: { not: null } } }, attempts: { where: { status: { not: "IN_PROGRESS" } } }, essays: true },
             },
@@ -395,6 +405,7 @@ export class StudentsService {
       },
     });
     const matchesFor = await this.placeholderMatcher();
+    const dupsOf = await this.duplicateFinder();
     return rows.map((r) => ({
       studentId: r.id,
       userId: r.user.id,
@@ -403,11 +414,29 @@ export class StudentsService {
       phone: r.user.phone,
       photoUrl: r.user.photoUrl,
       createdAt: r.createdAt.toISOString(),
+      lastSeenAt: lastSeen(r.user).toISOString(),
+      archivedAt: r.archivedAt?.toISOString() ?? null,
+      duplicateOf: dupsOf(r.id, r.user),
       parentStatus: r.parents.some((p) => p.status === "APPROVED") ? "APPROVED" : r.parents.some((p) => p.status === "PENDING") ? "PENDING" : "NONE",
       activity: { lessons: r.user._count.lessonProgress, tests: r.user._count.attempts, essays: r.user._count.essays },
       nameConfirmed: r.user.nameLocked,
       matches: matchesFor(fullName(r.user)),
     }));
+  }
+
+  /** Botga kirgan boshqa o'quvchilar orasidan bir xil telefon yoki ismlilarni topadigan funksiya (takroriy hisob taklifi uchun) */
+  private async duplicateFinder() {
+    const all = await this.prisma.studentProfile.findMany({
+      where: { user: { role: "STUDENT", telegramId: { not: null }, isBlocked: false } },
+      select: { id: true, user: { select: { firstName: true, lastName: true, phone: true } } },
+    });
+    const byKey = new Map<string, { studentId: string; name: string }[]>();
+    for (const a of all) for (const k of dupKeys(a.user)) byKey.set(k, [...(byKey.get(k) ?? []), { studentId: a.id, name: fullName(a.user) }]);
+    return (id: string, u: { firstName: string; lastName: string | null; phone: string | null }) => {
+      const found = new Map<string, { studentId: string; name: string }>();
+      for (const k of dupKeys(u)) for (const o of byKey.get(k) ?? []) if (o.studentId !== id) found.set(o.studentId, o);
+      return [...found.values()].slice(0, 3);
+    };
   }
 
   /**
@@ -528,10 +557,21 @@ export class StudentsService {
     return { text, rich, keyboard };
   }
 
+  /** Hisob egasi hali ko'rib chiqilmagan o'quvchimi (o'zgarishlar haqida ustozga alohida xabar yuborilmaydi) */
+  async isUserAwaitingReview(userId: string) {
+    return (await this.prisma.studentProfile.count({ where: { userId, acceptedAt: null } })) > 0;
+  }
+
   /** O'quvchi ismini yozdi: ustoz hali ko'rib chiqmagan bo'lsa, xabar beriladi */
   async alertNamed(userId: string) {
     const sp = await this.prisma.studentProfile.findUnique({ where: { userId }, select: { id: true } });
     if (!sp || !(await this.isAwaitingReview(sp.id))) return;
+    // Ustozni qayta-qayta bezovta qilmaslik: arxivdagi o'quvchi va kartasi allaqachon yuborilgan (hali hal qilinmagan) o'quvchi uchun yangi xabar yo'q
+    const [archived, sent] = await Promise.all([
+      this.prisma.studentProfile.count({ where: { id: sp.id, archivedAt: { not: null } } }),
+      this.prisma.staffNotice.count({ where: { kind: "st", refId: sp.id } }),
+    ]);
+    if (archived || sent) return;
     const card = await this.reviewCard(sp.id);
     if (card) await this.staff.alertOwners(card.text, card.keyboard, card.rich, { kind: "st", refId: sp.id });
   }
@@ -602,7 +642,7 @@ export class StudentsService {
     }
     const { count } = await this.prisma.studentProfile.updateMany({
       where: { id: studentId },
-      data: { acceptedAt: new Date(), ...(groupId ? { groupId, mode: "OFFLINE" as const } : {}) },
+      data: { acceptedAt: new Date(), archivedAt: null, ...(groupId ? { groupId, mode: "OFFLINE" as const } : {}) },
     });
     if (!count) throw new NotFoundException("O'quvchi topilmadi");
     if (groupId) await fillStartedOn(this.prisma, [studentId]);
@@ -610,6 +650,20 @@ export class StudentsService {
     const group = groupId ? (await this.prisma.group.findUnique({ where: { id: groupId }, select: { name: true } }))?.name : null;
     await this.clearNotice(studentId, group ? `✅ ${group} guruhiga qo'shildi` : "✅ Online o'quvchi sifatida qoldi");
     return { ok: true };
+  }
+
+  /** Navbatdan arxivga olish (on) yoki qaytarish. O'chirilmaydi; ko'rib chiqilmagan o'quvchi bo'lib qoladi */
+  async setArchived(actorId: string, studentId: string, on: boolean) {
+    const { count } = await this.prisma.studentProfile.updateMany({
+      where: { id: studentId, acceptedAt: null, archivedAt: on ? null : { not: null } },
+      data: { archivedAt: on ? new Date() : null },
+    });
+    if (!count) return false;
+    await this.prisma.auditLog.create({
+      data: { actorId, action: on ? "student.archive" : "student.unarchive", entity: "StudentProfile", entityId: studentId },
+    });
+    if (on) await this.clearNotice(studentId, "🗄 Arxivga olindi");
+    return true;
   }
 
   /** Ilovaga kirish rejimi: AUTO (obuna/guruh), FREE (bepul ochiq), CLOSED (yopiq) */

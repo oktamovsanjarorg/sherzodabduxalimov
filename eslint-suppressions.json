@@ -14,7 +14,7 @@
   },
   "apps/admin/src/components/Inbox.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 3
+      "count": 2
     }
   },
   "apps/admin/src/components/Layout.tsx": {

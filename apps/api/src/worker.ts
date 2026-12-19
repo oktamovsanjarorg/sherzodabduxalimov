@@ -12,6 +12,7 @@ import { gradeEssayJob, markEssayFailed } from "./essays/ai-runner";
 import { gradeOfflineEssayJob, markOfflineEssayFailed } from "./external/offline-essay-runner";
 import { VOICE_QUEUE, type VoiceJob } from "./voice/queue";
 import { markVoiceFailed, processVoice } from "./voice/voice-runner";
+import { archiveStale } from "./students/inbox-archive";
 import { purgeExpiredTrash } from "./trash/trash.service";
 import { announceReleaseNotes } from "./release/announce-notes";
 import { readFile, rm } from "node:fs/promises";
@@ -172,6 +173,8 @@ const cron = new Worker(
     if (r.sent) console.log(`[cron] obuna eslatmalari: ${r.sent} ta yuborildi`);
     const purged = await purgeExpiredTrash(prisma, env.MEDIA_DIR);
     if (purged) console.log(`[cron] korzinka: ${purged} ta yozuv muddati o'tib butunlay o'chirildi`);
+    const archived = await archiveStale(prisma);
+    if (archived) console.log(`[cron] ${archived} ta faolsiz so'rov arxivga olindi`);
     const ai = await watchEssayAi({
       apiKey: essayAiSetup(env) ? env.DEEPSEEK_API_KEY : undefined,
       gptOnly: gptOnly(env) && !!essayAiSetup(env),

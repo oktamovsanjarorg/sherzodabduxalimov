@@ -321,13 +321,17 @@ describe("O'quvchilar: botsiz kiritish, ro'yxat, karta, hisobni bog'lash (e2e)",
   it("botdan yangi kirganlar: ro'yxatda chiqadi; guruhga qo'shilsa yoki bloklansa ro'yxatdan chiqadi", async () => {
     const nb = await login(app, TG.newbie, "Yangi", undefined, { accepted: false });
     const st = await login(app, TG.stranger, "Begona", undefined, { accepted: false });
-    const res = (await req("GET", "/admin/students/new")).json() as { total: number; rows: { userId: string; studentId: string }[] };
+    const res = (await req("GET", "/admin/students/new")).json() as {
+      total: number;
+      counts: { active: number; old: number; archive: number };
+      rows: { userId: string; studentId: string }[];
+    };
     const list = res.rows;
     // umumiy son ro'yxat bilan bir xil qoidada hisoblanadi (ro'yxat 100 ta bilan cheklangan)
     expect(res.total).toBeGreaterThanOrEqual(list.length);
-    expect(res.total).toBe(
-      await prisma.studentProfile.count({ where: { acceptedAt: null, user: { role: "STUDENT", telegramId: { not: null }, isBlocked: false } } }),
-    );
+    const all = await prisma.studentProfile.count({ where: { acceptedAt: null, user: { role: "STUDENT", telegramId: { not: null }, isBlocked: false } } });
+    expect(res.counts.active + res.counts.old + res.counts.archive).toBe(all);
+    expect(res.total).toBe(res.counts.active);
     const mine = list.find((x) => x.userId === nb.userId)!;
     const other = list.find((x) => x.userId === st.userId)!;
     expect(mine).toBeTruthy();
