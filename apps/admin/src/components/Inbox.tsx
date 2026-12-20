@@ -29,7 +29,7 @@ export function Inbox({ groups }: { groups: AdminGroup[] }) {
     writeOpen(!open);
   };
   if (!n && !p && !d && !oldN) return null;
-  const parts = [d && `ikki marta: ${d}`, n && `yangi kirganlar: ${n}`, p && `ota-ona so'rovlari: ${p}`, !n && oldN && `eski so'rovlar: ${oldN}`]
+  const parts = [d && `ikki marta: ${d}`, n && `yangi kirganlar: ${n}`, p && `ota-ona soʻrovlari: ${p}`, !n && oldN && `eski soʻrovlar: ${oldN}`]
     .filter(Boolean)
     .join(" · ");
   return (
@@ -44,7 +44,7 @@ export function Inbox({ groups }: { groups: AdminGroup[] }) {
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-surface-3 text-ink-2">
           <InboxIcon size={18} />
         </span>
-        <span className="text-[16px] font-semibold text-ink sm:text-[15px]">Ko'rib chiqish kerak</span>
+        <span className="text-[16px] font-semibold text-ink sm:text-[15px]">Koʻrib chiqish kerak</span>
         <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] font-bold tabular-nums text-white">
           {n + p + d}
         </span>
@@ -57,10 +57,10 @@ export function Inbox({ groups }: { groups: AdminGroup[] }) {
         <div className="max-h-[60vh] overflow-y-auto border-t border-line bg-surface-2/50 px-4 pb-4 sm:px-5">
           {d > 0 && (
             <>
-              <p className="mb-2 mt-3 text-sm font-bold text-ink-2">Bitta o'quvchi ikki marta ({d})</p>
+              <p className="mb-2 mt-3 text-sm font-bold text-ink-2">Bitta oʻquvchi ikki marta ({d})</p>
               <p className="mb-3 text-xs text-ink-2">
-                Chapda — botga kirgan hisob, o'ngda — siz qo'lda kiritgan yozuv. Bitta odam bo'lsa, birlashtiring: ism, guruh, davomat va to'lovlar botdagi
-                hisobga o'tadi, ortiqcha yozuv yo'qoladi.
+                Chapda — botga kirgan hisob, oʻngda — siz qoʻlda kiritgan yozuv. Bitta odam boʻlsa, birlashtiring: ism, guruh, davomat va toʻlovlar botdagi
+                hisobga oʻtadi, ortiqcha yozuv yoʻqoladi.
               </p>
               <div className="space-y-2">
                 {dups.data!.map((r) => (
@@ -73,12 +73,12 @@ export function Inbox({ groups }: { groups: AdminGroup[] }) {
           {p > 0 && (
             <>
               <p className="mb-2 mt-5 flex items-center justify-between text-sm font-bold text-ink-2">
-                <span>Ota-ona so'rovlari ({p})</span>
+                <span>Ota-ona soʻrovlari ({p})</span>
                 <Link to="/parents" className="text-xs font-bold text-brand hover:underline">
                   Tasdiqlangan va rad etilganlar →
                 </Link>
               </p>
-              <p className="mb-3 text-xs text-ink-2">Raqamga qo'ng'iroq qilib, haqiqatan ota-onasi ekanini tekshiring.</p>
+              <p className="mb-3 text-xs text-ink-2">Raqamga qoʻngʻiroq qilib, haqiqatan ota-onasi ekanini tekshiring.</p>
               <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 {parents.data!.map((l) => (
                   <LinkCard key={l.id} link={l} />
@@ -134,7 +134,7 @@ function Duplicate({ r }: { r: DuplicateRow }) {
           ) : s.parentStatus === "PENDING" ? (
             <Badge tone="blue">ota-ona kutilmoqda</Badge>
           ) : (
-            <Badge>ota-ona yo'q</Badge>
+            <Badge>ota-ona yoʻq</Badge>
           )}
         </p>
       </Link>
@@ -142,7 +142,7 @@ function Duplicate({ r }: { r: DuplicateRow }) {
       <Link to={`/students/${ph.id}`} className="min-w-0 flex-1 basis-56">
         <p className="truncate font-bold">{ph.name}</p>
         <p className="truncate text-xs text-ink-3">{[ph.groupName ?? "guruhsiz", "botga kirmagan", `davomat: ${ph.attendance}`].join(" · ")}</p>
-        {moves && <p className="mt-0.5 text-[11px] font-semibold text-amber-700">Guruhi boshqa: birlashtirilsa {ph.groupName} guruhiga o'tadi</p>}
+        {moves && <p className="mt-0.5 text-[11px] font-semibold text-amber-700">Guruhi boshqa: birlashtirilsa {ph.groupName} guruhiga oʻtadi</p>}
       </Link>
       <ConfirmButton label="Bitta odammi? Birlashtirilsinmi?" className="btn-primary btn-sm h-9" onConfirm={() => !link.isPending && link.mutate()}>
         <Link2 size={14} /> Birlashtirish

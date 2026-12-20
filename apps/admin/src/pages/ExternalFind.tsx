@@ -4,7 +4,7 @@ import { ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Badge, NoMatch } from "../components/ui";
-import { LogoLoader } from "../components/LogoLoader";
+import { LogoLoader } from "@onatili/ui/loader";
 import { api } from "../lib/api";
 import { fmtDate } from "../lib/format";
 
@@ -33,7 +33,7 @@ export function StudentFind({ q, noTests, onClear }: { q: string; noTests: boole
   return (
     <section className="mt-4">
       <h2 className="mb-2 text-sm font-bold text-ink-2">
-        O'quvchilar natijalari ({res.data.length}
+        Oʻquvchilar natijalari ({res.data.length}
         {res.data.length >= 50 ? "+" : ""})
       </h2>
       <div className="card divide-y divide-line overflow-hidden">

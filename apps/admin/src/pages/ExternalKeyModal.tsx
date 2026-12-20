@@ -11,7 +11,7 @@ type Drafts = Record<number, Draft>;
 const NO_LETTERS =
   "Bu test kalit harflarisiz yuklangan (yangi imkoniyatdan oldin). Skaner faylini «Natijalarni import qilish» oynasida shu testni tanlab bir marta qayta yuklang, keyin kalitni shu yerda tahrirlash mumkin.";
 const CONFIRM =
-  "Test bali yangi kalit bilan qayta hisoblanadi: ba'zi o'quvchilarning bali pasayishi mumkin. Kiritilgan esse ballari saqlanadi, o'quvchilarga xabar bormaydi.";
+  "Test bali yangi kalit bilan qayta hisoblanadi: baʼzi oʻquvchilarning bali pasayishi mumkin. Kiritilgan esse ballari saqlanadi, oʻquvchilarga xabar bormaydi.";
 
 /** Hozirgi saqlangan holatdan boshlang'ich qoralama */
 function initial(t: ExternalTestDetail): Drafts {
@@ -97,7 +97,7 @@ export function KeyModal({ t, onClose, onDone }: { t: ExternalTestDetail; onClos
       ) : (
         <>
           <p className="mb-2 text-xs text-ink-3">
-            Savol · skaner kaliti · to'g'ri javob ulushi · yangi kalit (harflar, masalan B yoki AC) · «Bekor»: savol hammaga to'g'ri hisoblanadi. Bo'sh maydon:
+            Savol · skaner kaliti · toʻgʻri javob ulushi · yangi kalit (harflar, masalan B yoki AC) · «Bekor»: savol hammaga toʻgʻri hisoblanadi. Boʻsh maydon:
             skaner kaliti.
           </p>
           <ul className="max-h-96 divide-y divide-line overflow-y-auto rounded-lg border border-line">

@@ -19,17 +19,17 @@ function useNewcomerActions(s: NewcomerRow) {
   };
   const accept = useMutation({
     mutationFn: (g: string | null) => api.acceptStudent(s.studentId, g),
-    onSuccess: (_r, g) => done(g ? `${s.name} guruhga qo'shildi` : `${s.name} online o'quvchi sifatida qoldi`),
+    onSuccess: (_r, g) => done(g ? `${s.name} guruhga qoʻshildi` : `${s.name} online oʻquvchi sifatida qoldi`),
     onError: (e) => toast(errMsg(e), "error"),
   });
   const block = useMutation({
-    mutationFn: () => api.blockStudent(s.studentId, true, "Begona: ustoz o'quvchisi emas"),
+    mutationFn: () => api.blockStudent(s.studentId, true, "Begona: ustoz oʻquvchisi emas"),
     onSuccess: () => done(`${s.name} bloklandi`),
     onError: (e) => toast(errMsg(e), "error"),
   });
   const del = useMutation({
     mutationFn: () => api.deleteStudent(s.studentId, true),
-    onSuccess: () => done(`${s.name} o'chirildi`),
+    onSuccess: () => done(`${s.name} oʻchirildi`),
     onError: (e) => toast(errMsg(e), "error"),
   });
   const link = useMutation({
@@ -88,7 +88,7 @@ export function Newcomer({ s, groups, selected, onSelect }: { s: NewcomerRow; gr
             ) : s.parentStatus === "PENDING" ? (
               <Badge tone="blue">ota-ona kutilmoqda</Badge>
             ) : (
-              <Badge>ota-ona yo'q</Badge>
+              <Badge>ota-ona yoʻq</Badge>
             )}
             <span className="inline-flex items-center gap-0.5">
               <BookOpen size={11} /> {act.lessons}
@@ -105,7 +105,7 @@ export function Newcomer({ s, groups, selected, onSelect }: { s: NewcomerRow; gr
       {s.duplicateOf.length > 0 && isTeacher && (
         <div className="basis-full rounded-xl border border-amber-500/30 bg-amber-50 p-2">
           <p className="mb-1 text-xs font-bold text-amber-800">
-            Bir xil ism yoki telefon: ikki marta kirgan bo'lishi mumkin. Birlashtirsangiz, bu hisob quyidagisiga qo'shiladi:
+            Bir xil ism yoki telefon: ikki marta kirgan boʻlishi mumkin. Birlashtirsangiz, bu hisob quyidagisiga qoʻshiladi:
           </p>
           <div className="flex flex-wrap gap-2">
             {s.duplicateOf.map((m) => (
@@ -123,7 +123,7 @@ export function Newcomer({ s, groups, selected, onSelect }: { s: NewcomerRow; gr
       )}
       {s.matches.length > 0 && (
         <div className="basis-full rounded-xl border border-emerald-500/20 bg-emerald-50 p-2">
-          <p className="mb-1 text-xs font-bold text-emerald-800">Ro'yxatingizdagi shu o'quvchi bo'lishi mumkin:</p>
+          <p className="mb-1 text-xs font-bold text-emerald-800">Roʻyxatingizdagi shu oʻquvchi boʻlishi mumkin:</p>
           <div className="flex flex-wrap gap-2">
             {s.matches.map((m) => {
               const who = `${m.name}${m.groupName ? ` · ${m.groupName}` : ""}`;
@@ -159,7 +159,7 @@ export function Newcomer({ s, groups, selected, onSelect }: { s: NewcomerRow; gr
           </div>
         )}
         <button className="btn-secondary btn-sm h-9" disabled={busy} onClick={() => accept.mutate(null)}>
-          Online o'quvchi
+          Online oʻquvchi
         </button>
         <button className="btn-ghost btn-sm h-9 text-ink-2" disabled={busy} onClick={() => archive.mutate(!s.archivedAt)}>
           {s.archivedAt ? <ArchiveRestore size={14} /> : <Archive size={14} />} {s.archivedAt ? "Qaytarish" : "Arxivga"}
@@ -169,8 +169,8 @@ export function Newcomer({ s, groups, selected, onSelect }: { s: NewcomerRow; gr
             <ConfirmButton label="Bloklansinmi?" className="btn-ghost btn-sm h-9 text-ink-2" onConfirm={() => block.mutate()}>
               <Ban size={14} /> Bloklash
             </ConfirmButton>
-            <ConfirmButton label="Korzinkaga o'tsinmi?" className="btn-ghost btn-sm h-9 text-red-600" onConfirm={() => del.mutate()}>
-              <Trash2 size={14} /> O'chirish
+            <ConfirmButton label="Korzinkaga oʻtsinmi?" className="btn-ghost btn-sm h-9 text-red-600" onConfirm={() => del.mutate()}>
+              <Trash2 size={14} /> Oʻchirish
             </ConfirmButton>
           </>
         )}

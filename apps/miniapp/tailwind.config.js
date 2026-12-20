@@ -2,11 +2,15 @@
  * Ranglar src/index.css'dagi --c-* o'zgaruvchilaridan olinadi ("r g b" formatida), kunduzgi/tungi rejim: src/lib/telegram.ts.
  * Bu yondashuv shaffoflik modifikatorlarini (bg-hint/15) har qanday webview'da ishlatish imkonini beradi.
  */
+import { dsPreset } from "../../packages/ui/src/tailwind-preset";
+
 const c = (name) => `rgb(var(--c-${name}) / <alpha-value>)`;
 
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ["./index.html", "./src/**/*.{ts,tsx}"],
+  // Redesign tokenlari (packages/ui): faqat ds-* klasslar, eski ko'rinishga tegmaydi
+  presets: [dsPreset],
+  content: ["./index.html", "./src/**/*.{ts,tsx}", "../../packages/ui/src/**/*.{ts,tsx}"],
   theme: {
     extend: {
       fontFamily: {

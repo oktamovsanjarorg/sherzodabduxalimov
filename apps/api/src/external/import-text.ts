@@ -20,6 +20,6 @@ export function importText(d: { fileName: string; content?: string; base64?: str
   try {
     return tableToCsv(readXlsx(buf));
   } catch (e) {
-    throw new BadRequestException(e instanceof Error ? e.message : "Excel faylni o'qib bo'lmadi");
+    throw new BadRequestException(e instanceof Error ? e.message : "Excel faylni oʻqib boʻlmadi");
   }
 }

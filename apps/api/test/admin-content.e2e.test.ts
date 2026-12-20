@@ -79,7 +79,7 @@ describe("Admin: kontent (e2e)", () => {
       ],
     });
     expect(noCorrect.statusCode).toBe(400);
-    expect(noCorrect.json().message).toMatch(/to'g'ri javob/);
+    expect(noCorrect.json().message).toMatch(/toʻgʻri javob/);
 
     const q1 = (
       await req("POST", "/admin/questions", {

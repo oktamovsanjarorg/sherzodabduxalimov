@@ -54,7 +54,7 @@ export class DownloadsService {
         allowed: (a) => a.role === "TEACHER",
         build: async (_id, actorId) => {
           const { file, name } = await exporter.workbook(actorId);
-          return { file, name, mime: XLSX, caption: `🗂 <b>Hamma ma'lumot</b> (Excel)\n${new Date().toISOString().slice(0, 10)}` };
+          return { file, name, mime: XLSX, caption: `🗂 <b>Hamma maʼlumot</b> (Excel)\n${new Date().toISOString().slice(0, 10)}` };
         },
       },
     };
@@ -62,7 +62,7 @@ export class DownloadsService {
 
   private async actor(sub: string) {
     const u = await this.prisma.user.findUnique({ where: { id: sub }, select: { id: true, role: true, permissions: true, isBlocked: true, telegramId: true } });
-    if (!u || u.isBlocked) throw new ForbiddenException("Ruxsat yo'q");
+    if (!u || u.isBlocked) throw new ForbiddenException("Ruxsat yoʻq");
     return { sub: u.id, role: u.role, permissions: u.permissions, telegramId: u.telegramId };
   }
 
@@ -70,7 +70,7 @@ export class DownloadsService {
   async link(userId: string, kind: string, id: string) {
     const k = this.kinds[kind];
     const a = await this.actor(userId);
-    if (!k || !k.allowed(a)) throw new ForbiddenException("Ruxsat yo'q");
+    if (!k || !k.allowed(a)) throw new ForbiddenException("Ruxsat yoʻq");
     const t = await this.jwt.signAsync({ sub: a.sub, kind, id, purpose: PURPOSE, jti: randomUUID() }, { expiresIn: TTL });
     return { url: `/api/admin/downloads/file?t=${encodeURIComponent(t)}`, bot: a.telegramId !== null };
   }
@@ -85,7 +85,7 @@ export class DownloadsService {
     const k = p.kind ? this.kinds[p.kind] : undefined;
     if (p.purpose !== PURPOSE || !p.sub || !k) throw new UnauthorizedException("Havola yaroqsiz");
     const a = await this.actor(p.sub);
-    if (!k.allowed(a)) throw new ForbiddenException("Ruxsat yo'q");
+    if (!k.allowed(a)) throw new ForbiddenException("Ruxsat yoʻq");
     const built = await k.build(p.id ?? "", a.sub);
     // Botga yuborish fon ishi: yuklashni sekinlashtirmaydi, xato bo'lsa ham yuklash buzilmaydi. jti: qayta ochilsa ikki marta ketmaydi
     void this.notify

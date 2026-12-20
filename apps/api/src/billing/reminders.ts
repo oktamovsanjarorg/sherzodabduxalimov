@@ -16,8 +16,8 @@ export function reminderStageFor(endsAt: Date, now: Date): number {
 }
 
 const TEXT: Record<number, (end: Date) => string> = {
-  1: (e) => `⏳ Obunangiz tugashiga <b>3 kun</b> qoldi (${ddmm(e)} gacha). Darslar uzilib qolmasligi uchun oldindan uzaytirib qo'ying.`,
-  2: (e) => `⏳ Obunangiz <b>ertaga</b> tugaydi (${ddmm(e)}). Hozir uzaytirsangiz, kunlar yo'qolmaydi: yangi muddat eski tugagan kundan boshlanadi.`,
+  1: (e) => `⏳ Obunangiz tugashiga <b>3 kun</b> qoldi (${ddmm(e)} gacha). Darslar uzilib qolmasligi uchun oldindan uzaytirib qoʻying.`,
+  2: (e) => `⏳ Obunangiz <b>ertaga</b> tugaydi (${ddmm(e)}). Hozir uzaytirsangiz, kunlar yoʻqolmaydi: yangi muddat eski tugagan kundan boshlanadi.`,
   3: () => `⌛ Obunangiz tugadi. <b>1 kun</b> ichida uzaytirsangiz, darslar uzilmaydi.`,
 };
 

@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from "@nestjs/common
 import { STAFF_ROLES, effectivePermissions, type Me, type StudentNameInput } from "@onatili/shared";
 import { AccessService } from "../access/access.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { claimPending } from "../students/claim-check";
 
 /** Ota-ona havolasi 24 soat amal qiladi */
 export const PARENT_INVITE_TTL_MS = 24 * 3600 * 1000;
@@ -19,6 +20,7 @@ export class UsersService {
       include: {
         student: {
           select: {
+            id: true,
             parents: { where: { status: { in: ["PENDING", "APPROVED"] } }, select: { status: true } },
             group: { select: { name: true, isActive: true } },
             accessMode: true,
@@ -41,6 +43,12 @@ export class UsersService {
     const trial = await this.access.trialState(user.id);
     const invite = staff || user.telegramId === null ? null : await this.prisma.pendingParent.findUnique({ where: { telegramId: user.telegramId } });
     const pendingParentInvite = !!invite && Date.now() - invite.createdAt.getTime() < PARENT_INVITE_TTL_MS;
+    const inviter = pendingParentInvite
+      ? await this.prisma.studentProfile.findUnique({
+          where: { parentLinkCode: invite.code.toUpperCase() },
+          select: { user: { select: { firstName: true, lastName: true } } },
+        })
+      : null;
     return {
       id: user.id,
       firstName: user.firstName,
@@ -55,7 +63,9 @@ export class UsersService {
       offlineGroup: user.student?.group?.isActive ? { name: user.student.group.name } : null,
       accessMode: user.student?.accessMode ?? "AUTO",
       trial: { ...trial, used: user.trialUses.map((t) => t.kind) },
+      claimCheck: user.role === "STUDENT" && !!user.student && (await claimPending(this.prisma, user.id, user.student.id)),
       pendingParentInvite,
+      parentInviteFrom: inviter ? [inviter.user.firstName, inviter.user.lastName].filter(Boolean).join(" ") : null,
       // Ota-ona havolasi ochilgan bo'lsa ham: raqam sahifasini o'tkazib yuborgan o'quvchi ismsiz kirib ketmasin
       needsName: user.role === "STUDENT" && user.telegramId !== null && !user.nameLocked,
     };
@@ -71,14 +81,14 @@ export class UsersService {
   /** O'quvchi haqiqiy ismini bir marta yozadi. Keyin faqat ustoz o'zgartiradi */
   async setOwnName(userId: string, name: StudentNameInput): Promise<Me> {
     const { count } = await this.prisma.user.updateMany({ where: { id: userId, role: "STUDENT", nameLocked: false }, data: { ...name, nameLocked: true } });
-    if (!count) throw new ConflictException("Ismni faqat ustoz o'zgartira oladi");
+    if (!count) throw new ConflictException("Ismni faqat ustoz oʻzgartira oladi");
     return this.me(userId);
   }
 
   /** O'quvchi ismini keyin o'zi ham tuzatadi (Sozlamalar). Avvalgi ism ustozga xabar uchun qaytariladi */
   async renameOwn(userId: string, name: StudentNameInput): Promise<{ me: Me; first: boolean; before: string | null }> {
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { role: true, firstName: true, lastName: true, nameLocked: true } });
-    if (user?.role !== "STUDENT") throw new ConflictException("Ismni faqat o'quvchi o'zi o'zgartira oladi");
+    if (user?.role !== "STUDENT") throw new ConflictException("Ismni faqat oʻquvchi oʻzi oʻzgartira oladi");
     const before = [user.firstName, user.lastName].filter(Boolean).join(" ");
     const same = user.firstName === name.firstName && user.lastName === name.lastName;
     if (!same || !user.nameLocked) {

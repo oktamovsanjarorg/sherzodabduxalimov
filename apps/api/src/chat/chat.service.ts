@@ -23,8 +23,8 @@ const HOURLY_LIMIT = 30;
 /** Shu vaqt ichida yozgan bo'lsa «yetkazildi» qayta aytilmaydi */
 const ACK_GAP_MS = 30 * 60_000;
 
-/** Botning «ishlamadi» javoblari (bot/src): ustoz «Muammolar»da ko'rsin */
-const BOT_TROUBLE = /bo'lmadi|Xatolik|yetkazib bo'lmadi|eskirgan|noto'g'ri/i;
+/** Botning «ishlamadi» javoblari (bot/src): ustoz «Muammolar»da ko'rsin. Eski (o') va yangi (oʻ) yozuvdagi xabarlar ham */
+const BOT_TROUBLE = /bo['ʻ]lmadi|Xatolik|eskirgan|noto['ʻ]g['ʻ]ri/i;
 
 /** Belgi (emoji) bo'yicha qisqartirish: UTF-16 juftligi bo'linmaydi */
 export const cut = (s: string, n: number) => {
@@ -95,7 +95,7 @@ export class ChatService {
   /** Ota-ona yoki o'quvchidan kelgan xabar: saqlanadi va ustozlarga yuboriladi. ack: «yetkazildi» deyish kerakmi */
   async receive(userId: string, c: ChatContent, via: "bot" | "app") {
     const text = c.text?.trim().slice(0, 4000) || null;
-    if (!text && !c.media) throw new BadRequestException("Xabar bo'sh");
+    if (!text && !c.media) throw new BadRequestException("Xabar boʻsh");
     const hourAgo = new Date(Date.now() - 3600_000);
     const [recent, last] = await Promise.all([
       this.prisma.chatMessage.count({ where: { userId, direction: "IN", createdAt: { gte: hourAgo } } }),
@@ -112,7 +112,7 @@ export class ChatService {
   /** Ustozlarga karta: kim yozdi + xabar. Media bo'lsa asl xabar nusxalanadi, ostida shu matn */
   private async alertTeachers(msg: ChatMessage, c: ChatContent) {
     const who = await this.describe(msg.userId);
-    const role = who.role === "PARENT" ? "ota-ona" : "o'quvchi";
+    const role = who.role === "PARENT" ? "ota-ona" : "oʻquvchi";
     const head = `💬 <b>${esc(who.name)}</b> · ${role}${who.about ? `\n${esc(who.role === "PARENT" ? `Farzandi: ${who.about}` : `Guruh: ${who.about}`)}` : ""}`;
     const copy = c.media && c.copy ? { copy: c.copy } : {};
     // Media osti matni 1024 belgigacha: izoh HTML'gacha, belgi bo'yicha qisqartiriladi (aks holda emoji/&amp; bo'linib Telegram rad etadi)
@@ -126,7 +126,7 @@ export class ChatService {
   /** Xodim javobi: egasiga bot orqali boradi, kutayotgan xabarlar «javob berildi» bo'ladi */
   async reply(actorId: string, userId: string, c: ChatContent, via: "bot" | "admin") {
     const text = c.text?.trim().slice(0, 4000) || null;
-    if (!text && !c.media) throw new BadRequestException("Javob bo'sh");
+    if (!text && !c.media) throw new BadRequestException("Javob boʻsh");
     const owner = await this.prisma.user.findUnique({ where: { id: userId }, select: { telegramId: true, firstName: true, lastName: true } });
     if (!owner) throw new NotFoundException("Foydalanuvchi topilmadi");
     if (owner.telegramId === null) throw new BadRequestException("Bu odam botga kirmagan: xabar yetib bormaydi");

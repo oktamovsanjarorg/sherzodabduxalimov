@@ -2,21 +2,25 @@ import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 import { hapticResult } from "../lib/telegram";
 
+/** Matnni nusxalash (+ tebranish). Ba'zi Telegram webview'larida clipboard API yopiq: eski usul */
+export async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = Object.assign(document.createElement("textarea"), { value: text });
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+  }
+  hapticResult("success");
+}
+
 /** Karta raqami: bosilsa nusxalanadi */
 export function CopyLine({ text, display }: { text: string; display: string }) {
   const [done, setDone] = useState(false);
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      // Ba'zi Telegram webview'larida clipboard API yopiq: eski usul
-      const ta = Object.assign(document.createElement("textarea"), { value: text });
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand("copy");
-      ta.remove();
-    }
-    hapticResult("success");
+    await copyText(text);
     setDone(true);
     setTimeout(() => setDone(false), 1500);
   };

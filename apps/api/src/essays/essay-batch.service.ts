@@ -137,7 +137,7 @@ export class EssayBatchService {
     let e = await this.prisma.essay.findUnique({ where: { batchId_userId: { batchId: id, userId } }, select: { id: true } });
     if (!e) {
       const inGroup = b.groupId && (await this.prisma.studentProfile.count({ where: { userId, groupId: b.groupId } }));
-      if (!inGroup) throw new NotFoundException("O'quvchi bu guruhda emas");
+      if (!inGroup) throw new NotFoundException("Oʻquvchi bu guruhda emas");
       try {
         e = await this.entry.create(actorId, { userId, prompt: b.prompt, batchId: id });
       } catch (err) {
@@ -154,7 +154,7 @@ export class EssayBatchService {
    * Yuborilmay qolganlar sababi bilan sanaladi: ustoz «yuboriladigan esse yo'q» deb adashmasin
    */
   async check(actorId: string, id: string): Promise<EssayBatchCheckResult> {
-    if (!this.entry.aiEnabled) throw new ConflictException("AI tekshiruvi hozircha o'chirilgan");
+    if (!this.entry.aiEnabled) throw new ConflictException("AI tekshiruvi hozircha oʻchirilgan");
     const essays = await this.prisma.essay.findMany({
       where: { batchId: id, imageUrls: { isEmpty: false }, status: { in: ["DRAFT", "AI_FAILED"] }, reviews: { none: { source: "TEACHER" } } },
       select: { id: true },
@@ -184,7 +184,7 @@ export class EssayBatchService {
     if (!b) throw new NotFoundException("Guruh essesi topilmadi");
     // Bir vaqtda ikki marta bosilsa, xabar ikki marta ketmasin: faqat birinchisi o'zgartira oladi
     const { count } = await this.prisma.essayBatch.updateMany({ where: { id, publishedAt: null }, data: { publishedAt: new Date() } });
-    if (!count) throw new ConflictException("Bu guruh essesi allaqachon e'lon qilingan");
+    if (!count) throw new ConflictException("Bu guruh essesi allaqachon eʼlon qilingan");
     const essays = await this.prisma.essay.findMany({
       where: { batchId: id, imageUrls: { isEmpty: false } },
       select: { id: true, user: { select: { telegramId: true, isBlocked: true } }, reviews: { where: { source: "TEACHER" }, select: { totalScore: true } } },
@@ -199,7 +199,7 @@ export class EssayBatchService {
           e.user.telegramId,
           `📝 <b>Essengiz tekshirildi</b>\n«${esc(b.prompt.slice(0, 80))}»\nBall: <b>${formatScore(r.totalScore)} / ${ESSAY_MAX_SCORE}</b>`,
           `/essays/${e.id}`,
-          "Natijani ko'rish",
+          "Natijani koʻrish",
         );
         res.sent++;
       }
@@ -213,11 +213,11 @@ export class EssayBatchService {
     // Korzinkadagi esse shu guruh essesiga bog'langan: o'chirilsa uni tiklab bo'lmay qoladi
     const trashed = await this.prisma.$queryRaw<{ n: number }[]>`
       SELECT count(*)::int AS n FROM "TrashItem" WHERE kind = 'ESSAY' AND payload->'Essay'->0->>'batchId' = ${id}`;
-    if (trashed[0]?.n) throw new ConflictException("Bu guruh essesining esselari korzinkada: avval ularni tiklang yoki korzinkadan butunlay o'chiring");
+    if (trashed[0]?.n) throw new ConflictException("Bu guruh essesining esselari korzinkada: avval ularni tiklang yoki korzinkadan butunlay oʻchiring");
     // Tekshiruv va o'chirish bitta so'rovda: shu orada yuklangan varoq esse bilan birga o'chib ketmasin
     const { count } = await this.prisma.essayBatch.deleteMany({ where: { id, essays: { none: { imageUrls: { isEmpty: false } } } } });
     if (!count) {
-      if (await this.prisma.essayBatch.count({ where: { id } })) throw new ConflictException("Varoq yuklangan guruh essesini o'chirib bo'lmaydi");
+      if (await this.prisma.essayBatch.count({ where: { id } })) throw new ConflictException("Varoq yuklangan guruh essesini oʻchirib boʻlmaydi");
       throw new NotFoundException("Guruh essesi topilmadi");
     }
     await this.audit(actorId, "essay.batch.delete", id, {});

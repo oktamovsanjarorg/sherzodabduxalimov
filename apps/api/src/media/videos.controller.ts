@@ -25,7 +25,7 @@ export class VideosController {
   @Put(":id/chunk") chunk(@Param("id") id: string, @Query("offset") offset: string, @Req() req: FastifyRequest) {
     const off = Number(offset);
     if (!Number.isInteger(off) || off < 0) throw new BadRequestException("offset kerak");
-    if (!Buffer.isBuffer(req.body)) throw new BadRequestException("Content-Type: application/octet-stream bo'lishi kerak");
+    if (!Buffer.isBuffer(req.body)) throw new BadRequestException("Content-Type: application/octet-stream boʻlishi kerak");
     return this.videos.writeChunk(id, off, req.body);
   }
 

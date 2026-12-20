@@ -41,7 +41,7 @@ export function registerStaff(bot: Bot, internal: Internal, redact: (e: unknown)
       await ctx.replyWithRichMessage({ html: v.rich }, { reply_markup }).catch(() => ctx.reply(v.text, { parse_mode: "HTML", reply_markup }));
     } catch (e) {
       console.error("navbat:", redact(e));
-      await ctx.reply("Hozir ochib bo'lmadi, birozdan keyin qayta urinib ko'ring.");
+      await ctx.reply("Hozir ochib boʻlmadi, birozdan keyin qayta urinib koʻring.");
     }
   });
 
@@ -90,7 +90,7 @@ export function registerStaff(bot: Bot, internal: Internal, redact: (e: unknown)
       // Karta allaqachon o'chirilgan/o'zgargan (boshqa xodim birinchi bosgan): javob toast bilan berilgan, xato emas
       if (isStaleMessageError(e)) return;
       console.error("review:", redact(e));
-      await ctx.answerCallbackQuery({ text: "Hozir bajarib bo'lmadi, admin paneldan urinib ko'ring.", show_alert: true }).catch(() => {});
+      await ctx.answerCallbackQuery({ text: "Hozir bajarib boʻlmadi, admin paneldan urinib koʻring.", show_alert: true }).catch(() => {});
     }
   });
 }

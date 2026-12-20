@@ -41,8 +41,8 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
       level: "urgent",
       area: "content",
       count: 1,
-      title: "O'quvchilar ilovada birorta ham dars ko'ra olmaydi",
-      why: `Nashr qilingan dars 0 ta${lessonsDraft ? `, qoralamada ${lessonsDraft} ta` : ""}${coursesPub ? "" : ", nashr qilingan kurs ham yo'q"}. ${total} o'quvchi ilovani ochsa bo'sh sahifa ko'radi.`,
+      title: "Oʻquvchilar ilovada birorta ham dars koʻra olmaydi",
+      why: `Nashr qilingan dars 0 ta${lessonsDraft ? `, qoralamada ${lessonsDraft} ta` : ""}${coursesPub ? "" : ", nashr qilingan kurs ham yoʻq"}. ${total} oʻquvchi ilovani ochsa boʻsh sahifa koʻradi.`,
       action: { label: "Darslarni nashr qilish", to: "/content" },
     });
   if (testsPub === 0)
@@ -51,8 +51,8 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
       level: "urgent",
       area: "content",
       count: 1,
-      title: "Ilovada ishlash mumkin bo'lgan test yo'q",
-      why: `Nashr qilingan test 0 ta${testsDraft ? `, qoralamada ${testsDraft} ta` : ""}. O'quvchi o'zini sinab ko'ra olmaydi, natijalar statistikasi ham yig'ilmaydi.`,
+      title: "Ilovada ishlash mumkin boʻlgan test yoʻq",
+      why: `Nashr qilingan test 0 ta${testsDraft ? `, qoralamada ${testsDraft} ta` : ""}. Oʻquvchi oʻzini sinab koʻra olmaydi, natijalar statistikasi ham yigʻilmaydi.`,
       action: { label: "Testlar", to: "/tests" },
     });
   pulse.push({ label: "Ochiq darslar", value: String(lessonsPub), hint: lessonsDraft ? `${lessonsDraft} qoralama` : undefined });
@@ -68,9 +68,9 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
       level: "important",
       area: "activity",
       count: neverOpened.length,
-      title: `${neverOpened.length} o'quvchi botga kirgan, lekin ilovani bir marta ham ochmagan`,
-      why: `Masalan: ${names(neverOpened.map(fullName))}. Ko'pincha «ilova qayerda» ekanini bilmaydi: darsda bir marta ko'rsatib qo'yish yetarli.`,
-      action: { label: "O'quvchilar", to: "/students" },
+      title: `${neverOpened.length} oʻquvchi botga kirgan, lekin ilovani bir marta ham ochmagan`,
+      why: `Masalan: ${names(neverOpened.map(fullName))}. Koʻpincha «ilova qayerda» ekanini bilmaydi: darsda bir marta koʻrsatib qoʻyish yetarli.`,
+      action: { label: "Oʻquvchilar", to: "/students" },
     });
   const idleOnline = students.filter(
     (s) => !(s.student?.groupId && s.student.group?.isActive) && s.createdAt < daysAgo(14) && (!s.lastAppAt || s.lastAppAt < daysAgo(14)),
@@ -81,9 +81,9 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
       level: "important",
       area: "activity",
       count: idleOnline.length,
-      title: `${idleOnline.length} online o'quvchi 14 kundan beri ilovaga kirmagan`,
-      why: `${names(idleOnline.map(fullName))}. Online o'quvchi uchun ilova yagona dars joyi: uzoq jimlik ketib qolishdan oldingi belgi.`,
-      action: { label: "Online o'quvchilar", to: "/students?group=none" },
+      title: `${idleOnline.length} online oʻquvchi 14 kundan beri ilovaga kirmagan`,
+      why: `${names(idleOnline.map(fullName))}. Online oʻquvchi uchun ilova yagona dars joyi: uzoq jimlik ketib qolishdan oldingi belgi.`,
+      action: { label: "Online oʻquvchilar", to: "/students?group=none" },
     });
 
   // ---- Davomat (oxirgi 30 kun) ----
@@ -107,7 +107,7 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
       level: "urgent",
       area: "attendance",
       count: chronic.length,
-      title: `${chronic.length} o'quvchi oxirgi 30 kunda 3 va undan ko'p dars qoldirgan`,
+      title: `${chronic.length} oʻquvchi oxirgi 30 kunda 3 va undan koʻp dars qoldirgan`,
       why:
         names(
           chronic.map((c) => `${c.name} (${c.n})`),
@@ -130,7 +130,7 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
         area: "attendance",
         count: 1,
         title: `${g.name}: davomat ${pct(g.ok, g.n)}%`,
-        why: `Oxirgi 30 kunda ${g.n} belgidan ${g.n - g.ok} tasi «kelmadi». 80% dan past: dars vaqti yoki jadvalni o'quvchilar bilan qayta ko'rib chiqing.`,
+        why: `Oxirgi 30 kunda ${g.n} belgidan ${g.n - g.ok} tasi «kelmadi». 80% dan past: dars vaqti yoki jadvalni oʻquvchilar bilan qayta koʻrib chiqing.`,
         action: { label: "Guruh davomati", to: `/attendance?group=${id}` },
       });
 
@@ -142,8 +142,8 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
       level: "important",
       area: "learning",
       count: 1,
-      title: `«${t.title}» mavzusi o'zlashtirilmagan: ${t.percent}% to'g'ri`,
-      why: `Oxirgi 60 kunda ${t.answers} ta javobdan ${t.percent}% to'g'ri. Mavzuni darsda qayta tushuntirib, qisqa takroriy test berish kerak.`,
+      title: `«${t.title}» mavzusi oʻzlashtirilmagan: ${t.percent}% toʻgʻri`,
+      why: `Oxirgi 60 kunda ${t.answers} ta javobdan ${t.percent}% toʻgʻri. Mavzuni darsda qayta tushuntirib, qisqa takroriy test berish kerak.`,
       action: { label: "Mavzu darslari", to: "/content" },
     });
   await externalAdvice(prisma, add, pulse);
@@ -161,7 +161,7 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
       area: "essays",
       count: late.length,
       title: `${late.length} esse 2 kundan beri tekshirilmagan`,
-      why: "Ustoz tekshiruvi pullik: o'quvchi va ota-ona javobni kutmoqda. Kechikish ishonchni pasaytiradi.",
+      why: "Ustoz tekshiruvi pullik: oʻquvchi va ota-ona javobni kutmoqda. Kechikish ishonchni pasaytiradi.",
       action: { label: "Esselar", to: "/essays?tab=hw" },
     });
   const ef = essayFacts(reviews);
@@ -172,7 +172,7 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
       area: "essays",
       count: 1,
       title: `Esselarda eng zaif mezon: «${ef.criteria[0].label}» (${ef.criteria[0].percent}%)`,
-      why: `Oxirgi 60 kundagi ${reviews.length} ta baholashda. ${ef.mistakes[0] ? `Eng ko'p xato turi: ${ef.mistakes[0].label.toLowerCase()} (${ef.mistakes[0].share}%). ` : ""}Shu mezonga bitta namunaviy dars ajratsangiz, butun guruh bali ko'tariladi.`,
+      why: `Oxirgi 60 kundagi ${reviews.length} ta baholashda. ${ef.mistakes[0] ? `Eng koʻp xato turi: ${ef.mistakes[0].label.toLowerCase()} (${ef.mistakes[0].share}%). ` : ""}Shu mezonga bitta namunaviy dars ajratsangiz, butun guruh bali koʻtariladi.`,
       action: { label: "Esse tahlili", to: "/essays" },
     });
 
@@ -184,9 +184,9 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
       level: "important",
       area: "parents",
       count: noParent,
-      title: `${noParent} o'quvchida (${pct(noParent, total)}%) ota-ona ulanmagan`,
-      why: "Ota-ona ulanmasa, davomat, natija va to'lov eslatmalari ularga bormaydi. Ota-onalar majlisida havolani tarqatish eng tez yo'l.",
-      action: { label: "O'quvchilar", to: "/students" },
+      title: `${noParent} oʻquvchida (${pct(noParent, total)}%) ota-ona ulanmagan`,
+      why: "Ota-ona ulanmasa, davomat, natija va toʻlov eslatmalari ularga bormaydi. Ota-onalar majlisida havolani tarqatish eng tez yoʻl.",
+      action: { label: "Oʻquvchilar", to: "/students" },
     });
   const receipts = await prisma.payment.count({ where: { status: "PENDING", receiptUrl: { not: null } } });
   if (receipts)
@@ -195,9 +195,9 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
       level: "urgent",
       area: "payments",
       count: receipts,
-      title: `${receipts} ta to'lov cheki tasdiq kutmoqda`,
-      why: "Tasdiqlanmaguncha o'quvchining obunasi ochilmaydi.",
-      action: { label: "To'lovlar", to: "/payments" },
+      title: `${receipts} ta toʻlov cheki tasdiq kutmoqda`,
+      why: "Tasdiqlanmaguncha oʻquvchining obunasi ochilmaydi.",
+      action: { label: "Toʻlovlar", to: "/payments" },
     });
 
   await manageAdvice(prisma, add);
@@ -215,14 +215,14 @@ async function externalAdvice(prisma: PrismaService, add: (a: Advice) => void, p
   if (!t || !t.results.length) return;
   const sections = t.sections as unknown as ExternalSection[];
   const avg = sections
-    .map((s) => ({ title: s.title ?? "Bo'lim", percent: Math.round(t.results.reduce((a, r) => a + sectionScore(s, r.answers).percent, 0) / t.results.length) }))
+    .map((s) => ({ title: s.title ?? "Boʻlim", percent: Math.round(t.results.reduce((a, r) => a + sectionScore(s, r.answers).percent, 0) / t.results.length) }))
     .sort((a, b) => a.percent - b.percent);
   const scores = t.results.map((r) => r.scaledScore).filter((x): x is number => x != null);
   if (scores.length)
     pulse.push({
       label: t.title,
       value: `${formatScore(Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10)} ball`,
-      hint: `${t.results.length} o'quvchi o'rtachasi`,
+      hint: `${t.results.length} oʻquvchi oʻrtachasi`,
     });
   const weak = avg[0];
   if (weak && weak.percent < 60)
@@ -231,8 +231,8 @@ async function externalAdvice(prisma: PrismaService, add: (a: Advice) => void, p
       level: "important",
       area: "learning",
       count: 1,
-      title: `${t.title}: «${weak.title}» bo'limi eng zaif (o'rtacha ${weak.percent}%)`,
-      why: `Bo'limlar: ${avg.map((a) => `${a.title} ${a.percent}%`).join(", ")}. Keyingi mockgacha shu bo'limga darslarning katta qismini ajrating.`,
+      title: `${t.title}: «${weak.title}» boʻlimi eng zaif (oʻrtacha ${weak.percent}%)`,
+      why: `Boʻlimlar: ${avg.map((a) => `${a.title} ${a.percent}%`).join(", ")}. Keyingi mockgacha shu boʻlimga darslarning katta qismini ajrating.`,
       action: { label: "Natijalar", to: `/external/${t.id}` },
     });
   const rasch = t.rasch as unknown as ExternalRasch;
@@ -244,7 +244,7 @@ async function externalAdvice(prisma: PrismaService, add: (a: Advice) => void, p
       area: "learning",
       count: hard.length,
       title: `${t.title}: ${hard.length} ta savolni deyarli hech kim yecholmagan`,
-      why: `Savollar: ${hard.join(", ")} (15% dan kam to'g'ri). Bu mavzular darsda o'tilmagan yoki tushuntirish yetmagan bo'lishi mumkin: alohida tahlil darsi qiling.`,
+      why: `Savollar: ${hard.join(", ")} (15% dan kam toʻgʻri). Bu mavzular darsda oʻtilmagan yoki tushuntirish yetmagan boʻlishi mumkin: alohida tahlil darsi qiling.`,
       action: { label: "Rasch tahlili", to: `/external/${t.id}` },
     });
   const noEssay = t.results.filter((r) => r.essayScore == null).length;
@@ -254,8 +254,8 @@ async function externalAdvice(prisma: PrismaService, add: (a: Advice) => void, p
       level: "important",
       area: "essays",
       count: noEssay,
-      title: `${t.title}: ${noEssay} o'quvchining esse bali kiritilmagan`,
-      why: "Esse kiritilmaguncha umumiy ball va daraja faqat test qismidan: o'quvchi va ota-ona noto'g'ri natija ko'radi.",
+      title: `${t.title}: ${noEssay} oʻquvchining esse bali kiritilmagan`,
+      why: "Esse kiritilmaguncha umumiy ball va daraja faqat test qismidan: oʻquvchi va ota-ona notoʻgʻri natija koʻradi.",
       action: { label: "Esse ballari", to: `/external/${t.id}` },
     });
 }

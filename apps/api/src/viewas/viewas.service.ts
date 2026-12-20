@@ -40,7 +40,7 @@ export class ViewAsService {
 
   async open(actor: JwtUser, targetId: string): Promise<ViewAsResponse> {
     // Ko'rish tokeni bilan yangi ko'rish tokeni olib bo'lmaydi (zanjir)
-    if (actor.imp || actor.role !== "TEACHER") throw new ForbiddenException("Ruxsat yo'q");
+    if (actor.imp || actor.role !== "TEACHER") throw new ForbiddenException("Ruxsat yoʻq");
     const target = await this.prisma.user.findUnique({
       where: { id: targetId },
       select: { id: true, role: true, isBlocked: true, firstName: true, lastName: true },

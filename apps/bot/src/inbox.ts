@@ -23,7 +23,7 @@ function mediaOf(m: NonNullable<Context["message"]>): Media | null | "unsupporte
 const ANSWERS: Record<string, string> = {
   ack: "✅ Xabaringiz ustozga yetkazildi. Javob shu chatga keladi.",
   unsupported: "Iltimos, matn, rasm, ovozli xabar yoki fayl yuboring.",
-  gone: "Bu xabar topilmadi: javobni admin paneldagi «Xabarlar» bo'limidan yozing.",
+  gone: "Bu xabar topilmadi: javobni admin paneldagi «Xabarlar» boʻlimidan yozing.",
 };
 
 export function registerInbox(bot: Bot, internal: Internal, redact: (e: unknown) => string) {
@@ -46,7 +46,7 @@ export function registerInbox(bot: Bot, internal: Internal, redact: (e: unknown)
       if (text) await ctx.reply(text, { reply_parameters: { message_id: m.message_id } });
     } catch (e) {
       console.error("inbox:", redact(e));
-      await ctx.reply("Xabarni hozir yetkazib bo'lmadi, birozdan keyin qayta yuboring.");
+      await ctx.reply("Xabarni hozir yetkazib boʻlmadi, birozdan keyin qayta yuboring.");
     }
   });
 }

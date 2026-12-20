@@ -93,7 +93,7 @@ export class AdminContentService {
 
   async deleteCourse(actorId: string, id: string) {
     const c = await this.mustExist(this.prisma.course.findUnique({ where: { id }, include: { _count: { select: { topics: true } } } }), "Kurs");
-    if (c._count.topics > 0) throw new ConflictException("Avval kursdagi mavzularni o'chiring");
+    if (c._count.topics > 0) throw new ConflictException("Avval kursdagi mavzularni oʻchiring");
     await this.trash.remove({ kind: "COURSE", id, title: c.title, actorId });
     await this.audit(actorId, "delete", "Course", id, { title: c.title });
     return { ok: true };
@@ -118,7 +118,7 @@ export class AdminContentService {
 
   async deleteTopic(actorId: string, id: string) {
     const t = await this.mustExist(this.prisma.topic.findUnique({ where: { id }, include: { _count: { select: { lessons: true, tests: true } } } }), "Mavzu");
-    if (t._count.lessons > 0 || t._count.tests > 0) throw new ConflictException("Avval mavzudagi darslar va testlarni o'chiring");
+    if (t._count.lessons > 0 || t._count.tests > 0) throw new ConflictException("Avval mavzudagi darslar va testlarni oʻchiring");
     await this.trash.remove({ kind: "TOPIC", id, title: t.title, actorId });
     await this.audit(actorId, "delete", "Topic", id, { title: t.title });
     return { ok: true };
@@ -230,7 +230,7 @@ export class AdminContentService {
   async deleteQuestion(actorId: string, id: string) {
     const qn = await this.mustExist(this.prisma.question.findUnique({ where: { id } }), "Savol");
     const answered = await this.prisma.attemptAnswer.count({ where: { questionId: id } });
-    if (answered > 0) throw new ConflictException("Bu savolga o'quvchilar javob bergan. O'chirish o'rniga testdan olib tashlang.");
+    if (answered > 0) throw new ConflictException("Bu savolga oʻquvchilar javob bergan. Oʻchirish oʻrniga testdan olib tashlang.");
     await this.trash.remove({ kind: "QUESTION", id, title: qn.text.replace(/[#*_`]/g, "").slice(0, 120), actorId });
     await this.audit(actorId, "delete", "Question", id);
     return { ok: true };
@@ -258,7 +258,7 @@ export class AdminContentService {
 
   async deletePassage(actorId: string, id: string) {
     const p = await this.mustExist(this.prisma.passage.findUnique({ where: { id }, include: { _count: { select: { questions: true } } } }), "Matn");
-    if (p._count.questions > 0) throw new ConflictException("Matnga savollar biriktirilgan. Avval ularni boshqa matnga o'tkazing yoki o'chiring.");
+    if (p._count.questions > 0) throw new ConflictException("Matnga savollar biriktirilgan. Avval ularni boshqa matnga oʻtkazing yoki oʻchiring.");
     await this.trash.remove({ kind: "PASSAGE", id, title: p.title ?? p.body.slice(0, 80), actorId });
     await this.audit(actorId, "delete", "Passage", id);
     return { ok: true };
@@ -322,7 +322,7 @@ export class AdminContentService {
 
   async deleteTest(actorId: string, id: string) {
     const t = await this.mustExist(this.prisma.test.findUnique({ where: { id }, include: { _count: { select: { attempts: true } } } }), "Test");
-    if (t._count.attempts > 0) throw new ConflictException("Bu testni o'quvchilar topshirgan. O'chirish o'rniga nashrdan oling.");
+    if (t._count.attempts > 0) throw new ConflictException("Bu testni oʻquvchilar topshirgan. Oʻchirish oʻrniga nashrdan oling.");
     await this.trash.remove({ kind: "TEST", id, title: t.title, actorId });
     await this.audit(actorId, "delete", "Test", id, { title: t.title });
     return { ok: true };
@@ -347,13 +347,13 @@ export class AdminContentService {
     if (d.type === "TOPIC" && !d.topicId) throw new BadRequestException("Mavzu testi uchun mavzuni tanlang");
     if (d.questions) {
       const ids = d.questions.map((q) => q.questionId);
-      if (new Set(ids).size !== ids.length) throw new BadRequestException("Bitta savol testda ikki marta bo'lishi mumkin emas");
+      if (new Set(ids).size !== ids.length) throw new BadRequestException("Bitta savol testda ikki marta boʻlishi mumkin emas");
       const found = await this.prisma.question.count({ where: { id: { in: ids } } });
-      if (found !== ids.length) throw new BadRequestException("Ba'zi savollar topilmadi");
+      if (found !== ids.length) throw new BadRequestException("Baʼzi savollar topilmadi");
     }
     if (d.isPublished) {
       const count = d.questions ? d.questions.length : testId ? await this.prisma.testQuestion.count({ where: { testId } }) : 0;
-      if (count === 0) throw new BadRequestException("Bo'sh testni nashr qilib bo'lmaydi");
+      if (count === 0) throw new BadRequestException("Boʻsh testni nashr qilib boʻlmaydi");
     }
   }
 

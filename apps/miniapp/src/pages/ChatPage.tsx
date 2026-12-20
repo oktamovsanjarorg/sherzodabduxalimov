@@ -58,7 +58,7 @@ export function ChatPage() {
     <FullPage bottom={composer}>
       <div className="mb-4 px-1">
         <h1 className="text-xl font-extrabold">Ustozga yozish</h1>
-        <p className="text-sm text-hint">{chat.data?.teacher ?? "Ustoz"} · javob shu yerga va Telegram'dagi botga keladi</p>
+        <p className="text-sm text-hint">{chat.data?.teacher ?? "Ustoz"} · javob shu yerga va Telegramʼdagi botga keladi</p>
       </div>
       {chat.isPending && <div className="skeleton h-40" />}
       {send.isError && <p className="mb-3 rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger">{send.error.message}</p>}
@@ -67,7 +67,7 @@ export function ChatPage() {
           <MessageCircle className="text-brand" />
           <p className="font-bold">Savolingizni yozing</p>
           <p className="text-sm text-hint">
-            Dars, to'lov yoki farzandingiz haqida — ustoz o'qib, javob beradi. Botga to'g'ridan-to'g'ri yozsangiz ham bo'ladi (rasm, ovozli xabar).
+            Dars, toʻlov yoki farzandingiz haqida — ustoz oʻqib, javob beradi. Botga toʻgʻridan-toʻgʻri yozsangiz ham boʻladi (rasm, ovozli xabar).
           </p>
         </div>
       )}

@@ -161,7 +161,7 @@ export function resultCardImage(t: ExternalTestDetail, row: Row) {
     const f = milliyTotal(row.testScore, row.essayScore);
     // O'rin reytingdagidek: Milliy bo'lsa umumiy ball (esse bilan), aks holda foiz bo'yicha
     const place = leaderboard(t, { limit: null, short: false }).find((r) => r.id === row.id)?.place ?? row.rank;
-    let y = header(ctx, `${t.title} · natija kartasi`, row.student?.name ?? row.name, `${t.participants} qatnashchidan ${place}-o'rin`) + 40;
+    let y = header(ctx, `${t.title} · natija kartasi`, row.student?.name ?? row.name, `${t.participants} qatnashchidan ${place}-oʻrin`) + 40;
     y = tiles(
       ctx,
       y,
@@ -173,26 +173,26 @@ export function resultCardImage(t: ExternalTestDetail, row: Row) {
           ]
         : [
             ["Foiz", `${formatScore(row.percent)}%`],
-            ["To'g'ri", `${row.correct}/${t.questionCount}`],
-            ["O'rin", `${place}`],
+            ["Toʻgʻri", `${row.correct}/${t.questionCount}`],
+            ["Oʻrin", `${place}`],
           ],
     );
     y += 80;
     if (row.sectionScores.length) {
-      text(ctx, "Bo'limlar bo'yicha", PAD, y, `800 30px ${SANS}`, C.ink);
+      text(ctx, "Boʻlimlar boʻyicha", PAD, y, `800 30px ${SANS}`, C.ink);
       y += 56;
       for (const s of row.sectionScores)
-        y = line(ctx, y, `${s.title ?? "Bo'lim"} (${s.correct}/${s.max})`, milliy ? pts(s.points) : `${formatScore(s.percent)}%`);
+        y = line(ctx, y, `${s.title ?? "Boʻlim"} (${s.correct}/${s.max})`, milliy ? pts(s.points) : `${formatScore(s.percent)}%`);
     }
     if (row.testScore != null) {
       y = line(ctx, y, "Test natijasi", formatScore(row.testScore), true);
       const essay = f.essay75 != null && row.essayScore != null ? `${formatScore(f.essay75)} (esse ${formatScore(row.essayScore)}/24)` : "kiritilmagan";
       y = line(ctx, y, "Yozma savodxonlik", essay, true);
-    } else y = line(ctx, y, "To'g'ri · xato · bo'sh", `${row.correct} · ${row.wrong} · ${row.blank}`, true);
+    } else y = line(ctx, y, "Toʻgʻri · xato · boʻsh", `${row.correct} · ${row.wrong} · ${row.blank}`, true);
     const wrong = [...row.answers].flatMap((x, j) => (x === "c" ? [] : [j + 1]));
     if (wrong.length) {
       y += 24;
-      text(ctx, `Xato yoki bo'sh savollar (${wrong.length} ta)`, PAD, y, `800 26px ${SANS}`, C.red);
+      text(ctx, `Xato yoki boʻsh savollar (${wrong.length} ta)`, PAD, y, `800 26px ${SANS}`, C.red);
       ctx.font = `600 26px ${SANS}`;
       for (const l of wrap(ctx, wrong.join(", "), W - PAD * 2, 6)) text(ctx, l, PAD, (y += 42), ctx.font, C.ink3);
     }
@@ -203,7 +203,7 @@ export function resultCardImage(t: ExternalTestDetail, row: Row) {
 /** Telefonda: ulashish oynasi (Telegram'ga to'g'ridan). Kompyuterda: fayl yuklanadi */
 export async function saveImage(canvas: HTMLCanvasElement, fileName: string) {
   const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
-  if (!blob) throw new Error("Rasmni tayyorlab bo'lmadi");
+  if (!blob) throw new Error("Rasmni tayyorlab boʻlmadi");
   const file = new File([blob], fileName, { type: "image/png" });
   if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
     try {

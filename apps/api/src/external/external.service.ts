@@ -1,4 +1,4 @@
-import { Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@onatili/db";
 import {
   type ExternalRasch,
@@ -37,12 +37,14 @@ export class ExternalService {
   async list(): Promise<ExternalTestSummary[]> {
     const tests = await this.prisma.externalTest.findMany({
       orderBy: [{ takenAt: "desc" }, { createdAt: "desc" }],
-      include: { results: { select: { percent: true, studentId: true } } },
+      include: { results: { select: { percent: true, studentId: true, outsider: true } } },
     });
     return tests.map((t) => this.summary(t));
   }
 
-  private summary(t: Prisma.ExternalTestGetPayload<object> & { results: { percent: number; studentId: string | null }[] }): ExternalTestSummary {
+  private summary(
+    t: Prisma.ExternalTestGetPayload<object> & { results: { percent: number; studentId: string | null; outsider: boolean }[] },
+  ): ExternalTestSummary {
     return {
       id: t.id,
       source: t.source,
@@ -52,6 +54,7 @@ export class ExternalService {
       questionCount: t.questionCount,
       participants: t.results.length,
       matched: t.results.filter((r) => r.studentId).length,
+      outsiders: t.results.filter((r) => r.outsider).length,
       avgPercent: avg(t.results.map((r) => r.percent)),
       takenAt: t.takenAt?.toISOString() ?? null,
       importedAt: t.createdAt.toISOString(),
@@ -96,6 +99,7 @@ export class ExternalService {
     let prev = -1;
     return {
       ...this.summary(t),
+      audience: await this.audience(id),
       sections: secMeta,
       rasch: (t.rasch as unknown as ExternalRasch | null) ?? null,
       answerKey: t.answerKey,
@@ -113,6 +117,7 @@ export class ExternalService {
           username: r.username,
           student: r.student ? { id: r.student.id, name: fullName(r.student.user) } : null,
           manualMatch: r.manualMatch,
+          outsider: r.outsider,
           correct: r.correct,
           wrong: r.wrong,
           blank: r.blank,
@@ -132,13 +137,32 @@ export class ExternalService {
     };
   }
 
-  async link(actorId: string, testId: string, resultId: string, studentId: string | null) {
+  /** E'lon qilinganda kimga xabar boradi: hali xabar olmagan o'quvchilar (bloklanmaganlar) va ularning tasdiqlangan ota-onalari */
+  private async audience(testId: string) {
+    const rows = await this.prisma.externalResult.findMany({
+      where: { testId, studentId: { not: null }, notifiedAt: null, student: { user: { isBlocked: false } } },
+      select: { student: { select: { user: { select: { telegramId: true } }, parents: { where: { status: "APPROVED" }, select: { id: true } } } } },
+    });
+    return {
+      students: rows.filter((r) => r.student?.user.telegramId != null).length,
+      parents: rows.reduce((n, r) => n + (r.student?.parents.length ?? 0), 0),
+    };
+  }
+
+  /**
+   * Natijani bog'lash. studentId — o'quvchiga bog'lash; null — bog'lanishni uzish (yana «topilmagan» bo'ladi);
+   * outsider — «ro'yxatda yo'q (begona)»: bazaga qo'shilmaydi, bog'lanmagan sanalmaydi, xabar bormaydi.
+   */
+  async link(actorId: string, testId: string, resultId: string, studentId: string | null, outsider = false) {
     const r = await this.prisma.externalResult.findFirst({ where: { id: resultId, testId } });
     if (!r) throw new NotFoundException("Natija topilmadi");
+    if (outsider && studentId) throw new BadRequestException("Begona odam oʻquvchiga bogʻlanmaydi");
     if (studentId && !(await this.prisma.studentProfile.findUnique({ where: { id: studentId }, select: { id: true } })))
-      throw new NotFoundException("O'quvchi topilmadi");
-    await this.prisma.externalResult.update({ where: { id: resultId }, data: { studentId, manualMatch: true } });
-    await this.prisma.auditLog.create({ data: { actorId, action: "external.link", entity: "ExternalResult", entityId: resultId, meta: { studentId } } });
+      throw new NotFoundException("Oʻquvchi topilmadi");
+    await this.prisma.externalResult.update({ where: { id: resultId }, data: { studentId, outsider, manualMatch: true } });
+    await this.prisma.auditLog.create({
+      data: { actorId, action: "external.link", entity: "ExternalResult", entityId: resultId, meta: { studentId, outsider } },
+    });
     return { ok: true };
   }
 
@@ -181,16 +205,16 @@ export class ExternalService {
       if (s.user.telegramId !== null) {
         await this.notify.sendApp(
           s.user.telegramId,
-          `📊 <b>${title}</b> testi natijangiz tayyor.\nNatijani, xatolaringizni va guruhdagi o'rningizni ilovada ko'ring.`,
+          `📊 <b>${title}</b> testi natijangiz tayyor.\nNatijani, xatolaringizni va guruhdagi oʻrningizni ilovada koʻring.`,
           `/external/${r.id}`,
-          "Natijani ko'rish",
+          "Natijani koʻrish",
         );
         students++;
       }
       for (const p of s.parents) {
         await this.notify.sendApp(
           p.parent.telegramId,
-          `📊 <b>${esc(fullName(s.user))}</b> «${title}» testini topshirdi, natijasi tayyor.\nNatijani ilovada ko'ring.`,
+          `📊 <b>${esc(fullName(s.user))}</b> «${title}» testini topshirdi, natijasi tayyor.\nNatijani ilovada koʻring.`,
           "/",
           "Ilovani ochish",
         );

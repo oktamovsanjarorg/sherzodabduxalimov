@@ -26,7 +26,7 @@ export function ResultView({ result }: { result: AttemptResult }) {
   const m = result.milliy;
   const pct = m ? ((m.total ?? m.test.scaled) / 75) * 100 : result.percent;
   const tone = pct >= 80 ? "text-success" : result.percent >= 50 ? "text-brand" : "text-danger";
-  const verdict = result.percent >= 86 ? "A'lo natija!" : result.percent >= 70 ? "Yaxshi natija" : result.percent >= 50 ? "Yomon emas" : "Mavzuni takrorlang";
+  const verdict = result.percent >= 86 ? "Aʼlo natija!" : result.percent >= 70 ? "Yaxshi natija" : result.percent >= 50 ? "Yomon emas" : "Mavzuni takrorlang";
 
   return (
     <FullPage
@@ -70,7 +70,7 @@ export function ResultView({ result }: { result: AttemptResult }) {
         )}
         {m && <MilliyCard m={m} />}
         <div className="mt-5 grid w-full grid-cols-3 divide-x divide-hint/15">
-          <Stat value={`${result.correctCount}/${result.totalCount}`} label="To'g'ri" />
+          <Stat value={`${result.correctCount}/${result.totalCount}`} label="Toʻgʻri" />
           {m ? (
             <Stat value={m.test.calibrated ? `θ ${fmtPoints(m.test.theta)}` : "—"} label="Qobiliyat (Rasch)" />
           ) : (
@@ -98,7 +98,7 @@ export function ResultView({ result }: { result: AttemptResult }) {
         </div>
       </div>
 
-      {list.length === 0 && <p className="card text-center text-sm text-hint">Xato yo'q 🎉</p>}
+      {list.length === 0 && <p className="card text-center text-sm text-hint">Xato yoʻq 🎉</p>}
       <div className="space-y-3">
         {list.map((q) => (
           <QuestionReview key={q.id} q={q} n={result.questions.indexOf(q) + 1} milliy={!!m} />
@@ -124,7 +124,7 @@ function MilliyCard({ m }: { m: MilliyBreakdown }) {
       {row(
         "Test qismi (Rasch modeli)",
         `${fmtPoints(m.test.scaled)} / 75`,
-        `${m.test.correct} / ${m.test.total} to'g'ri · ` +
+        `${m.test.correct} / ${m.test.total} toʻgʻri · ` +
           (m.test.calibrated
             ? `${m.test.sampleSize} ta natija asosida`
             : `savollar qiyinligi ${RASCH_MIN_SAMPLE} ta natijadan keyin hisobga olinadi (hozir ${m.test.sampleSize} ta)`),
@@ -132,7 +132,7 @@ function MilliyCard({ m }: { m: MilliyBreakdown }) {
       {m.essayPending
         ? row("Yozma ish (esse)", "tekshirilmoqda", "Ustoz baholagach bot orqali xabar keladi")
         : m.essay && row("Yozma ish (esse)", `${fmtPoints(m.essay.scaled)} / 75`, `${fmtPoints(m.essay.score24)} / 24 ball`)}
-      {m.total !== null && row("Umumiy ball", `${fmtPoints(m.total)} / 75`, m.essay ? "Ikki qismning o'rtachasi" : undefined)}
+      {m.total !== null && row("Umumiy ball", `${fmtPoints(m.total)} / 75`, m.essay ? "Ikki qismning oʻrtachasi" : undefined)}
       {m.university &&
         row(
           "Oliygohga kirishda",
@@ -219,7 +219,7 @@ function QuestionReview({ q, n, milliy }: { q: ResultQuestion; n: number; milliy
           )}
           {q.pending && <p className="font-semibold text-brand">Ustoz tekshirmoqda…</p>}
           {q.voice && <VoiceNote voice={q.voice} />}
-          {q.special && <p className="rounded-xl bg-danger/10 px-3 py-2 font-semibold text-danger">{q.special.label}: esse mezon bo'yicha tekshirilmaydi</p>}
+          {q.special && <p className="rounded-xl bg-danger/10 px-3 py-2 font-semibold text-danger">{q.special.label}: esse mezon boʻyicha tekshirilmaydi</p>}
           {q.rubric && q.rubric.length > 0 && (
             <div className="divide-y divide-hint/10 rounded-xl bg-surface px-3">
               {q.rubric.map((c) => (
@@ -250,7 +250,7 @@ function QuestionReview({ q, n, milliy }: { q: ResultQuestion; n: number; milliy
           </p>
           {!q.isCorrect && q.correctText && (
             <p>
-              <span className="text-hint">To'g'ri javob: </span>
+              <span className="text-hint">Toʻgʻri javob: </span>
               <span className="font-bold text-success">{q.correctText}</span>
             </p>
           )}

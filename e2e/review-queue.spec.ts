@@ -36,9 +36,9 @@ for (const width of [390, 1440]) {
     const page = await ctx.newPage();
     const inbox = page.locator("section.card").first();
     await page.goto(`${ADMIN}/students`);
-    await page.getByRole("button", { name: /Ko'rib chiqish kerak/ }).click();
+    await page.getByRole("button", { name: /Koʻrib chiqish kerak/ }).click();
     await expect(page.getByRole("tab", { name: /Faol/ })).toBeVisible();
-    await expect(page.getByRole("tab", { name: /Eski so'rovlar/ })).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Eski soʻrovlar/ })).toBeVisible();
     for (const n of names) await expect(inbox.getByText(`E2E ${n}`).first()).toBeVisible();
 
     await page.getByLabel(`E2E ${names[0]} ni tanlash`).check();

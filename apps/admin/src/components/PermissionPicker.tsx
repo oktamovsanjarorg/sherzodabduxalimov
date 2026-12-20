@@ -59,7 +59,7 @@ export function PermissionPicker({ value, onChange }: { value: Permission[]; onC
 
 /** Ro'yxatda qisqa ko'rinish: nechta ruxsat va nomlari */
 export function PermissionSummary({ value }: { value: Permission[] }) {
-  if (!value.length) return <p className="text-xs font-semibold text-amber-700">Ruxsat yo'q: faqat «Bugun» sahifasi</p>;
+  if (!value.length) return <p className="text-xs font-semibold text-amber-700">Ruxsat yoʻq: faqat «Bugun» sahifasi</p>;
   return (
     <div className="flex flex-wrap gap-1">
       {value.map((p) => (

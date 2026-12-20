@@ -111,7 +111,7 @@ export class AttemptsService {
     if (!q) throw new BadRequestException("Savol bu testga tegishli emas");
     const validIds = new Set(q.options.map((o) => o.id));
     const optionIds = [...new Set(body.optionIds)];
-    if (optionIds.some((id) => !validIds.has(id))) throw new BadRequestException("Noto'g'ri variant");
+    if (optionIds.some((id) => !validIds.has(id))) throw new BadRequestException("Notoʻgʻri variant");
     if (q.type === "SINGLE" && optionIds.length > 1) throw new BadRequestException("Faqat bitta variant tanlanadi");
 
     const isText = q.type === "TEXT" || q.type === "ESSAY";
@@ -213,7 +213,7 @@ export class AttemptsService {
             ...("special" in g && g.special
               ? {
                   special: g.special,
-                  reviewComment: `${ESSAY_SPECIAL[g.special].label}: esse tekshirilmaydi (mezon bo'yicha ${ESSAY_SPECIAL[g.special].score} ball)`,
+                  reviewComment: `${ESSAY_SPECIAL[g.special].label}: esse tekshirilmaydi (mezon boʻyicha ${ESSAY_SPECIAL[g.special].score} ball)`,
                 }
               : {}),
           },

@@ -73,7 +73,7 @@ function GroupHeader({ group, refresh, onDeleted }: { group: AdminGroup; refresh
     onSuccess: () => {
       onDeleted();
       refresh();
-      toast("Guruh o'chirildi. Korzinkadan 30 kun ichida tiklash mumkin");
+      toast("Guruh oʻchirildi. Oʻchirilganlardan 30 kun ichida tiklash mumkin");
     },
     onError: (e) => toast(errMsg(e), "error"),
   });
@@ -101,7 +101,7 @@ function GroupHeader({ group, refresh, onDeleted }: { group: AdminGroup; refresh
       <button className="btn-secondary btn-sm" onClick={() => toggle.mutate()} disabled={toggle.isPending}>
         {group.isActive ? "Faolsizlantirish" : "Faollashtirish"}
       </button>
-      <ConfirmButton onConfirm={() => del.mutate()} label="O'chirilsinmi?">
+      <ConfirmButton onConfirm={() => del.mutate()} label="Oʻchirilsinmi?">
         <Trash2 size={14} />
       </ConfirmButton>
     </div>

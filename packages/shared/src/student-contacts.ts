@@ -21,7 +21,7 @@ export const studentContactInput = z.object({
     .string()
     .trim()
     .max(30)
-    .refine((v) => v.replace(/\D/g, "").length >= 9, "Ota-ona raqamini to'liq yozing (masalan, 90 123 45 67)"),
+    .refine((v) => v.replace(/\D/g, "").length >= 9, "Ota-ona raqamini toʻliq yozing (masalan, 90 123 45 67)"),
 });
 export type StudentContactInput = z.infer<typeof studentContactInput>;
 
@@ -35,7 +35,7 @@ export const contactsPreviewInput = z
     /** Faqat shu guruhdan qidirish (bir xil ismlar kamayadi) */
     groupId: z.string().max(40).nullish(),
   })
-  .refine((d) => d.file || d.text?.trim(), { message: "Ro'yxat bo'sh" });
+  .refine((d) => d.file || d.text?.trim(), { message: "Roʻyxat boʻsh" });
 export type ContactsPreviewInput = z.infer<typeof contactsPreviewInput>;
 
 export const contactsBulkInput = z.object({

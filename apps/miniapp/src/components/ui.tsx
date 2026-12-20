@@ -33,7 +33,7 @@ export function ComingSoon({ title }: { title: string }) {
   return (
     <div className="card flex flex-col items-center gap-1 py-10 text-center">
       <p className="font-bold">{title}</p>
-      <p className="text-sm text-hint">Tez orada qo'shiladi</p>
+      <p className="text-sm text-hint">Tez orada qoʻshiladi</p>
     </div>
   );
 }

@@ -27,15 +27,15 @@ function ProviderCard({ p }: { p: AiProviderView }) {
         {p.balanceSource === "live"
           ? "Hisobdan, hozir"
           : p.balanceSource === "estimate"
-            ? "Taxminiy: siz kiritgan qoldiq + to'ldirish − sarf"
+            ? "Taxminiy: siz kiritgan qoldiq + toʻldirish − sarf"
             : SELF_REPORTED.has(p.provider)
-              ? "Hisobdan olib bo'lmadi"
+              ? "Hisobdan olib boʻlmadi"
               : "OpenAI va Gemini qoldiqni dasturga aytmaydi"}
       </p>
       {!SELF_REPORTED.has(p.provider) && <BalanceInput provider={p.provider} empty={p.balance === null} />}
       {p.daysLeft !== null && (
         <p className={`mt-1 flex items-center gap-1 text-xs font-semibold ${low ? "text-red-700" : "text-ink-2"}`}>
-          {low && <AlertTriangle size={13} />} Shu sur'atda ~{p.daysLeft} kunga yetadi
+          {low && <AlertTriangle size={13} />} Shu surʼatda ~{p.daysLeft} kunga yetadi
         </p>
       )}
       <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
@@ -53,8 +53,8 @@ function ProviderCard({ p }: { p: AiProviderView }) {
         ))}
       </dl>
       <p className="mt-2 text-[11px] text-ink-4">
-        {p.costSource === "real" ? "Sarf OpenAI hisobidan (haqiqiy)" : "Sarf tokenlardan (taxminiy)"} · 30 kunda {p.requests30} ta so'rov
-        {p.real30 !== null && p.provider === "deepseek" ? ` · qoldiq bo'yicha haqiqiy sarf ${usd(p.real30)}` : ""}
+        {p.costSource === "real" ? "Sarf OpenAI hisobidan (haqiqiy)" : "Sarf tokenlardan (taxminiy)"} · 30 kunda {p.requests30} ta soʻrov
+        {p.real30 !== null && p.provider === "deepseek" ? ` · qoldiq boʻyicha haqiqiy sarf ${usd(p.real30)}` : ""}
       </p>
     </div>
   );
@@ -80,7 +80,7 @@ function Daily({ days }: { days: AiDay[] }) {
         {days.map((d) => (
           <div
             key={d.day}
-            title={`${d.day.slice(8)}.${d.day.slice(5, 7)}: ${usd(total(d))} · ${d.requests} ta so'rov\n${AI_PROVIDERS.filter((p) => d.usd[p])
+            title={`${d.day.slice(8)}.${d.day.slice(5, 7)}: ${usd(total(d))} · ${d.requests} ta soʻrov\n${AI_PROVIDERS.filter((p) => d.usd[p])
               .map((p) => `${AI_PROVIDER_LABELS[p]}: ${usd(d.usd[p])}`)
               .join("\n")}`}
             className="flex h-full min-w-0 flex-1 flex-col-reverse gap-[2px] hover:opacity-80"
@@ -112,7 +112,7 @@ function Models({ f }: { f: AiFinance }) {
         <thead className="text-left text-xs text-ink-3">
           <tr>
             <th className="py-1 font-semibold">Model</th>
-            <th className="font-semibold">So'rov</th>
+            <th className="font-semibold">Soʻrov</th>
             <th className="font-semibold">Kirish / kesh / chiqish token</th>
             <th className="text-right font-semibold">Sarf</th>
           </tr>
@@ -125,7 +125,7 @@ function Models({ f }: { f: AiFinance }) {
               <td className="tabular-nums text-ink-2">
                 {n(m.inputTokens)} / {n(m.cachedTokens)} / {n(m.outputTokens)}
               </td>
-              <td className="text-right font-bold tabular-nums">{m.usd === null ? <Badge tone="amber">narx yo'q</Badge> : usd(m.usd)}</td>
+              <td className="text-right font-bold tabular-nums">{m.usd === null ? <Badge tone="amber">narx yoʻq</Badge> : usd(m.usd)}</td>
             </tr>
           ))}
         </tbody>
@@ -153,9 +153,9 @@ export function AiPanel() {
       <Models f={f} />
       <AiSettings f={f} />
       <p className="text-xs text-ink-4">
-        Sarf har bir AI so'rovining tokenlaridan va pastdagi narxlardan hisoblanadi (taxminiy).
+        Sarf har bir AI soʻrovining tokenlaridan va pastdagi narxlardan hisoblanadi (taxminiy).
         {f.trackingSince ? ` Yozish ${new Date(f.trackingSince).toLocaleDateString("uz")} dan boshlangan.` : " Yozish shu yangilanishdan boshlanadi."} DeepSeek
-        qoldig'i (ulangan bo'lsa) to'g'ridan-to'g'ri hisobdan olinadi; OpenAI va Gemini qoldiqni API orqali aytmaydi.
+        qoldigʻi (ulangan boʻlsa) toʻgʻridan-toʻgʻri hisobdan olinadi; OpenAI va Gemini qoldiqni API orqali aytmaydi.
       </p>
     </div>
   );

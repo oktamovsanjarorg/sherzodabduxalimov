@@ -1,18 +1,3 @@
-import { Outlet } from "react-router-dom";
-import { BottomNav, STUDENT_TABS, type NavTab } from "./BottomNav";
-
-export function AppLayout({ tabs = STUDENT_TABS }: { tabs?: NavTab[] }) {
-  return (
-    <div className="flex min-h-full flex-col">
-      <SafeTopBar />
-      <main className="flex-1 px-4 pb-28 pt-[calc(theme(spacing.safe-top)+16px)]">
-        <Outlet />
-      </main>
-      <BottomNav tabs={tabs} />
-    </div>
-  );
-}
-
 /**
  * Telegram to'liq ekran rejimida tizim paneli va "Yopish / ⋮" tugmalari sahifa ustida turadi.
  * Shu balandlikdagi xira fon scroll qilingan kontent ular ostidan ko'rinmasligini ta'minlaydi.

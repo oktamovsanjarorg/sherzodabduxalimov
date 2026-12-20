@@ -35,7 +35,7 @@ export class ExternalImportService {
     try {
       parsed = parseTestMatrix(d.content);
     } catch (e) {
-      throw new BadRequestException(e instanceof Error ? e.message : "Faylni o'qib bo'lmadi");
+      throw new BadRequestException(e instanceof Error ? e.message : "Faylni oʻqib boʻlmadi");
     }
     // "test-K7P2QX-matritsa.csv" -> K7P2QX; bo'lmasa fayl nomi
     const code = /test-([A-Z0-9]{4,12})/i.exec(d.fileName)?.[1]?.toUpperCase() ?? d.fileName.replace(/\.[^.]+$/, "").slice(0, 60);
@@ -58,7 +58,7 @@ export class ExternalImportService {
     try {
       p = parseOmrExport(d.content, date);
     } catch (e) {
-      throw new BadRequestException(e instanceof Error ? e.message : "Faylni o'qib bo'lmadi");
+      throw new BadRequestException(e instanceof Error ? e.message : "Faylni oʻqib boʻlmadi");
     }
     const rasch = p.milliy ? gradeMilliy(p.rows) : null;
     const code = d.fileName.replace(/\.[^.]+$/, "").slice(0, 60);
@@ -116,7 +116,7 @@ export class ExternalImportService {
 
   /** Qayta import: natijalar yangilanadi; esse va qo'lda bog'langan o'quvchi saqlanadi; ustoz o'zgartirgan kalit tozalanadi (fayl asosiy) */
   async save(actorId: string, input: ExternalTestInput, targetId?: string | null): Promise<{ id: string; created: number; updated: number; matched: number }> {
-    if (!input.rows.length) throw new BadRequestException("Testda hali natija yo'q");
+    if (!input.rows.length) throw new BadRequestException("Testda hali natija yoʻq");
     const match = await this.matcher();
     const test = await this.upsertTest(actorId, input, await this.targetOf(input, targetId));
     const prevOf = await this.previous(test.id, new Set(input.rows.map((r) => r.key)));

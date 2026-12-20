@@ -21,7 +21,7 @@ export function StudentParents({ s }: { s: StudentDetail }) {
     mutationFn: (a: { kind: "approve" | "reject" | "delete"; id: string; reason?: string }) =>
       a.kind === "approve" ? api.approveParent(a.id) : a.kind === "reject" ? api.rejectParent(a.id, a.reason ?? "") : api.deleteParentLink(a.id),
     onSuccess: (_r, a) => {
-      toast(a.kind === "approve" ? "Tasdiqlandi" : a.kind === "reject" ? "Bekor qilindi" : "O'chirildi");
+      toast(a.kind === "approve" ? "Tasdiqlandi" : a.kind === "reject" ? "Bekor qilindi" : "Oʻchirildi");
       setRejecting(null);
       setReason("");
       refresh();
@@ -69,7 +69,7 @@ export function StudentParents({ s }: { s: StudentDetail }) {
                     {p.status === "APPROVED" ? "Tasdiqni bekor qilish" : "Rad etish"}
                   </button>
                 )}
-                <ConfirmButton label="Ulanish o'chirilsinmi?" onConfirm={() => act.mutate({ kind: "delete", id: p.id })}>
+                <ConfirmButton label="Ulanish oʻchirilsinmi?" onConfirm={() => act.mutate({ kind: "delete", id: p.id })}>
                   <Trash2 size={13} />
                 </ConfirmButton>
               </div>
@@ -79,7 +79,7 @@ export function StudentParents({ s }: { s: StudentDetail }) {
                     aria-label="Rad etish sababi"
                     className="input h-10 min-w-0 flex-1 sm:h-9"
                     autoFocus
-                    placeholder="Sabab (o'quvchiga boradi)"
+                    placeholder="Sabab (oʻquvchiga boradi)"
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
                   />

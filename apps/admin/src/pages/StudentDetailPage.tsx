@@ -1,3 +1,5 @@
+import { LoadFailed } from "../components/LoadFailed";
+import { R } from "../lib/routes";
 import type { StudentDetail } from "@onatili/shared";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Pencil, Phone } from "lucide-react";
@@ -10,7 +12,7 @@ import { StudentParents } from "../components/student/Parents";
 import { StudentActivity, StudentAttendance, StudentResults } from "../components/student/Records";
 import { StudentSettings } from "../components/student/Settings";
 import { Badge, Avatar } from "../components/ui";
-import { LogoLoader } from "../components/LogoLoader";
+import { LogoLoader } from "@onatili/ui/loader";
 import { api, errMsg } from "../lib/api";
 
 /**
@@ -22,7 +24,7 @@ export function StudentDetailPage() {
   const [params, setParams] = useSearchParams();
   const q = useQuery({ queryKey: ["student", id], queryFn: () => api.student(id) });
   if (q.isPending) return <LogoLoader small className="py-24" />;
-  if (q.isError) return <p className="text-sm text-red-600">{errMsg(q.error)}</p>;
+  if (q.isError) return <LoadFailed text={errMsg(q.error)} to={R.students} label="Oʻquvchilar roʻyxatiga qaytish" />;
   const s = q.data;
   const tabs = tabsOf(s);
   const tab = tabs.find((t) => t.id === params.get("tab"))?.id ?? "overview";
@@ -36,7 +38,7 @@ export function StudentDetailPage() {
         to={s.group ? `/students?group=${s.group.id}` : "/students"}
         className="tap inline-flex items-center gap-1 text-sm font-semibold text-ink-3 hover:text-ink"
       >
-        <ArrowLeft size={16} /> O'quvchilar
+        <ArrowLeft size={16} /> Oʻquvchilar
       </Link>
       <Header s={s} />
       <Tabs tabs={tabs} tab={tab} open={open} />
@@ -61,7 +63,7 @@ function Tabs({ tabs, tab, open }: { tabs: Tab[]; tab: StudentTab; open: (t: Stu
     if (nav.current && el) nav.current.scrollLeft = Math.max(0, el.offsetLeft - 16);
   }, [tab]);
   return (
-    <nav ref={nav} className="no-scrollbar hscroll -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0" aria-label="O'quvchi bo'limlari">
+    <nav ref={nav} className="no-scrollbar hscroll -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0" aria-label="Oʻquvchi boʻlimlari">
       <div className="flex w-max gap-1 rounded-xl bg-surface-3 p-1 sm:w-auto">
         {tabs.map((t) => (
           <button
@@ -86,7 +88,7 @@ function tabsOf(s: StudentDetail): Tab[] {
     { id: "overview", label: "Umumiy" },
     { id: "results", label: "Natijalar" },
     { id: "attendance", label: "Davomat", alert: s.attendance30.absent >= 3 },
-    ...(s.billing ? [{ id: "billing" as const, label: "To'lov", alert: unpaid }] : []),
+    ...(s.billing ? [{ id: "billing" as const, label: "Toʻlov", alert: unpaid }] : []),
     { id: "parents", label: "Ota-ona", alert: s.parents.pending > 0 },
     { id: "activity", label: "Faollik" },
     { id: "settings", label: "Sozlamalar", alert: !!s.group && !s.startedOn },
@@ -106,7 +108,7 @@ function Header({ s }: { s: StudentDetail }) {
               <Phone size={14} /> {s.phone}
             </a>
           ) : (
-            <span>telefon yo'q</span>
+            <span>telefon yoʻq</span>
           )}
           {s.username && <span>@{s.username}</span>}
         </p>

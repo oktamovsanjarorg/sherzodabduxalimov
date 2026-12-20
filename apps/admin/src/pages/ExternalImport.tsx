@@ -8,7 +8,7 @@ import { fmtDate } from "../lib/format";
 import { useToast } from "../lib/toast";
 
 type Picked = { fileName: string; base64: string };
-const HOW = { username: "username", name: "ism bo'yicha" } as const;
+const HOW = { username: "username", name: "ism boʻyicha" } as const;
 const ACCEPT = ".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 /** Faylni base64 ga (Excel ham, CSV ham: server formatni ichidan tekshiradi) */
@@ -23,9 +23,9 @@ async function fileBase64(f: File) {
 function TargetSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const list = useQuery({ queryKey: ["external"], queryFn: api.externalTests });
   return (
-    <Field label="Qaysi testga" hint="Fayl nomi boshqacha bo'lsa ham, tanlangan test yangilanadi: esse ballari yo'qolmaydi.">
+    <Field label="Qaysi testga" hint="Fayl nomi boshqacha boʻlsa ham, tanlangan test yangilanadi: esse ballari yoʻqolmaydi.">
       <select className="input" value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">Yangi test (yoki fayl nomi bir xil bo'lsa o'sha test)</option>
+        <option value="">Yangi test (yoki fayl nomi bir xil boʻlsa oʻsha test)</option>
         {list.data?.tests.map((x) => (
           <option key={x.id} value={x.id}>
             {x.title} · {fmtDate(x.importedAt)}
@@ -55,7 +55,7 @@ export function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: 
   const save = useMutation({
     mutationFn: (f: Picked) => api.externalCsvImport({ ...f, title: title || null, targetId: targetId || undefined }),
     onSuccess: (r) => {
-      toast(`Import qilindi: ${r.matched} ta o'quvchi topildi. «E'lon qilish»gacha o'quvchilar ko'rmaydi`);
+      toast(`Import qilindi: ${r.matched} ta oʻquvchi topildi. «Eʼlon qilish»gacha oʻquvchilar koʻrmaydi`);
       qc.invalidateQueries({ queryKey: ["external"] });
       onClose();
       onDone(r.id);
@@ -109,7 +109,7 @@ export function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: 
           <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{bad}</p>
         ) : (
           <p className="text-xs text-ink-3">
-            Qabul qilinadi: CSV va Excel (.xlsx). PDF yoki Word bo'lsa, skaner dasturidan CSV yoki Excel qilib eksport qiling.
+            Qabul qilinadi: CSV va Excel (.xlsx). PDF yoki Word boʻlsa, skaner dasturidan CSV yoki Excel qilib eksport qiling.
           </p>
         )}
         <TargetSelect
@@ -121,7 +121,7 @@ export function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: 
         />
         <Field
           label="Test nomi"
-          hint="Ikki xil fayl qabul qilinadi: skaner eksporti (Q 1 Marks… va «Sertifikat» bo'limlari bilan: Milliy sertifikat bali va darajasi hisoblanadi) yoki natijalar saytidagi «Matritsa (CSV)» (faqat to'g'ri/xato). Bo'sh qoldirsangiz, nom fayldan olinadi."
+          hint="Ikki xil fayl qabul qilinadi: skaner eksporti (Q 1 Marks… va «Sertifikat» boʻlimlari bilan: Milliy sertifikat bali va darajasi hisoblanadi) yoki natijalar saytidagi «Matritsa (CSV)» (faqat toʻgʻri/xato). Boʻsh qoldirsangiz, nom fayldan olinadi."
         >
           <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Masalan: Mock #3, 15-noyabr" />
         </Field>
@@ -136,17 +136,17 @@ export function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: 
             </p>
             {preview.test.sections.length > 0 && (
               <p className="mt-1 text-ink-3">
-                Bo'limlar: {preview.test.sections.map((s) => `${s.title} (${s.toQ - s.fromQ + 1} katak)`).join(", ")}. Ball Milliy sertifikat shkalasida (Rasch,
+                Boʻlimlar: {preview.test.sections.map((s) => `${s.title} (${s.toQ - s.fromQ + 1} katak)`).join(", ")}. Ball Milliy sertifikat shkalasida (Rasch,
                 75 dan)
                 {preview.test.participants < RASCH_MIN_SAMPLE
                   ? `: qatnashchi ${RASCH_MIN_SAMPLE} tadan kam, shuning uchun savollar qiyinligi hisobga olinmaydi`
                   : ""}
-                ; esse bu faylda yo'q, daraja faqat test qismidan.
+                ; esse bu faylda yoʻq, daraja faqat test qismidan.
               </p>
             )}
             {preview.test.target && (
               <p className="mt-1 text-ink-3">
-                «{preview.test.target.title}» yangilanadi: kiritilgan esse ballari va qo'lda bog'laganlaringiz saqlanadi; ilovada o'zgartirilgan kalit
+                «{preview.test.target.title}» yangilanadi: kiritilgan esse ballari va qoʻlda bogʻlaganlaringiz saqlanadi; ilovada oʻzgartirilgan kalit
                 tozalanadi (fayldagi kalit olinadi).
               </p>
             )}

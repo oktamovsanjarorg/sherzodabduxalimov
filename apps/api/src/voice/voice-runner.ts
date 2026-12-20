@@ -108,7 +108,7 @@ export async function processVoice(prisma: PrismaClient, mediaDir: string, voice
     about = r ? `«${esc(r.test.title)}» testidagi esse` : "esse";
   }
   if (chatId !== null) {
-    const r = await send(chatId, await readFile(abs(ogg)), `🎙 <b>Ustozning ovozli izohi</b>\n${about} bo'yicha`, durationSec);
+    const r = await send(chatId, await readFile(abs(ogg)), `🎙 <b>Ustozning ovozli izohi</b>\n${about} boʻyicha`, durationSec);
     if (r.ok) await prisma.voiceNote.update({ where: { id: v.id }, data: { sentAt: new Date() } });
     // 403/400: o'quvchi botni bloklagan — izoh baribir ilovada turadi
     else if (r.status !== 403 && r.status !== 400) throw new Error(`Telegram ${r.status}: ${r.description ?? ""}`);

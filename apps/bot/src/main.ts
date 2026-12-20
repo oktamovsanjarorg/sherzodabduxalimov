@@ -61,20 +61,20 @@ bot.command("start", async (ctx) => {
       ({ status } = await internal<{ status: string }>("parent-pending", { from: fromOf(ctx.from), code: m[1] }));
     } catch (e) {
       console.error("parent-pending:", redact(e));
-      await ctx.reply("Hozir ulab bo'lmadi, birozdan keyin havolani qayta oching.");
+      await ctx.reply("Hozir ulab boʻlmadi, birozdan keyin havolani qayta oching.");
       return;
     }
     if (status === "self") {
-      await ctx.reply("Bu sizning shaxsiy havolangiz. Uni ota-onangizga yuboring: ular bosib, o'z raqamini ulashadi.", { reply_markup: openAppKeyboard() });
+      await ctx.reply("Bu sizning shaxsiy havolangiz. Uni ota-onangizga yuboring: ular bosib, oʻz raqamini ulashadi.", { reply_markup: openAppKeyboard() });
       return;
     }
     if (status !== "ok") {
-      await ctx.reply("Havola noto'g'ri yoki eskirgan. Farzandingizdan havolani qayta yuborishini so'rang.");
+      await ctx.reply("Havola notoʻgʻri yoki eskirgan. Farzandingizdan havolani qayta yuborishini soʻrang.");
       return;
     }
     await ctx.reply(
       "Assalomu alaykum! 👋\n\nFarzandingiz sizni ota-onasi sifatida ulamoqchi. Ulangandan keyin farzandingizning darsdagi davomati haqidagi xabarlar shu yerga keladi.\n\n" +
-        "Tasdiqlash uchun pastdagi tugma orqali <b>o'z telefon raqamingizni</b> ulashing. Ustoz yoki yordamchi raqamingizni tekshirib tasdiqlaydi.",
+        "Tasdiqlash uchun pastdagi tugma orqali <b>oʻz telefon raqamingizni</b> ulashing. Ustoz yoki yordamchi raqamingizni tekshirib tasdiqlaydi.",
       { parse_mode: "HTML", reply_markup: contactKeyboard("📱 Raqamni ulashish") },
     );
     return;
@@ -87,15 +87,15 @@ bot.command("start", async (ctx) => {
       const r = await internal<{ status: string; name?: string; groupName?: string }>("claim-student", { code: sm[1], from: fromOf(ctx.from) });
       const msg: Record<string, string> = {
         claimed: `✅ Xush kelibsiz, <b>${esc(r.name ?? "")}</b>!${r.groupName ? ` Siz <b>${esc(r.groupName)}</b> guruhidasiz.` : ""}\n\nIlovani oching: darslar, testlar va natijalaringiz shu yerda.`,
-        used: "Bu havola boshqa Telegram hisobiga bog'langan. Xato bo'lsa, ustozga yozing.",
-        staff: "Siz xodimsiz: bu havola o'quvchi uchun.",
-        parent: "Siz ota-ona sifatida ulangansiz: bu havola o'quvchi uchun. Uni farzandingizga yuboring.",
-        invalid: "Havola eskirgan. Ustozdan yangisini so'rang.",
+        used: "Bu havola boshqa Telegram hisobiga bogʻlangan. Xato boʻlsa, ustozga yozing.",
+        staff: "Siz xodimsiz: bu havola oʻquvchi uchun.",
+        parent: "Siz ota-ona sifatida ulangansiz: bu havola oʻquvchi uchun. Uni farzandingizga yuboring.",
+        invalid: "Havola eskirgan. Ustozdan yangisini soʻrang.",
       };
       await ctx.reply(msg[r.status] ?? msg.invalid, { parse_mode: "HTML", reply_markup: r.status === "claimed" ? openAppKeyboard() : undefined });
     } catch (e) {
       console.error("claim-student:", redact(e));
-      await ctx.reply("Hozir bog'lab bo'lmadi, birozdan keyin havolani qayta bosing.");
+      await ctx.reply("Hozir bogʻlab boʻlmadi, birozdan keyin havolani qayta bosing.");
     }
     return;
   }
@@ -128,15 +128,15 @@ bot.command("start", async (ctx) => {
   const name = ctx.from?.first_name ?? "";
   if (visit.role === "PARENT") {
     await ctx.reply(
-      `Assalomu alaykum, ${esc(name)}!\n\nFarzandingizning davomati, test va esse natijalari, to'lovlari — ilovada.\n\n` +
-        "💬 Ustozga savolingiz bo'lsa, shu yerga yozing (matn, rasm yoki ovozli xabar): xabaringiz ustozga yetadi, javob shu chatga keladi.",
+      `Assalomu alaykum, ${esc(name)}!\n\nFarzandingizning davomati, test va esse natijalari, toʻlovlari — ilovada.\n\n` +
+        "💬 Ustozga savolingiz boʻlsa, shu yerga yozing (matn, rasm yoki ovozli xabar): xabaringiz ustozga yetadi, javob shu chatga keladi.",
       { parse_mode: "HTML", reply_markup: new InlineKeyboard().webApp("👨‍👩‍👦 Farzandim", miniAppUrl) },
     );
     return;
   }
   await ctx.reply(
     `Assalomu alaykum, ${name}!\n\n` +
-      "Ona tili va adabiyot bo'yicha darslar, mavzulashtirilgan testlar va milliy sertifikat " +
+      "Ona tili va adabiyot boʻyicha darslar, mavzulashtirilgan testlar va milliy sertifikat " +
       "formatidagi mock imtihonlar shu yerda.\n\nBoshlash uchun pastdagi tugmani bosing 👇",
     { reply_markup: openAppKeyboard() },
   );
@@ -156,7 +156,7 @@ bot.command("admin", async (ctx) => {
     });
   } catch (e) {
     console.error("admin link:", redact(e));
-    await ctx.reply("Hozir havola yaratib bo'lmadi, birozdan keyin urinib ko'ring.");
+    await ctx.reply("Hozir havola yaratib boʻlmadi, birozdan keyin urinib koʻring.");
   }
 });
 
@@ -167,13 +167,13 @@ bot.on("message:contact", async (ctx) => {
   const done = { reply_markup: { remove_keyboard: true as const } };
   // Faqat o'z kontakti: boshqaning kontaktini forward qilish qabul qilinmaydi
   if (!c.user_id || c.user_id !== from.id) {
-    await ctx.reply("Iltimos, boshqa odamning kontaktini emas, pastdagi tugma orqali o'z raqamingizni ulashing.");
+    await ctx.reply("Iltimos, boshqa odamning kontaktini emas, pastdagi tugma orqali oʻz raqamingizni ulashing.");
     return;
   }
   try {
     const pending = await internal<{ code: string | null; expired?: boolean }>("parent-pending/take", { telegramId: from.id });
     if (pending.expired) {
-      await ctx.reply("Havola muddati o'tgan (24 soat). Farzandingizdan havolani qayta yuborishini so'rang va uni qaytadan oching.", done);
+      await ctx.reply("Havola muddati oʻtgan (24 soat). Farzandingizdan havolani qayta yuborishini soʻrang va uni qaytadan oching.", done);
       return;
     }
     if (pending.code) {
@@ -183,17 +183,17 @@ bot.on("message:contact", async (ctx) => {
         contact: { phone_number: c.phone_number, user_id: c.user_id },
       });
       const msg: Record<string, string> = {
-        created: `✅ So'rov yuborildi. Siz <b>${esc(r.studentName ?? "")}</b>ning ota-onasi sifatida ulanyapsiz.
+        created: `✅ Soʻrov yuborildi. Siz <b>${esc(r.studentName ?? "")}</b>ning ota-onasi sifatida ulanyapsiz.
 
 Ustoz yoki yordamchi tasdiqlagach, sizga xabar keladi.`,
         exists:
-          r.linkStatus === "APPROVED" ? "Siz allaqachon ulangansiz va tasdiqlangansiz ✅" : "So'rovingiz allaqachon yuborilgan, tasdiqlanishini kuting ⏳",
-        invalid_code: "Havola noto'g'ri yoki eskirgan. Farzandingizdan havolani qayta yuborishini so'rang.",
-        self: "Bu sizning shaxsiy havolangiz. Uni ota-onangizga yuboring: o'zingizni ulab bo'lmaydi.",
-        limit: "Bu o'quvchiga allaqachon 2 ta ota-ona ulangan.",
-        rejected_before: "Avvalgi so'rovingiz rad etilgan. Savollar bo'lsa, ustozga murojaat qiling.",
-        not_own_contact: "Iltimos, o'z raqamingizni ulashing.",
-        is_student: "Siz o'quvchi sifatida ro'yxatdasiz, shuning uchun ota-ona bo'la olmaysiz. Bu havolani ota-onangizga yuboring.",
+          r.linkStatus === "APPROVED" ? "Siz allaqachon ulangansiz va tasdiqlangansiz ✅" : "Soʻrovingiz allaqachon yuborilgan, tasdiqlanishini kuting ⏳",
+        invalid_code: "Havola notoʻgʻri yoki eskirgan. Farzandingizdan havolani qayta yuborishini soʻrang.",
+        self: "Bu sizning shaxsiy havolangiz. Uni ota-onangizga yuboring: oʻzingizni ulab boʻlmaydi.",
+        limit: "Bu oʻquvchiga allaqachon 2 ta ota-ona ulangan.",
+        rejected_before: "Avvalgi soʻrovingiz rad etilgan. Savollar boʻlsa, ustozga murojaat qiling.",
+        not_own_contact: "Iltimos, oʻz raqamingizni ulashing.",
+        is_student: "Siz oʻquvchi sifatida roʻyxatdasiz, shuning uchun ota-ona boʻla olmaysiz. Bu havolani ota-onangizga yuboring.",
       };
       await ctx.reply(msg[r.status] ?? "Xatolik yuz berdi", { parse_mode: "HTML", ...done });
       return;
@@ -202,14 +202,14 @@ Ustoz yoki yordamchi tasdiqlagach, sizga xabar keladi.`,
     const ok = r.status === "saved" || r.status === "merged";
     const text =
       r.status === "merged"
-        ? "✅ Raqamingiz saqlandi. Ustoz sizni ro'yxatga kiritgan ekan: guruhingiz, davomat va to'lovlaringiz hisobingizga bog'landi. Ilovaga qaytishingiz mumkin."
+        ? "✅ Raqamingiz saqlandi. Ustoz sizni roʻyxatga kiritgan ekan: guruhingiz, davomat va toʻlovlaringiz hisobingizga bogʻlandi. Ilovaga qaytishingiz mumkin."
         : ok
           ? "✅ Raqamingiz saqlandi. Ilovaga qaytishingiz mumkin."
-          : "Iltimos, o'z raqamingizni ulashing.";
+          : "Iltimos, oʻz raqamingizni ulashing.";
     await ctx.reply(text, { ...done, ...(ok ? { reply_markup: openAppKeyboard() } : {}) });
   } catch (e) {
     console.error("contact:", redact(e));
-    await ctx.reply("Hozir saqlab bo'lmadi, birozdan keyin qayta urinib ko'ring.", done);
+    await ctx.reply("Hozir saqlab boʻlmadi, birozdan keyin qayta urinib koʻring.", done);
   }
 });
 
@@ -231,8 +231,8 @@ async function saveName(ctx: Context, firstName: string, lastName: string) {
   }
   nameFlow.delete(from.id);
   const text: Record<string, string> = {
-    saved: `✅ Rahmat, <b>${esc(r.name ?? "")}</b>! Ustoz sizni ro'yxatga qo'shadi.\n\nIlovani ochishingiz mumkin: darslar, testlar va natijalaringiz shu yerda.`,
-    locked: `Ismingiz allaqachon saqlangan: <b>${esc(r.name ?? "")}</b>. Xato bo'lsa, ustozga ayting.`,
+    saved: `✅ Rahmat, <b>${esc(r.name ?? "")}</b>! Ustoz sizni roʻyxatga qoʻshadi.\n\nIlovani ochishingiz mumkin: darslar, testlar va natijalaringiz shu yerda.`,
+    locked: `Ismingiz allaqachon saqlangan: <b>${esc(r.name ?? "")}</b>. Xato boʻlsa, ustozga ayting.`,
   };
   await ctx.reply(text[r.status] ?? "Ilovani ochishingiz mumkin 👇", { parse_mode: "HTML", reply_markup: openAppKeyboard() });
 }
@@ -276,7 +276,7 @@ bot.on("message:text", async (ctx, next) => {
     await saveName(ctx, flow.firstName, last.data);
   } catch (e) {
     console.error("name:", redact(e));
-    await ctx.reply("Hozir saqlab bo'lmadi, birozdan keyin qayta yozib ko'ring.");
+    await ctx.reply("Hozir saqlab boʻlmadi, birozdan keyin qayta yozib koʻring.");
   }
 });
 
@@ -291,8 +291,8 @@ bot.callbackQuery(/^me:(st|pa)$/, async (ctx) => {
   nameFlow.delete(ctx.from.id);
   await ctx.editMessageText(
     "👨‍👩‍👦 Ota-onalar farzandining shaxsiy havolasi orqali ulanadi.\n\n" +
-      "Farzandingiz ilovada <b>Profil → Ota-onam</b> bo'limidagi havolani sizga yuborsin. Siz o'sha havolani bosib, telefon raqamingizni ulashasiz. " +
-      "Ustoz tasdiqlagach, farzandingiz davomati haqidagi xabarlar shu yerga keladi.\n\nAdashib bosgan bo'lsangiz: /start",
+      "Farzandingiz ilovada <b>Profil → Ota-onam</b> boʻlimidagi havolani sizga yuborsin. Siz oʻsha havolani bosib, telefon raqamingizni ulashasiz. " +
+      "Ustoz tasdiqlagach, farzandingiz davomati haqidagi xabarlar shu yerga keladi.\n\nAdashib bosgan boʻlsangiz: /start",
     { parse_mode: "HTML" },
   );
 });
@@ -300,7 +300,7 @@ bot.callbackQuery(/^me:(st|pa)$/, async (ctx) => {
 // Ustoz: /navbat va xabarlardagi tugmalar
 registerStaff(bot, internal, (e) => redact(e));
 
-bot.command("help", (ctx) => ctx.reply("Savolingiz bo'lsa, shu yerga yozing: xabaringiz ustozga yetadi. Ilovani ochish uchun /start bosing."));
+bot.command("help", (ctx) => ctx.reply("Savolingiz boʻlsa, shu yerga yozing: xabaringiz ustozga yetadi. Ilovani ochish uchun /start bosing."));
 
 // Qolgan hamma xabar: ota-ona/o'quvchi yozgani ustozga, ustozning Reply'i egasiga. Oxirida turadi
 registerInbox(bot, internal, (e) => redact(e));
@@ -325,7 +325,7 @@ async function main() {
     .then(({ chatIds }) =>
       Promise.all(
         chatIds.map((chat_id) =>
-          bot.api.setMyCommands([{ command: "navbat", description: "Kutayotgan so'rovlar" }, ...common], { scope: { type: "chat", chat_id } }).catch(() => {}),
+          bot.api.setMyCommands([{ command: "navbat", description: "Kutayotgan soʻrovlar" }, ...common], { scope: { type: "chat", chat_id } }).catch(() => {}),
         ),
       ),
     )

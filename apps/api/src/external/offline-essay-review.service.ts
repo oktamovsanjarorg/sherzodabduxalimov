@@ -39,7 +39,7 @@ export class OfflineEssayReviewService {
       },
     });
     if (!r) throw new NotFoundException("Natija topilmadi");
-    if (r.testScore == null) throw new BadRequestException("Bu test Milliy sertifikat shkalasida emas: esse qo'shib bo'lmaydi");
+    if (r.testScore == null) throw new BadRequestException("Bu test Milliy sertifikat shkalasida emas: esse qoʻshib boʻlmaydi");
     // Ball serverda bandlardan hisoblanadi (brauzer yuborgan jamiga ishonilmaydi)
     const rubric = rubricScore(
       d.special,

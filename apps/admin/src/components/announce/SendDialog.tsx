@@ -63,7 +63,7 @@ export function SendDialog({
         <p className="text-sm text-ink-2">
           Xabar <b>{preview.reachable} kishiga</b> boradi
           {preview.noTelegram ? `, ${preview.noTelegram} kishi botga kirmagani uchun olmaydi` : ""}. Yuborilgandan keyin 48 soat ichida qaytarib olish (hammadan
-          o'chirish) mumkin.
+          oʻchirish) mumkin.
         </p>
       </div>
     </Modal>

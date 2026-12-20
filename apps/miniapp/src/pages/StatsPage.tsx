@@ -5,12 +5,14 @@ import { FullPage } from "../components/FullPage";
 import { ScoreBadge } from "../components/TestCard";
 import { api } from "../lib/api";
 import { formatDate, useBackButton } from "../lib/hooks";
+import { R } from "../lib/routes";
+import { useInTab } from "../lib/tab";
 import { fmtPoints } from "./AttemptPage";
 import { Empty } from "../components/ui";
 
 export function StatsPage() {
   const navigate = useNavigate();
-  useBackButton(() => navigate("/profile"));
+  useBackButton(() => navigate(R.profile), !useInTab());
   const stats = useQuery({ queryKey: ["stats"], queryFn: api.stats });
   const attempts = useQuery({ queryKey: ["my-attempts"], queryFn: api.myAttempts });
   const externals = useQuery({ queryKey: ["my-externals"], queryFn: api.myExternals });
@@ -24,7 +26,7 @@ export function StatsPage() {
       <div className="grid grid-cols-2 gap-3">
         <Tile Icon={BookOpen} value={s ? String(s.lessonsCompleted) : "…"} label="Tugatilgan dars" />
         <Tile Icon={ListChecks} value={s ? String(s.testsTaken) : "…"} label="Topshirilgan test" />
-        <Tile Icon={Target} value={s?.averagePercent != null ? `${s.averagePercent}%` : "—"} label="O'rtacha natija" />
+        <Tile Icon={Target} value={s?.averagePercent != null ? `${s.averagePercent}%` : "—"} label="Oʻrtacha natija" />
         <Tile Icon={ClipboardCheck} value={best !== null ? fmtPoints(best) : "—"} label="Eng yaxshi mock (ball)" />
       </div>
 
@@ -34,11 +36,11 @@ export function StatsPage() {
           <ul className="space-y-2">
             {externals.data.map((x) => (
               <li key={x.id}>
-                <button onClick={() => navigate(`/external/${x.id}`)} className="card tap flex w-full items-center gap-3 text-left">
+                <button onClick={() => navigate(R.test(x.id))} className="card tap flex w-full items-center gap-3 text-left">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-bold">{x.title}</span>
                     <span className="block text-xs text-hint">
-                      {x.takenAt ? formatDate(x.takenAt) : ""} · {x.correct}/{x.questionCount} to'g'ri · {x.rank}-o'rin / {x.participants}
+                      {x.takenAt ? formatDate(x.takenAt) : ""} · {x.correct}/{x.questionCount} toʻgʻri · {x.rank}-oʻrin / {x.participants}
                     </span>
                   </span>
                   <ScoreBadge percent={Math.round(x.percent)} />
@@ -56,7 +58,7 @@ export function StatsPage() {
         <Empty
           Icon={ListChecks}
           title="Hali test topshirilmagan"
-          hint="Birinchi testdan keyin natija va o'sish shu yerda ko'rinadi."
+          hint="Birinchi testdan keyin natija va oʻsish shu yerda koʻrinadi."
           action="Testlarni ochish"
           onAction={() => navigate("/tests")}
         />

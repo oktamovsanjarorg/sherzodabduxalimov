@@ -5,15 +5,15 @@ import { isInTelegram, tg } from "./telegram";
 /** Ochiq ekranlar ketma-ketligi: "orqaga" faqat eng ustidagisiga tegishli (sahifa ustida varoq ochiq bo'lsa — varoq yopiladi) */
 const backStack: symbol[] = [];
 
-/** Ichki sahifalarda Telegram'ning "orqaga" tugmasini ko'rsatadi */
-export function useBackButton(onBack?: () => void) {
+/** Ichki sahifalarda Telegram'ning "orqaga" tugmasini ko'rsatadi. `enabled: false` — sahifa tab sifatida ochilgan, tugma kerak emas */
+export function useBackButton(onBack?: () => void, enabled = true) {
   const navigate = useNavigate();
   const cb = useRef(onBack);
   cb.current = onBack;
 
   useEffect(() => {
     const back = tg?.BackButton;
-    if (!back || !isInTelegram) return;
+    if (!back || !isInTelegram || !enabled) return;
     const me = Symbol("back");
     backStack.push(me);
     const handler = () => {
@@ -28,7 +28,7 @@ export function useBackButton(onBack?: () => void) {
       backStack.splice(backStack.indexOf(me), 1);
       if (!backStack.length) back.hide();
     };
-  }, [navigate]);
+  }, [navigate, enabled]);
 }
 
 /** Taymer: server vaqtiga nisbatan qolgan soniyalar (klient soati noto'g'ri bo'lsa ham to'g'ri ishlaydi) */

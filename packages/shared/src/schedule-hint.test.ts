@@ -9,8 +9,8 @@ describe("jadval izohi", () => {
     expect(scheduleHint("Juma")).toEqual({ ok: true, text: "Dars kunlari: juma" });
   });
   it("kunlar tushunilmasa yoki jadval bo'sh bo'lsa ogohlantiradi", () => {
-    expect(scheduleHint("ertalab 10:00")).toEqual({ ok: false, text: "Kunlar tushunilmadi: o'tib ketgan darslar eslatilmaydi" });
+    expect(scheduleHint("ertalab 10:00")).toEqual({ ok: false, text: "Kunlar tushunilmadi: oʻtib ketgan darslar eslatilmaydi" });
     for (const empty of ["", "  ", null, undefined])
-      expect(scheduleHint(empty)).toEqual({ ok: false, text: "Jadval yozilmasa, o'tib ketgan darslar eslatilmaydi" });
+      expect(scheduleHint(empty)).toEqual({ ok: false, text: "Jadval yozilmasa, oʻtib ketgan darslar eslatilmaydi" });
   });
 });

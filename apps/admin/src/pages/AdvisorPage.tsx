@@ -2,7 +2,9 @@ import { ADVICE_AREA_LABELS, type Advice, type AdviceArea } from "@onatili/share
 import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2 } from "lucide-react";
 import { AREA_ICON, AdviceItem, LEVEL, useAdvice, useReconcileAdvice } from "../components/Advisor";
-import { LogoLoader } from "../components/LogoLoader";
+import { LogoLoader } from "@onatili/ui/loader";
+import { Page, PageHead } from "@onatili/ui";
+import { PANEL_PAGE } from "./more/MorePage";
 import { api, errMsg } from "../lib/api";
 import { fmtDateTime } from "../lib/format";
 import { can } from "../lib/session";
@@ -31,15 +33,15 @@ export function AdvisorPage() {
   const important = rest.filter((a) => a.level === "important").length;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <div>
-        <h1 className="text-[2rem] leading-none">Yordamchi</h1>
-        <p className="mt-2 text-sm text-ink-3">
-          {adv.shown.length === 0
-            ? "Hamma narsa joyida: hozir qiladigan ish yo'q."
-            : `${urgent.length ? `${urgent.length} ta shoshilinch` : "Shoshilinch ish yo'q"}${important ? `, ${important} ta muhim` : ""} ish bor. ✕ bilan yashiring: son oshsa yoki 7 kunda hal bo'lmasa yana chiqadi.`}
-        </p>
-      </div>
+    <Page className={`${PANEL_PAGE} space-y-6`}>
+      <PageHead
+        title="Yordamchi"
+        sub={
+          adv.shown.length === 0
+            ? "Hamma narsa joyida: hozir qiladigan ish yoʻq."
+            : `${urgent.length ? `${urgent.length} ta shoshilinch` : "Shoshilinch ish yoʻq"}${important ? `, ${important} ta muhim` : ""} ish bor. ✕ bilan yashiring: son oshsa yoki 7 kunda hal boʻlmasa yana chiqadi.`
+        }
+      />
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {d.pulse.map((p) => (
@@ -66,7 +68,7 @@ export function AdvisorPage() {
 
       {busy.length > 0 && (
         <section>
-          <SectionTitle title="Bo'limlar bo'yicha" n={rest.length} />
+          <SectionTitle title="Boʻlimlar boʻyicha" n={rest.length} />
           <div className="grid items-start gap-4 lg:grid-cols-2">
             {busy.map((area) => (
               <AreaBlock key={area} area={area} items={byArea(area)} onHide={adv.hide} />
@@ -103,7 +105,7 @@ export function AdvisorPage() {
           </button>
         )}
       </p>
-    </div>
+    </Page>
   );
 }
 

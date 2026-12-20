@@ -64,7 +64,7 @@ export const isInTelegram = Boolean(tg?.initData);
  * --c-surface va --c-section bilan bir xil bo'lishi shart (Telegram paneli ilova foniga ulanib ketadi).
  */
 const CHROME = {
-  light: { page: "#f3f4f6", bar: "#ffffff" },
+  light: { page: "#e1eae3", bar: "#fdfefd" },
   dark: { page: "#111418", bar: "#1c2026" },
   // Xodim admin panelga o'tyapti: Telegram paneli ham boshidanoq admin rangida
   staff: { page: "#dbe7de", bar: "#ffffff" },

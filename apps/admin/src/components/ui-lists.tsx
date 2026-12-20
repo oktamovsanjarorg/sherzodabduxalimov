@@ -121,7 +121,7 @@ export function NoMatch({ q, onClear }: { q: string; onClear: () => void }) {
   return (
     <Empty
       title="Hech narsa topilmadi"
-      hint={`«${q.trim()}» bo'yicha natija yo'q`}
+      hint={`«${q.trim()}» boʻyicha natija yoʻq`}
       action={
         <button className="btn-secondary btn-sm" onClick={onClear}>
           Qidiruvni tozalash

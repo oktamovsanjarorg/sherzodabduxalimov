@@ -17,11 +17,6 @@
       "count": 2
     }
   },
-  "apps/admin/src/components/Layout.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    }
-  },
   "apps/admin/src/components/RubricForm.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
@@ -66,17 +61,6 @@
       "count": 1
     }
   },
-  "apps/admin/src/pages/AttendancePage.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 2
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "apps/admin/src/pages/EssayInsights.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
@@ -91,14 +75,6 @@
     }
   },
   "apps/admin/src/pages/ExternalTestsPage.tsx": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "apps/admin/src/pages/HwEssays.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 3
-    },
     "max-lines": {
       "count": 1
     }
@@ -122,9 +98,6 @@
   "apps/admin/src/pages/PaymentsPage.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
-    },
-    "max-lines": {
-      "count": 1
     }
   },
   "apps/admin/src/pages/QuestionsPage.tsx": {
@@ -366,16 +339,6 @@
       "count": 1
     }
   },
-  "apps/miniapp/src/components/TrialBanner.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    }
-  },
-  "apps/miniapp/src/lib/image.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    }
-  },
   "apps/miniapp/src/main.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
@@ -389,38 +352,9 @@
       "count": 1
     }
   },
-  "apps/miniapp/src/pages/EssayPage.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 3
-    },
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "apps/miniapp/src/pages/EssaysPage.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 2
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "apps/miniapp/src/pages/HomePage.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    }
-  },
   "apps/miniapp/src/pages/ParentGatePage.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 4
-    }
-  },
-  "apps/miniapp/src/pages/ParentHomePage.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
     }
   },
   "apps/miniapp/src/pages/ProfilePage.tsx": {

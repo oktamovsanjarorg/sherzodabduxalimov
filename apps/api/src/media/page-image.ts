@@ -19,7 +19,7 @@ export async function makeSmall(originalAbs: string, data?: Buffer): Promise<boo
     await writeFile(smallRel(originalAbs), out);
     return true;
   } catch (e) {
-    console.error("[media] varaq nusxasini yaratib bo'lmadi:", (e as Error).message);
+    console.error("[media] varaq nusxasini yaratib boʻlmadi:", (e as Error).message);
     return false;
   }
 }

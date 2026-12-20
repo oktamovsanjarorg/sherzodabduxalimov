@@ -14,20 +14,20 @@ import { GroupEssayBatch } from "./GroupEssayBatch";
 export function GroupEssays() {
   const [params, setParams] = useSearchParams();
   const open = params.get("batch");
-  const setOpen = (id: string | null) => setParams(id ? { tab: "group", batch: id } : { tab: "group" }, { replace: !id });
+  const setOpen = (id: string | null) => setParams(id ? { batch: id } : {}, { replace: !id });
   const [creating, setCreating] = useState(false);
   const list = useQuery({ queryKey: ["essay-batches"], queryFn: batchApi.list, enabled: !open });
   if (open) return <GroupEssayBatch id={open} onBack={() => setOpen(null)} />;
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <p className="min-w-0 flex-1 text-sm text-ink-3">Guruhni tanlang, mavzuni bir marta yozing, keyin har o'quvchining varog'ini suratga oling.</p>
+        <p className="min-w-0 flex-1 text-sm text-ink-3">Guruhni tanlang, mavzuni bir marta yozing, keyin har oʻquvchining varogʻini suratga oling.</p>
         <button className="btn-primary" onClick={() => setCreating(true)}>
           <Plus size={16} /> Yangi guruh essesi
         </button>
       </div>
       {list.isPending && <Spinner className="text-ink-4" />}
-      {list.data?.length === 0 && <Empty Icon={Users} title="Hali guruh essesi yo'q" hint="«Yangi guruh essesi»ni bosing." />}
+      {list.data?.length === 0 && <Empty Icon={Users} title="Hali guruh essesi yoʻq" hint="«Yangi guruh essesi»ni bosing." />}
       <div className="space-y-2">
         {list.data?.map((b) => (
           <BatchCard key={b.id} b={b} onOpen={() => setOpen(b.id)} />
@@ -44,7 +44,7 @@ function BatchCard({ b, onOpen }: { b: EssayBatchSummary; onOpen: () => void }) 
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-2 font-bold">
           <span className="truncate">{b.groupName}</span>
-          {b.publishedAt ? <Badge tone="green">E'lon qilingan</Badge> : b.teacherGraded > 0 && <Badge tone="amber">E'lon qilinmagan</Badge>}
+          {b.publishedAt ? <Badge tone="green">Eʼlon qilingan</Badge> : b.teacherGraded > 0 && <Badge tone="amber">Eʼlon qilinmagan</Badge>}
         </p>
         <p className="truncate text-sm text-ink-2">«{b.prompt}»</p>
         <p className="truncate text-xs text-ink-3">
@@ -85,7 +85,7 @@ function NewBatchModal({ onClose, onCreated }: { onClose: () => void; onCreated:
             <option value="">Tanlang…</option>
             {groups.data?.map((g) => (
               <option key={g.id} value={g.id}>
-                {g.name} ({g.students} o'quvchi)
+                {g.name} ({g.students} oʻquvchi)
               </option>
             ))}
           </select>

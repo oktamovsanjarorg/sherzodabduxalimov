@@ -55,6 +55,17 @@ describe("Offline test natijalari: CSV import (e2e)", () => {
     const again = (await req("GET", `/admin/external-tests/${im.id}`)).json();
     expect(again.rows.find((r: { name: string }) => r.name === "Notanish Odam")).toMatchObject({ manualMatch: true, student: { id: bobur } });
 
+    // «Ro'yxatda yo'q (begona)»: bog'lanmagan sanalmaydi, qayta importda saqlanadi; uzilsa yana topilmagan bo'ladi
+    expect((await req("PATCH", `/admin/external-tests/${im.id}/results/${stranger.id}`, { studentId: bobur, outsider: true })).statusCode).toBe(400);
+    expect((await req("PATCH", `/admin/external-tests/${im.id}/results/${stranger.id}`, { studentId: null, outsider: true })).statusCode).toBe(200);
+    await req("POST", "/admin/external-tests/csv/import", { fileName: "test-E2ECSV1-matritsa.csv", title: "Diagnostika", content });
+    const out = (await req("GET", `/admin/external-tests/${im.id}`)).json();
+    expect(out).toMatchObject({ outsiders: 1, matched: 1, audience: { students: 1 } });
+    expect(out.rows.find((r: { name: string }) => r.name === "Notanish Odam")).toMatchObject({ outsider: true, student: null });
+    await req("PATCH", `/admin/external-tests/${im.id}/results/${stranger.id}`, { studentId: null });
+    expect((await req("GET", `/admin/external-tests/${im.id}`)).json()).toMatchObject({ outsiders: 0 });
+    await req("PATCH", `/admin/external-tests/${im.id}/results/${stranger.id}`, { studentId: bobur });
+
     const rank = (await req("GET", "/admin/external-tests/ranking")).json();
     expect(rank.find((r: { studentId: string }) => r.studentId === bobur)).toMatchObject({ tests: 2 });
   });
@@ -76,6 +87,7 @@ describe("Offline test natijalari: CSV import (e2e)", () => {
       return (await req("GET", `/me/children/${c.id}`, undefined, P)).json().tests.map((t: { title: string }) => t.title);
     };
     expect(d.publishedAt).toBeNull();
+    expect(d.audience).toEqual({ students: 1, parents: 1 });
     expect((await req("GET", "/me/external", undefined, A)).json()).toEqual([]);
     expect((await req("GET", `/me/external/${d.rows[0].id}`, undefined, A)).statusCode).toBe(404);
     expect(await childTests()).not.toContain("Mock #3");
@@ -151,7 +163,7 @@ describe("Offline test natijalari: CSV import (e2e)", () => {
     const im = (await req("POST", "/admin/external-tests/csv/import", body)).json();
     const d = (await req("GET", `/admin/external-tests/${im.id}`)).json();
     expect(d.title).toBe("E2E · 01.09.2026");
-    expect(d.sections.map((s: { title: string }) => s.title)).toContain("O'qish savodxonligi");
+    expect(d.sections.map((s: { title: string }) => s.title)).toContain("Oʻqish savodxonligi");
     expect(d.rasch).toMatchObject({ calibrated: false, n: 2 });
     expect(d.rasch.items).toHaveLength(49);
     const az = d.rows.find((r: { name: string }) => r.name === "Aziza");
@@ -206,7 +218,7 @@ describe("Offline test natijalari: CSV import (e2e)", () => {
     await queue.obliterate({ force: true });
     const files = unzipSync(new Uint8Array(x.rawPayload));
     const strings = strFromU8(files["xl/sharedStrings.xml"]);
-    for (const w of ["Aziza", "Bobur", "Umumiy ball", "Daraja", "O'qish savodxonligi", "Esse (24)"]) expect(strings).toContain(w);
+    for (const w of ["Aziza", "Bobur", "Umumiy ball", "Daraja", "Oʻqish savodxonligi", "Esse (24)"]) expect(strings).toContain(w);
     const sheet = strFromU8(files["xl/worksheets/sheet1.xml"]);
     // Sarlavha + 2 o'quvchi; Aziza birinchi (foizi yuqori), esse 17,5 son bo'lib turadi
     expect(sheet.match(/<row /g)).toHaveLength(3);

@@ -29,7 +29,7 @@ export class StudentContactsService {
   /** Saqlamaydi. Bir xil ismli o'quvchilar bo'lsa yoki yozilishi farqli bo'lsa — sure: false */
   async preview(d: ContactsPreviewInput): Promise<ContactsPreview> {
     const { rows, unread } = parsePhoneRows(d.file ? importTable(d.file) : linesToRows(d.text ?? ""));
-    if (rows.length > MAX_ROWS) throw new BadRequestException(`Bir martada ko'pi bilan ${MAX_ROWS} ta qator`);
+    if (rows.length > MAX_ROWS) throw new BadRequestException(`Bir martada koʻpi bilan ${MAX_ROWS} ta qator`);
     const students = (
       await this.prisma.studentProfile.findMany({
         where: { user: { role: "STUDENT" }, ...(d.groupId ? { groupId: d.groupId } : {}) },

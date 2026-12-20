@@ -34,7 +34,7 @@ export class StudentInfoService {
 
   async save(actorId: string, studentId: string, d: StudentInfoInput) {
     const exists = await this.prisma.studentProfile.findUnique({ where: { id: studentId }, select: { id: true } });
-    if (!exists) throw new NotFoundException("O'quvchi topilmadi");
+    if (!exists) throw new NotFoundException("Oʻquvchi topilmadi");
     await this.prisma.studentProfile.update({
       where: { id: studentId },
       data: {

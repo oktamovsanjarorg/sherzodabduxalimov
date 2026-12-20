@@ -52,7 +52,7 @@ export class EssayEntryService {
 
   async create(actorId: string, d: EssayEntryInput & { batchId?: string }): Promise<EssayEntryDraft> {
     const u = await this.prisma.user.findUnique({ where: { id: d.userId }, select: { role: true } });
-    if (u?.role !== "STUDENT") throw new NotFoundException("O'quvchi topilmadi");
+    if (u?.role !== "STUDENT") throw new NotFoundException("Oʻquvchi topilmadi");
     const e = await this.prisma.essay.create({
       data: { userId: d.userId, mode: "AI", prompt: d.prompt, status: "DRAFT", enteredById: actorId, batchId: d.batchId },
     });
@@ -65,7 +65,7 @@ export class EssayEntryService {
     const ext = sniffImage(body);
     if (!ext) throw new BadRequestException("Faqat rasm (JPG, PNG, WEBP) qabul qilinadi");
     const e = await this.editable(id);
-    if (e.imageUrls.length >= MAX_ESSAY_PAGES) throw new ConflictException(`Ko'pi bilan ${MAX_ESSAY_PAGES} ta varoq`);
+    if (e.imageUrls.length >= MAX_ESSAY_PAGES) throw new ConflictException(`Koʻpi bilan ${MAX_ESSAY_PAGES} ta varoq`);
     const rel = `essays/${id}/${Date.now()}.${ext}`;
     await mkdir(dirname(this.abs(rel)), { recursive: true });
     await writeFile(this.abs(rel), body);
@@ -76,7 +76,7 @@ export class EssayEntryService {
     const { count } = await this.prisma.essay.updateMany({ where: { id, status: e.status }, data });
     if (!count) {
       await removePageFiles(this.abs(rel));
-      throw new ConflictException("Esse o'zgardi, sahifani yangilang");
+      throw new ConflictException("Esse oʻzgardi, sahifani yangilang");
     }
     return this.view(await this.prisma.essay.findUniqueOrThrow({ where: { id } }));
   }
@@ -86,14 +86,14 @@ export class EssayEntryService {
     const e = await this.editable(id);
     const rel = e.imageUrls[n];
     if (!rel) throw new NotFoundException("Varoq topilmadi");
-    if (e.graded && e.imageUrls.length === 1) throw new ConflictException("Baholangan essening yagona varog'i: o'rniga esseni o'chiring");
+    if (e.graded && e.imageUrls.length === 1) throw new ConflictException("Baholangan essening yagona varogʻi: oʻrniga esseni oʻchiring");
     const imageUrls = e.imageUrls.filter((_, i) => i !== n);
     // Ustozning varoq ustidagi belgilari varoq tartibida: o'chgan varoqniki ham olib tashlanadi
     const ann = e.annotations as EssayAnnotations | null;
     const annotations = ann?.pages.length ? { ...ann, pages: ann.pages.filter((_, i) => i !== n) } : undefined;
     const data = e.graded ? { imageUrls, annotations } : { imageUrls, annotations, status: "DRAFT" as const, error: null, text: null };
     const { count } = await this.prisma.essay.updateMany({ where: { id, status: e.status, imageUrls: { equals: e.imageUrls } }, data });
-    if (!count) throw new ConflictException("Varoqlar o'zgardi, sahifani yangilang");
+    if (!count) throw new ConflictException("Varoqlar oʻzgardi, sahifani yangilang");
     await removePageFiles(this.abs(rel));
     if (e.graded) await this.shiftAiMarks(id, n);
     if (e.graded) await this.prisma.auditLog.create({ data: { actorId, action: "essay.enter.page.delete", entity: "Essay", entityId: id, meta: { n } } });
@@ -112,15 +112,15 @@ export class EssayEntryService {
     if (!e) throw new NotFoundException("Esse topilmadi");
     const hasAi = e.reviews.some((r) => r.source === "AI");
     if (!EDITABLE.includes(e.status) && !(e.status === "REVIEWED" && !hasAi))
-      throw new ConflictException("Bu esse allaqachon AI'da tekshirilgan yoki tekshirilmoqda");
+      throw new ConflictException("Bu esse allaqachon AIʼda tekshirilgan yoki tekshirilmoqda");
     if (e.status === "AI_FAILED" && awaitsRequeue(e)) throw new ConflictException(ESSAY_AI_PAUSED);
     if (!e.imageUrls.length) throw new BadRequestException("Avval varoq rasmini yuklang");
-    if (!this.aiEnabled) throw new ConflictException("AI tekshiruvi hozircha o'chirilgan");
+    if (!this.aiEnabled) throw new ConflictException("AI tekshiruvi hozircha oʻchirilgan");
     const { count } = await this.prisma.essay.updateMany({
       where: { id, status: e.status },
       data: { status: "AI_CHECKING", error: null, aiError: null },
     });
-    if (!count) throw new ConflictException("Esse o'zgardi, sahifani yangilang");
+    if (!count) throw new ConflictException("Esse oʻzgardi, sahifani yangilang");
     await this.essays.enqueue(id, `${id}-${Date.now()}`);
     if (audit) await this.prisma.auditLog.create({ data: { actorId, action: "essay.enter.check", entity: "Essay", entityId: id } });
     return { id, status: "AI_CHECKING", pages: e.imageUrls.length };
@@ -144,7 +144,7 @@ export class EssayEntryService {
       },
     });
     if (!e) throw new NotFoundException("Esse topilmadi");
-    if (e.status === "AI_CHECKING") throw new ConflictException("AI tekshirmoqda: tugagach o'chiring");
+    if (e.status === "AI_CHECKING") throw new ConflictException("AI tekshirmoqda: tugagach oʻchiring");
     if (!e._count.reviews) {
       await this.prisma.essay.deleteMany({ where: { id, status: e.status } });
       await rm(join(this.mediaRoot, "essays", id), { recursive: true, force: true });
@@ -168,7 +168,7 @@ export class EssayEntryService {
   private async editable(id: string) {
     const e = await this.prisma.essay.findFirst({ where: { id, enteredById: { not: null } }, include: { _count: { select: { reviews: true } } } });
     if (!e) throw new NotFoundException("Esse topilmadi");
-    if (e.status === "AI_CHECKING") throw new ConflictException("AI tekshirmoqda: tugagach o'zgartiring");
+    if (e.status === "AI_CHECKING") throw new ConflictException("AI tekshirmoqda: tugagach oʻzgartiring");
     return { ...e, graded: e._count.reviews > 0 };
   }
 

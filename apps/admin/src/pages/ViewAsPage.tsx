@@ -8,7 +8,7 @@ import { api, errMsg } from "../lib/api";
 import { inTelegram } from "../lib/telegram";
 import { useToast } from "../lib/toast";
 
-const ROLE_LABEL = { STUDENT: "O'quvchi", PARENT: "Ota-ona" } as const;
+const ROLE_LABEL = { STUDENT: "Oʻquvchi", PARENT: "Ota-ona" } as const;
 
 /**
  * Ko'rish rejimi (faqat ega): o'quvchi yoki ota-onani qidirib, ularning Mini App'ini AYNAN o'zi ko'rgandek ochadi.
@@ -41,8 +41,8 @@ export function ViewAsPage() {
   return (
     <>
       <PageHeader
-        title="Ko'rish rejimi"
-        subtitle="O'quvchi yoki ota-onani toping va ilovani ular ko'rgandek oching. Faqat o'qish: test topshirish, esse, to'lov, xabar yuborish bloklangan, o'quvchiga hech narsa bormaydi. 25 daqiqa amal qiladi, har ochilish yozib boriladi."
+        title="Koʻrish rejimi"
+        subtitle="Oʻquvchi yoki ota-onani toping va ilovani ular koʻrgandek oching. Faqat oʻqish: test topshirish, esse, toʻlov, xabar yuborish bloklangan, oʻquvchiga hech narsa bormaydi. 25 daqiqa amal qiladi, har ochilish yozib boriladi."
       />
       <SearchBox value={q} onChange={setQ} className="mb-4 sm:w-full" />
       {hits.isFetching && <Spinner className="text-ink-4" />}
@@ -61,7 +61,7 @@ export function ViewAsPage() {
                 </p>
               </div>
               <button className="btn-primary btn-sm" disabled={open.isPending} onClick={() => open.mutate(h)}>
-                <Eye size={14} /> Ko'rish
+                <Eye size={14} /> Koʻrish
               </button>
             </div>
           ))}

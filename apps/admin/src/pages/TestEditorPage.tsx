@@ -4,7 +4,7 @@ import { ArrowDown, ArrowLeft, ArrowUp, Plus, Search, Trash2, X } from "lucide-r
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Badge, ConfirmButton, Field, Modal, PageHeader, Spinner, Toggle, MobileBar } from "../components/ui";
-import { LogoLoader } from "../components/LogoLoader";
+import { LogoLoader } from "@onatili/ui/loader";
 import { api, errMsg } from "../lib/api";
 import { plainText } from "../lib/format";
 import { useToast } from "../lib/toast";
@@ -69,7 +69,7 @@ function Editor({ initial }: { initial: AdminTestDetail | null }) {
   const del = useMutation({
     mutationFn: () => api.deleteTest(initial!.id),
     onSuccess: () => {
-      toast("Test o'chirildi. Korzinkadan 30 kun ichida tiklash mumkin");
+      toast("Test oʻchirildi. Oʻchirilganlardan 30 kun ichida tiklash mumkin");
       qc.invalidateQueries({ queryKey: ["tests"] });
       navigate("/tests");
     },
@@ -97,8 +97,8 @@ function Editor({ initial }: { initial: AdminTestDetail | null }) {
         actions={
           <>
             {initial && (
-              <ConfirmButton onConfirm={() => del.mutate()} className="btn-danger" label="Test o'chirilsinmi?">
-                <Trash2 size={16} /> O'chirish
+              <ConfirmButton onConfirm={() => del.mutate()} className="btn-danger" label="Test oʻchirilsinmi?">
+                <Trash2 size={16} /> Oʻchirish
               </ConfirmButton>
             )}
             <button
@@ -148,7 +148,7 @@ function Editor({ initial }: { initial: AdminTestDetail | null }) {
               ))}
             </select>
           </Field>
-          <Field label="Vaqt (daqiqa)" hint="Bo'sh: vaqt cheklanmaydi">
+          <Field label="Vaqt (daqiqa)" hint="Boʻsh: vaqt cheklanmaydi">
             <input className="input" inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value.replace(/\D/g, ""))} />
           </Field>
           <Field label="Tavsif (ixtiyoriy)">
@@ -159,12 +159,12 @@ function Editor({ initial }: { initial: AdminTestDetail | null }) {
               checked={milliy}
               onChange={setMilliy}
               label="Milliy sertifikat shkalasi"
-              hint="Rasmiy tartib: test qismi Rasch modeli bilan (savollarga qo'lda ball qo'yilmaydi), esse 24 ballik mezon bilan baholanib 75 ballik shkalaga o'tkaziladi; umumiy ball — o'rtachasi; daraja va oliygoh bali chiqadi"
+              hint="Rasmiy tartib: test qismi Rasch modeli bilan (savollarga qoʻlda ball qoʻyilmaydi), esse 24 ballik mezon bilan baholanib 75 ballik shkalaga oʻtkaziladi; umumiy ball — oʻrtachasi; daraja va oliygoh bali chiqadi"
             />
           )}
-          <Toggle checked={shuffle} onChange={setShuffle} label="Aralashtirish" hint="Har bir o'quvchida savol va variantlar tartibi boshqacha" />
+          <Toggle checked={shuffle} onChange={setShuffle} label="Aralashtirish" hint="Har bir oʻquvchida savol va variantlar tartibi boshqacha" />
           <Toggle checked={isFree} onChange={setIsFree} label="Bepul" hint="Obunasiz ham ochiq" />
-          <Toggle checked={isPublished} onChange={setIsPublished} label="Nashr qilish" hint="O'quvchilarga ko'rinadi" />
+          <Toggle checked={isPublished} onChange={setIsPublished} label="Nashr qilish" hint="Oʻquvchilarga koʻrinadi" />
         </aside>
 
         <section className="card">
@@ -181,7 +181,7 @@ function Editor({ initial }: { initial: AdminTestDetail | null }) {
               <Plus size={14} /> Bankdan tanlash
             </button>
           </div>
-          {items.length === 0 && <p className="px-5 py-10 text-center text-sm text-ink-3">Testga hali savol qo'shilmagan</p>}
+          {items.length === 0 && <p className="px-5 py-10 text-center text-sm text-ink-3">Testga hali savol qoʻshilmagan</p>}
           <ol className="divide-y divide-line">
             {items.map((it, i) => (
               <li key={it.question.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 px-4 py-3 sm:flex-nowrap sm:px-5">
@@ -290,7 +290,7 @@ function Picker({
               onClose();
             }}
           >
-            Qo'shish
+            Qoʻshish
           </button>
         </>
       }
@@ -315,7 +315,7 @@ function Picker({
         )}
       </div>
       {qs.isPending && <Spinner className="text-ink-4" />}
-      {qs.data && list.length === 0 && <p className="py-8 text-center text-sm text-ink-3">Qo'shiladigan savol yo'q</p>}
+      {qs.data && list.length === 0 && <p className="py-8 text-center text-sm text-ink-3">Qoʻshiladigan savol yoʻq</p>}
       <div className="space-y-1">
         {list.map((q) => {
           const on = sel.has(q.id);

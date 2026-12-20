@@ -168,8 +168,8 @@ export const api = {
     request<ExternalPreview>("/admin/external-tests/csv/preview", json("POST", d)),
   externalCsvImport: (d: { fileName: string; base64: string; title: string | null; targetId?: string }) =>
     request<{ id: string; created: number; updated: number; matched: number }>("/admin/external-tests/csv/import", json("POST", d)),
-  externalLink: (testId: string, resultId: string, studentId: string | null) =>
-    request(`/admin/external-tests/${testId}/results/${resultId}`, json("PATCH", { studentId })),
+  externalLink: (testId: string, resultId: string, studentId: string | null, outsider = false) =>
+    request(`/admin/external-tests/${testId}/results/${resultId}`, json("PATCH", { studentId, outsider })),
   externalEssays: (id: string, items: { resultId: string; score: number | null }[]) =>
     request<{ updated: number }>(`/admin/external-tests/${id}/essays`, json("POST", { items })),
   externalEssayFile: (id: string, d: { fileName: string; base64: string }) =>
@@ -200,7 +200,7 @@ export const api = {
   /** Chek rasmi: avtorizatsiya sarlavhasi kerak, shuning uchun <img src> emas, blob */
   receipt: async (id: string) => {
     const res = await fetch(`/api/admin/payments/${id}/receipt`, { headers: { Authorization: `Bearer ${loadSession()?.token}` } });
-    if (!res.ok) throw new ApiError(res.status, "Chekni yuklab bo'lmadi");
+    if (!res.ok) throw new ApiError(res.status, "Chekni yuklab boʻlmadi");
     return URL.createObjectURL(await res.blob());
   },
   subscriptions: () => request<AdminSubscriptions>("/admin/subscriptions"),
@@ -247,7 +247,7 @@ export const api = {
     }),
   voiceBlob: async (id: string) => {
     const res = await fetch(`/api/voice/${id}`, { headers: { Authorization: `Bearer ${loadSession()?.token}` } });
-    if (!res.ok) throw new ApiError(res.status, "Ovozni yuklab bo'lmadi");
+    if (!res.ok) throw new ApiError(res.status, "Ovozni yuklab boʻlmadi");
     return URL.createObjectURL(await res.blob());
   },
   hwEssays: (status: "pending" | "reviewed") => request<AdminHwEssay[]>(`/admin/hw-essays?status=${status}`),
@@ -255,7 +255,7 @@ export const api = {
   /** Varoq rasmi (avtorizatsiya bilan blob) */
   essayPage: async (id: string, n: number) => {
     const res = await fetch(`/api/essays/${id}/pages/${n}`, { headers: { Authorization: `Bearer ${loadSession()?.token}` } });
-    if (!res.ok) throw new ApiError(res.status, "Rasmni yuklab bo'lmadi");
+    if (!res.ok) throw new ApiError(res.status, "Rasmni yuklab boʻlmadi");
     return URL.createObjectURL(await res.blob());
   },
   essayStats: (days: EssayStatsPeriod) => request<AdminEssayStats>(`/admin/essay-log/stats?days=${days}`),

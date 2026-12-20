@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { TelegramPreview } from "../components/announce/TelegramPreview";
 import { Badge, Chips, ConfirmButton, PageHeader, SearchBox } from "../components/ui";
-import { LogoLoader } from "../components/LogoLoader";
+import { LogoLoader } from "@onatili/ui/loader";
 import { errMsg } from "../lib/api";
 import { announceApi } from "../lib/announce-api";
 import { fmtDateTime, fmtShortDateTime, plainText } from "../lib/format";
@@ -59,7 +59,7 @@ function Detail({ a }: { a: AnnounceDetail }) {
   );
   const recall = useAct(
     () => announceApi.recall(a.id),
-    (r) => `${r.queued} kishidan o'chirilmoqda`,
+    (r) => `${r.queued} kishidan oʻchirilmoqda`,
   );
   const cancel = useAct(
     () => announceApi.cancel(a.id),
@@ -72,7 +72,7 @@ function Detail({ a }: { a: AnnounceDetail }) {
   });
   const remove = useMutation({
     mutationFn: () => announceApi.remove(a.id),
-    onSuccess: () => (toast("O'chirildi"), qc.invalidateQueries({ queryKey: ["announcements"] }), navigate("/announcements")),
+    onSuccess: () => (toast("Oʻchirildi"), qc.invalidateQueries({ queryKey: ["announcements"] }), navigate("/announcements")),
     onError: (e) => toast(errMsg(e), "error"),
   });
 
@@ -85,10 +85,10 @@ function Detail({ a }: { a: AnnounceDetail }) {
   return (
     <>
       <Link to="/announcements" className="mb-2 inline-flex items-center gap-1 text-sm font-bold text-ink-3 hover:text-ink">
-        <ArrowLeft size={15} /> E'lonlar
+        <ArrowLeft size={15} /> Eʼlonlar
       </Link>
       <PageHeader
-        title={a.title || plainText(a.text.split("\n")[0]).slice(0, 50) || "E'lon"}
+        title={a.title || plainText(a.text.split("\n")[0]).slice(0, 50) || "Eʼlon"}
         subtitle={`${a.audienceLabel} · ${a.sentAt ? `yuborildi ${fmtDateTime(a.sentAt)}` : a.scheduledAt ? `${fmtDateTime(a.scheduledAt)} da yuboriladi` : "qoralama"}${a.author ? ` · ${a.author}` : ""}`}
         actions={
           <>
@@ -109,7 +109,7 @@ function Detail({ a }: { a: AnnounceDetail }) {
             )}
             {a.canRecall && (
               <ConfirmButton
-                label="Hammaning Telegram'idan o'chirilsinmi?"
+                label="Hammaning Telegramʼidan oʻchirilsinmi?"
                 className="btn-secondary text-red-700"
                 title="Qaytarib olish"
                 onConfirm={() => recall.mutate()}
@@ -120,7 +120,7 @@ function Detail({ a }: { a: AnnounceDetail }) {
             <button className="btn-secondary" disabled={copy.isPending} onClick={() => copy.mutate()}>
               <Copy size={16} /> Nusxa
             </button>
-            <ConfirmButton label="Tarixdan o'chirilsinmi?" className="btn-ghost text-red-600" onConfirm={() => remove.mutate()}>
+            <ConfirmButton label="Tarixdan oʻchirilsinmi?" className="btn-ghost text-red-600" onConfirm={() => remove.mutate()}>
               <Trash2 size={16} />
             </ConfirmButton>
           </>
@@ -131,7 +131,7 @@ function Detail({ a }: { a: AnnounceDetail }) {
           {a.status !== "SENT" && (
             <p className="card p-4 text-sm text-ink-3">
               {a.status === "SCHEDULED"
-                ? "Vaqti kelganda yuboriladi: shu paytdagi guruh tarkibi bo'yicha. Natija shu yerda ko'rinadi."
+                ? "Vaqti kelganda yuboriladi: shu paytdagi guruh tarkibi boʻyicha. Natija shu yerda koʻrinadi."
                 : "Qoralama: hali hech kimga yuborilmagan."}
             </p>
           )}
@@ -145,7 +145,7 @@ function Detail({ a }: { a: AnnounceDetail }) {
               </div>
               {a.recalledAt && (
                 <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-200">
-                  Qaytarib olingan: {fmtDateTime(a.recalledAt)} — {s.deleted} / {s.sent} kishidan o'chirildi
+                  Qaytarib olingan: {fmtDateTime(a.recalledAt)} — {s.deleted} / {s.sent} kishidan oʻchirildi
                 </p>
               )}
               <section className="card p-0">
@@ -161,7 +161,7 @@ function Detail({ a }: { a: AnnounceDetail }) {
                   {a.recipients.length > 10 && <SearchBox value={search} onChange={setSearch} placeholder="Ism yoki @username" />}
                 </div>
                 {a.recipients.length === 0 ? (
-                  <p className="p-4 text-sm text-ink-3">{a.status === "SENT" ? "Oluvchilar aniqlanmoqda…" : "Yuborilganda oluvchilar shu yerda ko'rinadi"}</p>
+                  <p className="p-4 text-sm text-ink-3">{a.status === "SENT" ? "Oluvchilar aniqlanmoqda…" : "Yuborilganda oluvchilar shu yerda koʻrinadi"}</p>
                 ) : (
                   <ul className="max-h-[60vh] divide-y divide-line overflow-y-auto">
                     {rows.map((r) => (
@@ -175,7 +175,7 @@ function Detail({ a }: { a: AnnounceDetail }) {
                             {r.error && r.status !== "SENT" ? ` · ${r.error}` : ""}
                           </span>
                         </span>
-                        {r.deleted && <Badge>O'chirildi</Badge>}
+                        {r.deleted && <Badge>Oʻchirildi</Badge>}
                         <Badge tone={DELIVERY[r.status].tone}>{DELIVERY[r.status].label}</Badge>
                       </li>
                     ))}

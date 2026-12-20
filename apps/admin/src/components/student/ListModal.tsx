@@ -24,7 +24,7 @@ export function ListModal({ kind: initial, groupId, onClose }: { kind: ListKind;
       onChange={setKind}
       options={
         [
-          ["students", "Yangi o'quvchilar"],
+          ["students", "Yangi oʻquvchilar"],
           ["phones", "Ota-ona raqamlari"],
         ] as const
       }
@@ -45,7 +45,7 @@ function NewStudents({ groupId: initial, onClose, tabs }: ListProps) {
     mutationFn: () => api.bulkStudents(groupId || null, text),
     onSuccess: (r) => {
       setResult(r);
-      toast(`${r.added} ta o'quvchi qo'shildi`);
+      toast(`${r.added} ta oʻquvchi qoʻshildi`);
       qc.invalidateQueries({ queryKey: ["roster"] });
       qc.invalidateQueries({ queryKey: ["groups"] });
       qc.invalidateQueries({ queryKey: ["users"] });
@@ -56,7 +56,7 @@ function NewStudents({ groupId: initial, onClose, tabs }: ListProps) {
   });
   return (
     <Modal
-      title="Ro'yxat bilan kiritish"
+      title="Roʻyxat bilan kiritish"
       onClose={onClose}
       footer={
         <>
@@ -64,7 +64,7 @@ function NewStudents({ groupId: initial, onClose, tabs }: ListProps) {
             Yopish
           </button>
           <button className="btn-primary" disabled={!lines || save.isPending} onClick={() => save.mutate()}>
-            <ListPlus size={16} /> {lines ? `${lines} ta o'quvchini qo'shish` : "Qo'shish"}
+            <ListPlus size={16} /> {lines ? `${lines} ta oʻquvchini qoʻshish` : "Qoʻshish"}
           </button>
         </>
       }
@@ -75,8 +75,8 @@ function NewStudents({ groupId: initial, onClose, tabs }: ListProps) {
           <GroupSelect value={groupId} onChange={setGroupId} />
         </Field>
         <Field
-          label="Ro'yxat"
-          hint="Har qatorda bitta o'quvchi: «Ism Familiya, telefon, ota-onasining telefoni». Raqamlar ixtiyoriy. Excel yoki Telegram'dan nusxalab qo'yish mumkin."
+          label="Roʻyxat"
+          hint="Har qatorda bitta oʻquvchi: «Ism Familiya, telefon, ota-onasining telefoni». Raqamlar ixtiyoriy. Excel yoki Telegramʼdan nusxalab qoʻyish mumkin."
         >
           <textarea
             className="input min-h-[220px] py-2 font-mono text-[16px] sm:text-sm"
@@ -88,7 +88,7 @@ function NewStudents({ groupId: initial, onClose, tabs }: ListProps) {
         {result && result.skipped.length > 0 && (
           <div className="rounded-lg border border-amber-500/20 bg-amber-50 p-3 text-sm text-amber-800">
             <p className="font-bold">
-              {result.added} ta qo'shildi, {result.skipped.length} ta qo'shilmadi:
+              {result.added} ta qoʻshildi, {result.skipped.length} ta qoʻshilmadi:
             </p>
             <ul className="mt-1 space-y-0.5">
               {result.skipped.map((s, i) => (
@@ -97,7 +97,7 @@ function NewStudents({ groupId: initial, onClose, tabs }: ListProps) {
                 </li>
               ))}
             </ul>
-            <p className="mt-1 text-xs">Qo'shilmaganlari yuqorida qoldi: tuzatib, qayta yuboring.</p>
+            <p className="mt-1 text-xs">Qoʻshilmaganlari yuqorida qoldi: tuzatib, qayta yuboring.</p>
           </div>
         )}
       </div>

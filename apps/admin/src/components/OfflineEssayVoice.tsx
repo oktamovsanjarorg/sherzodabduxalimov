@@ -15,7 +15,7 @@ export function OfflineEssayVoice({ d, value, onChange }: { d: OfflineEssayDetai
   const send = useMutation({
     mutationFn: (audio: Blob) => offlineApi.uploadVoice(d.resultId, audio),
     onSuccess: () => (
-      toast(d.published ? "Ovozli izoh o'quvchiga yuborildi" : "Ovozli izoh saqlandi: natija e'lon qilinganda o'quvchiga boradi"),
+      toast(d.published ? "Ovozli izoh oʻquvchiga yuborildi" : "Ovozli izoh saqlandi: natija eʼlon qilinganda oʻquvchiga boradi"),
       onChange(null),
       qc.invalidateQueries({ queryKey: ["offline-essay", d.resultId] })
     ),
@@ -30,10 +30,10 @@ export function OfflineEssayVoice({ d, value, onChange }: { d: OfflineEssayDetai
         </div>
       )}
       <VoiceRecorder value={value} onChange={onChange} />
-      {!d.published && <p className="text-xs text-ink-3">Natija hali e'lon qilinmagan: ovozli izoh o'quvchiga «Xabar yuborish» bosilganda boradi.</p>}
+      {!d.published && <p className="text-xs text-ink-3">Natija hali eʼlon qilinmagan: ovozli izoh oʻquvchiga «Xabar yuborish» bosilganda boradi.</p>}
       {d.essayScore != null && value && (
         <button className="btn-secondary btn-sm" disabled={send.isPending} onClick={() => send.mutate(value)}>
-          Bahoni o'zgartirmasdan faqat ovozni yuborish
+          Bahoni oʻzgartirmasdan faqat ovozni yuborish
         </button>
       )}
     </div>

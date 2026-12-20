@@ -74,7 +74,7 @@ export class EssayStatsService {
     const specials = new Map<string, number>();
     for (const r of aiReviews) if (r.special) specials.set(r.special, (specials.get(r.special) ?? 0) + 1);
     const providers = new Map<string, number>();
-    for (const r of aiReviews) providers.set(r.provider ?? "noma'lum", (providers.get(r.provider ?? "noma'lum") ?? 0) + 1);
+    for (const r of aiReviews) providers.set(r.provider ?? "nomaʼlum", (providers.get(r.provider ?? "nomaʼlum") ?? 0) + 1);
 
     const students = new Map<string, { id: string; name: string; username: string | null; essays: number; ai: number[]; teacher: number[]; lastAt: Date }>();
     for (const e of essays) {

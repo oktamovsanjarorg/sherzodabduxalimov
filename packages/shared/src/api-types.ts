@@ -36,6 +36,10 @@ export const meSchema = z.object({
     .default({ limited: false, accepted: true, paid: true, used: [] }),
   /** Ota-ona havolasi orqali kelgan, raqamini hali ulashmagan */
   pendingParentInvite: z.boolean().default(false),
+  /** Shu havolani yuborgan o'quvchining ism-familiyasi: "Farzandingizni kuzatasizmi?" ekrani uchun; taklif bo'lmasa null */
+  parentInviteFrom: z.string().nullable().default(null),
+  /** Hisob telefon raqami orqali ustoz ro'yxatidagi o'quvchiga birlashgan, o'quvchi hali tasdiqlamagan: ilova "Bu sizmisiz?" deb so'raydi */
+  claimCheck: z.boolean().default(false),
   /** O'quvchi haqiqiy ism-familiyasini hali yozmagan: hozir Telegram'dagi ism turibdi */
   needsName: z.boolean().default(false),
 });

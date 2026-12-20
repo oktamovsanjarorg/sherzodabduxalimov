@@ -1,9 +1,13 @@
+import { Button, Card, Note } from "@onatili/ui";
+import { Send } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { LogoLoader } from "../components/LogoLoader";
+import { LogoLoader } from "@onatili/ui/loader";
 import { api, errMsg } from "../lib/api";
 import { parseTtl, saveSession } from "../lib/session";
 import { telegramReady } from "../lib/telegram";
+
+const BOT_URL = `https://t.me/${import.meta.env.VITE_BOT_USERNAME ?? "sherzodabduxalimovbot"}`;
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -23,7 +27,7 @@ export function LoginPage() {
     const ready = telegramReady().then(() => history.replaceState(null, "", window.location.pathname));
     Promise.all([api.consumeLink(token), ready])
       .then(([r]) => {
-        if (r.user.role !== "TEACHER" && r.user.role !== "ASSISTANT") throw new Error("Ruxsat yo'q");
+        if (r.user.role !== "TEACHER" && r.user.role !== "ASSISTANT") throw new Error("Ruxsat yoʻq");
         saveSession({ token: r.token, user: r.user, expiresAt: Date.now() + parseTtl(r.expiresIn) - 60_000 });
         navigate("/", { replace: true });
       })
@@ -33,28 +37,29 @@ export function LoginPage() {
 
   if (busy) return <LogoLoader screen />;
   return (
-    <div className="flex min-h-screen items-center justify-center bg-page p-6">
-      <div className="card w-full max-w-md animate-pop-in p-8 text-center shadow-raised">
-        <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="mx-auto h-14 w-14" />
-        <p className="mt-5 text-[13px] font-semibold text-ink-4">Sherzod Abduxalimov · Ona tili</p>
-        <h1 className="mt-1 text-[28px]">Boshqaruv paneli</h1>
-        {(error || expired) && (
-          <p className="mt-4 rounded-lg border border-red-500/20 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
-            {error ?? "Sessiya tugadi. Qayta kiring."}
+    <div className="grid min-h-screen place-items-center bg-ds-ground p-4 font-ds text-ds-base text-ds-ink">
+      <Card className="w-full max-w-[440px] !p-6 md:!p-8">
+        <div className="flex flex-col items-start gap-4">
+          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="size-11" />
+          <h1 className="font-ds-serif text-ds-h1 font-semibold">Ona tili paneli</h1>
+          {(error || expired) && (
+            <Note tone="bad" className="w-full">
+              {error ?? "Sessiya tugadi. Qayta kiring."}
+            </Note>
+          )}
+          <p className="text-ds-ink2">
+            Kirish uchun Telegramʼdagi botga <b>/admin</b> deb yozing. Bot bir martalik havola yuboradi, u 5 daqiqa amal qiladi.
           </p>
-        )}
-        <div className="mt-5 space-y-2 text-left text-sm text-ink-2">
-          <p className="font-semibold text-ink">Qanday kiriladi:</p>
-          <ol className="list-decimal space-y-1 pl-5">
-            <li>Telegramda botni oching</li>
-            <li>
-              <code className="rounded bg-brand-soft px-1.5 py-0.5 font-bold text-brand-dark">/admin</code> deb yozing
-            </li>
-            <li>«Admin panelni ochish» tugmasini bosing</li>
-          </ol>
-          <p className="pt-2 text-xs text-ink-3">Havola 5 daqiqa amal qiladi va faqat bir marta ishlaydi.</p>
+          <Button full href={BOT_URL} target="_blank" rel="noopener noreferrer">
+            <Send size={18} aria-hidden="true" />
+            Botni ochish
+          </Button>
+          <Note tone="ok" className="w-full">
+            Telefonda: bot menyusidagi «Panel» tugmasi panelni Telegram ichida ochadi, havola kerak emas.
+          </Note>
+          <p className="text-ds-xs text-ds-ink2">Bu kompyuter umumiy boʻlsa, ish tugagach «Chiqish»ni bosing. Sessiya brauzer yopilganda tugaydi.</p>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

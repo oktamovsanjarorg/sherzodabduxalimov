@@ -41,7 +41,7 @@ export function TgChatView({ userId }: { userId: string }) {
   const sub = u
     ? u.role === "PARENT"
       ? `ota-ona · ${u.students.map((s) => s.name).join(", ") || "farzand ulanmagan"}`
-      : `o'quvchi${u.students[0]?.groupName ? ` · ${u.students[0].groupName}` : ""}`
+      : `oʻquvchi${u.students[0]?.groupName ? ` · ${u.students[0].groupName}` : ""}`
     : "";
   const submit = () => text.trim() && !send.isPending && send.mutate();
 
@@ -74,7 +74,7 @@ export function TgChatView({ userId }: { userId: string }) {
         {u?.students[0] && (
           <Link
             to={`/students/${u.students[0].studentId}`}
-            title="O'quvchi sahifasi"
+            title="Oʻquvchi sahifasi"
             className="grid h-10 w-10 place-items-center rounded-full text-ink-3 hover:bg-surface-3"
           >
             <UserRound size={19} />
@@ -84,7 +84,7 @@ export function TgChatView({ userId }: { userId: string }) {
       <div className="min-h-0 flex-1 overflow-y-auto" style={WALLPAPER}>
         {q.isPending && <p className="p-6 text-center text-sm text-ink-3">Yuklanmoqda…</p>}
         {q.isError && <p className="p-6 text-center text-sm text-red-700">{errMsg(q.error)}</p>}
-        {t && !t.messages.length && <p className="p-6 text-center text-sm text-ink-3">Hali hech narsa yo'q. Birinchi bo'lib yozing.</p>}
+        {t && !t.messages.length && <p className="p-6 text-center text-sm text-ink-3">Hali hech narsa yoʻq. Birinchi boʻlib yozing.</p>}
         {t && <TgMessages messages={t.messages} />}
         <div ref={end} />
       </div>

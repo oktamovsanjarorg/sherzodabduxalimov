@@ -16,11 +16,11 @@ export function TelegramPreview({
   name?: string;
 }) {
   // renderAnnounce matnni to'liq escape qiladi va faqat b/i/s/code teglarini qo'shadi: innerHTML xavfsiz
-  const html = renderAnnounce(text || "Xabar matni shu yerda ko'rinadi", {
+  const html = renderAnnounce(text || "Xabar matni shu yerda koʻrinadi", {
     name,
   });
   return (
-    <div className="rounded-2xl bg-[#d9e4ec] p-3 dark:bg-[#0e1621]" aria-label="Telegram'dagi ko'rinishi">
+    <div className="rounded-2xl bg-[#d9e4ec] p-3 dark:bg-[#0e1621]" aria-label="Telegramʼdagi koʻrinishi">
       <div className="max-w-[340px] overflow-hidden rounded-2xl rounded-bl-md bg-white text-[15px] leading-snug text-[#111] shadow-sm dark:bg-[#182533] dark:text-[#e9eef3]">
         {photo && <img src={photo} alt="" className="max-h-72 w-full object-cover" />}
         <div

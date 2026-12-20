@@ -34,13 +34,13 @@ const dmy = (d: string) => d.split("-").reverse().join(".");
 export function StudentInfoCard({ s }: { s: StudentDetail }) {
   const i = s.info;
   const rows = [
-    ["Tug'ilgan sana", i.birthDate && dmy(i.birthDate)],
+    ["Tugʻilgan sana", i.birthDate && dmy(i.birthDate)],
     ["Maktab, sinf", i.school],
     ["Manzil", i.address],
     ["Izoh", i.note],
   ].filter((r): r is [string, string] => !!r[1]);
   return (
-    <Section title="Ma'lumotlar">
+    <Section title="Maʼlumotlar">
       {rows.length || i.contacts.length ? (
         <div className="space-y-3">
           <ContactList s={s} />
@@ -56,7 +56,7 @@ export function StudentInfoCard({ s }: { s: StudentDetail }) {
           )}
         </div>
       ) : (
-        <p className="text-sm text-ink-3">Ota-ona raqami, tug'ilgan sana, maktab, manzil va izoh kiritishingiz mumkin.</p>
+        <p className="text-sm text-ink-3">Ota-ona raqami, tugʻilgan sana, maktab, manzil va izoh kiritishingiz mumkin.</p>
       )}
       <EditButton s={s} className="btn-secondary btn-sm mt-3" />
     </Section>
@@ -108,7 +108,7 @@ export function ParentCalls({ s }: { s: StudentDetail }) {
 /** Ota-ona bo'limi: qo'ng'iroq uchun raqamlar */
 export function ParentContacts({ s }: { s: StudentDetail }) {
   return (
-    <Section title="Ota-ona raqamlari" hint="Qo'ng'iroq uchun, o'zingiz kiritasiz. Davomat va natija xabarlari faqat botga ulangan ota-onaga boradi.">
+    <Section title="Ota-ona raqamlari" hint="Qoʻngʻiroq uchun, oʻzingiz kiritasiz. Davomat va natija xabarlari faqat botga ulangan ota-onaga boradi.">
       <ContactList s={s} />
       <div className={`flex flex-wrap gap-2 ${s.info.contacts.length ? "mt-3" : ""}`}>
         <EditButton s={s} addContact className="btn-primary btn-sm">

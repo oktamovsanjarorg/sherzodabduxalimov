@@ -3,10 +3,10 @@ import { Bold, Code, ImagePlus, Italic, Strikethrough, User, X } from "lucide-re
 import { useRef } from "react";
 
 const TEMPLATES: [string, string][] = [
-  ["Dars bekor", "Assalomu alaykum, {ism}!\n\n**Bugungi dars bo'lmaydi.** Keyingi dars odatdagi vaqtda.\n\nNoqulaylik uchun uzr."],
-  ["Dars vaqti o'zgardi", "Assalomu alaykum, {ism}!\n\nDiqqat: **dars vaqti o'zgardi**.\nYangi vaqt: __...__\n\nIltimos, kechikmang."],
-  ["Yangi test", "{ism}, ilovada **yangi test** joylandi. Imkon qadar tezroq yechib chiqing: natijani ustoz ko'radi."],
-  ["To'lov eslatmasi", "Assalomu alaykum, {ism}!\n\nShu oy uchun **to'lov muddati** yaqinlashdi. To'lovni ilova orqali qilsangiz bo'ladi."],
+  ["Dars bekor", "Assalomu alaykum, {ism}!\n\n**Bugungi dars boʻlmaydi.** Keyingi dars odatdagi vaqtda.\n\nNoqulaylik uchun uzr."],
+  ["Dars vaqti oʻzgardi", "Assalomu alaykum, {ism}!\n\nDiqqat: **dars vaqti oʻzgardi**.\nYangi vaqt: __...__\n\nIltimos, kechikmang."],
+  ["Yangi test", "{ism}, ilovada **yangi test** joylandi. Imkon qadar tezroq yechib chiqing: natijani ustoz koʻradi."],
+  ["Toʻlov eslatmasi", "Assalomu alaykum, {ism}!\n\nShu oy uchun **toʻlov muddati** yaqinlashdi. Toʻlovni ilova orqali qilsangiz boʻladi."],
   ["Tabrik", "Hurmatli {ism}!\n\nSizni bayram bilan chin qalbimdan tabriklayman! 🎉"],
 ];
 
@@ -46,7 +46,7 @@ export function MessageEditor({
   const tools = [
     { label: "Qalin", Icon: Bold, run: () => wrap("**") },
     { label: "Kursiv", Icon: Italic, run: () => wrap("__") },
-    { label: "O'chirilgan", Icon: Strikethrough, run: () => wrap("~~") },
+    { label: "Oʻchirilgan", Icon: Strikethrough, run: () => wrap("~~") },
     { label: "Kod", Icon: Code, run: () => wrap("`") },
   ];
 
@@ -96,15 +96,15 @@ export function MessageEditor({
           className="block min-h-[180px] w-full resize-y border-0 bg-surface px-3 py-2 text-[16px] sm:text-[15px] outline-none"
           value={text}
           maxLength={ANNOUNCE_TEXT_MAX}
-          placeholder="Xabar matni. {ism} o'rniga har kimning o'z ismi qo'yiladi."
+          placeholder="Xabar matni. {ism} oʻrniga har kimning oʻz ismi qoʻyiladi."
           onChange={(e) => onText(e.target.value)}
         />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="text-ink-3">**qalin**, __kursiv__, ~~o'chirilgan~~, `kod`</span>
+        <span className="text-ink-3">**qalin**, __kursiv__, ~~oʻchirilgan~~, `kod`</span>
         <span className={text.length > max ? "font-bold text-red-600" : "text-ink-3"}>
           {text.length} / {max}
-          {photo && text.length > max && " — rasm bilan Telegram ko'pi bilan 1000 belgi ko'rsatadi"}
+          {photo && text.length > max && " — rasm bilan Telegram koʻpi bilan 1000 belgi koʻrsatadi"}
         </span>
       </div>
       {photo && (

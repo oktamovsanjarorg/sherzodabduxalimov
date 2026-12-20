@@ -1,119 +1,212 @@
+import { formatDay, type AdminToday, type AdminTodayLesson } from "@onatili/shared";
+import { Button, Card, CardHead, Hero, List, Note, Page, PageHead, Tag, TextLink } from "@onatili/ui";
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, CalendarCheck, ChevronRight, ClipboardList, LibraryBig, PenLine, UserPlus, Users, Wallet } from "lucide-react";
+import { CalendarCheck } from "lucide-react";
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { AdviceList, useReconcileAdvice } from "../components/Advisor";
-import { TodoList } from "../components/TodoList";
-import { LogoLoader } from "../components/LogoLoader";
+import { LinkRow } from "../components/LinkRow";
 import { api, errMsg } from "../lib/api";
+import { R } from "../lib/routes";
 import { can } from "../lib/session";
-import { todoItems } from "../lib/todo";
+import { useAdminToday } from "../lib/today-api";
+import { PANEL_PAGE } from "./more/MorePage";
 
-const WEEKDAYS = ["yakshanba", "dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba"];
-const MONTHS = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"];
-/** «Payshanba, 4-dekabr» */
-const today = (d = new Date()) => `${WEEKDAYS[d.getDay()]}, ${d.getDate()}-${MONTHS[d.getMonth()]}`;
+const hhmm = (min: number) => `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}`;
+const lessonTitle = (l: AdminTodayLesson) => (l.startMin == null ? l.name : `${l.name} ${hhmm(l.startMin)}`);
+const attendanceTo = (groupId: string, date?: string) => `${R.attendance}?group=${groupId}${date ? `&date=${date}` : ""}`;
 
+/** «Bugun» (panel-01, panel-02): keyingi dars, kutayotgan ishlar son bilan, bugungi darslar. Har son oʻz ruxsati bilan */
 export function DashboardPage() {
-  const d = useQuery({ queryKey: ["dashboard"], queryFn: api.dashboard, refetchInterval: 30_000 });
-
-  if (d.isPending) return <LogoLoader small className="py-24" />;
-  if (d.isError) return <p className="text-sm text-red-600">{errMsg(d.error)}</p>;
-  const x = d.data;
+  const today = useAdminToday();
+  if (today.isPending)
+    return (
+      <Page className={PANEL_PAGE}>
+        <PageHead title="Bugun" />
+      </Page>
+    );
+  if (today.isError)
+    return (
+      <Page className={PANEL_PAGE}>
+        <PageHead title="Bugun" />
+        <Note tone="bad">{errMsg(today.error)}</Note>
+      </Page>
+    );
+  const x = today.data;
+  const gradedToday = can("ESSAYS") ? x.mine.gradedToday : 0;
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-[28px] font-bold leading-tight tracking-tight sm:text-[32px]">Bugun</h1>
-        <p className="mt-0.5 text-[15px] text-ink-3 first-letter:uppercase">{today()}</p>
+    <Page className={PANEL_PAGE}>
+      <PageHead
+        title="Bugun"
+        sub={formatDay(x.date, { weekday: true })}
+        right={gradedToday > 0 ? <Tag tone="mute">Bugun baholandi: {gradedToday}</Tag> : undefined}
+      />
+      <div className="grid gap-3 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] md:items-start md:gap-4">
+        <div className="flex min-w-0 flex-col gap-3 md:gap-4">
+          {can("GROUPS") && <NextLesson x={x} />}
+          {can("GROUPS") && x.missed.length > 0 && <Missed missed={x.missed} />}
+          <Waiting x={x} />
+          {can("STATS") && <AdvisorBlock />}
+        </div>
+        {can("GROUPS") && <Lessons lessons={x.lessons} />}
       </div>
-
-      {/* Bugun nima qilish kerak */}
-      <TodoList items={todoItems(x, can)} />
-
-      {/* Yordamchi: eng muhim tavsiyalar (to'liq ro'yxat /advisor da) */}
-      {can("STATS") && <AdvisorTeaser />}
-
-      {/* Tezkor amallar: prod'da eng ko'p qilinadigan ishlar (AuditLog) */}
-      {(can("STUDENTS") || can("GROUPS") || can("PAYMENTS") || can("ESSAYS")) && (
-        <section>
-          <h2 className="section-title mb-3 px-1">Tezkor amallar</h2>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {can("STUDENTS") && <Quick to="/students?add=1" Icon={UserPlus} label="O'quvchi qo'shish" />}
-            {can("GROUPS") && <Quick to="/attendance" Icon={CalendarCheck} label="Davomat" />}
-            {can("PAYMENTS") && <Quick to="/payments" Icon={Wallet} label="Pul to'ladi" />}
-            {can("ESSAYS") && <Quick to="/essays?tab=group" Icon={PenLine} label="Guruh essesi" />}
-          </div>
-        </section>
-      )}
-
-      {/* Ko'rsatkichlar */}
-      <section>
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="section-title px-1">Ko'rsatkichlar</h2>
-          {can("STATS") && (
-            <Link to="/stats" className="tap flex items-center gap-0.5 text-[15px] font-medium text-brand hover:opacity-70 sm:text-sm">
-              Batafsil statistika <ChevronRight size={15} />
-            </Link>
-          )}
-        </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <Stat
-            Icon={Users}
-            value={x.students.total}
-            label="O'quvchi"
-            hint={x.students.withoutApprovedParent ? `${x.students.withoutApprovedParent} tasida ota-ona tasdiqlanmagan` : "Hammasida ota-ona tasdiqlangan"}
-          />
-          <Stat
-            Icon={BookOpen}
-            value={x.content.lessonsPublished}
-            label="Nashr qilingan dars"
-            hint={x.content.lessonsDraft ? `${x.content.lessonsDraft} ta qoralama` : undefined}
-          />
-          <Stat Icon={ClipboardList} value={x.content.tests} label="Test" />
-          <Stat Icon={LibraryBig} value={x.content.questions} label="Savol" />
-        </div>
-      </section>
-    </div>
+    </Page>
   );
 }
 
-function Quick({ to, Icon, label }: { to: string; Icon: typeof Users; label: string }) {
+function NextLesson({ x }: { x: AdminToday }) {
+  const navigate = useNavigate();
+  const next = x.lessons.find((l) => l.groupId === x.nextLessonGroupId);
+  if (!next) {
+    return (
+      <Hero>
+        <p className="text-ds-sm opacity-80">{x.lessons.length ? "Bugungi darslar tugadi" : "Bugun dars yoʻq"}</p>
+        <p className="font-ds-serif text-[22px] font-semibold leading-tight">{x.lessons.length ? "Davomat hammasida olingan" : "Jadvalda bugun dars yoʻq"}</p>
+      </Hero>
+    );
+  }
+  const now = next.state === "NOW";
   return (
-    <Link to={to} className="card-tap flex items-center gap-3 p-3.5 text-[15px] font-semibold sm:text-sm">
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-surface-3 text-brand">
-        <Icon size={18} />
-      </span>
-      {label}
-    </Link>
-  );
-}
-
-function Stat({ Icon, value, label, hint }: { Icon: typeof Users; value: number; label: string; hint?: ReactNode }) {
-  return (
-    <div className="card p-4">
-      <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-3">
-        <Icon size={15} className="text-ink-4" /> {label}
+    <Hero>
+      <p className="text-ds-sm opacity-80">
+        {now ? "Dars boshlangan, davomat olinmagan" : next.startMin == null ? "Keyingi dars" : `Keyingi dars ${hhmm(next.startMin)} da`}
       </p>
-      <p className="mt-1.5 text-[32px] font-bold leading-none tracking-tight tabular-nums">{value.toLocaleString("ru-RU")}</p>
-      {hint && <p className="mt-2 text-[12px] leading-snug text-ink-3">{hint}</p>}
-    </div>
+      <p className="font-ds-serif text-[24px] font-semibold leading-tight">
+        {lessonTitle(next)}, {next.students} oʻquvchi
+      </p>
+      <Button full onClick={() => navigate(attendanceTo(next.groupId))}>
+        <CalendarCheck size={20} aria-hidden="true" />
+        Davomatni ochish
+      </Button>
+    </Hero>
   );
 }
 
-function AdvisorTeaser() {
+function Missed({ missed }: { missed: AdminToday["missed"] }) {
+  const navigate = useNavigate();
+  return (
+    <Note tone="warn">
+      <p className="font-semibold">Davomati olinmay qolgan darslar: {missed.length} ta</p>
+      <ul className="mt-1 space-y-0.5">
+        {missed.slice(0, 3).map((m) => (
+          <li key={m.groupId + m.date}>
+            <TextLink href={attendanceTo(m.groupId, m.date)} onClick={(e) => (e.preventDefault(), navigate(attendanceTo(m.groupId, m.date)))}>
+              {m.name}, {formatDay(m.date)}
+            </TextLink>
+          </li>
+        ))}
+      </ul>
+    </Note>
+  );
+}
+
+interface Todo {
+  key: string;
+  count: number;
+  title: string;
+  sub: string;
+  to: string;
+  pen?: boolean;
+}
+
+function todoList(t: AdminToday["todo"]): Todo[] {
+  const list: Todo[] = [];
+  if (t.grading) list.push({ key: "grading", count: t.grading, title: "Esse baholanmagan", sub: "Navbatni ochish", to: R.grading, pen: true });
+  if (t.overduePayments?.count) {
+    const o = t.overduePayments;
+    list.push({ key: "overdue", count: o.count, title: "Toʻlov kechikkan", sub: `Eng uzogʻi ${o.maxDays} kun`, to: R.payments, pen: true });
+  }
+  if (t.receipts)
+    list.push({ key: "receipts", count: t.receipts, title: "Chek tasdiq kutmoqda", sub: "Toʻlov cheklari", to: `${R.payments}?tab=PENDING`, pen: true });
+  const fresh = (t.newStudents ?? 0) + (t.parentRequests ?? 0);
+  if (fresh) {
+    const parts = [t.newStudents ? `${t.newStudents} oʻquvchi` : "", t.parentRequests ? `${t.parentRequests} ota-ona soʻrovi` : ""].filter(Boolean);
+    list.push({ key: "new", count: fresh, title: "Yangi kirganlar", sub: parts.join(", "), to: R.students });
+  }
+  if (t.waitingMessages)
+    list.push({ key: "messages", count: t.waitingMessages, title: "Xabar javob kutmoqda", sub: "Ota-onalardan va oʻquvchilardan", to: R.messages });
+  return list;
+}
+
+const bubble = (n: number, pen?: boolean): ReactNode => (
+  <span
+    className={`grid size-[38px] place-items-center rounded-full font-ds-serif text-[18px] font-semibold ${pen ? "bg-ds-pen-soft text-ds-pen" : "bg-ds-soft text-ds-brand-ink"}`}
+  >
+    {n > 99 ? "99+" : n}
+  </span>
+);
+
+/** Video xatosi: faqat kontent bilan ishlaydigan xodimga (eski «Bugun»dagi ogohlantirish yoʻqolmasin) */
+function useVideoFailures() {
+  return useQuery({ queryKey: ["dashboard"], queryFn: api.dashboard, enabled: can("CONTENT"), refetchInterval: 60_000 }).data?.videos.failed ?? 0;
+}
+
+function Waiting({ x }: { x: AdminToday }) {
+  const items = todoList(x.todo);
+  const videos = useVideoFailures();
+  return (
+    <Card flush>
+      <div className="px-4 pt-4">
+        <CardHead title="Kutayotgan ishlar" />
+      </div>
+      {items.length === 0 && videos === 0 ? (
+        <p className="px-4 pb-4 text-ds-ink2">Hozir kutayotgan ish yoʻq.</p>
+      ) : (
+        <List>
+          {items.map((it) => (
+            <LinkRow key={it.key} to={it.to} icon={bubble(it.count, it.pen)} title={it.title} sub={it.sub} />
+          ))}
+          {videos > 0 && <LinkRow to={R.content} icon={bubble(videos, true)} title="Video yuklanmadi" sub="Darslar va testlarda qayta yuklang" />}
+        </List>
+      )}
+    </Card>
+  );
+}
+
+function Lessons({ lessons }: { lessons: AdminTodayLesson[] }) {
+  return (
+    <Card flush>
+      <div className="px-4 pt-4">
+        <CardHead title="Bugungi darslar" />
+      </div>
+      {lessons.length === 0 ? (
+        <p className="px-4 pb-4 text-ds-ink2">Bugun jadvalda dars yoʻq.</p>
+      ) : (
+        <List>
+          {lessons.map((l) => (
+            <LinkRow key={l.groupId} to={attendanceTo(l.groupId)} title={lessonTitle(l)} sub={`${l.students} oʻquvchi`} value={<LessonTag l={l} />} />
+          ))}
+        </List>
+      )}
+    </Card>
+  );
+}
+
+function LessonTag({ l }: { l: AdminTodayLesson }) {
+  if (l.state === "DONE") return <Tag>Olindi, {l.present} keldi</Tag>;
+  if (l.state === "NOW") return <Tag tone="warn">Belgilanmagan</Tag>;
+  return <Tag tone="mute">{l.startMin == null ? "Keyin" : `${hhmm(l.startMin)} da`}</Tag>;
+}
+
+/** «Yordamchi tavsiyasi»: eng muhim 3 ta (toʻliq roʻyxat «Yana» → Maslahatlar) */
+function AdvisorBlock() {
   const q = useQuery({ queryKey: ["advisor"], queryFn: api.advisor, staleTime: 5 * 60_000 });
   useReconcileAdvice(q.data?.advice, "platform");
   const top = q.data?.advice.filter((a) => a.level !== "idea") ?? [];
   if (!top.length) return null;
   return (
     <section>
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="section-title px-1">Yordamchi tavsiyasi</h2>
-        <Link to="/advisor" className="tap flex items-center gap-0.5 text-[15px] font-medium text-brand hover:opacity-70 sm:text-sm">
-          Hammasi <ChevronRight size={15} />
-        </Link>
-      </div>
+      <CardHead className="px-1" title="Yordamchi tavsiyasi" right={<LinkText to={R.advisor} />} />
       <AdviceList items={top} scope="platform" limit={3} />
     </section>
+  );
+}
+
+function LinkText({ to }: { to: string }) {
+  const navigate = useNavigate();
+  return (
+    <TextLink href={to} onClick={(e) => (e.preventDefault(), navigate(to))}>
+      Hammasi
+    </TextLink>
   );
 }

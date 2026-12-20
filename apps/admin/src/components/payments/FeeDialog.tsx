@@ -23,16 +23,16 @@ export function FeeDialog(p: {
   const save = useMutation({
     mutationFn: () => api.setStudentFee(p.studentId, kind === "GROUP" ? null : kind === "FREE" ? 0 : sum),
     onSuccess: () => {
-      toast(kind === "FREE" ? "Bepul o'quvchi deb belgilandi" : "Narx saqlandi");
+      toast(kind === "FREE" ? "Bepul oʻquvchi deb belgilandi" : "Narx saqlandi");
       p.onDone();
       p.onClose();
     },
     onError: (e) => toast(errMsg(e), "error"),
   });
   const options: [Kind, string, string][] = [
-    ["GROUP", "Guruh narxi", p.groupFeeUzs ? `${formatSum(p.groupFeeUzs)} so'm` : "Guruhga narx yozilmagan"],
-    ["DISCOUNT", "Chegirma", "Shu o'quvchiga alohida narx"],
-    ["FREE", "Bepul", "Qarzdorlarga qo'shilmaydi, eslatma bormaydi, hisobotda kutilgan pulga kirmaydi"],
+    ["GROUP", "Guruh narxi", p.groupFeeUzs ? `${formatSum(p.groupFeeUzs)} soʻm` : "Guruhga narx yozilmagan"],
+    ["DISCOUNT", "Chegirma", "Shu oʻquvchiga alohida narx"],
+    ["FREE", "Bepul", "Qarzdorlarga qoʻshilmaydi, eslatma bormaydi, hisobotda kutilgan pulga kirmaydi"],
   ];
   return (
     <Modal title="Oylik narxi" onClose={p.onClose}>
@@ -54,7 +54,7 @@ export function FeeDialog(p: {
       </div>
       {kind === "DISCOUNT" && (
         <div className="mt-3">
-          <Field label="Oyiga (so'm)">
+          <Field label="Oyiga (soʻm)">
             <input
               className="input tabular-nums"
               inputMode="numeric"

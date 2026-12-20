@@ -17,6 +17,7 @@ type Row = {
   key: string;
   studentId: string | null;
   manualMatch: boolean;
+  outsider: boolean;
   essayScore: number | null;
   testScore: number | null;
   essay: { id: string } | null;
@@ -27,6 +28,7 @@ const select = {
   key: true,
   studentId: true,
   manualMatch: true,
+  outsider: true,
   essayScore: true,
   testScore: true,
   essay: { select: { id: true } },
@@ -66,7 +68,7 @@ export class ExternalMergeService {
     for (const s of from) {
       const t = byKey.get(s.key) ?? (s.studentId ? byStudent.get(s.studentId) : undefined);
       if (s.manualMatch && t && !t.manualMatch) {
-        ops.push(this.prisma.externalResult.update({ where: { id: t.id }, data: { studentId: s.studentId, manualMatch: true } }));
+        ops.push(this.prisma.externalResult.update({ where: { id: t.id }, data: { studentId: s.studentId, outsider: s.outsider, manualMatch: true } }));
       }
       if (!hasEssay(s)) continue;
       if (!t) {

@@ -22,7 +22,7 @@ export class AuthGuard implements CanActivate {
     const req = ctx.switchToHttp().getRequest();
     const header: string | undefined = req.headers?.authorization;
     const token = header?.startsWith("Bearer ") ? header.slice(7) : undefined;
-    if (!token) throw new UnauthorizedException("Token yo'q");
+    if (!token) throw new UnauthorizedException("Token yoʻq");
 
     let payload: JwtUser;
     try {
@@ -46,10 +46,10 @@ export class AuthGuard implements CanActivate {
     req.user = { ...payload, role: db.role, permissions };
 
     const roles = this.reflector.getAllAndOverride<RoleName[] | undefined>(ROLES_KEY, targets);
-    if (roles?.length && !roles.includes(db.role)) throw new ForbiddenException("Ruxsat yo'q");
+    if (roles?.length && !roles.includes(db.role)) throw new ForbiddenException("Ruxsat yoʻq");
     // @Perm: metoddagisi klassdagisini almashtiradi; bittasi bo'lsa yetarli
     const perms = this.reflector.getAllAndOverride<Permission[] | undefined>(PERMS_KEY, targets);
-    if (perms?.length && !perms.some((p) => permissions.includes(p))) throw new ForbiddenException("Bu bo'lim uchun ruxsatingiz yo'q");
+    if (perms?.length && !perms.some((p) => permissions.includes(p))) throw new ForbiddenException("Bu boʻlim uchun ruxsatingiz yoʻq");
     return true;
   }
 
@@ -60,8 +60,8 @@ export class AuthGuard implements CanActivate {
   private async checkViewAs(req: { method?: string }, payload: JwtUser & { imp: { by: string } }) {
     const method = (req.method ?? "GET").toUpperCase();
     if (!["GET", "HEAD", "OPTIONS"].includes(method))
-      throw new ForbiddenException({ code: ERROR_CODES.VIEW_ONLY, message: "Ko'rish rejimida hech narsani o'zgartirib bo'lmaydi" });
+      throw new ForbiddenException({ code: ERROR_CODES.VIEW_ONLY, message: "Koʻrish rejimida hech narsani oʻzgartirib boʻlmaydi" });
     const actor = await this.prisma.user.findUnique({ where: { id: payload.imp.by }, select: { role: true, isBlocked: true } });
-    if (!actor || actor.isBlocked || actor.role !== "TEACHER") throw new UnauthorizedException("Ko'rish rejimi o'chirildi");
+    if (!actor || actor.isBlocked || actor.role !== "TEACHER") throw new UnauthorizedException("Koʻrish rejimi oʻchirildi");
   }
 }
