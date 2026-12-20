@@ -18,7 +18,7 @@ export function ScoreChart({ points, max }: { points: readonly number[]; max: nu
   const line = points.map((v, i) => `${x(i)},${y(v)}`).join(" ");
   const label = `Umumiy ball oʻsishi: ${points.map(fmtScore).join(", ")}`;
   return (
-    <svg width="100%" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="mt-1">
+    <svg width="100%" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="mx-auto mt-1 max-w-xl">
       <line x1="0" x2={W} y1={y(CERT_LINE)} y2={y(CERT_LINE)} className="stroke-ds-gold" strokeDasharray="4 4" />
       <text x={W} y={y(CERT_LINE) + 14} textAnchor="end" fontSize="11.5" className="fill-ds-gold">
         sertifikat chegarasi, {CERT_LINE}
