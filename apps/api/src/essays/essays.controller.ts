@@ -39,8 +39,14 @@ export class EssaysController {
     return this.svc.removePage(u.sub, id, n);
   }
 
-  @Get(":id/pages/:n") async page(@CurrentUser() u: JwtUser, @Param("id") id: string, @Param("n", ParseIntPipe) n: number, @Res() res: FastifyReply) {
-    const r = await this.svc.page(u, id, n);
+  @Get(":id/pages/:n") async page(
+    @CurrentUser() u: JwtUser,
+    @Param("id") id: string,
+    @Param("n", ParseIntPipe) n: number,
+    @Query("full") full: string | undefined,
+    @Res() res: FastifyReply,
+  ) {
+    const r = await this.svc.page(u, id, n, full === "1");
     return res.header("Content-Type", r.mime).header("Cache-Control", "private, no-store").send(r.data);
   }
 

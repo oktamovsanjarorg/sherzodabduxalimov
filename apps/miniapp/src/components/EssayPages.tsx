@@ -7,17 +7,21 @@ import { PageOverlay } from "./Marked";
 import { PageViewer } from "./PageViewer";
 
 const usePage = (id: string, n: number) => useQuery({ queryKey: ["essay-page", id, n], queryFn: () => api.essayPage(id, n), staleTime: Infinity });
+/** Kattalashtirilganda asl rasm (yuklanguncha kichigi ko'rinadi) */
+const useOriginal = (id: string, n: number, on: boolean) =>
+  useQuery({ queryKey: ["essay-page-full", id, n], queryFn: () => api.essayPage(id, n, true), staleTime: Infinity, gcTime: 60_000, enabled: on });
 
 /** Xatolari belgilangan varoq: bosilsa to'liq ekranda kattalashtirib ko'rish */
 export function AnnotatedPage({ id, n, a }: { id: string; n: number; a: PageAnnotations }) {
   const img = usePage(id, n);
   const [ratio, setRatio] = useState(1.4);
   const [full, setFull] = useState(false);
+  const orig = useOriginal(id, n, full);
   if (!img.data) return <div className="skeleton aspect-[3/4] w-full" />;
-  const page = (
+  const sheet = (src: string) => (
     <div className="relative w-full">
       <img
-        src={img.data}
+        src={src}
         alt={`${n + 1}-varoq`}
         className="block w-full"
         onLoad={(ev) => setRatio(ev.currentTarget.naturalHeight / ev.currentTarget.naturalWidth || 1.4)}
@@ -28,12 +32,12 @@ export function AnnotatedPage({ id, n, a }: { id: string; n: number; a: PageAnno
   return (
     <>
       <button onClick={() => setFull(true)} className="block w-full overflow-hidden rounded-xl bg-section text-left">
-        {page}
+        {sheet(img.data)}
         <span className="block px-3 py-1.5 text-xs text-hint">{n + 1}-varoq · kattalashtirish uchun bosing</span>
       </button>
       {full && (
         <PageViewer title={`${n + 1}-varoq`} onClose={() => setFull(false)}>
-          {page}
+          {sheet(orig.data ?? img.data)}
         </PageViewer>
       )}
     </>
@@ -44,6 +48,7 @@ export function AnnotatedPage({ id, n, a }: { id: string; n: number; a: PageAnno
 export function PageThumb({ id, n, onRemove }: { id: string; n: number; onRemove?: () => void }) {
   const img = usePage(id, n);
   const [full, setFull] = useState(false);
+  const orig = useOriginal(id, n, full);
   const alt = `${n + 1}-varoq`;
   return (
     <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-section">
@@ -69,7 +74,7 @@ export function PageThumb({ id, n, onRemove }: { id: string; n: number; onRemove
       )}
       {full && img.data && (
         <PageViewer title={alt} onClose={() => setFull(false)}>
-          <img src={img.data} alt={alt} className="block w-full" />
+          <img src={orig.data ?? img.data} alt={alt} className="block w-full" />
         </PageViewer>
       )}
     </div>
