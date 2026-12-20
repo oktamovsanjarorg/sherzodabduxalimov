@@ -1,4 +1,4 @@
-import { Segment } from "@onatili/ui";
+import { PageHead, Segment } from "@onatili/ui";
 import { Suspense, type ReactNode } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { LegacyRedirect } from "../components/LegacyRedirect";
@@ -18,9 +18,9 @@ const LessonsPage = page(() => import("../pages/LessonsPage"), "LessonsPage");
 const MocksPage = page(() => import("../pages/MocksPage"), "MocksPage");
 const ChatPage = page(() => import("../pages/ChatPage"), "ChatPage");
 const ParentsPage = page(() => import("../pages/ParentsPage"), "ParentsPage");
-const MyAttendancePage = page(() => import("../pages/MyAttendancePage"), "MyAttendancePage");
+const AttendancePage = page(() => import("../pages/results/AttendancePage"), "AttendancePage");
 const SettingsPage = page(() => import("../pages/SettingsPage"), "SettingsPage");
-const StatsPage = page(() => import("../pages/StatsPage"), "StatsPage");
+const ResultsPage = page(() => import("../pages/results/ResultsPage"), "ResultsPage");
 const ExternalResultPage = page(() => import("../pages/ExternalResultPage"), "ExternalResultPage");
 const SubscribePage = page(() => import("../pages/SubscribePage"), "SubscribePage");
 const TopicTestsPage = page(() => import("../pages/TopicTestsPage"), "TopicTestsPage");
@@ -34,8 +34,8 @@ export function StudentRoutes({ fallback }: { fallback: ReactNode }) {
           <Route index element={<TodayPage />} />
           <Route path={R.essays} element={<EssaysPage />} />
           <Route element={<ResultsTab />}>
-            <Route path={R.results} element={<StatsPage />} />
-            <Route path={R.attendance} element={<MyAttendancePage />} />
+            <Route path={R.results} element={<ResultsPage />} />
+            <Route path={R.attendance} element={<AttendancePage />} />
           </Route>
           <Route path={R.lessons} element={<OldTab />} />
           <Route path={R.profile} element={<OldTab />} />
@@ -67,13 +67,14 @@ function OldTab() {
   return <div className="px-4 pb-4 pt-4">{pathname === R.lessons ? <LessonsPage /> : <ProfilePage />}</div>;
 }
 
-/** "Natijalar" tabi: Testlar va Davomat (FLOWS.md). Ichidagi sahifalar R-06 da yangilanadi */
+/** "Natijalar" tabi: Testlar va Davomat (FLOWS.md). Ichidagi sahifalar: pages/results */
 function ResultsTab() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   return (
     <>
-      <div className="mx-auto page-w px-4 pt-3 font-ds">
+      <div className="mx-auto w-full max-w-xl px-3.5 pt-1 font-ds lg:max-w-5xl">
+        <PageHead title="Natijalar" />
         <Segment
           label="Natijalar boʻlimi"
           options={[

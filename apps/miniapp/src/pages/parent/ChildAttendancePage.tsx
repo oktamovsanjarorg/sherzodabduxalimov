@@ -7,7 +7,7 @@ import { came, stripDays } from "./childText";
 type Rec = ChildDetail["attendance"]["records"][number];
 
 /** Ikki holat: keldi yoki kelmadi. «Kechikdi» va «sababli» izoh sifatida yoziladi (PLAN, 8-qaror) */
-function DayRow({ r }: { r: Rec }) {
+export function DayRow({ r }: { r: Rec }) {
   const word = r.status === "LATE" ? "Kechikib keldi" : r.status === "EXCUSED" ? "Sababli" : null;
   const sub = [word, r.note].filter(Boolean).join(". ");
   const value = came(r.status) ? r.grade ? `Baho ${r.grade}` : "Keldi" : <Tag tone={r.status === "ABSENT" ? "bad" : "mute"}>Kelmadi</Tag>;
