@@ -1,3 +1,5 @@
+import { LoadFailed } from "../components/LoadFailed";
+import { R } from "../lib/routes";
 import { MILLIY_LEVELS, type ExternalTestDetail, formatScore, sinovProgress } from "@onatili/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Download, FileSpreadsheet, FileText, Link2, PenLine, Trash2, Trophy, Upload } from "lucide-react";
@@ -159,7 +161,7 @@ export function ExternalTestPage() {
   const [shareOpen, setShareOpen] = useState(false);
   const [names, setNames] = useState(false);
   if (q.isPending) return <LogoLoader small className="py-24" />;
-  if (q.isError) return <p className="text-sm text-red-600">{errMsg(q.error)}</p>;
+  if (q.isError) return <LoadFailed text={errMsg(q.error)} to={R.tests} label="Testlar roʻyxatiga qaytish" />;
   const t = q.data;
   const waiting = t.rows.filter((r) => r.student && !r.notifiedAt).length;
   const progress = sinovProgress(t);

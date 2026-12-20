@@ -1,3 +1,5 @@
+import { LoadFailed } from "../components/LoadFailed";
+import { R } from "../lib/routes";
 import type { StudentDetail } from "@onatili/shared";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Pencil, Phone } from "lucide-react";
@@ -22,7 +24,7 @@ export function StudentDetailPage() {
   const [params, setParams] = useSearchParams();
   const q = useQuery({ queryKey: ["student", id], queryFn: () => api.student(id) });
   if (q.isPending) return <LogoLoader small className="py-24" />;
-  if (q.isError) return <p className="text-sm text-red-600">{errMsg(q.error)}</p>;
+  if (q.isError) return <LoadFailed text={errMsg(q.error)} to={R.students} label="Oʻquvchilar roʻyxatiga qaytish" />;
   const s = q.data;
   const tabs = tabsOf(s);
   const tab = tabs.find((t) => t.id === params.get("tab"))?.id ?? "overview";

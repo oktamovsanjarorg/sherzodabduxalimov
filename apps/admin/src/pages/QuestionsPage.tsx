@@ -301,7 +301,7 @@ export function QuestionModal({
 
         {type === "ESSAY" ? (
           <p className="rounded-lg bg-surface-2 px-3 py-2 text-sm text-ink-2">
-            Esse avtomatik baholanmaydi: oʻquvchi yozgach, «Kontent → Esselar» boʻlimida ustoz ball qoʻyadi. Ballni testda belgilaysiz (Milliy sertifikatda 24).
+            Esse avtomatik baholanmaydi: oʻquvchi yozgach, «Baholash» boʻlimida ustoz ball qoʻyadi. Ballni testda belgilaysiz (Milliy sertifikatda 24).
           </p>
         ) : type === "TEXT" ? (
           <Field

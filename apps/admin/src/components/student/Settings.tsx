@@ -196,7 +196,8 @@ function Delete({ s, isTeacher }: { s: StudentDetail; isTeacher: boolean }) {
       title="Oʻchirish"
       hint={
         <>
-          Barcha natijalari, davomati va toʻlovlari bilan korzinkaga oʻtadi: 30 kun ichida Koʻproq → Oʻchirilganlarʼdan tiklash mumkin.
+          Barcha natijalari, davomati va toʻlovlari bilan oʻchirilganlarga oʻtadi: 30 kun ichida «Yana» (kompyuterda «Sozlamalar») → «Oʻchirilganlar»dan tiklash
+          mumkin.
           {s.telegramLinked && " Vaqtincha toʻxtatish uchun bloklash yaxshiroq."}
         </>
       }

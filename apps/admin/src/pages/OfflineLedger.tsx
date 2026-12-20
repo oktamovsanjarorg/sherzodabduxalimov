@@ -154,7 +154,9 @@ export function OfflineLedgerView({ q = "", onClearSearch }: { q?: string; onCle
           {!rows.length ? (
             <Empty
               title={needle ? "Oʻquvchi topilmadi" : shown ? "Bu holatda oʻquvchi yoʻq" : "Guruhda oʻquvchi yoʻq"}
-              hint={needle ? `«${q.trim()}» soʻrovi boʻyicha hech qanday oʻquvchi topilmadi` : shown ? undefined : "Davomat → Guruhlar boʻlimidan qoʻshing."}
+              hint={
+                needle ? `«${q.trim()}» soʻrovi boʻyicha hech qanday oʻquvchi topilmadi` : shown ? undefined : "Oʻquvchilar → Guruhlar boʻlimidan qoʻshing."
+              }
               action={
                 needle && onClearSearch ? (
                   <button className="btn-secondary btn-sm" onClick={onClearSearch}>

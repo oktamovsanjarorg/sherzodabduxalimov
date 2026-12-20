@@ -26,13 +26,7 @@ export function OfflineEssays() {
   if (tests.isPending) return <LogoLoader small className="py-24" />;
   if (tests.isError) return <p className="text-sm text-red-600">{errMsg(tests.error)}</p>;
   if (!tests.data.length)
-    return (
-      <Empty
-        Icon={ClipboardList}
-        title="Milliy sertifikat shaklidagi offline test yoʻq"
-        hint="Avval «Baholash → Offline testlar»da test natijalarini yuklang."
-      />
-    );
+    return <Empty Icon={ClipboardList} title="Milliy sertifikat shaklidagi offline test yoʻq" hint="Avval «Testlar» boʻlimida test natijalarini yuklang." />;
   const id = picked && tests.data.some((t) => t.id === picked) ? picked : tests.data[0].id;
   return (
     <div className="space-y-4">
