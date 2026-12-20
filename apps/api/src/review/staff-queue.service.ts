@@ -43,27 +43,27 @@ export class StaffQueueService {
     const st = items.filter((i) => i.kind === "st").length;
     const pl = items.length - st;
     const payText = pays ? `${pays} · admin panelda` : "0";
-    const footer = items.length ? "Birma-bir ko'rib chiqing: «Keyinroq» bilan o'tkazib yuborish mumkin" : "Bot orqali ko'rib chiqiladigan so'rov yo'q";
+    const footer = items.length ? "Birma-bir koʻrib chiqing: «Keyinroq» bilan oʻtkazib yuborish mumkin" : "Bot orqali koʻrib chiqiladigan soʻrov yoʻq";
     return {
       rich: staffCardHtml({
         title: "📋 Kutayotganlar",
         subject: note,
         rows: [
-          ["Ota-ona so'rovi", String(pl)],
-          ["Yangi o'quvchi", String(st)],
-          ["To'lov cheki", payText],
+          ["Ota-ona soʻrovi", String(pl)],
+          ["Yangi oʻquvchi", String(st)],
+          ["Toʻlov cheki", payText],
         ],
         footer,
       }),
-      text: [`📋 <b>Kutayotganlar</b>`, note, `Ota-ona so'rovi: ${pl}`, `Yangi o'quvchi: ${st}`, `To'lov cheki: ${payText}`].filter(Boolean).join("\n"),
-      keyboard: items.length ? [[{ text: `▶️ Ko'rib chiqish (${items.length})`, data: "q:s:0", style: "primary" }]] : [],
+      text: [`📋 <b>Kutayotganlar</b>`, note, `Ota-ona soʻrovi: ${pl}`, `Yangi oʻquvchi: ${st}`, `Toʻlov cheki: ${payText}`].filter(Boolean).join("\n"),
+      keyboard: items.length ? [[{ text: `▶️ Koʻrib chiqish (${items.length})`, data: "q:s:0", style: "primary" }]] : [],
     };
   }
 
   /** n-chi so'rov kartasi: amal tugmalari (q<n>| bilan) + Keyinroq / Tugatish. Ro'yxat tugasa — jadval */
   async card(n: number): Promise<QueueView> {
     const items = await this.items();
-    if (!items.length) return this.summary("✅ Hammasi ko'rib chiqildi");
+    if (!items.length) return this.summary("✅ Hammasi koʻrib chiqildi");
     const i = n % items.length;
     const it = items[i];
     if (!it) return this.summary();

@@ -1,7 +1,8 @@
+import { SheetAdd, SheetImage } from "@onatili/ui";
+import { requestTiltPermission } from "@onatili/ui/camera";
 import { Camera, Images, Loader2, X } from "lucide-react";
 import { useId, useState } from "react";
 import { createPortal } from "react-dom";
-import { requestTiltPermission } from "../lib/useDocCamera";
 import { DocCamera } from "./DocCamera";
 
 export interface PickedPhoto {
@@ -9,88 +10,100 @@ export interface PickedPhoto {
   url: string;
 }
 
+/** Varoq ro'yxatidagi bitta element: `url` — rasm (hali yuklanmagan bo'lsa bo'sh) */
+export interface PickerItem {
+  key: string;
+  url?: string;
+}
+
 /**
- * Yangi varoq qo'shish katagi: ilova ichidagi kamera (ramka va maslahat bilan) yoki galereya.
- * Galereya: <label> + ko'rinmas (lekin display:none emas) input —
- * Telegram webview'larida dasturiy .click() ba'zan fayl oynasini ochmaydi, label bosilishi esa doim ochadi.
+ * Varoqlar: olinganlari, ustida «oʻchirish», va yangi varoq qoʻshish (ilova ichidagi kamera yoki galereya).
+ * Galereya: <label> + koʻrinmas (display:none emas) input: Telegram webview'larida dasturiy .click()
+ * ba'zan fayl oynasini ochmaydi, label bosilishi esa doim ochadi.
  */
-export function AddPageTile({ busy, remaining, again, onFiles }: { busy?: boolean; remaining: number; again: boolean; onFiles: (files: File[]) => void }) {
-  const id = useId();
-  const [camera, setCamera] = useState(false);
+export function PhotoPicker({
+  items,
+  max,
+  busy,
+  autoOpenCamera,
+  onAdd,
+  onRemove,
+}: {
+  items: PickerItem[];
+  max: number;
+  busy?: boolean;
+  /** Sahifa ochilishi bilan kamerani ochish (oldingi tugma bosilishi foydalanuvchi harakati sanaladi) */
+  autoOpenCamera?: boolean;
+  onAdd: (files: File[]) => void;
+  onRemove: (i: number) => void;
+}) {
+  const inputId = useId();
+  const [camera, setCamera] = useState(!!autoOpenCamera && items.length === 0);
+  const remaining = max - items.length;
   return (
-    <div className={`flex aspect-[3/4] flex-col gap-2 ${busy ? "pointer-events-none opacity-60" : ""}`}>
-      <button
-        className="tap flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-brand/50 bg-brand-soft text-brand"
-        onClick={() => {
-          requestTiltPermission();
-          setCamera(true);
-        }}
-      >
-        {busy ? <Loader2 size={30} className="animate-spin" /> : <Camera size={30} />}
-        <span className="px-3 text-center text-sm font-bold">{again ? "Yana varoq olish" : "Varoqni suratga olish"}</span>
-      </button>
-      <label htmlFor={id} className="tap flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-section py-2.5 text-sm font-semibold text-hint">
-        <Images size={16} /> Galereyadan
-        <input
-          id={id}
-          type="file"
-          accept="image/*"
-          multiple
-          className="sr-only"
-          onChange={(e) => {
-            const files = [...(e.target.files ?? [])];
-            e.target.value = "";
-            if (files.length) onFiles(files.slice(0, remaining));
-          }}
-        />
-      </label>
+    <div className="grid grid-cols-2 gap-2.5" data-testid="photo-picker">
+      {items.map((p, i) => (
+        <div key={p.key} className="relative">
+          <SheetImage src={p.url} alt={`${i + 1}-varaq`} />
+          <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[12px] font-bold text-white">{i + 1}</span>
+          <button
+            type="button"
+            onClick={() => onRemove(i)}
+            className="absolute right-1 top-1 grid size-11 place-items-center text-white"
+            aria-label={`${i + 1}-varaqni oʻchirish`}
+          >
+            <span className="grid size-8 place-items-center rounded-full bg-black/60">
+              <X size={16} aria-hidden="true" />
+            </span>
+          </button>
+        </div>
+      ))}
+      {remaining > 0 && (
+        <>
+          <SheetAdd
+            onClick={() => {
+              requestTiltPermission();
+              setCamera(true);
+            }}
+          >
+            <span className="flex flex-col items-center gap-1.5">
+              {busy ? <Loader2 size={26} className="animate-spin" aria-hidden="true" /> : <Camera size={26} aria-hidden="true" />}
+              {items.length ? "Yana varaq" : "Varaqni suratga olish"}
+            </span>
+          </SheetAdd>
+          <label
+            htmlFor={inputId}
+            className="grid aspect-[3/4] cursor-pointer place-items-center rounded-lg border-[1.5px] border-dashed border-ds-line bg-ds-paper p-1 text-center text-[13px] font-semibold text-ds-ink2"
+          >
+            <span className="flex flex-col items-center gap-1.5">
+              <Images size={22} aria-hidden="true" /> Galereyadan
+            </span>
+            <input
+              id={inputId}
+              type="file"
+              accept="image/*"
+              multiple
+              className="sr-only"
+              onChange={(e) => {
+                const files = [...(e.target.files ?? [])];
+                e.target.value = "";
+                if (files.length) onAdd(files.slice(0, remaining));
+              }}
+            />
+          </label>
+        </>
+      )}
       {camera &&
         createPortal(
           <DocCamera
             max={remaining}
             onClose={(files) => {
               setCamera(false);
-              if (files.length) onFiles(files);
+              if (files.length) onAdd(files);
             }}
           />,
           document.body,
         )}
-    </div>
-  );
-}
-
-/**
- * Varoq rasmlarini tanlash: olinganlar ko'rinishi va yangi varoq qo'shish katagi.
- */
-export function PhotoPicker({
-  photos,
-  max,
-  busy,
-  onAdd,
-  onRemove,
-}: {
-  photos: PickedPhoto[];
-  max: number;
-  busy?: boolean;
-  onAdd: (files: File[]) => void;
-  onRemove: (i: number) => void;
-}) {
-  return (
-    <div className="grid grid-cols-2 gap-2">
-      {photos.map((p, i) => (
-        <div key={p.url} className="relative aspect-[3/4] overflow-hidden rounded-xl bg-section">
-          <img src={p.url} alt={`${i + 1}-varoq`} className="h-full w-full object-contain" />
-          <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-bold text-white">{i + 1}</span>
-          <button
-            onClick={() => onRemove(i)}
-            className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white"
-            aria-label="O'chirish"
-          >
-            <X size={16} />
-          </button>
-        </div>
-      ))}
-      {photos.length < max && <AddPageTile busy={busy} remaining={max - photos.length} again={photos.length > 0} onFiles={onAdd} />}
     </div>
   );
 }

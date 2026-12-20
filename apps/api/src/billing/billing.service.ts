@@ -21,6 +21,7 @@ import { esc } from "../notify/telegram";
 import { staffCardHtml } from "../notify/rich";
 import { StaffNoticeService } from "../notify/staff-notice.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { GroupReceiptService } from "./group-receipt.service";
 import { OfflineBillingService } from "./offline.service";
 
 const DAY = 86_400_000;
@@ -59,6 +60,7 @@ export class BillingService {
     private readonly prisma: PrismaService,
     private readonly notify: NotifyService,
     private readonly offline: OfflineBillingService,
+    private readonly groupReceipt: GroupReceiptService,
     private readonly notices: StaffNoticeService,
     @Inject(ENV) env: Env,
   ) {
@@ -131,7 +133,7 @@ export class BillingService {
     ]);
     const mine = payments.map((p): MyPayment => ({
       id: p.id,
-      planName: p.plan?.name ?? "Esse tekshiruvi",
+      planName: p.plan?.name ?? (p.isGroupFee ? "Oylik toʻlov" : "Esse tekshiruvi"),
       amountUzs: p.amountUzs,
       status: p.status,
       reviewNote: p.reviewNote,
@@ -144,24 +146,28 @@ export class BillingService {
       // Obuna sahifasida faqat obuna to'lovi kutilayotgani ko'rsatiladi (esse to'lovi esse sahifasida)
       pending: mine.find((p, i) => p.status === "PENDING" && payments[i].planId) ?? null,
       history: mine,
-      offline,
+      offline: offline && { ...offline, pending: mine.find((p, i) => p.status === "PENDING" && payments[i].isGroupFee) ?? null },
     };
   }
 
-  async submit(userId: string, target: { planId?: string; essayId?: string }, payerNote: string | null, body: unknown): Promise<MyPayment> {
+  async submit(userId: string, target: { planId?: string; essayId?: string; group?: boolean }, payerNote: string | null, body: unknown): Promise<MyPayment> {
     if (!Buffer.isBuffer(body) || !body.length) throw new BadRequestException("Chek rasmini yuboring");
     const ext = sniffImage(body);
     if (!ext) throw new BadRequestException("Faqat rasm (JPG, PNG, WEBP) qabul qilinadi");
 
-    let item: { planId: string | null; essayId: string | null; title: string; amountUzs: number };
-    if (target.essayId) {
+    let item: { planId: string | null; essayId: string | null; title: string; amountUzs: number; group?: boolean };
+    if (target.group) {
+      item = { planId: null, essayId: null, title: "Oylik toʻlov (guruh)", amountUzs: await this.groupReceipt.amountFor(userId), group: true };
+      if (await this.prisma.payment.count({ where: { userId, status: "PENDING", isGroupFee: true } }))
+        throw new ConflictException("Avvalgi chekingiz hali tekshirilmoqda");
+    } else if (target.essayId) {
       const e = await this.prisma.essay.findFirst({ where: { id: target.essayId, userId } });
       if (!e || e.mode !== "TEACHER") throw new NotFoundException("Esse topilmadi");
-      if (e.status !== "AWAITING_PAYMENT" || !e.priceUzs) throw new ConflictException("Bu esse uchun to'lov kerak emas");
+      if (e.status !== "AWAITING_PAYMENT" || !e.priceUzs) throw new ConflictException("Bu esse uchun toʻlov kerak emas");
       // Rad etilgan chek bo'lsa, uni yangisi bilan almashtiramiz (essayId unique)
       const prev = await this.prisma.payment.findUnique({ where: { essayId: e.id } });
       if (prev?.status === "PENDING") throw new ConflictException("Avvalgi chekingiz hali tekshirilmoqda");
-      if (prev?.status === "APPROVED") throw new ConflictException("Bu esse allaqachon to'langan");
+      if (prev?.status === "APPROVED") throw new ConflictException("Bu esse allaqachon toʻlangan");
       if (prev) {
         await this.prisma.payment.delete({ where: { id: prev.id } });
         await this.removeReceipt(prev.receiptUrl);
@@ -170,7 +176,7 @@ export class BillingService {
     } else {
       const plan = await this.prisma.plan.findFirst({ where: { id: target.planId ?? "", isActive: true } });
       if (!plan) throw new NotFoundException("Tarif topilmadi");
-      if (await this.offline.mine(userId)) throw new ConflictException("Siz offline guruhdasiz: obuna kerak emas, to'lov darsda olinadi");
+      if (await this.offline.mine(userId)) throw new ConflictException("Siz offline guruhdasiz: obuna kerak emas, toʻlov darsda olinadi");
       if (await this.prisma.payment.count({ where: { userId, status: "PENDING", planId: { not: null } } }))
         throw new ConflictException("Avvalgi chekingiz hali tekshirilmoqda");
       item = { planId: plan.id, essayId: null, title: plan.name, amountUzs: plan.priceUzs };
@@ -181,13 +187,16 @@ export class BillingService {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`payment:${userId}`}))`;
       const dup = item.essayId
         ? await tx.payment.count({ where: { essayId: item.essayId } })
-        : await tx.payment.count({ where: { userId, status: "PENDING", planId: { not: null } } });
+        : item.group
+          ? await tx.payment.count({ where: { userId, status: "PENDING", isGroupFee: true } })
+          : await tx.payment.count({ where: { userId, status: "PENDING", planId: { not: null } } });
       if (dup) throw new ConflictException("Avvalgi chekingiz hali tekshirilmoqda");
       return tx.payment.create({
         data: {
           userId,
           planId: item.planId,
           essayId: item.essayId,
+          isGroupFee: !!item.group,
           method: "MANUAL",
           amountUzs: item.amountUzs,
           payerNote: payerNote?.trim().slice(0, 300) || null,
@@ -212,16 +221,16 @@ export class BillingService {
       teachers.map((t) =>
         this.notify.sendKeyboard(
           t.telegramId,
-          `💳 <b>Yangi to'lov cheki</b>\n${who}\n${esc(item.title)} · ${formatSum(item.amountUzs)} so'm\n\nAdmin panel → To'lovlar`,
+          `💳 <b>Yangi toʻlov cheki</b>\n${who}\n${esc(item.title)} · ${formatSum(item.amountUzs)} soʻm\n\nAdmin panel → Toʻlovlar`,
           undefined,
           staffCardHtml({
-            title: "💳 Yangi to'lov cheki",
+            title: "💳 Yangi toʻlov cheki",
             subject: who,
             rows: [
               ["Nima uchun", esc(item.title)],
-              ["Summa", `<b>${formatSum(item.amountUzs)} so'm</b>`],
+              ["Summa", `<b>${formatSum(item.amountUzs)} soʻm</b>`],
             ],
-            footer: "Admin panel → To'lovlar: chekni ko'rib tasdiqlang",
+            footer: "Admin panel → Toʻlovlar: chekni koʻrib tasdiqlang",
           }),
           { kind: "pay", refId: p.id },
         ),
@@ -233,7 +242,7 @@ export class BillingService {
   /** O'quvchi kutilayotgan chekini bekor qiladi (noto'g'ri rasm yuborgan bo'lsa) */
   async cancel(userId: string, id: string) {
     const p = await this.prisma.payment.findFirst({ where: { id, userId } });
-    if (!p) throw new NotFoundException("To'lov topilmadi");
+    if (!p) throw new NotFoundException("Toʻlov topilmadi");
     const { count } = await this.prisma.payment.deleteMany({ where: { id, status: "PENDING" } });
     if (!count) throw new ConflictException("Chek allaqachon tekshirilgan");
     await this.removeReceipt(p.receiptUrl);
@@ -262,6 +271,7 @@ export class BillingService {
       student: { id: p.user.id, name: fullName(p.user), username: p.user.username, phone: p.user.phone },
       plan: p.plan,
       essay: p.essay ? { id: p.essay.id, prompt: p.essay.prompt } : null,
+      isGroupFee: p.isGroupFee,
       method: p.method,
       amountUzs: p.amountUzs,
       status: p.status,
@@ -278,7 +288,7 @@ export class BillingService {
 
   async receipt(id: string): Promise<{ mime: string; data: Buffer }> {
     const p = await this.prisma.payment.findUnique({ where: { id }, select: { receiptUrl: true } });
-    if (!p?.receiptUrl) throw new NotFoundException("Chek yo'q");
+    if (!p?.receiptUrl) throw new NotFoundException("Chek yoʻq");
     const data = await readFile(this.abs(p.receiptUrl)).catch(() => null);
     if (!data) throw new NotFoundException("Chek fayli topilmadi");
     return { mime: MIME[sniffImage(data) ?? "jpg"], data };
@@ -290,12 +300,13 @@ export class BillingService {
       const claimed = await tx.payment.updateMany({ where: { id, status: "PENDING" }, data: { status: "APPROVED", reviewedById: actorId } });
       if (!claimed.count) {
         const exists = await tx.payment.count({ where: { id } });
-        throw exists ? new ConflictException("To'lov allaqachon ko'rib chiqilgan") : new NotFoundException("To'lov topilmadi");
+        throw exists ? new ConflictException("Toʻlov allaqachon koʻrib chiqilgan") : new NotFoundException("Toʻlov topilmadi");
       }
       const p = await tx.payment.findUniqueOrThrow({
         where: { id },
         include: { plan: true, essay: { select: { id: true, prompt: true } }, user: { select: { telegramId: true } } },
       });
+      if (p.isGroupFee) return { payment: p, sub: null };
       if (p.essayId) {
         // Esse tekshiruvi: esse ustoz navbatiga tushadi
         await tx.essay.updateMany({ where: { id: p.essayId, status: "AWAITING_PAYMENT" }, data: { status: "SUBMITTED" } });
@@ -305,24 +316,40 @@ export class BillingService {
       await tx.payment.update({ where: { id }, data: { subscriptionId: sub.id } });
       return { payment: p, sub };
     });
+    if (payment.isGroupFee) return this.approveGroup(actorId, payment);
     await this.audit(actorId, "payment.approve", "Payment", id, sub ? { subscriptionId: sub.id, endsAt: sub.endsAt } : { essayId: payment.essayId });
-    await this.notices.clear("pay", id, "✅ To'lov tasdiqlandi");
+    await this.notices.clear("pay", id, "✅ Toʻlov tasdiqlandi");
     if (!sub) {
       await this.notify.sendApp(
         payment.user.telegramId,
-        `✅ <b>To'lovingiz tasdiqlandi</b>\nEsse «${esc(payment.essay?.prompt.slice(0, 80) ?? "")}» ustozga yuborildi. Tekshirilgach bot orqali xabar keladi.`,
+        `✅ <b>Toʻlovingiz tasdiqlandi</b>\nEsse «${esc(payment.essay?.prompt.slice(0, 80) ?? "")}» ustozga yuborildi. Tekshirilgach bot orqali xabar keladi.`,
         `/essays/${payment.essayId}`,
-        "Esseni ko'rish",
+        "Esseni koʻrish",
       );
       return { ok: true, endsAt: null };
     }
     await this.notify.sendApp(
       payment.user.telegramId,
-      `✅ <b>To'lovingiz tasdiqlandi</b>\n${esc(payment.plan!.name)} · ${formatSum(payment.amountUzs)} so'm\nObuna <b>${fmtDate(sub.endsAt)}</b> gacha faol. Barcha darslar va testlar ochildi!`,
+      `✅ <b>Toʻlovingiz tasdiqlandi</b>\n${esc(payment.plan!.name)} · ${formatSum(payment.amountUzs)} soʻm\nObuna <b>${fmtDate(sub.endsAt)}</b> gacha faol. Barcha darslar va testlar ochildi!`,
       "/",
       "Ilovani ochish",
     );
     return { ok: true, endsAt: sub.endsAt.toISOString() };
+  }
+
+  /** F-02: guruh cheki tasdiqlandi — "To'ladi" belgisi qo'yiladi (ota-onaga xabarni shu yuboradi). Xato bo'lsa chek PENDING'ga qaytadi */
+  private async approveGroup(actorId: string, p: { id: string; userId: string; amountUzs: number }) {
+    try {
+      const r = await this.groupReceipt.approve(actorId, p);
+      await this.audit(actorId, "payment.approve", "Payment", p.id, { groupFee: true, month: r.month });
+    } catch (e) {
+      await this.prisma.payment.updateMany({ where: { id: p.id }, data: { status: "PENDING", reviewedById: null } });
+      throw e;
+    }
+    await this.notices.clear("pay", p.id, "✅ Toʻlov tasdiqlandi");
+    const u = await this.prisma.user.findUniqueOrThrow({ where: { id: p.userId }, select: { telegramId: true } });
+    await this.notify.sendApp(u.telegramId, `✅ <b>Toʻlovingiz tasdiqlandi</b>\n${formatSum(p.amountUzs)} soʻm. Rahmat!`, "/subscribe", "Toʻlovlar");
+    return { ok: true, endsAt: null };
   }
 
   async reject(actorId: string, id: string, reason: string) {
@@ -332,15 +359,15 @@ export class BillingService {
     });
     if (!count) {
       throw (await this.prisma.payment.count({ where: { id } }))
-        ? new ConflictException("To'lov allaqachon ko'rib chiqilgan")
-        : new NotFoundException("To'lov topilmadi");
+        ? new ConflictException("Toʻlov allaqachon koʻrib chiqilgan")
+        : new NotFoundException("Toʻlov topilmadi");
     }
     const p = await this.prisma.payment.findUniqueOrThrow({ where: { id }, include: { user: { select: { telegramId: true } } } });
     await this.audit(actorId, "payment.reject", "Payment", id, { reason });
     await this.notices.clear("pay", id, "❌ Chek rad etildi");
     await this.notify.sendApp(
       p.user.telegramId,
-      `❌ <b>To'lov cheki qabul qilinmadi</b>\nSabab: ${esc(reason)}\n\nChekni ilovada qayta yuborishingiz mumkin.`,
+      `❌ <b>Toʻlov cheki qabul qilinmadi</b>\nSabab: ${esc(reason)}\n\nChekni ilovada qayta yuborishingiz mumkin.`,
       p.essayId ? `/essays/${p.essayId}` : "/subscribe",
       "Chekni qayta yuborish",
     );
@@ -355,7 +382,7 @@ export class BillingService {
       this.prisma.user.findUnique({ where: { id: userId }, select: { role: true, telegramId: true } }),
       this.prisma.plan.findUnique({ where: { id: planId } }),
     ]);
-    if (!user || user.role !== "STUDENT") throw new NotFoundException("O'quvchi topilmadi");
+    if (!user || user.role !== "STUDENT") throw new NotFoundException("Oʻquvchi topilmadi");
     if (!plan) throw new NotFoundException("Tarif topilmadi");
     const sub = await this.prisma.$transaction(async (tx) => {
       const sub = await this.extend(tx, userId, planId, plan.durationDays);
@@ -367,7 +394,7 @@ export class BillingService {
           amountUzs: plan.priceUzs,
           status: "APPROVED",
           reviewedById: actorId,
-          reviewNote: note ?? "Qo'lda berildi",
+          reviewNote: note ?? "Qoʻlda berildi",
           subscriptionId: sub.id,
         },
       });
@@ -439,20 +466,21 @@ export class BillingService {
       });
       if (!count) {
         throw (await tx.payment.count({ where: { id } }))
-          ? new ConflictException("Faqat tasdiqlangan to'lovni bekor qilish mumkin")
-          : new NotFoundException("To'lov topilmadi");
+          ? new ConflictException("Faqat tasdiqlangan toʻlovni bekor qilish mumkin")
+          : new NotFoundException("Toʻlov topilmadi");
       }
       const p = await tx.payment.findUniqueOrThrow({ where: { id }, include: { plan: true, user: { select: { telegramId: true } } } });
       if (p.subscriptionId) await this.cancelSubTx(tx, p.subscriptionId);
       if (p.essayId) await tx.essay.updateMany({ where: { id: p.essayId, status: "SUBMITTED" }, data: { status: "AWAITING_PAYMENT" } });
       return p;
     });
+    if (p.isGroupFee) await this.groupReceipt.revoke(actorId, p);
     await this.audit(actorId, "payment.revoke", "Payment", id, { reason, subscriptionId: p.subscriptionId, essayId: p.essayId });
     await this.notify.sendApp(
       p.user.telegramId,
-      `↩️ <b>To'lov bekor qilindi</b>\n${p.plan ? esc(p.plan.name) : "Esse tekshiruvi"} · ${formatSum(p.amountUzs)} so'm\nSabab: ${esc(reason)}\n\nSavol bo'lsa, ustozga murojaat qiling.`,
+      `↩️ <b>Toʻlov bekor qilindi</b>\n${p.plan ? esc(p.plan.name) : p.isGroupFee ? "Oylik toʻlov" : "Esse tekshiruvi"} · ${formatSum(p.amountUzs)} soʻm\nSabab: ${esc(reason)}\n\nSavol boʻlsa, ustozga murojaat qiling.`,
       "/subscribe",
-      "To'lov va obuna",
+      "Toʻlov va obuna",
     );
     return { ok: true };
   }

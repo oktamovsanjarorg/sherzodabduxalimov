@@ -58,7 +58,7 @@ describe("ota-ona uchun muhim belgilar", () => {
       }),
       TODAY,
     );
-    expect(h.map((x) => x.text)).toEqual(["To'lov 9 kun kechikmoqda", "Oxirgi test natijasi oldingisidan 17% yuqori", "«Dekabr» testida 2-o'rin"]);
+    expect(h.map((x) => x.text)).toEqual(["Toʻlov 9 kun kechikmoqda", "Oxirgi test natijasi oldingisidan 17% yuqori", "«Dekabr» testida 2-oʻrin"]);
     expect(h[0]!.tone).toBe("bad");
   });
 
@@ -67,6 +67,6 @@ describe("ota-ona uchun muhim belgilar", () => {
       base({ attendance: { month: { came: 8, total: 8, late: 0, absent: 0, avgGrade: 4.5 }, records: [rec("2026-12-08", "PRESENT")] } }),
       TODAY,
     );
-    expect(h).toEqual([{ tone: "good", text: "So'nggi 30 kunda birorta darsni qoldirmadi" }]);
+    expect(h).toEqual([{ tone: "good", text: "Soʻnggi 30 kunda birorta darsni qoldirmadi" }]);
   });
 });

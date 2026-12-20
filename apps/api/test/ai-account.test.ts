@@ -47,8 +47,8 @@ describe("provayder xatolari: hisob xatosi alohida", () => {
     expect(post).toHaveBeenCalledTimes(2);
   });
   it("egaga sabab: nima bo'ldi va nima qilish kerak", () => {
-    expect(accountReason(new AiAccountError("deepseek", 402, ""))).toBe("DeepSeek hisobida mablag' tugagan. Hisobni to'ldiring.");
-    expect(accountReason(new AiAccountError("gpt", 429, "OpenAI 429: insufficient_quota"))).toContain("OpenAI hisobida mablag' tugagan");
+    expect(accountReason(new AiAccountError("deepseek", 402, ""))).toBe("DeepSeek hisobida mablagʻ tugagan. Hisobni toʻldiring.");
+    expect(accountReason(new AiAccountError("gpt", 429, "OpenAI 429: insufficient_quota"))).toContain("OpenAI hisobida mablagʻ tugagan");
     expect(accountReason(new AiAccountError("gpt", 401, ""))).toContain("kaliti yaroqsiz");
   });
 });

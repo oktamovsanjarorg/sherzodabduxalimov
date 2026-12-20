@@ -43,12 +43,12 @@ export async function manageAdvice(prisma: PrismaService, add: (a: Advice) => vo
       level: debtors[0].days >= 10 ? "urgent" : "important",
       area: "payments",
       count: debtors.length,
-      title: `${g.name}: ${debtors.length} o'quvchi oylik to'lovni to'lamagan`,
+      title: `${g.name}: ${debtors.length} oʻquvchi oylik toʻlovni toʻlamagan`,
       why: `${names(
         debtors.map((d) => `${d.name} (${d.days} kun)`),
         5,
-      )}. Qavsda: to'lov kunidan beri o'tgan kun. To'lovlar sahifasidan ota-onalarga bir bosishda eslatma yuborish mumkin.`,
-      action: { label: "Qarzdorlar ro'yxati", to: `/payments?tab=OFFLINE&group=${g.id}` },
+      )}. Qavsda: toʻlov kunidan beri oʻtgan kun. Toʻlovlar sahifasidan ota-onalarga bir bosishda eslatma yuborish mumkin.`,
+      action: { label: "Qarzdorlar roʻyxati", to: `/payments?tab=OFFLINE&group=${g.id}` },
     });
   }
   if (noStart.length)
@@ -57,9 +57,9 @@ export async function manageAdvice(prisma: PrismaService, add: (a: Advice) => vo
       level: "important",
       area: "payments",
       count: noStart.length,
-      title: `${noStart.length} offline o'quvchining o'qishni boshlagan sanasi kiritilmagan`,
-      why: `${names(noStart.map((s) => s.name))}. Sana bo'lmasa to'lov davri va qarz hisoblanmaydi: o'quvchi sahifasi → Sozlamalar → «O'qishni boshlagan sana».`,
-      action: { label: noStart.length === 1 ? "O'quvchini ochish" : "Birinchisini ochish", to: `/students/${noStart[0].id}?tab=settings` },
+      title: `${noStart.length} offline oʻquvchining oʻqishni boshlagan sanasi kiritilmagan`,
+      why: `${names(noStart.map((s) => s.name))}. Sana boʻlmasa toʻlov davri va qarz hisoblanmaydi: oʻquvchi sahifasi → Sozlamalar → «Oʻqishni boshlagan sana».`,
+      action: { label: noStart.length === 1 ? "Oʻquvchini ochish" : "Birinchisini ochish", to: `/students/${noStart[0].id}?tab=settings` },
     });
 
   // ---- Online obunalar: 3 kun ichida tugaydiganlar ----
@@ -74,8 +74,8 @@ export async function manageAdvice(prisma: PrismaService, add: (a: Advice) => vo
       level: "idea",
       area: "payments",
       count: ending.length,
-      title: `${ending.length} o'quvchining obunasi 3 kun ichida tugaydi`,
-      why: `${names(ending.map((e) => `${fullName(e.user)} (${ymdOf(e.endsAt).slice(8)}.${ymdOf(e.endsAt).slice(5, 7)})`))}. Bot ularga o'zi eslatadi; uzaytirmasa darslar yopiladi.`,
+      title: `${ending.length} oʻquvchining obunasi 3 kun ichida tugaydi`,
+      why: `${names(ending.map((e) => `${fullName(e.user)} (${ymdOf(e.endsAt).slice(8)}.${ymdOf(e.endsAt).slice(5, 7)})`))}. Bot ularga oʻzi eslatadi; uzaytirmasa darslar yopiladi.`,
       action: { label: "Obunalar", to: "/payments?tab=SUBS" },
     });
 }

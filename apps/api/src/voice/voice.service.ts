@@ -95,7 +95,7 @@ export class VoiceService implements OnModuleDestroy {
     prev: { id: string; originalPath: string; oggPath: string | null; m4aPath: string | null } | null,
     target: { essayId?: string; attemptId?: string; questionId?: string; externalResultId?: string },
   ): Promise<VoiceView> {
-    if (!Buffer.isBuffer(body) || body.length < 1000) throw new BadRequestException("Ovozli yozuv bo'sh yoki juda qisqa");
+    if (!Buffer.isBuffer(body) || body.length < 1000) throw new BadRequestException("Ovozli yozuv boʻsh yoki juda qisqa");
     const ext = EXT[(contentType ?? "").split(";")[0].trim().toLowerCase()];
     if (!ext) throw new BadRequestException("Faqat audio fayl (webm, ogg, m4a, mp3, wav)");
     // Qayta yozilsa: eskisi almashtiriladi
@@ -132,7 +132,7 @@ export class VoiceService implements OnModuleDestroy {
       owner && owner !== user.sub && user.role === "PARENT"
         ? await this.prisma.parentLink.count({ where: { parentId: user.sub, status: "APPROVED", student: { userId: owner } } })
         : 0;
-    if (owner !== user.sub && !parent && !STAFF_ROLES.includes(user.role)) throw new ForbiddenException("Ruxsat yo'q");
+    if (owner !== user.sub && !parent && !STAFF_ROLES.includes(user.role)) throw new ForbiddenException("Ruxsat yoʻq");
     const rel = v.m4aPath ?? v.originalPath;
     const data = await readFile(this.abs(rel)).catch(() => null);
     if (!data) throw new NotFoundException("Fayl topilmadi");

@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { prepareAdminWindow, telegramLaunchParams } from "../lib/telegram";
-import { LogoLoader } from "./LogoLoader";
+import { LogoLoader } from "@onatili/ui/loader";
 
 /** Kirish javobida kelgan admin havolasi. Bir martalik: ishlatilgach yoki eskirgach yangisi so'raladi */
 let kept: { url: string; at: number } | null = null;
@@ -64,7 +64,7 @@ export function StaffRedirect() {
   if (!stuck && !link.isError) return <LogoLoader screen />;
   return (
     <div className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-[#dbe7de] p-6 text-center text-[#14302a]">
-      <p className="text-lg font-extrabold">Admin panelni ochib bo'lmadi</p>
+      <p className="text-lg font-extrabold">Admin panelni ochib boʻlmadi</p>
       <p className="text-sm opacity-70">{link.error?.message ?? "Internet sekin yoki uzilgan"}. Botga /admin deb yozib ham kirishingiz mumkin.</p>
       <button
         className="rounded-xl bg-[#0d4a42] px-5 py-3 font-bold text-white disabled:opacity-60"

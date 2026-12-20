@@ -41,14 +41,14 @@ export function ResultsShareModal({ t, onClose }: { t: ExternalTestDetail; onClo
   const copy = () =>
     navigator.clipboard.writeText(caption).then(
       () => toast("Matn nusxalandi"),
-      () => toast("Nusxalab bo'lmadi: matnni qo'lda belgilang", "error"),
+      () => toast("Nusxalab boʻlmadi: matnni qoʻlda belgilang", "error"),
     );
   return (
     <Modal wide title="Natijalarni yuklab olish" onClose={onClose}>
       <div className="space-y-5 text-sm">
         <section className="space-y-2">
           <h3 className="font-bold">Barcha natijalar</h3>
-          <p className="text-ink-3">Excel: har bir o'quvchi, ballari va bo'limlari. Chop etish yoki botda yo'q o'quvchilarga berish uchun.</p>
+          <p className="text-ink-3">Excel: har bir oʻquvchi, ballari va boʻlimlari. Chop etish yoki botda yoʻq oʻquvchilarga berish uchun.</p>
           <button className="btn-secondary" disabled={excel.isPending} onClick={() => excel.mutate()}>
             <FileSpreadsheet size={15} /> Excel yuklab olish
           </button>
@@ -57,8 +57,8 @@ export function ResultsShareModal({ t, onClose }: { t: ExternalTestDetail; onClo
           <h3 className="font-bold">Kanal uchun</h3>
           {missingEssays(t) > 0 && (
             <p className="rounded-lg bg-amber-50 p-3 font-semibold text-amber-800">
-              {missingEssays(t)} ta o'quvchining essesi kiritilmagan: ularning bali faqat testdan, essesi borlar bilan teng solishtirib bo'lmaydi. Kanalga
-              joylashdan oldin «Esse ballari»ni to'ldiring.
+              {missingEssays(t)} ta oʻquvchining essesi kiritilmagan: ularning bali faqat testdan, essesi borlar bilan teng solishtirib boʻlmaydi. Kanalga
+              joylashdan oldin «Esse ballari»ni toʻldiring.
             </p>
           )}
           <div className="flex flex-wrap items-center gap-3">
@@ -86,7 +86,7 @@ export function ResultsShareModal({ t, onClose }: { t: ExternalTestDetail; onClo
           <button className="btn-secondary" onClick={copy}>
             <Copy size={15} /> Matnni nusxalash
           </button>
-          <p className="text-xs text-ink-3">Rasmni kanalga joylab, matnni izoh qilib qo'ying. Botda yo'q o'quvchiga: ro'yxatdagi qatorida «Rasm» tugmasi.</p>
+          <p className="text-xs text-ink-3">Rasmni kanalga joylab, matnni izoh qilib qoʻying. Botda yoʻq oʻquvchiga: roʻyxatdagi qatorida «Rasm» tugmasi.</p>
         </section>
       </div>
     </Modal>
@@ -101,7 +101,7 @@ export function CardImageButton({ t, row, className = "", label = "Rasm" }: { t:
     onError: (e) => toast(errMsg(e), "error"),
   });
   return (
-    <button className={className} disabled={m.isPending} onClick={() => m.mutate()} title="Natija kartasi rasm bo'lib" aria-label="Natija rasmi">
+    <button className={className} disabled={m.isPending} onClick={() => m.mutate()} title="Natija kartasi rasm boʻlib" aria-label="Natija rasmi">
       <ImageDown size={14} />
       <span className={label === "Rasm" ? "sm:hidden" : ""}>{label}</span>
     </button>

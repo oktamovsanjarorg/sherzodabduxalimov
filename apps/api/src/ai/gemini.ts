@@ -85,10 +85,10 @@ async function generate(apiKey: string, preferred: string, body: object): Promis
     }));
     if (r.status === 200) {
       const text = textOf(r.json);
-      if (!text) throw new Error(`Gemini bo'sh javob (${r.json?.candidates?.[0]?.finishReason ?? r.json?.promptFeedback?.blockReason ?? "?"})`);
+      if (!text) throw new Error(`Gemini boʻsh javob (${r.json?.candidates?.[0]?.finishReason ?? r.json?.promptFeedback?.blockReason ?? "?"})`);
       return text;
     }
-    last = `Gemini ${model} ${r.status}: ${r.json?.error?.message ?? "javob yo'q"}`;
+    last = `Gemini ${model} ${r.status}: ${r.json?.error?.message ?? "javob yoʻq"}`;
     if (!RETRYABLE.has(r.status)) throw new Error(last);
     return null;
   };

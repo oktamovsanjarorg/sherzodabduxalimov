@@ -1,3 +1,5 @@
+import { UZ_APOSTROPHES } from "./uz";
+
 const CYRILLIC: Record<string, string> = {
   а: "a",
   б: "b",
@@ -43,7 +45,7 @@ export function nameTokens(name: string): string[] {
   const latin = name
     .normalize("NFKC") // «𝐘𝐚𝐬𝐦𝐢𝐧𝐚» -> «Yasmina»
     .toLowerCase()
-    .replace(/['’‘ʻʼ`]/g, "")
+    .replace(UZ_APOSTROPHES, "")
     .replace(/[Ѐ-ӿ]/g, (c) => CYRILLIC[c] ?? c)
     .normalize("NFKD") // «Shahróza», «Şahzoda»: harf ustidagi belgilar olib tashlanadi (kirill harflari yuqorida almashgan)
     .replace(/\p{M}/gu, "")

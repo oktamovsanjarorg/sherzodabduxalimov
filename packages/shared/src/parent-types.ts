@@ -1,5 +1,6 @@
 import type { AttendanceStatusName } from "./attendance-types";
 import type { MyExternalResult } from "./external-types";
+import type { ChildLessonLine } from "./today-types";
 
 /** Ota-ona: farzandlar ro'yxati (yengil) */
 export interface ChildView {
@@ -53,6 +54,8 @@ export interface ChildDetail {
   name: string;
   groupName: string | null;
   schedule: string | null;
+  /** Tepadagi bitta gap: bugungi (yoki oxirgi) dars */
+  lesson: ChildLessonLine;
   attendance: {
     /** Oxirgi 30 kun */
     month: { came: number; total: number; late: number; absent: number; avgGrade: number | null };
@@ -92,7 +95,7 @@ export function childHighlights(d: Pick<ChildDetail, "attendance" | "tests" | "p
   if (late >= 3) out.push({ tone: "warn", text: `Oxirgi 5 darsning ${late} tasiga kechikib keldi` });
 
   const overdue = d.payments.offline?.overdueDays;
-  if (overdue && overdue > 0) out.push({ tone: overdue > 7 ? "bad" : "warn", text: `To'lov ${overdue} kun kechikmoqda` });
+  if (overdue && overdue > 0) out.push({ tone: overdue > 7 ? "bad" : "warn", text: `Toʻlov ${overdue} kun kechikmoqda` });
 
   const [last, prev] = d.tests;
   if (last && prev) {
@@ -100,10 +103,10 @@ export function childHighlights(d: Pick<ChildDetail, "attendance" | "tests" | "p
     if (diff >= 10) out.push({ tone: "good", text: `Oxirgi test natijasi oldingisidan ${diff}% yuqori` });
     if (diff <= -10) out.push({ tone: "warn", text: `Oxirgi test natijasi oldingisidan ${-diff}% past` });
   }
-  if (last && last.rank <= 3 && last.participants >= 5) out.push({ tone: "good", text: `«${last.title}» testida ${last.rank}-o'rin` });
+  if (last && last.rank <= 3 && last.participants >= 5) out.push({ tone: "good", text: `«${last.title}» testida ${last.rank}-oʻrin` });
 
   const m = d.attendance.month;
   if (!out.some((h) => h.tone === "bad") && m.total >= 4 && m.came === m.total && m.late === 0)
-    out.push({ tone: "good", text: "So'nggi 30 kunda birorta darsni qoldirmadi" });
+    out.push({ tone: "good", text: "Soʻnggi 30 kunda birorta darsni qoldirmadi" });
   return out.slice(0, 3);
 }

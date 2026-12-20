@@ -9,7 +9,7 @@ export function StaffViewBar() {
   const navigate = useNavigate();
   return (
     <div className="px-4 pt-[calc(theme(spacing.safe-top)+8px)]">
-      <div role="group" aria-label="Ko'rinish" className="mx-auto flex w-fit rounded-full bg-hint/10 p-0.5">
+      <div role="group" aria-label="Koʻrinish" className="mx-auto flex w-fit rounded-full bg-hint/10 p-0.5">
         {STAFF_VIEWS.map((v) => (
           <button
             key={v}

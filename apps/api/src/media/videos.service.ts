@@ -28,7 +28,7 @@ export class VideosService implements OnModuleDestroy {
 
   async create(actorId: string, filename: string, size: number): Promise<AdminVideo & { chunkSize: number }> {
     if (!ALLOWED_EXT.test(filename)) throw new BadRequestException("Faqat video fayl (mp4, mov, mkv, webm, avi)");
-    if (!Number.isInteger(size) || size <= 0) throw new BadRequestException("Fayl hajmi noto'g'ri");
+    if (!Number.isInteger(size) || size <= 0) throw new BadRequestException("Fayl hajmi notoʻgʻri");
     if (size > MAX_VIDEO_BYTES) throw new BadRequestException("Fayl juda katta (8 GB gacha)");
     const v = await this.prisma.video.create({
       data: { originalName: filename.slice(0, 200), sizeBytes: BigInt(size), createdById: actorId },
@@ -54,8 +54,8 @@ export class VideosService implements OnModuleDestroy {
     const received = Number(v.receivedBytes);
     const size = Number(v.sizeBytes);
     if (offset !== received) throw new ConflictException({ message: "Offset mos emas", receivedBytes: received });
-    if (!chunk?.length || chunk.length > UPLOAD_CHUNK_BYTES) throw new BadRequestException("Bo'lak hajmi noto'g'ri");
-    if (received + chunk.length > size) throw new BadRequestException("Fayl e'lon qilingan hajmdan katta");
+    if (!chunk?.length || chunk.length > UPLOAD_CHUNK_BYTES) throw new BadRequestException("Boʻlak hajmi notoʻgʻri");
+    if (received + chunk.length > size) throw new BadRequestException("Fayl eʼlon qilingan hajmdan katta");
 
     const fh = await open(this.paths.original(id), received === 0 ? "w" : "r+");
     try {
@@ -78,7 +78,7 @@ export class VideosService implements OnModuleDestroy {
 
   async retry(id: string) {
     const v = await this.get(id);
-    if (v.status !== "FAILED") throw new ConflictException("Faqat xato bo'lgan videoni qayta ishlash mumkin");
+    if (v.status !== "FAILED") throw new ConflictException("Faqat xato boʻlgan videoni qayta ishlash mumkin");
     await this.prisma.video.update({ where: { id }, data: { status: "PROCESSING", error: null } });
     await this.enqueue(id);
     return this.get(id);

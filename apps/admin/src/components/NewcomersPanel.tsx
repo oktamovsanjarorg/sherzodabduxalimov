@@ -10,9 +10,9 @@ import { useToast } from "../lib/toast";
 
 const DAY = 86_400_000;
 const TABS: { id: InboxView; label: string; hint: string }[] = [
-  { id: "active", label: "Faol", hint: "Oxirgi 30 kunda kirgan yoki botni ochganlar. Birinchi shularni ko'rib chiqing." },
-  { id: "old", label: "Eski so'rovlar", hint: "30 kundan beri jim turganlar. 90 kundan ko'p faolsiz va hech narsa qilmaganlar o'zi arxivga o'tadi." },
-  { id: "archive", label: "Arxiv", hint: "O'chirilmagan: istalgan paytda navbatga qaytarish mumkin." },
+  { id: "active", label: "Faol", hint: "Oxirgi 30 kunda kirgan yoki botni ochganlar. Birinchi shularni koʻrib chiqing." },
+  { id: "old", label: "Eski soʻrovlar", hint: "30 kundan beri jim turganlar. 90 kundan koʻp faolsiz va hech narsa qilmaganlar oʻzi arxivga oʻtadi." },
+  { id: "archive", label: "Arxiv", hint: "Oʻchirilmagan: istalgan paytda navbatga qaytarish mumkin." },
 ];
 const AGES = [
   { id: "all", label: "Hamma vaqt", days: 0 },
@@ -45,7 +45,7 @@ export function NewcomersPanel({ groups }: { groups: AdminGroup[] }) {
     mutationFn: (action: "group" | "online" | "archive" | "restore" | "reject") =>
       api.reviewBulk({ ids: chosen, action, groupId: action === "group" ? groupId || activeGroups[0]?.id : undefined }),
     onSuccess: (r) => {
-      toast(`${r.done} ta o'quvchi hal qilindi${r.skipped ? `, ${r.skipped} tasi o'tkazib yuborildi` : ""}`);
+      toast(`${r.done} ta oʻquvchi hal qilindi${r.skipped ? `, ${r.skipped} tasi oʻtkazib yuborildi` : ""}`);
       setPicked(new Set());
       for (const k of ["newcomers", "duplicates", "roster", "groups", "dashboard"]) qc.invalidateQueries({ queryKey: [k] });
     },
@@ -80,7 +80,7 @@ export function NewcomersPanel({ groups }: { groups: AdminGroup[] }) {
         <select className="input h-9 w-auto py-0" value={essay} onChange={(e) => setEssay(e.target.value as typeof essay)} aria-label="Esse">
           <option value="all">Esse: hammasi</option>
           <option value="yes">Essesi bor</option>
-          <option value="no">Essesi yo'q</option>
+          <option value="no">Essesi yoʻq</option>
         </select>
         <label className="inline-flex h-9 items-center gap-1.5 text-xs font-semibold text-ink-2">
           <input type="checkbox" checked={dupOnly} onChange={(e) => setDupOnly(e.target.checked)} className="h-4 w-4 accent-brand" /> Faqat takroriylar
@@ -119,7 +119,7 @@ export function NewcomersPanel({ groups }: { groups: AdminGroup[] }) {
                 </div>
               )}
               <button className="btn-secondary btn-sm h-9" disabled={bulk.isPending} onClick={() => bulk.mutate("online")}>
-                Online o'quvchi
+                Online oʻquvchi
               </button>
               <button
                 className="btn-ghost btn-sm h-9 text-ink-2"
@@ -145,7 +145,7 @@ export function NewcomersPanel({ groups }: { groups: AdminGroup[] }) {
         {rows.map((s) => (
           <Newcomer key={s.studentId} s={s} groups={activeGroups} selected={picked.has(s.studentId)} onSelect={(on) => toggle(s.studentId, on)} />
         ))}
-        {!rows.length && !q.isLoading && <p className="py-4 text-center text-sm text-ink-3">Bu bo'limda hech kim yo'q</p>}
+        {!rows.length && !q.isLoading && <p className="py-4 text-center text-sm text-ink-3">Bu boʻlimda hech kim yoʻq</p>}
       </div>
     </section>
   );

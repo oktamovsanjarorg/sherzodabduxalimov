@@ -47,11 +47,11 @@ function Picker({ groupId, rows, onClose }: { groupId: string; rows: OfflineLedg
     },
     onError: (e) => toast(errMsg(e), "error"),
   });
-  if (!rows.length) return <p className="text-sm text-ink-3">Bu guruhda hozir qarzdor yo'q.</p>;
+  if (!rows.length) return <p className="text-sm text-ink-3">Bu guruhda hozir qarzdor yoʻq.</p>;
   return (
     <>
       <p className="mb-3 text-sm text-ink-3">
-        To'lagan, lekin hali kiritilmagan o'quvchi bo'lsa, belgisini olib tashlang. Xabar o'quvchiga va ulangan ota-onasiga boradi.
+        Toʻlagan, lekin hali kiritilmagan oʻquvchi boʻlsa, belgisini olib tashlang. Xabar oʻquvchiga va ulangan ota-onasiga boradi.
       </p>
       <div className="max-h-[50dvh] divide-y divide-line overflow-y-auto rounded-lg border border-line">
         {rows.map((r) => (
@@ -60,7 +60,7 @@ function Picker({ groupId, rows, onClose }: { groupId: string; rows: OfflineLedg
             <span className="min-w-0 flex-1">
               <span className="block break-words text-sm font-semibold">{r.name}</span>
               <span className="block text-xs text-ink-3">
-                {r.coveredUntil ? `${shortDate(r.coveredUntil)} gacha to'lagan` : "Hali to'lamagan"} · {r.days} kun o'tdi
+                {r.coveredUntil ? `${shortDate(r.coveredUntil)} gacha toʻlagan` : "Hali toʻlamagan"} · {r.days} kun oʻtdi
                 {!r.approvedParents && " · ota-ona ulanmagan"}
               </span>
             </span>
@@ -72,7 +72,7 @@ function Picker({ groupId, rows, onClose }: { groupId: string; rows: OfflineLedg
           Bekor qilish
         </button>
         <button className="btn-primary" disabled={!chosen.length || send.isPending} onClick={() => send.mutate()}>
-          <Bell size={16} /> {chosen.length} ta o'quvchiga yuborish
+          <Bell size={16} /> {chosen.length} ta oʻquvchiga yuborish
         </button>
       </div>
     </>

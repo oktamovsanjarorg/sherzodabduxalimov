@@ -49,14 +49,14 @@ export class ExternalKeyService {
 export function nextEdits(before: ExternalKeyEdits, changes: KeyChange[], answerKey: string[], questionCount: number): ExternalKeyEdits {
   const edits = { ...before };
   for (const c of changes) {
-    if (!Number.isInteger(c.q) || c.q < 1 || c.q > questionCount) throw new BadRequestException(`${c.q}-savol yo'q`);
+    if (!Number.isInteger(c.q) || c.q < 1 || c.q > questionCount) throw new BadRequestException(`${c.q}-savol yoʻq`);
     const q = String(c.q);
     if (c.key == null || !c.key.trim()) {
       delete edits[q];
       continue;
     }
     const k = normalizeKey(c.key);
-    if (!k) throw new BadRequestException(`${c.q}-savol: kalit harf (A, B, …) yoki «bekor» bo'lishi kerak`);
+    if (!k) throw new BadRequestException(`${c.q}-savol: kalit harf (A, B, …) yoki «bekor» boʻlishi kerak`);
     if (k !== KEY_ANNUL && !answerKey[c.q - 1]) throw new BadRequestException(`${c.q}-savol harfli emas (yozma): faqat bekor qilish mumkin`);
     if (k === answerKey[c.q - 1]) delete edits[q];
     else edits[q] = k;

@@ -7,8 +7,8 @@ import { z } from "zod";
 export const ERROR_TYPES = [
   { key: "spelling", label: "Imlo", short: "I" },
   { key: "punctuation", label: "Punktuatsiya", short: "P" },
-  { key: "affix", label: "Qo'shimcha", short: "Q" },
-  { key: "word", label: "So'z qo'llash", short: "S" },
+  { key: "affix", label: "Qoʻshimcha", short: "Q" },
+  { key: "word", label: "Soʻz qoʻllash", short: "S" },
   { key: "style", label: "Uslub", short: "U" },
   { key: "logic", label: "Mantiq/izchillik", short: "M" },
   { key: "other", label: "Boshqa", short: "!" },

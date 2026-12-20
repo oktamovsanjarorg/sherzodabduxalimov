@@ -26,7 +26,7 @@ export function ExpenseModal({ row, onClose }: { row?: ExpenseRow; onClose: () =
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["finance"] });
-      toast(row ? "Saqlandi" : "Chiqim qo'shildi");
+      toast(row ? "Saqlandi" : "Chiqim qoʻshildi");
       onClose();
     },
     onError: (e) => toast(e instanceof Error && "issues" in e ? "Summa va sanani tekshiring" : errMsg(e), "error"),
@@ -59,7 +59,7 @@ export function ExpenseModal({ row, onClose }: { row?: ExpenseRow; onClose: () =
           </select>
         </Field>
         {f.category === "AI" && (
-          <Field label="Qaysi hisob" hint="To'ldirilgan summa shu hisob qoldig'iga qo'shiladi">
+          <Field label="Qaysi hisob" hint="Toʻldirilgan summa shu hisob qoldigʻiga qoʻshiladi">
             <select className="input" value={f.provider ?? "openai"} onChange={(e) => set({ provider: e.target.value as ExpenseInput["provider"] })}>
               {AI_PROVIDERS.map((p) => (
                 <option key={p} value={p}>
@@ -81,7 +81,7 @@ export function ExpenseModal({ row, onClose }: { row?: ExpenseRow; onClose: () =
           </Field>
           <Field label="Valyuta">
             <select className="input" value={f.currency} onChange={(e) => set({ currency: e.target.value as "UZS" | "USD" })}>
-              <option value="UZS">so'm</option>
+              <option value="UZS">soʻm</option>
               <option value="USD">$</option>
             </select>
           </Field>

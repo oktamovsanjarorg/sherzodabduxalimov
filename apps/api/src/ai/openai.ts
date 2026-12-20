@@ -27,7 +27,7 @@ const hideKey = (s: string) => s.replace(/sk-[\w*-]+/g, "sk-***");
 /** Javobdagi matn; javob to'liq bo'lmasa — xato (yarim JSON yoki yarim esse saqlanmasin) */
 export function responseText(json: unknown): string {
   const j = json as ResponsesJson | null;
-  if (j?.status === "incomplete") throw new Error(`OpenAI javobi to'liq emas (${j.incomplete_details?.reason ?? "?"})`);
+  if (j?.status === "incomplete") throw new Error(`OpenAI javobi toʻliq emas (${j.incomplete_details?.reason ?? "?"})`);
   const text = (j?.output ?? [])
     .filter((o) => o.type === "message")
     .flatMap((o) => o.content ?? [])
@@ -35,7 +35,7 @@ export function responseText(json: unknown): string {
     .map((c) => c.text ?? "")
     .join("")
     .trim();
-  if (!text) throw new Error("OpenAI bo'sh javob qaytardi");
+  if (!text) throw new Error("OpenAI boʻsh javob qaytardi");
   return text;
 }
 
@@ -66,7 +66,7 @@ async function respond<T>(opts: OpenAiOpts, q: Ask<T>): Promise<T> {
       const r = await postJson("api.openai.com", "/v1/responses", opts.apiKey, body, TIMEOUT_MS);
       if (r.status === 200) return q.parse(responseText(r.json));
       const err = (r.json as ResponsesJson | null)?.error;
-      const msg = hideKey(`OpenAI ${r.status}: ${err?.code === "insufficient_quota" ? "insufficient_quota " : ""}${err?.message ?? "javob yo'q"}`);
+      const msg = hideKey(`OpenAI ${r.status}: ${err?.code === "insufficient_quota" ? "insufficient_quota " : ""}${err?.message ?? "javob yoʻq"}`);
       if (isAccountFailure(r.status, err?.code)) throw new AiAccountError("gpt", r.status, msg);
       last = new Error(msg);
       if (!RETRY_STATUS.has(r.status)) break;
@@ -96,7 +96,7 @@ const NOT_UZBEK = /[үөәңұһі]/iu;
 
 /** O'qilgan matn begona tilga o'tib ketgan bo'lsa — xato (qayta uriniladi) */
 export function checkRead(text: string): string {
-  if (NOT_UZBEK.test(text)) throw new Error("OpenAI qo'lyozmani boshqa tilda qaytardi");
+  if (NOT_UZBEK.test(text)) throw new Error("OpenAI qoʻlyozmani boshqa tilda qaytardi");
   return text;
 }
 

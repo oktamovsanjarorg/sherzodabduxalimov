@@ -30,7 +30,7 @@ export function StudentOverview({ s, open }: { s: StudentDetail; open: (t: Stude
         ))}
       </div>
       <StudentInfoCard s={s} />
-      <Section title="Yo'nalish va tavsiyalar" hint="Kuchli va zaif tomonlari natijalaridan hisoblanadi">
+      <Section title="Yoʻnalish va tavsiyalar" hint="Kuchli va zaif tomonlari natijalaridan hisoblanadi">
         <StudentAdvisor id={s.studentId} />
       </Section>
     </div>
@@ -76,20 +76,20 @@ function tiles(s: StudentDetail): { label: string; value: string; hint: string; 
 function parentTile(s: StudentDetail): ReturnType<typeof tiles>[number] {
   const p = s.parents;
   const base = { label: "Ota-ona", tab: "parents" as const };
-  if (p.pending) return { ...base, value: p.approved ? `${p.approved} ta` : "So'rov bor", hint: `${p.pending} ta tasdiq kutmoqda`, tone: "warn" };
+  if (p.pending) return { ...base, value: p.approved ? `${p.approved} ta` : "Soʻrov bor", hint: `${p.pending} ta tasdiq kutmoqda`, tone: "warn" };
   if (p.approved) return { ...base, value: `${p.approved} ta`, hint: "Xabarlar boradi", tone: "good" };
   if (p.contacts) return { ...base, value: "Raqami bor", hint: "Botga ulanmagan", tone: "warn" };
-  return { ...base, value: "Yo'q", hint: "Raqam yoki havola kerak", tone: "bad" };
+  return { ...base, value: "Yoʻq", hint: "Raqam yoki havola kerak", tone: "bad" };
 }
 
 const PAY_TONES = { FREE: "good", PAID: "good", NEW: "none", DUE: "warn", DEBTOR: "bad", NO_START: "warn" } as const;
 
 function billingTile(s: StudentDetail): ReturnType<typeof tiles>[number] {
   if (s.group) {
-    if (!s.payState) return { label: "To'lov", value: "—", hint: "Guruh", tone: "none", tab: "billing" };
+    if (!s.payState) return { label: "Toʻlov", value: "—", hint: "Guruh", tone: "none", tab: "billing" };
     const noStart = s.payState === "NO_START";
     return {
-      label: "To'lov",
+      label: "Toʻlov",
       value: PAY_STATE_LABELS[s.payState],
       hint: noStart ? "Boshlagan sanani kiriting" : "Bugungi holat",
       tone: PAY_TONES[s.payState],
@@ -98,7 +98,7 @@ function billingTile(s: StudentDetail): ReturnType<typeof tiles>[number] {
   }
   const ends = s.subscriptionEndsAt;
   if (ends && new Date(ends) > new Date()) return { label: "Obuna", value: "Faol", hint: `${fmtDate(ends)} gacha`, tone: "good", tab: "billing" };
-  return { label: "Obuna", value: "Yo'q", hint: ends ? `${fmtDate(ends)} da tugagan` : "Online obuna olmagan", tone: "none", tab: "billing" };
+  return { label: "Obuna", value: "Yoʻq", hint: ends ? `${fmtDate(ends)} da tugagan` : "Online obuna olmagan", tone: "none", tab: "billing" };
 }
 
 function ConnectCard({ s }: { s: StudentDetail }) {
@@ -110,7 +110,7 @@ function ConnectCard({ s }: { s: StudentDetail }) {
   return (
     <div className="card border-amber-500/25 bg-amber-50 p-4">
       <p className="text-sm">
-        <b>Hali botga kirmagan.</b> Shu havolani o'quvchiga yuboring:
+        <b>Hali botga kirmagan.</b> Shu havolani oʻquvchiga yuboring:
       </p>
       {s.inviteUrl ? (
         <div className="mt-2">
@@ -124,7 +124,7 @@ function ConnectCard({ s }: { s: StudentDetail }) {
       <details className="mt-2 text-xs text-ink-2">
         <summary className="cursor-pointer font-semibold">Bu nima uchun kerak?</summary>
         <p className="mt-1">
-          Havolani bossa yoki botda telefonini ulashsa ({s.phone ?? "hozir raqami kiritilmagan"}), hisobi shu yozuvga o'zi bog'lanadi. Davomat va to'lovni
+          Havolani bossa yoki botda telefonini ulashsa ({s.phone ?? "hozir raqami kiritilmagan"}), hisobi shu yozuvga oʻzi bogʻlanadi. Davomat va toʻlovni
           hozirdan belgilayverasiz.
         </p>
       </details>

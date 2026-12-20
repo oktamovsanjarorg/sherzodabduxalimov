@@ -24,7 +24,7 @@ export async function studentAdvice(prisma: PrismaService, studentId: string): P
       },
     },
   });
-  if (!sp?.user) throw new NotFoundException("O'quvchi topilmadi");
+  if (!sp?.user) throw new NotFoundException("Oʻquvchi topilmadi");
   const userId = sp.user.id;
   const advice: Advice[] = [];
   const add = (a: Omit<Advice, "count"> & { count?: number }) => advice.push({ count: 1, ...a });
@@ -36,7 +36,7 @@ export async function studentAdvice(prisma: PrismaService, studentId: string): P
   const ext = sp.externalResults[0];
   if (ext) {
     for (const s of ext.test.sections as unknown as ExternalSection[])
-      place({ label: s.title ?? "Bo'lim", percent: Math.round(sectionScore(s, ext.answers).percent), source: ext.test.title });
+      place({ label: s.title ?? "Boʻlim", percent: Math.round(sectionScore(s, ext.answers).percent), source: ext.test.title });
     const score = ext.scaledScore ?? 0;
     const next = [...MILLIY_LEVELS].reverse().find((l) => l.min > score);
     if (next)
@@ -45,7 +45,7 @@ export async function studentAdvice(prisma: PrismaService, studentId: string): P
         level: "important",
         area: "learning",
         title: `${next.code} darajagacha ${formatScore(Math.round((next.min - score) * 10) / 10)} ball yetmaydi`,
-        why: `${ext.test.title}: ${formatScore(score)} ball${ext.grade ? ` (${ext.grade})` : ""}.${ext.essayScore == null ? " Esse bali hali kiritilmagan, umumiy ball faqat testdan." : ""} Eng tez o'sish zaif bo'limdan keladi.`,
+        why: `${ext.test.title}: ${formatScore(score)} ball${ext.grade ? ` (${ext.grade})` : ""}.${ext.essayScore == null ? " Esse bali hali kiritilmagan, umumiy ball faqat testdan." : ""} Eng tez oʻsish zaif boʻlimdan keladi.`,
       });
     const prev = sp.externalResults[1]?.scaledScore;
     if (prev != null && score < prev - 3)
@@ -54,7 +54,7 @@ export async function studentAdvice(prisma: PrismaService, studentId: string): P
         level: "urgent",
         area: "learning",
         title: `Mock natijasi tushdi: ${formatScore(prev)} → ${formatScore(score)}`,
-        why: "Oldingi offline testga nisbatan 3 balldan ko'p pasaygan. Sababini o'quvchi bilan gaplashib aniqlang.",
+        why: "Oldingi offline testga nisbatan 3 balldan koʻp pasaygan. Sababini oʻquvchi bilan gaplashib aniqlang.",
       });
   }
 
@@ -77,7 +77,7 @@ export async function studentAdvice(prisma: PrismaService, studentId: string): P
         level: "important",
         area: "learning",
         title: `Test natijalari pasaymoqda: ${Math.round(before)}% → ${Math.round(now)}%`,
-        why: "Oxirgi 2 ta test oldingi 2 tadan 15 foizdan ko'p past.",
+        why: "Oxirgi 2 ta test oldingi 2 tadan 15 foizdan koʻp past.",
       });
   }
 
@@ -103,7 +103,7 @@ export async function studentAdvice(prisma: PrismaService, studentId: string): P
       key: "s:essay-mistake",
       level: "idea",
       area: "essays",
-      title: `Esselarda ko'p xato: ${ef.mistakes[0].label.toLowerCase()} (${ef.mistakes[0].share}%)`,
+      title: `Esselarda koʻp xato: ${ef.mistakes[0].label.toLowerCase()} (${ef.mistakes[0].share}%)`,
       why: `Oxirgi ${reviews.length} ta essedagi ${ef.totalMistakes} xatodan. Shu turdagi qoidalarga qisqa mashq bering.`,
     });
 
@@ -115,9 +115,9 @@ export async function studentAdvice(prisma: PrismaService, studentId: string): P
       level: absent >= 3 ? "urgent" : "important",
       area: "attendance",
       title: `Oxirgi 30 kunda ${absent} marta darsga kelmagan`,
-      why: `${sp.attendance.length} ta darsdan. Ota-onasiga qo'ng'iroq qiling.`,
+      why: `${sp.attendance.length} ta darsdan. Ota-onasiga qoʻngʻiroq qiling.`,
       count: absent,
-      action: { label: "Davomatni ko'rish", to: `/students/${studentId}?tab=attendance` },
+      action: { label: "Davomatni koʻrish", to: `/students/${studentId}?tab=attendance` },
     });
   const idle = sp.user.lastAppAt ? Math.floor((Date.now() - sp.user.lastAppAt.getTime()) / DAY) : null;
   // Botga hali kirmagan o'quvchi: sahifa tepasida "botga kirmagan" kartasi bor, takrorlamaymiz
@@ -127,7 +127,7 @@ export async function studentAdvice(prisma: PrismaService, studentId: string): P
       level: "important",
       area: "activity",
       title: "Ilovani bir marta ham ochmagan",
-      why: "Darslar, testlar va esse tekshiruvi ilovada. Darsda telefonidan ochib ko'rsating.",
+      why: "Darslar, testlar va esse tekshiruvi ilovada. Darsda telefonidan ochib koʻrsating.",
     });
   else if (idle !== null && idle >= 10)
     add({
@@ -167,11 +167,11 @@ export async function studentAdvice(prisma: PrismaService, studentId: string): P
         select: { id: true, title: true },
       }),
     ]);
-    for (const l of lessons) next.push({ label: `Darsni ko'rish: ${l.title}`, to: `/lessons/${l.id}` });
+    for (const l of lessons) next.push({ label: `Darsni koʻrish: ${l.title}`, to: `/lessons/${l.id}` });
     for (const t of tests) next.push({ label: `Testni ishlash: ${t.title}`, to: `/tests/${t.id}` });
   }
   const worst = [...weaknesses].sort((a, b) => a.percent - b.percent)[0];
-  if (worst) next.push({ label: `${worst.label} — ${worst.percent}%: shu bo'yicha alohida mashq` });
+  if (worst) next.push({ label: `${worst.label} — ${worst.percent}%: shu boʻyicha alohida mashq` });
 
   strengths.sort((a, b) => b.percent - a.percent);
   weaknesses.sort((a, b) => a.percent - b.percent);

@@ -43,7 +43,7 @@ const todayAttendance = (x: AdminDashboard): TodoItem[] =>
       tone: "brand",
       Icon: CalendarCheck,
       title: `${g.name} · bugungi dars (${dayLabel(x.attendanceToday.date)}): davomat olinmagan`,
-      hint: `${g.marked}/${g.total} o'quvchi belgilangan${g.schedule ? ` · jadval: ${g.schedule}` : ""}`,
+      hint: `${g.marked}/${g.total} oʻquvchi belgilangan${g.schedule ? ` · jadval: ${g.schedule}` : ""}`,
     }));
 
 const missedAttendance = (x: AdminDashboard): TodoItem[] =>
@@ -54,7 +54,7 @@ const missedAttendance = (x: AdminDashboard): TodoItem[] =>
     tone: "amber",
     Icon: CalendarCheck,
     title: `${m.name} · ${dayLabel(m.date)} darsi: davomat olinmay qolgan`,
-    hint: "Jadval bo'yicha dars kuni edi. Dars bo'lmagan bo'lsa — «Yashirish»",
+    hint: "Jadval boʻyicha dars kuni edi. Dars boʻlmagan boʻlsa — «Yashirish»",
   }));
 
 /** Ustozning javobini kutayotganlar: har biri o'z ruxsati bilan */
@@ -69,7 +69,7 @@ function waiting(x: AdminDashboard, can: (p: Permission) => boolean): TodoItem[]
       tone: "red",
       Icon: MessageCircle,
       title: `${n.messages} ta suhbat javob kutmoqda`,
-      hint: "Ota-ona yoki o'quvchi botga yozgan",
+      hint: "Ota-ona yoki oʻquvchi botga yozgan",
     },
     {
       key: "payments",
@@ -78,7 +78,7 @@ function waiting(x: AdminDashboard, can: (p: Permission) => boolean): TodoItem[]
       to: "/payments?tab=PENDING",
       tone: "amber",
       Icon: CreditCard,
-      title: `${n.payments} ta to'lov cheki kutmoqda`,
+      title: `${n.payments} ta toʻlov cheki kutmoqda`,
       hint: "Pul kartaga tushganini tekshirib tasdiqlang",
     },
     {
@@ -89,7 +89,7 @@ function waiting(x: AdminDashboard, can: (p: Permission) => boolean): TodoItem[]
       tone: "brand",
       Icon: CreditCard,
       title: `${n.expiring} ta online obuna 7 kun ichida tugaydi`,
-      hint: "Bot o'quvchilarga o'zi eslatadi. Ro'yxatni ko'rish",
+      hint: "Bot oʻquvchilarga oʻzi eslatadi. Roʻyxatni koʻrish",
     },
     {
       key: "essays",
@@ -99,7 +99,7 @@ function waiting(x: AdminDashboard, can: (p: Permission) => boolean): TodoItem[]
       tone: "amber",
       Icon: FileText,
       title: `${n.essays} ta esse tekshirilmagan`,
-      hint: "O'quvchilar yakuniy natijani kutmoqda",
+      hint: "Oʻquvchilar yakuniy natijani kutmoqda",
     },
     {
       key: "newStudents",
@@ -108,8 +108,8 @@ function waiting(x: AdminDashboard, can: (p: Permission) => boolean): TodoItem[]
       to: "/students",
       tone: "amber",
       Icon: UserPlus,
-      title: `Botga ${n.newStudents} ta yangi o'quvchi kirdi`,
-      hint: "O'quvchingizmi? Guruhiga qo'shing, begona bo'lsa — bloklang",
+      title: `Botga ${n.newStudents} ta yangi oʻquvchi kirdi`,
+      hint: "Oʻquvchingizmi? Guruhiga qoʻshing, begona boʻlsa — bloklang",
     },
     {
       key: "parents",
@@ -118,8 +118,8 @@ function waiting(x: AdminDashboard, can: (p: Permission) => boolean): TodoItem[]
       to: "/students",
       tone: "amber",
       Icon: ShieldCheck,
-      title: `${n.parents} ta ota-ona so'rovi kutmoqda`,
-      hint: "Raqamga qo'ng'iroq qilib tasdiqlang",
+      title: `${n.parents} ta ota-ona soʻrovi kutmoqda`,
+      hint: "Raqamga qoʻngʻiroq qilib tasdiqlang",
     },
   ];
   return list.filter((i) => i.count > 0 && can(i.perm)).map(({ perm: _p, ...i }) => i);
@@ -133,7 +133,7 @@ function videos(x: AdminDashboard): TodoItem[] {
       to: "/content",
       tone: "red",
       Icon: AlertTriangle,
-      title: `${x.videos.failed} ta videoni tayyorlab bo'lmadi`,
+      title: `${x.videos.failed} ta videoni tayyorlab boʻlmadi`,
       hint: "Dars sahifasida «Qayta urinish»ni bosing",
     },
     {
@@ -143,7 +143,7 @@ function videos(x: AdminDashboard): TodoItem[] {
       tone: "gray",
       Icon: Film,
       title: `${x.videos.processing} ta video tayyorlanmoqda`,
-      hint: "Tayyor bo'lgach o'quvchilarga ko'rinadi",
+      hint: "Tayyor boʻlgach oʻquvchilarga koʻrinadi",
     },
   ];
   return list.filter((i) => i.count > 0);

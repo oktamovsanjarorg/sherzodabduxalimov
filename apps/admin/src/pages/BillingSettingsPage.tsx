@@ -9,7 +9,7 @@ import { useToast } from "../lib/toast";
 export function BillingSettingsPage() {
   return (
     <>
-      <PageHeader title="Tariflar va karta" subtitle="O'quvchilar Mini App'dagi “Obuna” bo'limida shu tariflar va karta raqamini ko'radi." />
+      <PageHeader title="Tariflar va karta" subtitle="Oʻquvchilar Mini Appʼdagi “Obuna” boʻlimida shu tariflar va karta raqamini koʻradi." />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 [&>*]:min-w-0">
         <div className="space-y-5">
           <CardForm />
@@ -55,7 +55,7 @@ function CardForm() {
       }}
     >
       <h2 className="flex items-center gap-2 font-bold">
-        <CreditCard size={18} className="text-brand" /> To'lov kartasi
+        <CreditCard size={18} className="text-brand" /> Toʻlov kartasi
       </h2>
       {q.isPending ? (
         <Spinner className="text-ink-4" />
@@ -63,7 +63,7 @@ function CardForm() {
         <>
           {!q.data?.card && (
             <p className="rounded-lg border border-amber-500/20 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-              Karta kiritilmaguncha o'quvchilar to'lov qila olmaydi.
+              Karta kiritilmaguncha oʻquvchilar toʻlov qila olmaydi.
             </p>
           )}
           <Field label="Karta raqami">
@@ -78,9 +78,9 @@ function CardForm() {
           <Field label="Karta egasi">
             <input className="input" placeholder="Ism Familiya" value={holder} maxLength={80} onChange={(e) => setHolder(e.target.value)} />
           </Field>
-          <Field label="O'quvchiga ko'rsatma" hint="Ixtiyoriy. Masalan: “O'tkazmaga izoh sifatida ismingizni yozing”">
+          <Field label="Oʻquvchiga koʻrsatma" hint="Ixtiyoriy. Masalan: “Oʻtkazmaga izoh sifatida ismingizni yozing”">
             <textarea
-              aria-label="O'quvchiga ko'rsatma"
+              aria-label="Oʻquvchiga koʻrsatma"
               className="input min-h-[70px] py-2"
               value={note}
               maxLength={300}
@@ -123,8 +123,8 @@ function EssayPrice() {
       <h2 className="flex items-center gap-2 font-bold">
         <PenLine size={18} className="text-brand" /> Esseni ustoz tekshirishi
       </h2>
-      <p className="text-sm text-ink-3">O'quvchi varoqqa yozgan essesining rasmini yuboradi va shu summani to'laydi. AI tekshiruvi bepul (kuniga 2 ta).</p>
-      <Field label="Bitta esse narxi (so'm)" hint="Bo'sh qoldirilsa, ustoz tekshiruvi o'chiq turadi">
+      <p className="text-sm text-ink-3">Oʻquvchi varoqqa yozgan essesining rasmini yuboradi va shu summani toʻlaydi. AI tekshiruvi bepul (kuniga 2 ta).</p>
+      <Field label="Bitta esse narxi (soʻm)" hint="Boʻsh qoldirilsa, ustoz tekshiruvi oʻchiq turadi">
         <input className="input" inputMode="numeric" placeholder="Masalan: 25000" value={v} onChange={(e) => setV(e.target.value.replace(/\D/g, ""))} />
       </Field>
       <button className="btn-primary" disabled={save.isPending || (q.data?.priceUzs ? String(q.data.priceUzs) : "") === v}>
@@ -158,7 +158,7 @@ function Plans() {
                 {p.description ? ` · ${p.description}` : ""}
               </p>
             </div>
-            <span className="shrink-0 font-bold">{formatSum(p.priceUzs)} so'm</span>
+            <span className="shrink-0 font-bold">{formatSum(p.priceUzs)} soʻm</span>
             <button className="btn-ghost btn-sm" onClick={() => setEdit(p)} aria-label="Tahrirlash">
               <Pencil size={14} />
             </button>
@@ -210,7 +210,7 @@ function PlanModal({ plan, onClose }: { plan: AdminPlan | null; onClose: () => v
           <input className="input" placeholder="Masalan: Oylik obuna" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} />
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Narx (so'm)">
+          <Field label="Narx (soʻm)">
             <input
               className="input"
               inputMode="numeric"
@@ -230,14 +230,14 @@ function PlanModal({ plan, onClose }: { plan: AdminPlan | null; onClose: () => v
         <Field label="Qisqa izoh" hint="Ixtiyoriy. Masalan: “3 oy · 15% tejaysiz”">
           <input className="input" value={d.description ?? ""} maxLength={300} onChange={(e) => setD({ ...d, description: e.target.value || null })} />
         </Field>
-        <Field label="Tartib" hint="Kichik raqam ro'yxatda yuqorida turadi">
+        <Field label="Tartib" hint="Kichik raqam roʻyxatda yuqorida turadi">
           <input className="input" type="number" value={d.sortOrder} onChange={(e) => setD({ ...d, sortOrder: Number(e.target.value) })} />
         </Field>
         <Toggle
           checked={d.isActive}
           onChange={(v) => setD({ ...d, isActive: v })}
-          label="O'quvchilarga ko'rinadi"
-          hint="O'chirilsa yangi to'lovlar qabul qilinmaydi, mavjud obunalar ishlayveradi"
+          label="Oʻquvchilarga koʻrinadi"
+          hint="Oʻchirilsa yangi toʻlovlar qabul qilinmaydi, mavjud obunalar ishlayveradi"
         />
       </div>
     </Modal>

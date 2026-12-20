@@ -4,7 +4,7 @@ import { AlertTriangle, BellRing, Bot, Check, ChevronRight, MessageSquare, Phone
 import { Fragment, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Badge, Spinner } from "../components/ui";
-import { LogoLoader } from "../components/LogoLoader";
+import { LogoLoader } from "@onatili/ui/loader";
 import { PayDialog } from "../components/PayDialog";
 import { RemindDialog } from "../components/payments/RemindDialog";
 import { AiText } from "../components/AiText";
@@ -13,7 +13,7 @@ import { fmtDate, fmtShortDateTime } from "../lib/format";
 import { useToast } from "../lib/toast";
 
 const S1 = "#0d9488"; // tushgan
-const sum = (n: number) => `${formatSum(n)} so'm`;
+const sum = (n: number) => `${formatSum(n)} soʻm`;
 
 /** To'lovlar tahlili: kim to'lashi kerak edi, qancha tushdi, prognoz, kim to'lamayapti va ular bilan ishlash */
 export function PaymentInsightsView({ month }: { month: string }) {
@@ -32,11 +32,11 @@ export function PaymentInsightsView({ month }: { month: string }) {
           hint={
             d.total.complete
               ? `Offline ${sum(d.offline.expectedUzs)} · online obuna ${sum(d.online.expectedUzs)}`
-              : `${d.offline.feeMissing} o'quvchi hisobga olinmadi: guruh summasi kiritilmagan`
+              : `${d.offline.feeMissing} oʻquvchi hisobga olinmadi: guruh summasi kiritilmagan`
           }
         />
         <Kpi
-          label="Shu oyda qo'lga tushdi"
+          label="Shu oyda qoʻlga tushdi"
           value={sum(d.total.collectedUzs)}
           hint={`Offline ${formatSum(d.offline.receivedUzs)} · obuna ${formatSum(d.online.collectedUzs)} · esse ${formatSum(d.essays.collectedUzs)}`}
           strong
@@ -44,14 +44,14 @@ export function PaymentInsightsView({ month }: { month: string }) {
         <Kpi
           label="Qarz"
           value={d.total.complete || debt(d) > 0 ? sum(debt(d)) : "—"}
-          hint={`${d.debtors.length} ta qarzdor${d.total.complete ? "" : " · summasi noma'lumlar qo'shilmagan"}`}
+          hint={`${d.debtors.length} ta qarzdor${d.total.complete ? "" : " · summasi nomaʼlumlar qoʻshilmagan"}`}
           warn
         />
         <Kpi label="Prognoz: oy oxiriga" value={sum(d.forecast.endOfMonthUzs)} hint={`Keyingi oy kutilmoqda: ${sum(d.forecast.nextMonthExpectedUzs)}`} />
       </div>
       {d.offline.paidNoAmount > 0 && (
         <p className="-mt-2 flex items-start gap-1.5 text-xs text-amber-700">
-          <AlertTriangle size={14} className="mt-px shrink-0" /> {d.offline.paidNoAmount} ta to'lov summasi yozilmay belgilangan (0 so'm). O'quvchi sahifasida
+          <AlertTriangle size={14} className="mt-px shrink-0" /> {d.offline.paidNoAmount} ta toʻlov summasi yozilmay belgilangan (0 soʻm). Oʻquvchi sahifasida
           «Qaytarish» qilib, summa bilan qayta belgilang.
         </p>
       )}
@@ -63,9 +63,9 @@ export function PaymentInsightsView({ month }: { month: string }) {
       <AiReport month={d.month} />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <Card title="Offline guruhlar" hint="Davri shu oyda boshlangan to'lovlar: nechtasi to'lagan va qancha">
+        <Card title="Offline guruhlar" hint="Davri shu oyda boshlangan toʻlovlar: nechtasi toʻlagan va qancha">
           {d.offline.groups.length === 0 ? (
-            <Calm text="Faol offline guruh yo'q" />
+            <Calm text="Faol offline guruh yoʻq" />
           ) : (
             <ul className="space-y-4">
               {d.offline.groups.map((g) => (
@@ -75,8 +75,8 @@ export function PaymentInsightsView({ month }: { month: string }) {
           )}
           {d.offline.feeMissing > 0 && (
             <p className="mt-3 flex items-start gap-1.5 text-xs text-amber-700">
-              <AlertTriangle size={14} className="mt-px shrink-0" /> {d.offline.feeMissing} o'quvchining guruhida oylik summa kiritilmagan — kutilgan tushumga
-              qo'shilmadi.{" "}
+              <AlertTriangle size={14} className="mt-px shrink-0" /> {d.offline.feeMissing} oʻquvchining guruhida oylik summa kiritilmagan — kutilgan tushumga
+              qoʻshilmadi.{" "}
               <Link to="/payments?tab=OFFLINE" className="font-bold underline">
                 Kiritish
               </Link>
@@ -102,7 +102,7 @@ export function PaymentInsightsView({ month }: { month: string }) {
       </div>
 
       {d.history.some((h) => h.expectedUzs > 0) && (
-        <Card title="Oldingi oylar (offline)" hint="Qancha tushishi kerak edi va qancha tushdi. Taxminiy: hozirgi guruh tarkibi va summasi bo'yicha">
+        <Card title="Oldingi oylar (offline)" hint="Qancha tushishi kerak edi va qancha tushdi. Taxminiy: hozirgi guruh tarkibi va summasi boʻyicha">
           <ul className="space-y-3">
             {d.history.map((h) => (
               <li key={h.month}>
@@ -115,10 +115,10 @@ export function PaymentInsightsView({ month }: { month: string }) {
 
       <Card
         title={`Qarzdorlar (${d.debtors.length})`}
-        hint="Eng uzoq qarzdorlar birinchi. Kim bilan gaplashganingizni yozib boring — keyingi safar ko'rinadi, AI ham hisobga oladi"
+        hint="Eng uzoq qarzdorlar birinchi. Kim bilan gaplashganingizni yozib boring — keyingi safar koʻrinadi, AI ham hisobga oladi"
       >
         {d.debtors.length === 0 ? (
-          <Calm text="Qarzdor yo'q 🎉" />
+          <Calm text="Qarzdor yoʻq 🎉" />
         ) : (
           <ul className="divide-y divide-line">
             {d.debtors.map((x) => (
@@ -151,10 +151,10 @@ function FeeMissing({ d }: { d: Insights }) {
   return (
     <section className="rounded-2xl border border-amber-500/25 bg-amber-50 p-4 sm:p-5">
       <p className="flex items-center gap-2 font-bold text-amber-900">
-        <AlertTriangle size={18} /> Oylik to'lov narxi noma'lum
+        <AlertTriangle size={18} /> Oylik toʻlov narxi nomaʼlum
       </p>
       <p className="mt-1 text-sm text-amber-800">
-        Tariflarda oylik tarif yo'q, shuning uchun {d.offline.feeMissing} ta o'quvchidan qancha pul tushishi kerakligini hisoblab bo'lmayapti.{" "}
+        Tariflarda oylik tarif yoʻq, shuning uchun {d.offline.feeMissing} ta oʻquvchidan qancha pul tushishi kerakligini hisoblab boʻlmayapti.{" "}
         <Link to="/billing" className="font-bold underline">
           Tariflarda oylik tarif yarating
         </Link>{" "}
@@ -164,7 +164,7 @@ function FeeMissing({ d }: { d: Insights }) {
         {missing.map((g) => (
           <div key={g.groupId} className="flex flex-wrap items-center gap-2">
             <span className="min-w-[160px] text-sm font-bold">
-              {g.name} <span className="font-normal text-ink-3">· {g.students} o'quvchi</span>
+              {g.name} <span className="font-normal text-ink-3">· {g.students} oʻquvchi</span>
             </span>
             <input
               className="input h-9 w-40"
@@ -173,7 +173,7 @@ function FeeMissing({ d }: { d: Insights }) {
               value={vals[g.groupId] ?? ""}
               onChange={(e) => setVals({ ...vals, [g.groupId]: e.target.value })}
             />
-            <span className="text-sm text-ink-3">so'm / oy</span>
+            <span className="text-sm text-ink-3">soʻm / oy</span>
             <button
               className="btn-primary btn-sm h-9"
               disabled={save.isPending || !Number((vals[g.groupId] ?? "").replace(/\D/g, ""))}
@@ -194,9 +194,9 @@ function Headline({ d }: { d: Insights }) {
   if (o.students)
     parts.push(
       <Fragment key="o">
-        {o.students} ta offline o'quvchi: <b>{o.paid} tasi</b> to'lagan, {o.waiting} tasi kutilmoqda, <b>{o.debtors} tasi</b> qarzdor
+        {o.students} ta offline oʻquvchi: <b>{o.paid} tasi</b> toʻlagan, {o.waiting} tasi kutilmoqda, <b>{o.debtors} tasi</b> qarzdor
         {o.free > 0 && `, ${o.free} tasi bepul`}
-        {o.noStart > 0 && `, ${o.noStart} tasining sanasi yo'q`}
+        {o.noStart > 0 && `, ${o.noStart} tasining sanasi yoʻq`}
       </Fragment>,
     );
   if (d.online.due)
@@ -219,7 +219,7 @@ function Headline({ d }: { d: Insights }) {
                 {p}
               </Fragment>
             ))
-          : "Bu oy to'lashi kerak bo'lgan o'quvchi yo'q"}
+          : "Bu oy toʻlashi kerak boʻlgan oʻquvchi yoʻq"}
         .
       </p>
       {d.total.expectedUzs > 0 && (
@@ -228,12 +228,12 @@ function Headline({ d }: { d: Insights }) {
             <div className="h-full rounded-full" style={{ width: `${Math.min(100, pct)}%`, background: S1 }} />
             {/* Oyning qancha qismi o'tgani: shu chiziqdan orqada bo'lsa — to'lovlar kechikmoqda */}
             {d.day < d.daysInMonth && (
-              <div className="absolute inset-y-0 w-0.5 bg-slate-500" style={{ left: `${timePct}%` }} title={`Oyning ${timePct}% i o'tdi`} />
+              <div className="absolute inset-y-0 w-0.5 bg-slate-500" style={{ left: `${timePct}%` }} title={`Oyning ${timePct}% i oʻtdi`} />
             )}
           </div>
           <p className="mt-1.5 text-xs text-ink-3">
-            {sum(planned)} / {sum(d.total.expectedUzs)} · {pct}% to'langan
-            {d.day < d.daysInMonth ? ` · oyning ${timePct}% i o'tdi (kulrang chiziq)` : ""}
+            {sum(planned)} / {sum(d.total.expectedUzs)} · {pct}% toʻlangan
+            {d.day < d.daysInMonth ? ` · oyning ${timePct}% i oʻtdi (kulrang chiziq)` : ""}
           </p>
         </div>
       )}
@@ -245,7 +245,7 @@ function GroupLine({ g, month }: { g: Insights["offline"]["groups"][number]; mon
   const [reminding, setReminding] = useState(false);
   return (
     <li>
-      <Progress label={`${g.name} · ${g.paid}/${g.students} to'lagan`} got={g.collectedUzs} of={g.expectedUzs} />
+      <Progress label={`${g.name} · ${g.paid}/${g.students} toʻlagan`} got={g.collectedUzs} of={g.expectedUzs} />
       <div className="mt-1 flex flex-wrap items-center gap-3 text-xs">
         <span className="text-ink-3">{g.feeUzs ? `Oylik: ${sum(g.feeUzs)}` : "Oylik summa kiritilmagan"}</span>
         {g.waiting > 0 && <span className="text-ink-3">{g.waiting} tasi kutilmoqda</span>}
@@ -273,7 +273,7 @@ function Debtor({ x, month }: { x: DebtorRow; month: string }) {
   const add = useMutation({
     mutationFn: () => api.addFollowUp({ studentId: x.studentId, month, kind: form!, note: note.trim() || null, promisedAt: form === "PROMISE" ? date : null }),
     onSuccess: () => {
-      toast("Yozib qo'yildi");
+      toast("Yozib qoʻyildi");
       setForm(null);
       setNote("");
       setDate("");
@@ -300,14 +300,14 @@ function Debtor({ x, month }: { x: DebtorRow; month: string }) {
         </Link>
         <div className="flex flex-wrap items-center gap-1">
           <Badge tone={x.overdue.days > 14 ? "red" : "amber"}>
-            {x.kind === "OFFLINE" ? `to'lov kunidan ${x.overdue.days} kun o'tdi` : `obuna tugaganiga ${x.overdue.days} kun`}
+            {x.kind === "OFFLINE" ? `toʻlov kunidan ${x.overdue.days} kun oʻtdi` : `obuna tugaganiga ${x.overdue.days} kun`}
           </Badge>
           {x.attended !== null && x.attended > 0 && <Badge tone="blue">darsga {x.attended} marta keldi</Badge>}
           {x.attended === 0 && <Badge>shu oy darsga kelmagan</Badge>}
           {x.idleDays !== null && x.idleDays >= 7 && <Badge>{x.idleDays} kundan beri ilovaga kirmagan</Badge>}
           {x.pendingReceipt && <Badge tone="green">chek yubordi — tasdiqlang</Badge>}
           {promise && (
-            <Badge tone={promiseLate ? "red" : "green"}>{promiseLate ? "va'da muddati o'tdi" : `${fmtDate(promise.promisedAt!)} gacha to'laydi`}</Badge>
+            <Badge tone={promiseLate ? "red" : "green"}>{promiseLate ? "vaʼda muddati oʻtdi" : `${fmtDate(promise.promisedAt!)} gacha toʻlaydi`}</Badge>
           )}
         </div>
       </div>
@@ -327,7 +327,7 @@ function Debtor({ x, month }: { x: DebtorRow; month: string }) {
         )}
         {x.phone && (
           <a href={`tel:${x.phone}`} className="inline-flex items-center gap-0.5 font-bold text-ink-2">
-            <Phone size={12} /> o'quvchi {x.phone}
+            <Phone size={12} /> oʻquvchi {x.phone}
           </a>
         )}
       </div>
@@ -347,7 +347,7 @@ function Debtor({ x, month }: { x: DebtorRow; month: string }) {
                 </span>
               </span>
               {f.kind !== "BOT" && (
-                <button className="text-ink-5 hover:text-red-600" aria-label="O'chirish" onClick={() => del.mutate(f.id)}>
+                <button className="text-ink-5 hover:text-red-600" aria-label="Oʻchirish" onClick={() => del.mutate(f.id)}>
                   <X size={13} />
                 </button>
               )}
@@ -363,7 +363,7 @@ function Debtor({ x, month }: { x: DebtorRow; month: string }) {
           <input
             className="input h-8 min-w-0 flex-1 basis-48"
             placeholder={
-              form === "REASON" ? "Masalan: oilaviy qiyinchilik, keyingi oy to'laydi" : form === "CALL" ? "Nima dedi? (ixtiyoriy)" : "Izoh (ixtiyoriy)"
+              form === "REASON" ? "Masalan: oilaviy qiyinchilik, keyingi oy toʻlaydi" : form === "CALL" ? "Nima dedi? (ixtiyoriy)" : "Izoh (ixtiyoriy)"
             }
             value={note}
             maxLength={500}
@@ -383,17 +383,17 @@ function Debtor({ x, month }: { x: DebtorRow; month: string }) {
       ) : (
         <div className="mt-2 flex flex-wrap gap-1.5">
           <button className="btn-secondary btn-sm h-8" onClick={() => setForm("CALL")}>
-            <Phone size={13} /> Qo'ng'iroq qildim
+            <Phone size={13} /> Qoʻngʻiroq qildim
           </button>
           <button className="btn-secondary btn-sm h-8" onClick={() => setForm("PROMISE")}>
-            Va'da berdi
+            Vaʼda berdi
           </button>
           <button className="btn-secondary btn-sm h-8" onClick={() => setForm("REASON")}>
             Sababi
           </button>
           {x.kind === "OFFLINE" && (
             <button className="btn-primary btn-sm h-8" onClick={() => setPaying(true)}>
-              <Check size={13} /> To'ladi
+              <Check size={13} /> Toʻladi
             </button>
           )}
           {x.kind === "ONLINE" && (
@@ -425,8 +425,8 @@ function AiReport({ month }: { month: string }) {
       </div>
       {!report && !gen.isPending && (
         <p className="mt-2 text-sm text-ink-2">
-          AI shu oyning raqamlari va qarzdorlar ro'yxatini tahlil qilib, qisqa hisobot beradi: ahvol, prognoz, kim bilan birinchi bog'lanish kerak va nima
-          qilish. O'quvchilarning ismlari AI'ga yuborilmaydi.
+          AI shu oyning raqamlari va qarzdorlar roʻyxatini tahlil qilib, qisqa hisobot beradi: ahvol, prognoz, kim bilan birinchi bogʻlanish kerak va nima
+          qilish. Oʻquvchilarning ismlari AIʼga yuborilmaydi.
         </p>
       )}
       {gen.isPending && <p className="mt-2 text-sm text-ink-3">Tahlil qilinmoqda… (10–30 soniya)</p>}

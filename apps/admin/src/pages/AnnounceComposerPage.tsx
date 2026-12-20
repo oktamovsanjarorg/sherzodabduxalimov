@@ -8,7 +8,7 @@ import { MessageEditor } from "../components/announce/MessageEditor";
 import { SendDialog } from "../components/announce/SendDialog";
 import { TelegramPreview } from "../components/announce/TelegramPreview";
 import { Field, MobileBar, PageHeader, Spinner, Toggle } from "../components/ui";
-import { LogoLoader } from "../components/LogoLoader";
+import { LogoLoader } from "@onatili/ui/loader";
 import { errMsg } from "../lib/api";
 import { announceApi } from "../lib/announce-api";
 import { useToast } from "../lib/toast";
@@ -20,7 +20,7 @@ const APP_PAGES: [string, string][] = [
   ["app:/tests", "Testlar"],
   ["app:/mocks", "Sinov imtihonlari"],
   ["app:/essays", "Esselar"],
-  ["app:/subscribe", "To'lov / obuna"],
+  ["app:/subscribe", "Toʻlov / obuna"],
   ["app:/my-attendance", "Davomat"],
   ["app:/stats", "Natijalar"],
 ];
@@ -89,7 +89,7 @@ export function AnnounceComposerPage() {
     onSuccess: ({ file, r }) => {
       set({ photoFileId: r.fileId });
       setPhoto(URL.createObjectURL(file));
-      toast("Rasm yuklandi (namunasi Telegram'ingizga yuborildi)");
+      toast("Rasm yuklandi (namunasi Telegramʼingizga yuborildi)");
     },
     onError: (e) => toast(errMsg(e), "error"),
   });
@@ -113,7 +113,7 @@ export function AnnounceComposerPage() {
   });
   const test = useMutation({
     mutationFn: () => announceApi.test(payload()),
-    onSuccess: () => toast("Sinov xabari Telegram'ingizga yuborildi"),
+    onSuccess: () => toast("Sinov xabari Telegramʼingizga yuborildi"),
     onError: (e) => toast(errMsg(e), "error"),
   });
   const send = useMutation({
@@ -121,7 +121,7 @@ export function AnnounceComposerPage() {
     onSuccess: (a) => {
       qc.invalidateQueries({ queryKey: ["announcements"] });
       toast(
-        a.status === "SCHEDULED" && a.scheduledAt && new Date(a.scheduledAt).getTime() > Date.now() + 60_000 ? "E'lon rejalashtirildi" : "E'lon yuborilmoqda",
+        a.status === "SCHEDULED" && a.scheduledAt && new Date(a.scheduledAt).getTime() > Date.now() + 60_000 ? "Eʼlon rejalashtirildi" : "Eʼlon yuborilmoqda",
       );
       navigate(`/announcements/${a.id}`);
     },
@@ -136,7 +136,7 @@ export function AnnounceComposerPage() {
 
   const actions = (compact = false) => (
     <>
-      <button className="btn-secondary" disabled={!ready || busy || test.isPending} onClick={() => test.mutate()} title="Faqat o'zingizga">
+      <button className="btn-secondary" disabled={!ready || busy || test.isPending} onClick={() => test.mutate()} title="Faqat oʻzingizga">
         <FlaskConical size={16} /> {compact ? "Sinov" : "Menga sinov"}
       </button>
       <button className="btn-secondary" disabled={!f.text.trim() || busy} onClick={() => draft.mutate()}>
@@ -151,8 +151,8 @@ export function AnnounceComposerPage() {
   return (
     <>
       <PageHeader
-        title={id ? "E'lonni tahrirlash" : "Yangi e'lon"}
-        subtitle="Xabar bot orqali har kimning Telegram'iga boradi"
+        title={id ? "Eʼlonni tahrirlash" : "Yangi eʼlon"}
+        subtitle="Xabar bot orqali har kimning Telegramʼiga boradi"
         actions={<div className="hidden gap-2 md:flex">{actions()}</div>}
       />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
@@ -169,7 +169,7 @@ export function AnnounceComposerPage() {
           </section>
           <section className="card space-y-4 p-4 sm:p-5">
             <h2 className="text-base font-bold">2. Xabar</h2>
-            <Field label="Sarlavha (ixtiyoriy)" hint="Faqat ro'yxatda ko'rinadi, oluvchilarga yuborilmaydi">
+            <Field label="Sarlavha (ixtiyoriy)" hint="Faqat roʻyxatda koʻrinadi, oluvchilarga yuborilmaydi">
               <input
                 className="input"
                 value={f.title ?? ""}
@@ -188,18 +188,18 @@ export function AnnounceComposerPage() {
             />
           </section>
           <section className="card space-y-4 p-4 sm:p-5">
-            <h2 className="text-base font-bold">3. Qo'shimcha</h2>
+            <h2 className="text-base font-bold">3. Qoʻshimcha</h2>
             <ButtonEditor kind={kind} setKind={setKind} f={f} set={set} />
             <Toggle
               checked={f.silent}
               onChange={(silent) => set({ silent })}
               label="Ovozsiz yuborish"
-              hint="Telefonda tovush chiqmaydi (kechqurun yoki muhim bo'lmagan xabarlar uchun)"
+              hint="Telefonda tovush chiqmaydi (kechqurun yoki muhim boʻlmagan xabarlar uchun)"
             />
           </section>
         </div>
         <aside className="space-y-3 lg:sticky lg:top-4 lg:self-start">
-          <h2 className="text-[13px] font-semibold text-ink-3">Ko'rinishi</h2>
+          <h2 className="text-[13px] font-semibold text-ink-3">Koʻrinishi</h2>
           <TelegramPreview
             text={f.text}
             photo={photo}

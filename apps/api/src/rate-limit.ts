@@ -13,7 +13,7 @@ const LOGIN_PER_IP = 300;
 const AUTH_PER_IP = 30;
 const REQUESTS_PER_IP = 600;
 
-const tooMany = () => ({ statusCode: 429, message: "Juda ko'p so'rov. Bir daqiqadan keyin qayta urinib ko'ring." });
+const tooMany = () => ({ statusCode: 429, message: "Juda koʻp soʻrov. Bir daqiqadan keyin qayta urinib koʻring." });
 
 /** Haqiqiy IP nginx'dan X-Real-IP orqali keladi */
 const clientIp = (req: FastifyRequest) => String(req.headers["x-real-ip"] ?? req.ip);

@@ -1,5 +1,14 @@
 import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
-import { canPreviewParents, childHighlights, periodLabel, tashkentToday, type ChildDetail, type ChildPayments, type ChildView } from "@onatili/shared";
+import {
+  canPreviewParents,
+  childHighlights,
+  childLessonLine,
+  periodLabel,
+  tashkentToday,
+  type ChildDetail,
+  type ChildPayments,
+  type ChildView,
+} from "@onatili/shared";
 import { fullName } from "../advisor/facts";
 import type { JwtUser } from "../auth/decorators";
 import { defaultMonthlyFee } from "../billing/fee";
@@ -9,10 +18,9 @@ import { ExternalStudentService } from "../external/external-student.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { userSearchWhere } from "../users/user-search";
 import { childEssays, pendingTests } from "./child-essays";
+import { markKey, markOnlyDays } from "./mark-only";
 
 const DAY = 86_400_000;
-/** Shuncha va undan ko'p o'quvchiga bir kunda faqat «1» qo'yilgan bo'lsa — bu baho emas, belgi */
-const MARK_ONLY_MIN = 5;
 
 /**
  * Ota-ona paneli: bitta farzand haqida hamma narsa — davomat, offline testlar, ustoz baholagan esselar, to'lov holati.
@@ -36,12 +44,16 @@ export class ChildViewService {
       this.payments(studentId, sp),
     ]);
     const base = { attendance, tests, essays, payments };
+    // Toshkent bo'yicha hozirgi daqiqa: dars boshlanganmi yo'qmi
+    const local = new Date(Date.now() + 5 * 3600_000);
+    const lesson = childLessonLine(attendance.records, sp.group?.schedule ?? null, tashkentToday(), local.getUTCHours() * 60 + local.getUTCMinutes());
     return {
       id: studentId,
       name: fullName(sp.user),
       groupName: sp.group?.name ?? null,
       schedule: sp.group?.schedule ?? null,
       ...base,
+      lesson,
       pendingTests: pending,
       highlights: childHighlights(base, tashkentToday()),
     };
@@ -88,11 +100,11 @@ export class ChildViewService {
       take: 60,
       select: { groupId: true, date: true, status: true, grade: true, note: true },
     });
-    const marks = await this.markOnlyDays(rows);
+    const marks = await markOnlyDays(this.prisma, rows);
     const records = rows.map((a) => ({
       date: ymdOf(a.date),
       status: a.status,
-      grade: marks.has(`${a.groupId}|${ymdOf(a.date)}`) ? null : a.grade,
+      grade: marks.has(markKey(a)) ? null : a.grade,
       note: a.note,
     }));
     const since = ymdOf(new Date(Date.now() - 30 * DAY));
@@ -109,22 +121,6 @@ export class ChildViewService {
       },
       records,
     };
-  }
-
-  /**
-   * Butun guruhga bir xil «1» qo'yilgan kunlar: bu dars bahosi emas, belgi (prod'da ko'p uchraydi: 49 kishiga 1).
-   * Ota-onaga «1/5» bo'lib ko'rinib, o'rtacha bahoni noto'g'ri tushirmasligi uchun bunday kunlarning bahosi ko'rsatilmaydi
-   */
-  private async markOnlyDays(rows: { groupId: string; date: Date }[]) {
-    if (!rows.length) return new Set<string>();
-    const days = await this.prisma.attendance.groupBy({
-      by: ["groupId", "date"],
-      where: { OR: rows.map((r) => ({ groupId: r.groupId, date: r.date })), grade: { not: null } },
-      _min: { grade: true },
-      _max: { grade: true },
-      _count: { grade: true },
-    });
-    return new Set(days.filter((d) => d._count.grade >= MARK_ONLY_MIN && d._min.grade === 1 && d._max.grade === 1).map((d) => `${d.groupId}|${ymdOf(d.date)}`));
   }
 
   private async payments(studentId: string, sp: Awaited<ReturnType<ChildViewService["studentFor"]>>): Promise<ChildPayments> {

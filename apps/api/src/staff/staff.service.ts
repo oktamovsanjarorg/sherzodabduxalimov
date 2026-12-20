@@ -146,7 +146,7 @@ export class StaffService {
     // Parallel so'rovlar uchun: faqat birinchisi muvaffaqiyatli bo'ladi
     const { count } = await this.prisma.loginToken.updateMany({ where: { id: row.id, usedAt: null }, data: { usedAt: new Date() } });
     if (count === 0) throw new UnauthorizedException("Havola allaqachon ishlatilgan");
-    if (row.user.isBlocked || !STAFF_ROLES.includes(row.user.role)) throw new ForbiddenException("Ruxsat yo'q");
+    if (row.user.isBlocked || !STAFF_ROLES.includes(row.user.role)) throw new ForbiddenException("Ruxsat yoʻq");
 
     const tokenJwt = await this.jwt.signAsync({ sub: row.user.id, role: row.user.role }, { expiresIn: this.env.ADMIN_JWT_TTL as JwtSignOptions["expiresIn"] });
     return { token: tokenJwt, expiresIn: this.env.ADMIN_JWT_TTL, user: await this.users.me(row.user.id) };
@@ -177,7 +177,7 @@ export class StaffService {
   /** Yordamchi qo'shadi: username bo'yicha, berilgan ruxsatlar bilan. Hali botga kirmagan bo'lsa, taklif saqlanadi. */
   async addAssistant(actorId: string, rawUsername: string, permissions: Permission[]) {
     const username = normUsername(rawUsername);
-    if (!/^[a-z0-9_]{4,32}$/.test(username)) throw new BadRequestException("Telegram username noto'g'ri");
+    if (!/^[a-z0-9_]{4,32}$/.test(username)) throw new BadRequestException("Telegram username notoʻgʻri");
     if (this.owners.hasUsername(username)) throw new BadRequestException("Bu foydalanuvchi allaqachon ega");
 
     const existing = await this.prisma.user.findFirst({ where: { username: { equals: username, mode: "insensitive" } } });
@@ -214,10 +214,10 @@ export class StaffService {
   }
 
   async removeStaff(actorId: string, userId: string) {
-    if (userId === actorId) throw new BadRequestException("O'zingizni o'chira olmaysiz");
+    if (userId === actorId) throw new BadRequestException("Oʻzingizni oʻchira olmaysiz");
     const u = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!u || !STAFF_ROLES.includes(u.role as RoleName)) throw new NotFoundException("Xodim topilmadi");
-    if (this.owners.isOwner(u)) throw new ForbiddenException("Egani o'chirib bo'lmaydi");
+    if (this.owners.isOwner(u)) throw new ForbiddenException("Egani oʻchirib boʻlmaydi");
     await this.prisma.user.update({ where: { id: userId }, data: { role: "STUDENT" } });
     await this.audit(actorId, "staff.remove", userId, { username: u.username });
     return { ok: true };

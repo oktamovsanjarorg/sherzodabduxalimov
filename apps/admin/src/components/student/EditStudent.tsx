@@ -75,7 +75,7 @@ export function EditStudent({ s, onClose, addContact = false }: { s: StudentDeta
   const set = (k: keyof Form) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   return (
     <Modal
-      title="O'quvchi ma'lumotlari"
+      title="Oʻquvchi maʼlumotlari"
       onClose={onClose}
       footer={
         <>
@@ -97,12 +97,12 @@ export function EditStudent({ s, onClose, addContact = false }: { s: StudentDeta
             <input className="input" value={f.lastName} onChange={set("lastName")} />
           </Field>
         </div>
-        <Field label="O'quvchi telefoni">
+        <Field label="Oʻquvchi telefoni">
           <input className="input" type="tel" inputMode="tel" placeholder="90 123 45 67" value={f.phone} onChange={set("phone")} />
         </Field>
         <Contacts list={contacts} onChange={setContacts} focusLast={addContact} />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Tug'ilgan sana">
+          <Field label="Tugʻilgan sana">
             <input className="input" type="date" value={f.birthDate} onChange={set("birthDate")} />
           </Field>
           <Field label="Maktab, sinf">
@@ -112,7 +112,7 @@ export function EditStudent({ s, onClose, addContact = false }: { s: StudentDeta
         <Field label="Manzil">
           <input className="input" maxLength={200} value={f.address} onChange={set("address")} />
         </Field>
-        <Field label="Izoh" hint="Faqat ustoz va yordamchilarga ko'rinadi">
+        <Field label="Izoh" hint="Faqat ustoz va yordamchilarga koʻrinadi">
           <textarea className="textarea min-h-[80px]" maxLength={1000} value={f.note} onChange={set("note")} />
         </Field>
       </div>
@@ -171,7 +171,7 @@ function Contacts({ list, onChange, focusLast }: { list: Contact[]; onChange: (l
       </div>
       {list.length < MAX_CONTACTS && (
         <button type="button" className="btn-secondary btn-sm mt-2" onClick={() => onChange([...list, blank(list)])}>
-          <Plus size={14} /> Raqam qo'shish
+          <Plus size={14} /> Raqam qoʻshish
         </button>
       )}
     </fieldset>

@@ -18,7 +18,7 @@ export function ParentState({ s }: { s: AdminStudent }) {
     );
   return (
     <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-600">
-      <ShieldAlert size={13} /> Ota-ona yo'q
+      <ShieldAlert size={13} /> Ota-ona yoʻq
     </span>
   );
 }

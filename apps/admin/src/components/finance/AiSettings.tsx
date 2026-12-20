@@ -43,7 +43,7 @@ export function AiSettings({ f }: { f: AiFinance }) {
       <div>
         <h2 className="font-bold">Narxlar ($ / 1 mln token)</h2>
         <p className="mb-2 text-xs text-ink-3">
-          Provayder narxni o'zgartirsa, shu yerda yangilang. Gemini 3.8 Flash narxi 2027-yil 1-yanvardan ikki baravar oshadi.
+          Provayder narxni oʻzgartirsa, shu yerda yangilang. Gemini 3.8 Flash narxi 2027-yil 1-yanvardan ikki baravar oshadi.
         </p>
         <div className="space-y-2">
           {Object.entries(prices).map(([m, p]) => (
@@ -66,7 +66,7 @@ export function AiSettings({ f }: { f: AiFinance }) {
       </div>
       <label className="block max-w-xs text-sm">
         <span className="mb-1 block font-bold">Dollar kursi</span>
-        <input className="input" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="bo'sh: Markaziy bank kursi" />
+        <input className="input" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="boʻsh: Markaziy bank kursi" />
       </label>
       <div className="flex gap-2">
         <button type="button" className="btn-primary" disabled={save.isPending} onClick={() => save.mutate()}>

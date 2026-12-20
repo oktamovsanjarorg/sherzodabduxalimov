@@ -138,7 +138,7 @@ export function PageAnnotator({ src, value, onChange }: { src: string; value: Pa
     { k: "pen", label: "Qalam", Icon: Pen },
     { k: "marker", label: "Marker", Icon: Highlighter },
     { k: "mark", label: "Xato belgisi", Icon: Tag },
-    { k: "erase", label: "O'chirg'ich", Icon: Eraser },
+    { k: "erase", label: "Oʻchirgʻich", Icon: Eraser },
     { k: "hand", label: "Siljitish", Icon: Hand },
   ];
 
@@ -190,12 +190,12 @@ export function PageAnnotator({ src, value, onChange }: { src: string; value: Pa
           ))}
           <input
             className="input h-8 w-56 text-[16px] sm:text-xs"
-            placeholder="To'g'risi / izoh (ixtiyoriy)"
+            placeholder="Toʻgʻrisi / izoh (ixtiyoriy)"
             value={note}
             onChange={(e) => setNote(e.target.value)}
             maxLength={120}
           />
-          <span className="text-xs text-ink-3">so'ng xato ustiga bosing</span>
+          <span className="text-xs text-ink-3">soʻng xato ustiga bosing</span>
         </div>
       )}
       <div className="min-h-0 flex-1 overflow-auto bg-surface-3 p-2">
@@ -296,14 +296,14 @@ export function TextAnnotator({ text, value, onChange }: { text: string; value: 
             ))}
             <input
               className="input h-8 w-44 text-[16px] sm:h-7 sm:text-xs"
-              placeholder="To'g'risi (ixtiyoriy)"
+              placeholder="Toʻgʻrisi (ixtiyoriy)"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               maxLength={120}
             />
           </>
         ) : (
-          <span className="text-xs text-ink-3">Xato so'z yoki qismni belgilang, so'ng turini tanlang. Belgini o'chirish uchun ustiga bosing.</span>
+          <span className="text-xs text-ink-3">Xato soʻz yoki qismni belgilang, soʻng turini tanlang. Belgini oʻchirish uchun ustiga bosing.</span>
         )}
       </div>
       <div
@@ -316,7 +316,7 @@ export function TextAnnotator({ text, value, onChange }: { text: string; value: 
           s.mark ? (
             <span
               key={i}
-              title={`${errorTypeLabel(s.mark.type)}${s.mark.note ? `: ${s.mark.note}` : ""} — o'chirish uchun bosing`}
+              title={`${errorTypeLabel(s.mark.type)}${s.mark.note ? `: ${s.mark.note}` : ""} — oʻchirish uchun bosing`}
               onClick={() => onChange(value.filter((_, j) => j !== s.idx))}
               // Yorliq CSS orqali (::after): DOM matni o'zgarmaydi, keyingi belgilarning o'rni to'g'ri hisoblanadi
               data-short={ERROR_TYPES.find((t) => t.key === s.mark!.type)?.short}

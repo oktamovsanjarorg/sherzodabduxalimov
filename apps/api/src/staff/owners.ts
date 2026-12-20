@@ -26,7 +26,7 @@ export class Owners {
     this.usernames = new Set(list(env.OWNER_USERNAMES).map(normUsername).filter(Boolean));
     // Xato yozilgan ID username usulini qaytarib yoqmaydi: aks holda imlo xatosi himoyani jimgina o'chirardi
     this.byId = raw.length > 0;
-    if (valid.length < raw.length) new Logger("Owners").warn(`OWNER_IDS: ${raw.length - valid.length} ta qiymat Telegram ID emas, e'tiborga olinmadi`);
+    if (valid.length < raw.length) new Logger("Owners").warn(`OWNER_IDS: ${raw.length - valid.length} ta qiymat Telegram ID emas, eʼtiborga olinmadi`);
   }
 
   /** Kirganda TEACHER roli berilsinmi */

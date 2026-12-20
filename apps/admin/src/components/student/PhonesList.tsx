@@ -20,7 +20,7 @@ export function PhonesList({ groupId: initial, onClose, tabs }: ListProps) {
   const [found, setFound] = useState<ContactsPreview | null>(null);
   const check = useMutation({
     mutationFn: (src: Source) => api.previewContacts({ ...src, groupId: groupId || null }),
-    onSuccess: (r) => (r.rows.length ? setFound(r) : toast("Ro'yxatda ism va telefon raqami topilmadi", "error")),
+    onSuccess: (r) => (r.rows.length ? setFound(r) : toast("Roʻyxatda ism va telefon raqami topilmadi", "error")),
     onError: (e) => toast(errMsg(e), "error"),
   });
   if (found)
@@ -38,7 +38,7 @@ export function PhonesList({ groupId: initial, onClose, tabs }: ListProps) {
   const lines = text.split("\n").filter((l) => l.trim()).length;
   return (
     <Modal
-      title="Ro'yxat bilan kiritish"
+      title="Roʻyxat bilan kiritish"
       onClose={onClose}
       footer={
         <>
@@ -54,15 +54,15 @@ export function PhonesList({ groupId: initial, onClose, tabs }: ListProps) {
       <div className="space-y-4">
         {tabs}
         <p className="text-sm text-ink-3">
-          Platformada bor o'quvchilarga ota-ona raqamini bir yo'la qo'shadi. Avval kimga mos kelgani ko'rsatiladi, siz tasdiqlagach saqlanadi.
+          Platformada bor oʻquvchilarga ota-ona raqamini bir yoʻla qoʻshadi. Avval kimga mos kelgani koʻrsatiladi, siz tasdiqlagach saqlanadi.
         </p>
         <Field label="Qaysi guruh">
-          <GroupSelect value={groupId} onChange={setGroupId} empty="Hamma o'quvchilar" />
+          <GroupSelect value={groupId} onChange={setGroupId} empty="Hamma oʻquvchilar" />
         </Field>
         <FilePick busy={check.isPending} onPick={async (f) => check.mutate({ file: await fileBase64(f) })} />
         <Field
-          label="yoki ro'yxatni shu yerga qo'ying"
-          hint="Har qatorda: o'quvchining ism-familiyasi, keyin raqam. «onasi», «otasi» deb yozilsa, shunday saqlanadi."
+          label="yoki roʻyxatni shu yerga qoʻying"
+          hint="Har qatorda: oʻquvchining ism-familiyasi, keyin raqam. «onasi», «otasi» deb yozilsa, shunday saqlanadi."
         >
           <textarea
             className="input min-h-[180px] py-2 font-mono text-[16px] sm:text-sm"
@@ -118,7 +118,7 @@ function Review({ found, onClose, onBack }: { found: ContactsPreview; onClose: (
         })),
       }),
     onSuccess: (r) => {
-      toast(`${r.students} ta o'quvchiga ${r.added} ta raqam qo'shildi${r.skipped ? `, ${r.skipped} tasi oldindan bor edi` : ""}`);
+      toast(`${r.students} ta oʻquvchiga ${r.added} ta raqam qoʻshildi${r.skipped ? `, ${r.skipped} tasi oldindan bor edi` : ""}`);
       for (const k of ["roster", "users", "student"]) void qc.invalidateQueries({ queryKey: [k] });
       if (left.length) onBack(left);
       else onClose();
@@ -165,7 +165,7 @@ function Review({ found, onClose, onBack }: { found: ContactsPreview; onClose: (
           </Field>
         )}
         {group(
-          "O'zingiz tanlang",
+          "Oʻzingiz tanlang",
           "text-amber-700",
           indexed.filter(({ r }) => !r.sure && r.candidates.length),
         )}
@@ -176,7 +176,7 @@ function Review({ found, onClose, onBack }: { found: ContactsPreview; onClose: (
         )}
         {found.unread.length > 0 && (
           <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
-            Ismi yoki raqami o'qilmadi ({found.unread.length} ta): {found.unread.slice(0, 5).join(" · ")}
+            Ismi yoki raqami oʻqilmadi ({found.unread.length} ta): {found.unread.slice(0, 5).join(" · ")}
             {found.unread.length > 5 && " …"}
           </p>
         )}
@@ -200,8 +200,8 @@ function ReviewRow({ r, value, onChange }: { r: Row; value: string; onChange: (v
       <p className="font-semibold">{r.name}</p>
       <p className="text-xs tabular-nums text-ink-3">{r.phones.map((p) => `${p.relation} ${p.phone}`).join(" · ")}</p>
       {r.candidates.length > 0 && (
-        <select className="input" aria-label={`${r.name}: o'quvchi`} value={value} onChange={(e) => onChange(e.target.value)}>
-          <option value="">Hech kimga (o'tkazib yuborish)</option>
+        <select className="input" aria-label={`${r.name}: oʻquvchi`} value={value} onChange={(e) => onChange(e.target.value)}>
+          <option value="">Hech kimga (oʻtkazib yuborish)</option>
           {r.candidates.map((c) => (
             <option key={c.studentId} value={c.studentId}>
               {[c.name, c.groupName ?? "guruhsiz", c.phone].filter(Boolean).join(" · ")}
@@ -209,7 +209,7 @@ function ReviewRow({ r, value, onChange }: { r: Row; value: string; onChange: (v
           ))}
         </select>
       )}
-      {current?.fresh === 0 && <p className="text-xs font-semibold text-ink-3">Bu raqam kartasida bor, qayta qo'shilmaydi</p>}
+      {current?.fresh === 0 && <p className="text-xs font-semibold text-ink-3">Bu raqam kartasida bor, qayta qoʻshilmaydi</p>}
     </li>
   );
 }

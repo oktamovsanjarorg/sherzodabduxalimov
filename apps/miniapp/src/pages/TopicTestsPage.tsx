@@ -21,10 +21,10 @@ export function TopicTestsPage() {
   return (
     <FullPage>
       <h1 className="px-1 text-xl font-extrabold">Mavzu testlari</h1>
-      <p className="mb-4 px-1 text-sm text-hint">Har bir mavzu bo'yicha bilimingizni mustahkamlang</p>
+      <p className="mb-4 px-1 text-sm text-hint">Har bir mavzu boʻyicha bilimingizni mustahkamlang</p>
       {courses.isPending && <ListSkeleton />}
-      {courses.isError && <p className="card text-sm text-danger">Yuklab bo'lmadi: {courses.error.message}</p>}
-      {courses.data && !topics.length && <Empty Icon={ListChecks} title="Hozircha test yo'q" hint="Ustoz mavzu testlarini qo'shgach shu yerda chiqadi." />}
+      {courses.isError && <p className="card text-sm text-danger">Yuklab boʻlmadi: {courses.error.message}</p>}
+      {courses.data && !topics.length && <Empty Icon={ListChecks} title="Hozircha test yoʻq" hint="Ustoz mavzu testlarini qoʻshgach shu yerda chiqadi." />}
       <div className="space-y-2">
         {topics.map((t, i) => (
           <TopicTests key={t.id} topic={t} index={i + 1} defaultOpen={topics.length <= 3 || i === 0} />

@@ -29,7 +29,7 @@ export function ParentGatePage() {
 
   return (
     <div className="mx-auto page-w">
-      <Step n={1} done={hasPhone} title="Telefon raqamingiz" hint={hasPhone ? user!.phone! : "Telegram'dagi raqamingiz ulashiladi"}>
+      <Step n={1} done={hasPhone} title="Telefon raqamingiz" hint={hasPhone ? user!.phone! : "Telegramʼdagi raqamingiz ulashiladi"}>
         {!hasPhone && (
           <button
             className="btn-primary mt-3"
@@ -42,7 +42,7 @@ export function ParentGatePage() {
             <Phone size={18} /> Raqamni ulashish
           </button>
         )}
-        {!hasPhone && asked && <p className="mt-2 text-xs text-hint">Raqam yuborilgach, bu yer o'zi yangilanadi…</p>}
+        {!hasPhone && asked && <p className="mt-2 text-xs text-hint">Raqam yuborilgach, bu yer oʻzi yangilanadi…</p>}
       </Step>
 
       <Step
@@ -50,7 +50,7 @@ export function ParentGatePage() {
         done={active.length > 0}
         disabled={!hasPhone}
         title="Ota-onangiz"
-        hint="Havolani ota-onangizga yuboring. U botda o'z raqamini ulashadi, ustoz tasdiqlaydi."
+        hint="Havolani ota-onangizga yuboring. U botda oʻz raqamini ulashadi, ustoz tasdiqlaydi."
       >
         {hasPhone && parents.data && (
           <>
@@ -95,7 +95,7 @@ export function ParentGatePage() {
         )}
       </Step>
 
-      <p className="mt-4 px-2 text-center text-xs text-hint">Diqqat: havolani o'zingizning boshqa akkauntingizga yuborsangiz, ustoz so'rovni rad etadi.</p>
+      <p className="mt-4 px-2 text-center text-xs text-hint">Diqqat: havolani oʻzingizning boshqa akkauntingizga yuborsangiz, ustoz soʻrovni rad etadi.</p>
     </div>
   );
 }

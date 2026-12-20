@@ -14,7 +14,7 @@ import { getInitData } from "./telegram";
  * - Faqat ro'yxatdagi kalitlar: test urinishlari, esse sahifalari, suhbat va to'lov keshlanmaydi.
  * - Xodim (ustoz, yordamchi) keshlanmaydi: u o'quvchi va ota-ona ko'rinishlari orasida almashadi.
  */
-const CACHED = new Set(["me", "stats", "courses", "essays", "mocks", "children", "child", "my-parents", "my-attendance"]);
+const CACHED = new Set(["me", "today", "stats", "courses", "essays", "mocks", "children", "child", "my-parents", "my-attendance"]);
 const PREFIX = "onatili-q:";
 /** lib/staffView.ts: shu qurilmada xodim kirgan */
 const STAFF_KEY = "onatili-staff-admin";

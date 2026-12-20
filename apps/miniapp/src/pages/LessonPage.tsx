@@ -7,6 +7,7 @@ import { ProtectedPlayer, exitPlayerFullscreen } from "../components/ProtectedPl
 import { VideoPlayer } from "../components/VideoPlayer";
 import { ApiError, api } from "../lib/api";
 import { useBackButton } from "../lib/hooks";
+import { R } from "../lib/routes";
 import { hapticResult, openExternal } from "../lib/telegram";
 import { FullPage } from "../components/FullPage";
 
@@ -16,7 +17,7 @@ export function LessonPage() {
   const qc = useQueryClient();
   // Video to'liq ekranda bo'lsa, "Orqaga" avval undan chiqaradi
   useBackButton(() => {
-    if (!exitPlayerFullscreen()) navigate("/lessons");
+    if (!exitPlayerFullscreen()) navigate(R.lessons);
   });
 
   const lesson = useQuery({ queryKey: ["lesson", id], queryFn: () => api.lesson(id), retry: false });
@@ -49,7 +50,7 @@ export function LessonPage() {
           <div className="card text-center">
             <p className="text-sm text-hint">{e.message}</p>
             <button className="btn-primary mt-3" onClick={() => navigate("/parents")}>
-              Ota-ona holatini ko'rish
+              Ota-ona holatini koʻrish
             </button>
           </div>
         ) : (

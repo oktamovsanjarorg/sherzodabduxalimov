@@ -65,7 +65,7 @@ export function EssayModal({ t, onClose, onDone }: { t: ExternalTestDetail; onCl
       } else miss.push(m?.[1] ?? l);
     }
     toast(
-      miss.length ? `${ok} ta qo'yildi, topilmadi: ${miss.slice(0, 3).join(", ")}${miss.length > 3 ? "…" : ""}` : `${ok} ta qo'yildi`,
+      miss.length ? `${ok} ta qoʻyildi, topilmadi: ${miss.slice(0, 3).join(", ")}${miss.length > 3 ? "…" : ""}` : `${ok} ta qoʻyildi`,
       miss.length ? "error" : undefined,
     );
   };
@@ -106,16 +106,16 @@ export function EssayModal({ t, onClose, onDone }: { t: ExternalTestDetail; onCl
       {fromFile && (
         <div className="mb-3 rounded-lg bg-surface-2 p-3 text-sm">
           <p>
-            <b className="text-emerald-700">{fromFile.items.length} ta o'quvchiga ball qo'yildi</b> (pastda yashil). Tekshirib, «Saqlash»ni bosing.
+            <b className="text-emerald-700">{fromFile.items.length} ta oʻquvchiga ball qoʻyildi</b> (pastda yashil). Tekshirib, «Saqlash»ni bosing.
           </p>
           {fromFile.missing > 0 && (
-            <p className="text-amber-700">Testdagi {fromFile.missing} ta o'quvchining bahosi faylda topilmadi: qo'lda yozing yoki bo'sh qoldiring.</p>
+            <p className="text-amber-700">Testdagi {fromFile.missing} ta oʻquvchining bahosi faylda topilmadi: qoʻlda yozing yoki boʻsh qoldiring.</p>
           )}
-          {fromFile.bad.length > 0 && <p className="text-red-700">Ball noto'g'ri: {fromFile.bad.join(", ")}</p>}
+          {fromFile.bad.length > 0 && <p className="text-red-700">Ball notoʻgʻri: {fromFile.bad.join(", ")}</p>}
           {fromFile.unmatched.length > 0 && (
             <details className="mt-1 text-ink-3">
               <summary className="cursor-pointer">
-                Faylda bor, bu testda yo'q: {fromFile.unmatched.length} ta (boshqa guruh yoki ism boshqacha yozilgan)
+                Faylda bor, bu testda yoʻq: {fromFile.unmatched.length} ta (boshqa guruh yoki ism boshqacha yozilgan)
               </summary>
               <p className="mt-1 text-xs">{fromFile.unmatched.join(", ")}</p>
             </details>
@@ -123,16 +123,16 @@ export function EssayModal({ t, onClose, onDone }: { t: ExternalTestDetail; onCl
         </div>
       )}
       <details className="mb-3 rounded-lg border border-line p-3 text-sm">
-        <summary className="cursor-pointer font-semibold">Ro'yxatni joylash</summary>
+        <summary className="cursor-pointer font-semibold">Roʻyxatni joylash</summary>
         <textarea
           className="input mt-2 h-28"
-          aria-label="Esse ballari ro'yxati"
+          aria-label="Esse ballari roʻyxati"
           placeholder={"Har qatorda ism va ball:\nAliyev Vali 17,5\nKarimova Aziza 62"}
           value={paste}
           onChange={(e) => setPaste(e.target.value)}
         />
         <button className="btn-secondary btn-sm mt-2" disabled={!paste.trim()} onClick={applyPaste}>
-          Ismlar bo'yicha qo'yish
+          Ismlar boʻyicha qoʻyish
         </button>
       </details>
       <ul className="max-h-[45vh] divide-y divide-line overflow-y-auto rounded-lg border border-line text-sm">

@@ -5,7 +5,7 @@ const TONES = { FREE: "blue", PAID: "green", NEW: "gray", DUE: "amber", DEBTOR: 
 
 /** Offline to'lov holati: hamma sahifada bir xil so'z va rang */
 export function PayStateBadge({ state, days }: { state: OfflinePayState; days?: number }) {
-  const ago = days && (state === "DEBTOR" || state === "DUE") ? ` · ${days} kun o'tdi` : "";
+  const ago = days && (state === "DEBTOR" || state === "DUE") ? ` · ${days} kun oʻtdi` : "";
   return (
     <Badge tone={TONES[state]}>
       {PAY_STATE_LABELS[state]}

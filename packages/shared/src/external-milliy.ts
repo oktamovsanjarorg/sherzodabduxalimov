@@ -10,7 +10,7 @@ import { RASCH_MIN_SAMPLE, calibrate, difficultyWeights, milliyTestT } from "./r
 export const ONA_TILI_MILLIY_SECTIONS: ExternalSection[] = [
   { title: "Tilshunoslik nazariyasi", fromQ: 1, toQ: 35, questions: [...range(1, 12), 33, 34, 35] },
   { title: "Adabiyot nazariyasi va adabiyot tarixi", fromQ: 13, toQ: 17 },
-  { title: "O'qish savodxonligi", fromQ: 18, toQ: 32 },
+  { title: "Oʻqish savodxonligi", fromQ: 18, toQ: 32 },
   { title: "Lingvistik va badiiy tahlil", fromQ: 36, toQ: 49 },
 ];
 export const ONA_TILI_MILLIY_CELLS = 49;

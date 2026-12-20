@@ -1,12 +1,16 @@
 import { ChevronLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
+import { useInTab } from "../lib/tab";
 import { isInTelegram } from "../lib/telegram";
 import { SafeTopBar } from "./AppLayout";
 
 /** Pastki navigatsiyasiz ichki sahifa (dars, test). Orqaga qaytish Telegram BackButton orqali. */
 export function FullPage({ children, bottom }: { children: ReactNode; bottom?: ReactNode }) {
   const navigate = useNavigate();
+  // Tab ichida: tepa joy va pastki menyu karkasda (StudentShell), "orqaga" kerak emas
+  const inTab = useInTab();
+  if (inTab) return <main className="mx-auto page-w px-4 pb-4 pt-4">{children}</main>;
   return (
     <div className="min-h-full">
       <SafeTopBar />

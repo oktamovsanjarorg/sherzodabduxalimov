@@ -617,6 +617,10 @@ model Payment {
   reviewNote     String?
   subscriptionId String?       @unique
   subscription   Subscription? @relation(fields: [subscriptionId], references: [id])
+  /// Offline guruh oylik to'lovi cheki (F-02): tasdiqlansa OfflinePayment yaratiladi
+  isGroupFee     Boolean       @default(false)
+  /// Tasdiqlanganda yaratilgan OfflinePayment oyi (bekor qilishda shu o'chiriladi)
+  offlineMonth   String?
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
@@ -835,7 +839,7 @@ model ExternalTest {
   /// Ustoz keyin o'zgartirgan kalit: {"25": "B", "30": "annul"}. Qayta importda tozalanadi (fayl asosiy)
   keyEdits      Json             @default("{}")
   /// «AI ham baholasin»: varoq yuklangach AI o'zi taxminiy baho beradi (mavzu yozilgan bo'lsa). Yakuniy ball baribir ustozniki
-  essayAi       Boolean          @default(true)
+  essayAi       Boolean          @default(false)
   results       ExternalResult[]
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
@@ -856,6 +860,8 @@ model ExternalResult {
   username    String?
   /// Qo'lda bog'langan: qayta importda avtomatik moslash uni almashtirmaydi
   manualMatch Boolean         @default(false)
+  /// «Ro'yxatda yo'q (begona)»: sinovga tashqaridan kelgan odam. Bazaga qo'shilmaydi, bog'lanmagan deb sanalmaydi, xabar bormaydi
+  outsider    Boolean         @default(false)
   correct     Int
   wrong       Int
   blank       Int

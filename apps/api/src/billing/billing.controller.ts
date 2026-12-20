@@ -34,10 +34,11 @@ export class BillingController {
     @CurrentUser() u: JwtUser,
     @Query("planId") planId: string | undefined,
     @Query("essayId") essayId: string | undefined,
+    @Query("group") group: string | undefined,
     @Query("note") note: string | undefined,
     @Body() body: unknown,
   ) {
-    return this.svc.submit(u.sub, essayId ? { essayId } : { planId }, note ?? null, body);
+    return this.svc.submit(u.sub, group ? { group: true } : essayId ? { essayId } : { planId }, note ?? null, body);
   }
 
   @Delete("payments/:id") cancel(@CurrentUser() u: JwtUser, @Param("id") id: string) {

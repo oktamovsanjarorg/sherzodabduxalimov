@@ -1,14 +1,12 @@
 import { studentNameInput } from "@onatili/shared";
+import { Button, Card, Field, Input } from "@onatili/ui";
 import { useMutation } from "@tanstack/react-query";
-import { UserRound } from "lucide-react";
 import { useState } from "react";
-import { SafeTopBar } from "../components/AppLayout";
+import { EntryScreen } from "../components/EntryScreen";
 import { api } from "../lib/api";
 import { useAuth } from "../store/auth";
 
-const field = "h-12 w-full rounded-xl border-2 border-transparent bg-section px-4 text-[16px] outline-none focus:border-brand";
-
-/** Ustoz o'quvchini taniy olishi uchun: Telegram'dagi ism o'rniga haqiqiy ism-familiya bir marta so'raladi */
+/** Birinchi ochilish: ustoz oʻquvchini taniy olishi uchun haqiqiy ism-familiya bir marta soʻraladi (Telegram'dagi ism oʻrniga) */
 export function StudentNamePage() {
   const { token, setSession } = useAuth();
   const [firstName, setFirstName] = useState("");
@@ -28,39 +26,34 @@ export function StudentNamePage() {
   };
 
   return (
-    <div className="min-h-full">
-      <SafeTopBar />
-      <main className="mx-auto flex max-w-md flex-col items-center px-4 pb-10 pt-[calc(theme(spacing.safe-top)+24px)] text-center">
-        <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-soft text-brand">
-          <UserRound size={32} />
-        </span>
-        <h1 className="mt-3 text-xl font-extrabold">Ism-familiyangizni yozing</h1>
-        <p className="mt-1 text-sm text-hint">Ustoz sizni tanishi uchun hujjatdagidek to'liq yozing. Keyin Sozlamalarda o'zgartirish mumkin.</p>
-        <form className="mt-5 w-full space-y-3" onSubmit={submit}>
-          <input
-            className={field}
-            value={firstName}
-            onChange={(e) => setFirstName(e.target.value)}
-            maxLength={60}
-            autoComplete="given-name"
-            placeholder="Ism"
-            aria-label="Ism"
-          />
-          <input
-            className={field}
-            value={lastName}
-            onChange={(e) => setLastName(e.target.value)}
-            maxLength={60}
-            autoComplete="family-name"
-            placeholder="Familiya"
-            aria-label="Familiya"
-          />
-          {error && <p className="text-sm font-semibold text-red-600">{error}</p>}
-          <button className="btn-primary w-full" disabled={save.isPending}>
+    <form onSubmit={submit} className="contents">
+      <EntryScreen
+        testId="entry-name"
+        title="Ism-familiyangiz"
+        sub="Ustoz sizni roʻyxatda shu ism bilan koʻradi. Natijalaringiz ham shu ismga yoziladi."
+        foot={
+          <Button full type="submit" disabled={save.isPending}>
             Davom etish
-          </button>
-        </form>
-      </main>
-    </div>
+          </Button>
+        }
+      >
+        <Card className="flex flex-col gap-2.5">
+          <Field label="Ism">
+            <Input value={firstName} onChange={(e) => setFirstName(e.target.value)} maxLength={60} autoComplete="given-name" autoFocus invalid={!!error} />
+          </Field>
+          <Field label="Familiya" error={error}>
+            <Input
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
+              maxLength={60}
+              autoComplete="family-name"
+              placeholder="Masalan: Allayarova"
+              invalid={!!error}
+            />
+          </Field>
+        </Card>
+        <p className="px-1.5 text-ds-sm text-ds-ink2">Guruhda oʻqisangiz, ustoz sizni guruhga oʻzi qoʻshadi.</p>
+      </EntryScreen>
+    </form>
   );
 }

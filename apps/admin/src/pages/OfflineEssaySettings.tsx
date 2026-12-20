@@ -1,4 +1,5 @@
-import type { OfflineEssayTestDetail } from "@onatili/shared";
+import { R } from "../lib/routes";
+import { aiCostLabel, type OfflineEssayTestDetail } from "@onatili/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, PenLine, Sparkles } from "lucide-react";
 import { useState } from "react";
@@ -15,6 +16,8 @@ export function EssaySettings({ d, onSaved }: { d: OfflineEssayTestDetail; onSav
   const [text, setText] = useState(d.essayPrompt ?? "");
   const [ai, setAi] = useState(d.essayAi);
   const prompt = text.trim();
+  // Hali AI ko'rmagan va ustoz baholamagan ishlar: narx shularga hisoblanadi
+  const unchecked = d.rows.filter((r) => r.status !== "CHECKED" && r.essayScore == null).length;
   const save = useMutation({
     mutationFn: () => offlineApi.setSettings(d.id, { prompt: prompt || null, ai }),
     onSuccess: () => (toast("Saqlandi"), setEdit(false), onSaved()),
@@ -31,12 +34,17 @@ export function EssaySettings({ d, onSaved }: { d: OfflineEssayTestDetail; onSav
             {!d.essayAi
               ? "AI baholamaydi: esselarni faqat siz baholaysiz"
               : d.essayPrompt
-                ? "AI ham baholaydi, lekin faqat siz «AI'ga yuborish»ni bosganingizda. Yakuniy ballni siz qo'yasiz"
+                ? "AI ham baholaydi, lekin faqat siz «AIʼga yuborish»ni bosganingizda. Yakuniy ballni siz qoʻyasiz"
                 : "AI baholashi uchun mavzuni yozing"}
           </p>
+          {d.essayAi && (
+            <p className="text-xs text-ink-3">
+              Taxminan {aiCostLabel(unchecked)} soʻm ({unchecked} ta ish)
+            </p>
+          )}
         </div>
         <button className="btn-ghost btn-sm" onClick={() => setEdit(true)}>
-          O'zgartirish
+          Oʻzgartirish
         </button>
       </div>
     );
@@ -49,7 +57,7 @@ export function EssaySettings({ d, onSaved }: { d: OfflineEssayTestDetail; onSav
         </label>
         <textarea id={`essay-prompt-${d.id}`} className="input min-h-[110px] py-2" value={text} onChange={(e) => setText(e.target.value)} />
         <p className={`text-xs ${short ? "text-amber-700" : "text-ink-3"}`}>
-          {short ? "Mavzuni to'liq yozing." : "Imtihonda berilgan mavzu yoki vaziyat matnini aynan yozing: AI esse shu mavzuga mosligini tekshiradi."}
+          {short ? "Mavzuni toʻliq yozing." : "Imtihonda berilgan mavzu yoki vaziyat matnini aynan yozing: AI esse shu mavzuga mosligini tekshiradi."}
         </p>
       </div>
       <Toggle
@@ -58,8 +66,8 @@ export function EssaySettings({ d, onSaved }: { d: OfflineEssayTestDetail; onSav
         label="AI ham baholasin"
         hint={
           d.aiEnabled
-            ? "Varoqlarni yuklab «AI'ga yuborish»ni bosganingizda AI taxminiy baho beradi. Natijaga faqat siz qo'ygan ball yoziladi."
-            : "AI tekshiruvi serverda hozircha o'chirilgan: yoqsangiz ham AI baholamaydi."
+            ? "Varoqlarni yuklab «AIʼga yuborish»ni bosganingizda AI taxminiy baho beradi. Natijaga faqat siz qoʻygan ball yoziladi."
+            : "AI tekshiruvi serverda hozircha oʻchirilgan: yoqsangiz ham AI baholamaydi."
         }
       />
       <div className="flex gap-2">
@@ -73,12 +81,17 @@ export function EssaySettings({ d, onSaved }: { d: OfflineEssayTestDetail; onSav
         )}
       </div>
       {ai && !prompt && <p className="text-xs text-amber-700">AI baholashi uchun mavzu kerak.</p>}
+      {ai && (
+        <p className="text-xs text-ink-3" data-testid="ai-cost">
+          Shu sinov uchun taxminan {aiCostLabel(unchecked)} soʻm ({unchecked} ta ish). AI bali oʻquvchiga hech qachon koʻrinmaydi: yakuniy ballni siz qoʻyasiz.
+        </p>
+      )}
     </div>
   );
 }
 
 /** Offline test sahifasidagi «Esse» bo'limi: mavzu, AI tanlovi va baholash holati */
-export function TestEssayCard({ testId }: { testId: string }) {
+export function TestEssayCard({ testId, bare }: { testId: string; bare?: boolean }) {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["offline-essays", testId], queryFn: () => offlineApi.test(testId) });
   if (!q.data) return null;
@@ -87,16 +100,18 @@ export function TestEssayCard({ testId }: { testId: string }) {
   const refresh = () => (qc.invalidateQueries({ queryKey: ["offline-essays", testId] }), qc.invalidateQueries({ queryKey: ["offline-essay-tests"] }));
   return (
     <section className="space-y-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="flex flex-1 items-center gap-2 font-bold">
-          <PenLine size={16} /> Esse
-        </h2>
-        <Link to={`/essays?tab=offline&test=${testId}`} className="btn-secondary btn-sm">
-          Varoqlar va baholash <ChevronRight size={14} />
-        </Link>
-      </div>
+      {!bare && (
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="flex flex-1 items-center gap-2 font-bold">
+            <PenLine size={16} /> Esse
+          </h2>
+          <Link to={`${R.gradingTests}?test=${testId}`} className="btn-secondary btn-sm">
+            Varoqlar va baholash <ChevronRight size={14} />
+          </Link>
+        </div>
+      )}
       <p className="text-sm text-ink-2">
-        {d.rows.length} o'quvchi · varoqli {count((r) => r.pages > 0)}
+        {d.rows.length} oʻquvchi · varoqli {count((r) => r.pages > 0)}
         {d.essayAi && ` · AI baholagan ${count((r) => r.status === "CHECKED")}`} · siz baholagan {count((r) => r.essayScore != null)}
       </p>
       <EssaySettings key={`${d.essayPrompt}-${d.essayAi}`} d={d} onSaved={refresh} />

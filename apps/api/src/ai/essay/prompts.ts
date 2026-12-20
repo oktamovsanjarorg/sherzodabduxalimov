@@ -1,4 +1,4 @@
-import { ESSAY_RUBRIC } from "@onatili/shared";
+import { ESSAY_RUBRIC, uzAscii } from "@onatili/shared";
 import { type Analysis, PUNCT_RULES } from "./schemas";
 import { type Candidate, levelText, type Scored } from "./scoring";
 import type { Segmented } from "./text";
@@ -109,7 +109,9 @@ export function writerPrompt(
   mistakes: { wrong: string; right: string; type: string; note: string | null }[],
 ) {
   const bands = ESSAY_RUBRIC.map(
-    (c) => `- ${c.key} (${c.label}): ${scored.scores[c.key]} ball — "${levelText(c.key, scored.scores[c.key])}". Dalil: ${scored.facts[c.key]}`,
+    // Mezon matni interfeysda oʻ bilan; promptga eski yozuvda boradi (model sifati shu matnda o'lchangan)
+    (c) =>
+      `- ${c.key} (${uzAscii(c.label)}): ${scored.scores[c.key]} ball — "${uzAscii(levelText(c.key, scored.scores[c.key]))}". Dalil: ${scored.facts[c.key]}`,
   ).join("\n");
   const notes = [
     `Kirish: ${a.intro.note ?? ""}${a.intro.thesis ? ` Tezis: «${a.intro.thesis}»` : " Tezis yo'q."}`,

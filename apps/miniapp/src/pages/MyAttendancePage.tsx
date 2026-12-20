@@ -5,6 +5,8 @@ import { useNavigate } from "react-router-dom";
 import { FullPage } from "../components/FullPage";
 import { api } from "../lib/api";
 import { useBackButton } from "../lib/hooks";
+import { R } from "../lib/routes";
+import { useInTab } from "../lib/tab";
 import { Empty } from "../components/ui";
 
 const TONE: Record<AttendanceStatusName, string> = {
@@ -16,7 +18,7 @@ const TONE: Record<AttendanceStatusName, string> = {
 
 export function MyAttendancePage() {
   const navigate = useNavigate();
-  useBackButton(() => navigate("/profile"));
+  useBackButton(() => navigate(R.profile), !useInTab());
   const q = useQuery({ queryKey: ["my-attendance"], queryFn: api.myAttendance });
   const d = q.data;
   const total = d ? d.records.length : 0;
@@ -29,8 +31,8 @@ export function MyAttendancePage() {
       {d && !d.group && total === 0 && (
         <div className="card flex flex-col items-center gap-2 py-8 text-center">
           <CalendarCheck className="text-hint" />
-          <p className="font-bold">Siz online o'quvchisiz</p>
-          <p className="text-sm text-hint">Davomat faqat offline guruhlarda olinadi. Ustoz sizni guruhga qo'shsa, shu yerda ko'rinadi.</p>
+          <p className="font-bold">Siz online oʻquvchisiz</p>
+          <p className="text-sm text-hint">Davomat faqat offline guruhlarda olinadi. Ustoz sizni guruhga qoʻshsa, shu yerda koʻrinadi.</p>
         </div>
       )}
       {d && (d.group || total > 0) && (
@@ -56,7 +58,7 @@ export function MyAttendancePage() {
             </p>
           )}
           {total === 0 ? (
-            <Empty Icon={CalendarCheck} title="Hali davomat olinmagan" hint="Darsdan keyin ustoz belgilagan kunlar shu yerda ko'rinadi." />
+            <Empty Icon={CalendarCheck} title="Hali davomat olinmagan" hint="Darsdan keyin ustoz belgilagan kunlar shu yerda koʻrinadi." />
           ) : (
             <ul className="card divide-y divide-hint/10 py-1">
               {d.records.map((r) => (

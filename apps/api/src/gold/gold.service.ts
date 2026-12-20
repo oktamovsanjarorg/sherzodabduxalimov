@@ -110,9 +110,9 @@ export class GoldService {
     const essay = await this.prisma.essay.findUnique({ where: { id: essayId }, select: { prompt: true, text: true, imageUrls: true } });
     if (!essay) throw new NotFoundException("Esse topilmadi");
     const exists = await this.prisma.goldEssay.findUnique({ where: { essayId }, select: { id: true } });
-    if (exists) throw new ConflictException("Bu esse sinov to'plamida bor");
+    if (exists) throw new ConflictException("Bu esse sinov toʻplamida bor");
     const handwritten = essay.imageUrls.length > 0;
-    if (!handwritten && !essay.text?.trim()) throw new BadRequestException("Essening matni ham, rasmi ham yo'q");
+    if (!handwritten && !essay.text?.trim()) throw new BadRequestException("Essening matni ham, rasmi ham yoʻq");
     const e = await this.prisma.goldEssay.create({
       // Qo'lyozma: AI o'qigan matn tayyor turadi, ustoz varoqqa qarab faqat tuzatadi. Ko'chirilgan deb sanalmaydi,
       // ustoz saqlamaguncha (AI xatosi o'lchovga tekshirilmay o'tmasin). AI matni bilan farqi — AI o'qish aniqligi
@@ -135,7 +135,7 @@ export class GoldService {
   async addPage(me: string, id: string, body: unknown): Promise<GoldDetail> {
     if (!Buffer.isBuffer(body) || !body.length) throw new BadRequestException("Rasm yuboring");
     const e = await this.get(id);
-    if (e.imageUrls.length >= GOLD_MAX_PAGES) throw new ConflictException(`Ko'pi bilan ${GOLD_MAX_PAGES} ta varoq`);
+    if (e.imageUrls.length >= GOLD_MAX_PAGES) throw new ConflictException(`Koʻpi bilan ${GOLD_MAX_PAGES} ta varoq`);
     const rel = await this.files.save(id, body);
     if (!rel) throw new BadRequestException("Faqat rasm (JPG, PNG, WEBP) qabul qilinadi");
     await this.prisma.goldEssay.update({ where: { id }, data: { imageUrls: { push: rel } } });
@@ -178,9 +178,9 @@ export class GoldService {
 
   async remove(user: { sub: string; role: string }, id: string) {
     const e = await this.get(id);
-    if (user.role !== "TEACHER" && e.createdById !== user.sub) throw new ForbiddenException("Faqat ustoz yoki qo'shgan xodim o'chira oladi");
+    if (user.role !== "TEACHER" && e.createdById !== user.sub) throw new ForbiddenException("Faqat ustoz yoki qoʻshgan xodim oʻchira oladi");
     // Korzinkaga: ikki ustozning bahosi va rasmlar 30 kun saqlanadi (rasmlar butunlay o'chirilganda o'chadi)
-    await this.trash.remove({ kind: "GOLD_ESSAY", id, title: `Sinov to'plami: ${e.topic.slice(0, 80)}`, actorId: user.sub });
+    await this.trash.remove({ kind: "GOLD_ESSAY", id, title: `Sinov toʻplami: ${e.topic.slice(0, 80)}`, actorId: user.sub });
     return { ok: true };
   }
 
@@ -191,7 +191,7 @@ export class GoldService {
       include: { _count: { select: { ratings: true } }, ratings: { orderBy: { createdAt: "asc" }, select: { raterId: true, scores: true, special: true } } },
     });
     const ready = rows.filter(isReady);
-    if (!ready.length) throw new BadRequestException("Hali o'lchovga tayyor esse yo'q: ko'chirilgan va ikki ustoz baholagan esse kerak");
+    if (!ready.length) throw new BadRequestException("Hali oʻlchovga tayyor esse yoʻq: koʻchirilgan va ikki ustoz baholagan esse kerak");
     return buildGoldZip(this.files, ready);
   }
 

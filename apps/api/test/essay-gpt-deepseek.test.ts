@@ -182,8 +182,8 @@ describe("OpenAI javobi", () => {
   it("to'liq bo'lmagan yoki bo'sh javob — xato", () => {
     const cut = { status: "incomplete", incomplete_details: { reason: "max_output_tokens" }, output: [msg("yarim")] };
     expect(() => responseText(cut)).toThrow("max_output_tokens");
-    expect(() => responseText({ status: "completed", output: [] })).toThrow("bo'sh");
-    expect(() => responseText(null)).toThrow("bo'sh");
+    expect(() => responseText({ status: "completed", output: [] })).toThrow("boʻsh");
+    expect(() => responseText(null)).toThrow("boʻsh");
   });
 });
 

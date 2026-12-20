@@ -3,6 +3,7 @@ import js from "@eslint/js";
 import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 import tseslint from "typescript-eslint";
+import uz from "./eslint-rules/uz-text.mjs";
 
 /** Bir paketdan boshqasiga import qilishni taqiqlash (ilovalar chegarasi) */
 const forbid = (files, group, message) => ({
@@ -54,7 +55,7 @@ export default tseslint.config(
     rules: { "@typescript-eslint/parameter-properties": "off", "@typescript-eslint/consistent-type-imports": "off" },
   },
   {
-    files: ["apps/admin/src/**/*.{ts,tsx}", "apps/miniapp/src/**/*.{ts,tsx}"],
+    files: ["apps/admin/src/**/*.{ts,tsx}", "apps/miniapp/src/**/*.{ts,tsx}", "packages/ui/src/**/*.{ts,tsx}"],
     plugins: { "react-hooks": reactHooks },
     languageOptions: { globals: globals.browser },
     rules: {
@@ -95,6 +96,19 @@ export default tseslint.config(
     ["@onatili/db", "@onatili/db/*", "@nestjs/*"],
     "packages/shared: DB va framework yo'q (brauzerda ham ishlaydi; node:* faqat server.ts orqali).",
   ),
+  {
+    // Interfeys matni (ilova, panel, bot, API xabarlari): oʻ, gʻ, ʼ to'g'ri belgi bilan. `eslint --fix` o'zi tuzatadi.
+    // Mustasno: testlar (ma'lumot namunalari) va AI'ga boradigan matn (prompt, sxema, dalillar: model sifati shu yozuvda o'lchangan)
+    files: ["apps/*/src/**/*.{ts,tsx}", "packages/shared/src/**/*.ts", "packages/ui/src/**/*.{ts,tsx}"],
+    ignores: [
+      "**/*.test.{ts,tsx}",
+      "apps/api/src/ai/deepseek.ts",
+      "apps/api/src/ai/handwriting.ts",
+      "apps/api/src/ai/essay/{prompts,schemas,scoring,mistakes}.ts",
+    ],
+    plugins: { uz },
+    rules: { "uz/uz-text": "error" },
+  },
   {
     files: ["**/*.test.ts", "**/*.test.tsx", "**/test/**/*.ts"],
     rules: {

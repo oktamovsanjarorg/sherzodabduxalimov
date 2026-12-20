@@ -1,13 +1,13 @@
 import { ESSAY_STATUS_LABELS, MAX_ESSAY_PAGES, type EssayReviewView, formatScore } from "@onatili/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bot, ImageOff, PenLine, Sparkles, Trash2, UserCheck } from "lucide-react";
-import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { R } from "../lib/routes";
 import { Badge, ConfirmButton, Modal, Spinner } from "../components/ui";
 import { api, errMsg } from "../lib/api";
 import { entryApi } from "../lib/essay-entry-api";
 import { fmtDateTime } from "../lib/format";
 import { useToast } from "../lib/toast";
-import { ReviewModal } from "./HwEssays";
 import { PageButtons } from "../components/camera/PageButtons";
 
 /** Ballga qarab rang: 18+ yaxshi, 12+ o'rtacha, undan pasti zaif (24 ballik mezon) */
@@ -21,7 +21,7 @@ export function EssayDetailModal({ id, onClose }: { id: string; onClose: () => v
     queryFn: () => api.essayDetail(id),
     refetchInterval: (x) => (x.state.data?.status === "AI_CHECKING" ? 5000 : false),
   });
-  const [grading, setGrading] = useState(false);
+  const navigate = useNavigate();
   const e = q.data;
   const ai = e?.reviews.find((r) => r.source === "AI");
   const teacher = e?.reviews.find((r) => r.source === "TEACHER");
@@ -32,13 +32,12 @@ export function EssayDetailModal({ id, onClose }: { id: string; onClose: () => v
   const canAi = entered && (e?.status === "DRAFT" || e?.status === "AI_FAILED" || (e?.status === "REVIEWED" && !ai));
   // Kiritilgan esse: varoqni o'chirish/qo'shish mumkin (baholangan bo'lsa ham), AI tekshirayotgan paytdan tashqari
   const editable = entered && e?.status !== "AI_CHECKING";
-  if (e && grading) return <ReviewModal essay={e} onClose={() => setGrading(false)} />;
   const footer = e && (
     <>
       {entered && e.status !== "AI_CHECKING" && <DeleteEntry id={e.id} graded={!!(ai || teacher)} onDone={onClose} />}
       {canAi && <EntryCheck id={e.id} retry={e.status === "AI_FAILED"} />}
       {canGrade && (
-        <button className="btn-primary" onClick={() => setGrading(true)}>
+        <button className="btn-primary" onClick={() => navigate(R.grade("essay", e.id))}>
           <PenLine size={15} /> {teacher ? "Qayta baholash" : "Baholash"}
         </button>
       )}
@@ -92,7 +91,7 @@ function EntryCheck({ id, retry }: { id: string; retry: boolean }) {
   const m = useMutation({
     mutationFn: () => entryApi.check(id),
     onSuccess: () => (
-      toast("AI'ga yuborildi"),
+      toast("AIʼga yuborildi"),
       qc.invalidateQueries({ queryKey: ["essay-detail", id] }),
       qc.invalidateQueries({ queryKey: ["essay-log"] }),
       qc.invalidateQueries({ queryKey: ["essay-batch"] })
@@ -113,16 +112,16 @@ function DeleteEntry({ id, graded, onDone }: { id: string; graded: boolean; onDo
   const m = useMutation({
     mutationFn: () => entryApi.remove(id),
     onSuccess: (r) => {
-      toast(r.trashed ? "Esse korzinkaga olindi: 30 kun ichida tiklash mumkin" : "Esse o'chirildi");
+      toast(r.trashed ? "Esse korzinkaga olindi: 30 kun ichida tiklash mumkin" : "Esse oʻchirildi");
       for (const key of ["essay-log", "essay-batch", "essay-batches", "trash"]) qc.invalidateQueries({ queryKey: [key] });
       onDone();
     },
     onError: (e) => toast(errMsg(e), "error"),
   });
-  const label = graded ? "Esse korzinkaga olinsinmi? O'quvchi uni endi ko'rmaydi" : "Esse o'chirilsinmi?";
+  const label = graded ? "Esse korzinkaga olinsinmi? Oʻquvchi uni endi koʻrmaydi" : "Esse oʻchirilsinmi?";
   return (
     <ConfirmButton className="btn-ghost text-red-600" label={label} onConfirm={() => m.mutate()}>
-      {m.isPending ? <Spinner /> : <Trash2 size={15} />} Esseni o'chirish
+      {m.isPending ? <Spinner /> : <Trash2 size={15} />} Esseni oʻchirish
     </ConfirmButton>
   );
 }
@@ -144,10 +143,10 @@ function RemovePage({ id, n, graded }: { id: string; n: number; graded: boolean 
     onSuccess: changed,
     onError: (e) => toast(errMsg(e), "error"),
   });
-  const label = graded ? `${n + 1}-varoq o'chirilsinmi? Baho o'zgarmaydi: kerak bo'lsa qayta baholang` : `${n + 1}-varoq o'chirilsinmi?`;
+  const label = graded ? `${n + 1}-varoq oʻchirilsinmi? Baho oʻzgarmaydi: kerak boʻlsa qayta baholang` : `${n + 1}-varoq oʻchirilsinmi?`;
   return (
     <ConfirmButton className="btn-ghost btn-sm mt-1 text-red-600" label={label} onConfirm={() => m.mutate()}>
-      {m.isPending ? <Spinner /> : <Trash2 size={14} />} {n + 1}-varoqni o'chirish
+      {m.isPending ? <Spinner /> : <Trash2 size={14} />} {n + 1}-varoqni oʻchirish
     </ConfirmButton>
   );
 }
@@ -157,7 +156,7 @@ function AddPage({ id }: { id: string }) {
   const toast = useToast();
   const changed = usePagesChanged(id);
   const m = useMutation({ mutationFn: (f: File) => entryApi.addPage(id, f), onSuccess: changed, onError: (e) => toast(errMsg(e), "error") });
-  return <PageButtons max={1} busy={m.isPending} label="Varoq qo'shish" onFiles={(files) => files[0] && m.mutate(files[0])} />;
+  return <PageButtons max={1} busy={m.isPending} label="Varoq qoʻshish" onFiles={(files) => files[0] && m.mutate(files[0])} />;
 }
 
 function PageImage({ id, n }: { id: string; n: number }) {

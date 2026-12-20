@@ -47,16 +47,16 @@ export function QuestionsPage() {
     <>
       <PageHeader
         title="Savollar banki"
-        subtitle="Savol bir marta kiritiladi va istalgan testga qo'shiladi. Savolga mavzu bersangiz, Statistikada o'quvchilar qaysi mavzuda zaifligi ko'rinadi."
+        subtitle="Savol bir marta kiritiladi va istalgan testga qoʻshiladi. Savolga mavzu bersangiz, Statistikada oʻquvchilar qaysi mavzuda zaifligi koʻrinadi."
         actions={
           <button className="btn-primary" onClick={() => setEditing("new")}>
-            <Plus size={16} /> Savol qo'shish
+            <Plus size={16} /> Savol qoʻshish
           </button>
         }
       />
       <div className="mb-4 flex flex-wrap gap-2">
         <select
-          aria-label="Mavzu bo'yicha saralash"
+          aria-label="Mavzu boʻyicha saralash"
           className="input w-full sm:w-auto sm:min-w-[220px]"
           value={topicId}
           onChange={(e) => {
@@ -76,7 +76,7 @@ export function QuestionsPage() {
           <Search size={16} className="absolute left-3 top-3.5 text-ink-4 sm:top-3" />
           <input
             className="input pl-9"
-            placeholder="Savol matni bo'yicha qidirish"
+            placeholder="Savol matni boʻyicha qidirish"
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -87,7 +87,7 @@ export function QuestionsPage() {
       </div>
 
       {qs.isPending && <Spinner className="text-ink-4" />}
-      {qs.data?.items.length === 0 && <Empty title="Savol topilmadi" hint="Yangi savol qo'shing yoki filtrni o'zgartiring." />}
+      {qs.data?.items.length === 0 && <Empty title="Savol topilmadi" hint="Yangi savol qoʻshing yoki filtrni oʻzgartiring." />}
       <div className="space-y-2">
         {qs.data?.items.map((q) => (
           <button key={q.id} onClick={() => setEditing(q)} className="card flex w-full items-start gap-3 p-4 text-left transition hover:border-brand">
@@ -199,7 +199,7 @@ export function QuestionModal({
   const del = useMutation({
     mutationFn: () => api.deleteQuestion(question!.id),
     onSuccess: () => {
-      toast("Savol o'chirildi. Korzinkadan 30 kun ichida tiklash mumkin");
+      toast("Savol oʻchirildi. Oʻchirilganlardan 30 kun ichida tiklash mumkin");
       qc.invalidateQueries({ queryKey: ["questions"] });
       onClose();
     },
@@ -215,7 +215,7 @@ export function QuestionModal({
           {question && (
             <span className="mr-auto">
               <ConfirmButton onConfirm={() => del.mutate()}>
-                <Trash2 size={14} /> O'chirish
+                <Trash2 size={14} /> Oʻchirish
               </ConfirmButton>
             </span>
           )}
@@ -271,12 +271,12 @@ export function QuestionModal({
 
         {question?.keyStatus && (
           <p className="rounded-lg border border-amber-500/20 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-            Bu savol PDF'dan import qilingan, javob kaliti taklif sifatida qo'yilgan
+            Bu savol PDFʼdan import qilingan, javob kaliti taklif sifatida qoʻyilgan
             {question.keyStatus === "uncertain" ? " va shubhali" : ""}. Tekshirib, «Saqlash»ni bossangiz, kalit tasdiqlangan hisoblanadi.
           </p>
         )}
 
-        <Field label="Umumiy matn (ixtiyoriy)" hint="Bir nechta savol tayanadigan o'qish matni, she'r yoki g'azal. Test paytida savol ustida ko'rinadi.">
+        <Field label="Umumiy matn (ixtiyoriy)" hint="Bir nechta savol tayanadigan oʻqish matni, sheʼr yoki gʻazal. Test paytida savol ustida koʻrinadi.">
           <div className="flex gap-2">
             <select className="input min-w-0" value={passageId} onChange={(e) => setPassageId(e.target.value)}>
               <option value="">Matnsiz</option>
@@ -293,26 +293,26 @@ export function QuestionModal({
         </Field>
 
         <Field
-          label={type === "ESSAY" ? "Esse topshirig'i" : "Savol matni"}
-          hint="Formatlash: **qalin**, *kursiv*; yangi qator bilan ro'yxat va she'r qatorlari"
+          label={type === "ESSAY" ? "Esse topshirigʻi" : "Savol matni"}
+          hint="Formatlash: **qalin**, *kursiv*; yangi qator bilan roʻyxat va sheʼr qatorlari"
         >
           <textarea className="textarea min-h-[90px]" value={text} onChange={(e) => setText(e.target.value)} autoFocus />
         </Field>
 
         {type === "ESSAY" ? (
           <p className="rounded-lg bg-surface-2 px-3 py-2 text-sm text-ink-2">
-            Esse avtomatik baholanmaydi: o'quvchi yozgach, «Kontent → Esselar» bo'limida ustoz ball qo'yadi. Ballni testda belgilaysiz (Milliy sertifikatda 24).
+            Esse avtomatik baholanmaydi: oʻquvchi yozgach, «Kontent → Esselar» boʻlimida ustoz ball qoʻyadi. Ballni testda belgilaysiz (Milliy sertifikatda 24).
           </p>
         ) : type === "TEXT" ? (
           <Field
-            label="To'g'ri javob"
-            hint="Bir nechta to'g'ri variant bo'lsa, | bilan ajrating: «2|ikki». Katta-kichik harf va tutuq belgisi (ʻ ' `) farqi hisobga olinmaydi. Faqat tinish belgilaridan iborat javobda (masalan, ' &quot;&quot;:&quot;,&quot;. ') bo'sh joy va qo'shtirnoq turi farqlanmaydi, nuqta esa hisobga olinadi."
+            label="Toʻgʻri javob"
+            hint='Bir nechta toʻgʻri variant boʻlsa, | bilan ajrating: «2|ikki». Katta-kichik harf va tutuq belgisi (ʻ &apos; `) farqi hisobga olinmaydi. Faqat tinish belgilaridan iborat javobda (masalan, &apos; "":",". &apos;) boʻsh joy va qoʻshtirnoq turi farqlanmaydi, nuqta esa hisobga olinadi.'
           >
             <input className="input" value={correctText} onChange={(e) => setCorrectText(e.target.value)} />
           </Field>
         ) : (
           <div>
-            <label className="label">Variantlar · to'g'risini belgilang</label>
+            <label className="label">Variantlar · toʻgʻrisini belgilang</label>
             <div className="space-y-2">
               {options.map((o, i) => {
                 const Icon = type === "SINGLE" ? (o.isCorrect ? CheckCircle2 : Circle) : o.isCorrect ? SquareCheck : Square;
@@ -322,7 +322,7 @@ export function QuestionModal({
                       type="button"
                       onClick={() => markCorrect(i)}
                       className={`-ml-2 flex h-10 w-10 shrink-0 items-center justify-center ${o.isCorrect ? "text-emerald-600" : "text-ink-5 hover:text-ink-3"}`}
-                      aria-label="To'g'ri javob"
+                      aria-label="Toʻgʻri javob"
                     >
                       <Icon size={22} />
                     </button>
@@ -337,7 +337,7 @@ export function QuestionModal({
                       className="btn-ghost -mr-1 h-10 w-10 shrink-0 p-0 text-ink-4"
                       disabled={options.length <= 2}
                       onClick={() => setOptions((x) => x.filter((_, j) => j !== i))}
-                      aria-label="Variantni o'chirish"
+                      aria-label="Variantni oʻchirish"
                     >
                       <Trash2 size={15} />
                     </button>
@@ -347,18 +347,18 @@ export function QuestionModal({
             </div>
             {options.length < 8 && (
               <button type="button" className="btn-ghost btn-sm mt-2 text-brand" onClick={() => setOptions((o) => [...o, { text: "", isCorrect: false }])}>
-                <Plus size={14} /> Variant qo'shish
+                <Plus size={14} /> Variant qoʻshish
               </button>
             )}
           </div>
         )}
 
-        <Field label="Izoh (natijada ko'rsatiladi)">
+        <Field label="Izoh (natijada koʻrsatiladi)">
           <textarea
             className="textarea min-h-[60px]"
             value={explanation}
             onChange={(e) => setExplanation(e.target.value)}
-            placeholder="Nega bu javob to'g'ri?"
+            placeholder="Nega bu javob toʻgʻri?"
           />
         </Field>
         {err && <p className="rounded-lg border border-red-500/20 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{err}</p>}
@@ -418,7 +418,7 @@ export function PassageModal({
         <Field label="Sarlavha">
           <input className="input" placeholder="Masalan: Matn: Merkuriy (18–22)" value={title} onChange={(e) => setTitle(e.target.value)} />
         </Field>
-        <Field label="Matn" hint="Formatlash: # sarlavha, **qalin**, *kursiv*. Har bir she'r qatorini yangi qatorga yozing.">
+        <Field label="Matn" hint="Formatlash: # sarlavha, **qalin**, *kursiv*. Har bir sheʼr qatorini yangi qatorga yozing.">
           <textarea className="textarea min-h-[300px] font-mono text-[16px] sm:text-[13px]" value={body} onChange={(e) => setBody(e.target.value)} />
         </Field>
       </div>

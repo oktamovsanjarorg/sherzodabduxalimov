@@ -24,7 +24,7 @@ Testlar Postgres + Redis + env talab qiladi (`DATABASE_URL`, `REDIS_URL`, `BOT_T
 ## Qat'iy qoidalar
 
 - **Repo public.** Karta raqami, ism, telefon, token, kalit — faqat `.env`da, kodga va commitga emas.
-- **Interfeys o'zbekcha (lotin).** Kod izohlari ham o'zbekcha.
+- **Interfeys o'zbekcha (lotin).** Kod izohlari ham o'zbekcha. Interfeys matnida `oʻ`, `gʻ` (U+02BB) va `ʼ` (U+02BC): ESLint `uz/uz-text` tekshiradi, `pnpm exec eslint . --fix` tuzatadi. Ma'lumot (ism, mavzu) o'zgartirilmaydi; tashqi matn uchun `uz()` (`packages/shared/src/uz.ts`).
 - **Fayl <= 300 qator, funksiya <= 60 (React komponenti <= 150).** ESLint tekshiradi. Eski kodning buzilishlari `eslint-suppressions.json`da; u faqat kamayadi. Faylni bo'lgach: `pnpm exec eslint . --prune-suppressions`.
 - **UI va bot bazaga to'g'ridan-to'g'ri murojaat qilmaydi** — faqat API orqali. Umumiy tip va sxemalar `packages/shared`da.
 - **API'da `import type` NestJS DI uchun ishlatilmaydi** (emitDecoratorMetadata). Shu sabab API'da `consistent-type-imports` o'chiq.

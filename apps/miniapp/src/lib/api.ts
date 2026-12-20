@@ -3,6 +3,7 @@ import type {
   MyExternalResultDetail,
   CreateEssayInput,
   EssayConfig,
+  EssayTopic,
   MyEssayDetail,
   MyEssaySummary,
   BillingView,
@@ -16,6 +17,7 @@ import type {
   CourseView,
   LessonDetail,
   Me,
+  MyToday,
   SaveAnswerBody,
   StudentStats,
   TestSummary,
@@ -144,6 +146,8 @@ export const api = {
   adminLink: () => postWithin<{ url: string }>("/me/admin-link"),
   me: () => request<Me>("/me"),
   setMyName: (d: { firstName: string; lastName: string }) => post<Me>("/me/name", d),
+  /** "Bu sizmisiz?": raqam orqali birlashgan hisob shu odamnikimi */
+  answerClaim: (mine: boolean) => post<Me>("/me/claim-check", { mine }),
   renameMe: (d: { firstName: string; lastName: string }) => request<Me>("/me/name", { method: "PUT", body: JSON.stringify(d) }),
   myParents: () => request<MyParents>("/me/parents"),
   myChildren: () => request<ChildView[]>("/me/children"),
@@ -155,9 +159,11 @@ export const api = {
   /** Yozishmadagi rasm/ovoz: avtorizatsiya kerak, shuning uchun blob URL */
   chatMedia: async (id: string) => {
     const res = await authFetch(`/me/chat/media/${id}`);
-    if (!res.ok) throw new ApiError(res.status, "Faylni yuklab bo'lmadi");
+    if (!res.ok) throw new ApiError(res.status, "Faylni yuklab boʻlmadi");
     return URL.createObjectURL(await res.blob());
   },
+  /** "Bugun" sahifasi va pastki menyu (Darslar tabi) uchun bitta javob */
+  today: () => request<MyToday>("/me/today"),
   stats: () => request<StudentStats>("/me/stats"),
   myAttempts: () => request<MyAttempt[]>("/me/attempts"),
   myExternals: () => request<MyExternalResult[]>("/me/external"),
@@ -165,7 +171,7 @@ export const api = {
   /** Offline test essesi varog'i: avtorizatsiya kerak, shuning uchun blob URL */
   myExternalEssayPage: async (id: string, n: number, full = false) => {
     const res = await authFetch(`/me/external/${id}/essay-pages/${n}${full ? "?full=1" : ""}`);
-    if (!res.ok) throw new ApiError(res.status, "Rasmni yuklab bo'lmadi");
+    if (!res.ok) throw new ApiError(res.status, "Rasmni yuklab boʻlmadi");
     return URL.createObjectURL(await res.blob());
   },
   myAttendance: () => request<MyAttendance>("/me/attendance"),
@@ -176,7 +182,7 @@ export const api = {
 
   billing: () => request<BillingView>("/billing"),
   /** Chek rasmi xom baytlar sifatida yuboriladi */
-  submitPayment: (target: { planId: string } | { essayId: string }, image: Blob, note: string) =>
+  submitPayment: (target: { planId: string } | { essayId: string } | { group: "1" }, image: Blob, note: string) =>
     request<MyPayment>(`/billing/payments?${new URLSearchParams({ ...target, ...(note ? { note } : {}) })}`, {
       method: "POST",
       body: image,
@@ -186,6 +192,7 @@ export const api = {
 
   essayConfig: () => request<EssayConfig>("/essays/config"),
   essays: () => request<MyEssaySummary[]>("/essays"),
+  essayTopics: () => request<EssayTopic[]>("/essays/topics"),
   essay: (id: string) => request<MyEssayDetail>(`/essays/${id}`),
   createEssay: (d: CreateEssayInput) => post<MyEssayDetail>("/essays", d),
   addEssayPage: (id: string, image: Blob) =>
@@ -199,13 +206,13 @@ export const api = {
   /** full — asl rasm (kattalashtirganda); aks holda 1600 px WebP nusxa */
   essayPage: async (id: string, n: number, full = false) => {
     const res = await authFetch(`/essays/${id}/pages/${n}${full ? "?full=1" : ""}`);
-    if (!res.ok) throw new ApiError(res.status, "Rasmni yuklab bo'lmadi");
+    if (!res.ok) throw new ApiError(res.status, "Rasmni yuklab boʻlmadi");
     return URL.createObjectURL(await res.blob());
   },
 
   voiceBlob: async (id: string) => {
     const res = await authFetch(`/voice/${id}`);
-    if (!res.ok) throw new ApiError(res.status, "Ovozli izohni yuklab bo'lmadi");
+    if (!res.ok) throw new ApiError(res.status, "Ovozli izohni yuklab boʻlmadi");
     return URL.createObjectURL(await res.blob());
   },
 

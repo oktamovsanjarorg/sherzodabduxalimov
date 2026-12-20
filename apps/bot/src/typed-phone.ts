@@ -14,7 +14,7 @@ export function registerTypedPhone(bot: Bot, internal: Internal) {
     if (ctx.chat.type !== "private" || !looksLikePhone(ctx.message.text)) return next();
     const r = await internal<{ pending: boolean }>("parent-pending/peek", { telegramId: ctx.from.id }).catch(() => ({ pending: false }));
     if (!r.pending) return next();
-    await ctx.reply("Raqamni yozish shart emas 🙂 Pastdagi <b>«📱 Raqamni ulashish»</b> tugmasini bosing: Telegram raqamingizni o'zi yuboradi.", {
+    await ctx.reply("Raqamni yozish shart emas 🙂 Pastdagi <b>«📱 Raqamni ulashish»</b> tugmasini bosing: Telegram raqamingizni oʻzi yuboradi.", {
       parse_mode: "HTML",
       reply_markup: new Keyboard().requestContact("📱 Raqamni ulashish").resized().oneTime(),
     });

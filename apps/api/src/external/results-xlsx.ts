@@ -12,9 +12,9 @@ export function resultsXlsx(t: ExternalTestDetail): { file: Buffer; name: string
     { header: "№", width: 5 },
     { header: "Ism", width: 28 },
     { header: "Username", width: 16 },
-    { header: "To'g'ri", width: 8 },
+    { header: "Toʻgʻri", width: 8 },
     { header: "Xato", width: 7 },
-    { header: "Bo'sh", width: 7 },
+    { header: "Boʻsh", width: 7 },
     { header: "Foiz", width: 8 },
     ...(milliy
       ? [
@@ -25,7 +25,7 @@ export function resultsXlsx(t: ExternalTestDetail): { file: Buffer; name: string
           { header: "Daraja", width: 9 },
         ]
       : []),
-    ...sections.map((s, i) => ({ header: s.title || `${i + 1}-bo'lim`, width: 14 })),
+    ...sections.map((s, i) => ({ header: s.title || `${i + 1}-boʻlim`, width: 14 })),
   ];
   // Tartib va o'rin kanal rasmidagidek: Milliy bo'lsa umumiy ball (esse bilan), aks holda foiz
   const byId = new Map(t.rows.map((r) => [r.id, r]));

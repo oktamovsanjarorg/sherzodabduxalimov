@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, Global, HttpCode, Module, Param, ParseIntPipe, Patch, Post, Query, Res } from "@nestjs/common";
 import type { FastifyReply } from "fastify";
 import { z } from "zod";
+import { externalLinkBody } from "@onatili/shared";
 import { parse } from "../admin/zod";
 import { CurrentUser, type JwtUser, Perm } from "../auth/decorators";
 import { ExternalEssayService } from "./external-essay.service";
@@ -27,7 +28,7 @@ const csvBody = z
     content: z.string().min(1).max(2_000_000).optional(),
     base64: z.string().min(1).max(1_000_000).optional(),
   })
-  .refine((d) => d.content || d.base64, { message: "Fayl bo'sh" });
+  .refine((d) => d.content || d.base64, { message: "Fayl boʻsh" });
 const importBody = (b: unknown) => {
   const d = parse(csvBody.and(z.object({ targetId: z.string().max(40).nullish() })), b);
   return { file: { fileName: d.fileName, title: d.title, content: importText(d) }, targetId: d.targetId ?? null };
@@ -119,7 +120,8 @@ export class AdminExternalController {
   }
 
   @Patch(":id/results/:rid") link(@CurrentUser() u: JwtUser, @Param("id") id: string, @Param("rid") rid: string, @Body() b: unknown) {
-    return this.svc.link(u.sub, id, rid, parse(z.object({ studentId: z.string().max(40).nullable() }), b).studentId);
+    const d = parse(externalLinkBody, b);
+    return this.svc.link(u.sub, id, rid, d.studentId, d.outsider ?? false);
   }
 
   @Post(":id/notify") @HttpCode(200) notify(@CurrentUser() u: JwtUser, @Param("id") id: string) {

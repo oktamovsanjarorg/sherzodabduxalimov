@@ -46,7 +46,7 @@ export class StudentReviewBulkService {
       case "restore":
         return this.students.setArchived(actorId, id, false);
       case "reject":
-        await this.students.setBlocked(actorId, id, true, "Rad etildi: ustoz o'quvchisi emas");
+        await this.students.setBlocked(actorId, id, true, "Rad etildi: ustoz oʻquvchisi emas");
         return true;
     }
   }

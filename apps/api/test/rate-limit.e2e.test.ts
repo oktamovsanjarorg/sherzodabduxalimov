@@ -46,7 +46,7 @@ describe("So'rovlar chegarasi (rate limit)", () => {
       payload: { initData: initData({ id, first_name: "Test" }) },
     });
     expect(res.statusCode).toBe(429);
-    expect(res.json().message).toContain("Juda ko'p so'rov");
+    expect(res.json().message).toContain("Juda koʻp soʻrov");
     expect(Number(res.headers["retry-after"])).toBeGreaterThan(0);
     expect(await enter(id, "10.9.2.2")).toBe(429);
     expect(await enter(IDS[101], "10.9.2.1")).toBe(200);

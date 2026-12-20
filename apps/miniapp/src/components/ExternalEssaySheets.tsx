@@ -23,7 +23,7 @@ export function ExternalEssaySheets({ r }: { r: MyExternalResultDetail }) {
       {r.essayText && (
         <div className="mt-3">
           <button onClick={() => setShowText((v) => !v)} className="text-sm font-bold text-brand">
-            {showText ? "Esse matnini yopish" : "Esse matnini ko'rish"}
+            {showText ? "Esse matnini yopish" : "Esse matnini koʻrish"}
           </button>
           {showText && <p className="mt-2 whitespace-pre-wrap rounded-xl bg-hint/10 px-3 py-2 text-sm leading-relaxed">{r.essayText}</p>}
         </div>
@@ -42,7 +42,7 @@ function Sheet({ id, n }: { id: string; n: number }) {
     gcTime: 60_000,
     enabled: full,
   });
-  if (img.isError) return <p className="rounded-xl bg-hint/10 px-3 py-2 text-xs text-hint">{n + 1}-varoqni yuklab bo'lmadi</p>;
+  if (img.isError) return <p className="rounded-xl bg-hint/10 px-3 py-2 text-xs text-hint">{n + 1}-varoqni yuklab boʻlmadi</p>;
   if (!img.data) return <div className="skeleton aspect-[3/4] w-full" />;
   const sheet = (src: string) => <img src={src} alt={`${n + 1}-varoq`} className="block w-full" />;
   return (

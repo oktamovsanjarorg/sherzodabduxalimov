@@ -36,7 +36,7 @@ export class StatsController {
   async get(@CurrentUser() u: JwtUser, @Query("month") monthQ?: string): Promise<TeacherStats> {
     const now = new Date();
     const month = monthQ || monthOf(now);
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new BadRequestException("Oy noto'g'ri (YYYY-MM)");
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new BadRequestException("Oy notoʻgʻri (YYYY-MM)");
     const from = monthStart(month);
     const to = monthStart(shiftMonth(month, 1));
     const p = this.prisma;
@@ -141,7 +141,7 @@ export class StatsController {
       const absent = s.student ? (absentBy.get(s.student.id) ?? 0) : 0;
       if (absent >= 2) reasons.push(`Bu oy ${absent} marta darsga kelmadi`);
       const avg = userAvg(s.id);
-      if (avg !== null && avg < 50 && (perUser.get(s.id)?.length ?? 0) >= 2) reasons.push(`Test natijasi past: o'rtacha ${avg}%`);
+      if (avg !== null && avg < 50 && (perUser.get(s.id)?.length ?? 0) >= 2) reasons.push(`Test natijasi past: oʻrtacha ${avg}%`);
       const isOnline = !(s.student?.groupId && s.student.group?.isActive);
       const seen = lastSeen.get(s.id) ?? s.createdAt;
       const idle = Math.floor((now.getTime() - seen.getTime()) / DAY);

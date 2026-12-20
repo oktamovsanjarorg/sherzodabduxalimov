@@ -1,7 +1,7 @@
 import { Camera, Images } from "lucide-react";
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { requestTiltPermission } from "../../lib/useDocCamera";
+import { requestTiltPermission } from "@onatili/ui/camera";
 import { Spinner } from "../ui";
 import { DocCamera } from "./DocCamera";
 

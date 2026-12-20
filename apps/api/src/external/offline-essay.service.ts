@@ -118,7 +118,7 @@ export class OfflineEssayService {
       },
     });
     if (!r) throw new NotFoundException("Natija topilmadi");
-    if (r.testScore == null) throw new BadRequestException("Bu test Milliy sertifikat shkalasida emas: esse qo'shib bo'lmaydi");
+    if (r.testScore == null) throw new BadRequestException("Bu test Milliy sertifikat shkalasida emas: esse qoʻshib boʻlmaydi");
     return r;
   }
 
@@ -142,8 +142,8 @@ export class OfflineEssayService {
     const ext = sniffImage(body);
     if (!ext) throw new BadRequestException("Faqat rasm (JPG, PNG, WEBP) qabul qilinadi");
     const r = await this.result(resultId);
-    if (r.essay?.status === "CHECKING") throw new ConflictException("AI tekshirayotganda varoq qo'shib bo'lmaydi");
-    if ((r.essay?.imageUrls.length ?? 0) >= OFFLINE_ESSAY_MAX_PAGES) throw new ConflictException(`Ko'pi bilan ${OFFLINE_ESSAY_MAX_PAGES} ta varoq`);
+    if (r.essay?.status === "CHECKING") throw new ConflictException("AI tekshirayotganda varoq qoʻshib boʻlmaydi");
+    if ((r.essay?.imageUrls.length ?? 0) >= OFFLINE_ESSAY_MAX_PAGES) throw new ConflictException(`Koʻpi bilan ${OFFLINE_ESSAY_MAX_PAGES} ta varoq`);
     const rel = `essays/external/${r.testId}/${r.id}/${Date.now()}.${ext}`;
     await mkdir(dirname(this.abs(rel)), { recursive: true });
     await writeFile(this.abs(rel), body);
@@ -160,7 +160,7 @@ export class OfflineEssayService {
     const r = await this.result(resultId);
     const rel = r.essay?.imageUrls[n];
     if (!r.essay || !rel) throw new NotFoundException("Varoq topilmadi");
-    if (r.essay.status === "CHECKING") throw new ConflictException("AI tekshirayotganda varoqni o'chirib bo'lmaydi");
+    if (r.essay.status === "CHECKING") throw new ConflictException("AI tekshirayotganda varoqni oʻchirib boʻlmaydi");
     await this.prisma.externalEssay.update({
       where: { resultId },
       data: { ...OfflineEssayService.RESET, imageUrls: r.essay.imageUrls.filter((_, i) => i !== n) },

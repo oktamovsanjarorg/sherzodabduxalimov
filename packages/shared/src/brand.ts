@@ -13,7 +13,7 @@ export const BOOT_SCREEN = `${BOOT_INNER}<div class="boot-slow"><p>Sekin ochilya
 /** Shapkaning popugi tebranadi, ostida chiziq yuradi. --boot-d: React davom ettirganda harakat boshidan boshlanmasin */
 const BOOT_CSS = `
 .boot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px}
-/* Standart: admin panel. Mini App o'z ranglarini --boot-bg/--boot-fg bilan beradi (apps/miniapp/index.html) */
+/* Standart: admin panel. Mini App oʻz ranglarini --boot-bg/--boot-fg bilan beradi (apps/miniapp/index.html) */
 .boot-screen{position:fixed;inset:0;background:var(--boot-bg,#dbe7de);color:var(--boot-fg,#2f7a5b)}
 .boot-slow{position:absolute;left:24px;right:24px;bottom:12%;text-align:center;font:500 14px/1.4 system-ui,sans-serif;animation:boot-late .3s 12s both}
 .boot-slow p{margin:0 0 12px}
@@ -23,7 +23,7 @@ const BOOT_CSS = `
 .boot-tassel{transform-origin:371.2px 486.4px;animation:boot-swing 1.1s ease-in-out var(--boot-d,0s) infinite alternate}
 .boot-bar{display:block;position:relative;overflow:hidden;width:96px;height:4px;border-radius:4px;background:color-mix(in srgb,currentColor 22%,transparent)}
 .boot-bar::after{content:"";position:absolute;inset:0 60% 0 0;border-radius:4px;background:currentColor;animation:boot-run 1.1s ease-in-out var(--boot-d,0s) infinite alternate}
-/* Tez ochilsa umuman ko'rinmaydi */
+/* Tez ochilsa umuman koʻrinmaydi */
 .boot-small{gap:14px;animation:boot-show .2s .15s both}
 @keyframes boot-show{from{opacity:0}}
 .boot-small .boot-logo{width:56px;height:56px}

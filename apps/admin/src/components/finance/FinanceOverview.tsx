@@ -5,7 +5,7 @@ import { errMsg } from "../../lib/api";
 import { financeApi, SERIES } from "../../lib/finance-api";
 import { Spinner } from "../ui";
 
-const sum = (n: number) => `${formatSum(n)} so'm`;
+const sum = (n: number) => `${formatSum(n)} soʻm`;
 
 function Kpi({ Icon, label, value, hint, tone }: { Icon: LucideIcon; label: string; value: string; hint: string; tone?: "bad" | "good" }) {
   return (
@@ -25,10 +25,10 @@ function Kpi({ Icon, label, value, hint, tone }: { Icon: LucideIcon; label: stri
 
 /** O'tgan oyga nisbatan o'zgarish */
 function change(cur: number, prev: number): { text: string; tone?: "bad" | "good" } {
-  if (!prev) return { text: cur ? "O'tgan oy chiqim yo'q edi" : "Bu oy chiqim kiritilmagan" };
+  if (!prev) return { text: cur ? "Oʻtgan oy chiqim yoʻq edi" : "Bu oy chiqim kiritilmagan" };
   const pct = Math.round(((cur - prev) / prev) * 100);
-  if (pct === 0) return { text: "O'tgan oy bilan bir xil" };
-  return pct > 0 ? { text: `O'tgan oydan ${pct}% ko'p`, tone: "bad" } : { text: `O'tgan oydan ${-pct}% kam`, tone: "good" };
+  if (pct === 0) return { text: "Oʻtgan oy bilan bir xil" };
+  return pct > 0 ? { text: `Oʻtgan oydan ${pct}% koʻp`, tone: "bad" } : { text: `Oʻtgan oydan ${-pct}% kam`, tone: "good" };
 }
 
 /** 6 oy chiqimi: bitta qator ustunlar (bitta o'q, so'm) */
@@ -86,7 +86,7 @@ function Breakdown({ month, m }: { month: string; m: FinanceMonth }) {
           })}
         </ul>
       ) : (
-        <p className="rounded-lg bg-surface-2 px-3 py-4 text-center text-sm text-ink-3">Chiqim yo'q. «Chiqimlar» bo'limida qo'shing.</p>
+        <p className="rounded-lg bg-surface-2 px-3 py-4 text-center text-sm text-ink-3">Chiqim yoʻq. «Chiqimlar» boʻlimida qoʻshing.</p>
       )}
     </section>
   );
@@ -110,16 +110,16 @@ export function FinanceOverview({ month, onAi }: { month: string; onAi: () => vo
             Icon={Bot}
             label="AI sarfi (shu oy)"
             value={s.aiThisMonthUzs === null ? "—" : formatSum(s.aiThisMonthUzs)}
-            hint="So'mda · batafsil «AI hisoblari»da →"
+            hint="Soʻmda · batafsil «AI hisoblari»da →"
           />
         </button>
-        <Kpi Icon={ArrowDownLeft} label="Esse kirimi (shu oy)" value={formatSum(cur.essays)} hint="Ustoz tekshiruvi uchun to'langan esselar" />
+        <Kpi Icon={ArrowDownLeft} label="Esse kirimi (shu oy)" value={formatSum(cur.essays)} hint="Ustoz tekshiruvi uchun toʻlangan esselar" />
       </div>
       <Breakdown month={month} m={cur} />
       <Trend months={s.months} />
       {s.usdRate && (
         <p className="text-xs text-ink-4">
-          Dollar kursi: {formatSum(Math.round(s.usdRate))} so'm ({s.usdRateSource === "manual" ? "qo'lda kiritilgan" : "Markaziy bank"})
+          Dollar kursi: {formatSum(Math.round(s.usdRate))} soʻm ({s.usdRateSource === "manual" ? "qoʻlda kiritilgan" : "Markaziy bank"})
         </p>
       )}
     </div>

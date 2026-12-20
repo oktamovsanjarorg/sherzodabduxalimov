@@ -96,6 +96,8 @@ export interface ExternalTestSummary {
   questionCount: number;
   participants: number;
   matched: number;
+  /** «Ro'yxatda yo'q (begona)» deb belgilanganlar: bog'lanmagan hisoblanmaydi */
+  outsiders: number;
   avgPercent: number | null;
   takenAt: string | null;
   importedAt: string;
@@ -120,6 +122,8 @@ export interface ExternalFindRow {
 }
 
 export interface ExternalTestDetail extends ExternalTestSummary {
+  /** E'lon qilinganda xabar oladiganlar (hali xabar olmagan, bog'langan o'quvchilar va tasdiqlangan ota-onalar) */
+  audience: { students: number; parents: number };
   sections: ExternalSection[];
   rasch: ExternalRasch | null;
   /** Skaner kaliti (har savol harfi, "" harfsiz). Bo'sh: harflarsiz yuklangan, kalitni tahrirlab bo'lmaydi */
@@ -141,6 +145,8 @@ export interface ExternalTestDetail extends ExternalTestSummary {
     username: string | null;
     student: { id: string; name: string } | null;
     manualMatch: boolean;
+    /** Sinovga tashqaridan kelgan odam (bazada yo'q, xabar bormaydi) */
+    outsider: boolean;
     correct: number;
     wrong: number;
     blank: number;
@@ -218,7 +224,7 @@ export function parseTestMatrix(text: string): { questionCount: number; rows: Ex
     .replace(/^\uFEFF/, "")
     .split(/\r?\n/)
     .filter((l) => l.trim());
-  if (lines.length < 2) throw new Error("Faylda natija yo'q");
+  if (lines.length < 2) throw new Error("Faylda natija yoʻq");
   const sep = lines[0].includes(";") ? ";" : lines[0].includes("\t") ? "\t" : ",";
   const head = splitCsv(lines[0], sep);
   const qCols = head.map((h, i) => [h.trim(), i] as const).filter(([h]) => /^Q\d+$/i.test(h));
@@ -228,7 +234,7 @@ export function parseTestMatrix(text: string): { questionCount: number; rows: Ex
   const seen = new Map<string, number>();
   const rows = lines.slice(1).map((line) => {
     const c = splitCsv(line, sep);
-    const name = (c[nameCol >= 0 ? nameCol : 0] ?? "").replace(/^'/, "").trim() || "Noma'lum";
+    const name = (c[nameCol >= 0 ? nameCol : 0] ?? "").replace(/^'/, "").trim() || "Nomaʼlum";
     const username = (userCol >= 0 ? c[userCol] : "")?.replace(/^'?@?/, "").trim() || null;
     const answers = qCols.map(([, i]) => (c[i]?.trim() === "1" ? "c" : c[i]?.trim() === "0" ? "w" : "-")).join("");
     const correct = [...answers].filter((x) => x === "c").length;

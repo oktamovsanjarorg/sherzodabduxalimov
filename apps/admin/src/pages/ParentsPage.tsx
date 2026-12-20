@@ -10,7 +10,7 @@ import { fmtShortDateTime } from "../lib/format";
 import { useToast } from "../lib/toast";
 
 type Tab = "PENDING" | "APPROVED" | "REJECTED";
-const REASONS = ["Raqam o'quvchining o'ziniki", "Qo'ng'iroqqa javob bermadi", "Bu odam ota-onasi emas", "O'quvchining boshqa akkaunti"];
+const REASONS = ["Raqam oʻquvchining oʻziniki", "Qoʻngʻiroqqa javob bermadi", "Bu odam ota-onasi emas", "Oʻquvchining boshqa akkaunti"];
 
 export function ParentsPage() {
   const [tab, setTab] = useState<Tab>("PENDING");
@@ -26,10 +26,10 @@ export function ParentsPage() {
     <>
       <PageHeader
         title="Ota-onalar"
-        subtitle="O'quvchi yuborgan havola orqali ota-ona botda o'z raqamini ulashadi. Raqamga qo'ng'iroq qilib, haqiqatan ota-onasi ekanini tekshiring."
+        subtitle="Oʻquvchi yuborgan havola orqali ota-ona botda oʻz raqamini ulashadi. Raqamga qoʻngʻiroq qilib, haqiqatan ota-onasi ekanini tekshiring."
         actions={
           <Link to="/students?add=phones" className="btn-secondary">
-            <ListPlus size={16} /> Raqamlarni ro'yxat bilan kiritish
+            <ListPlus size={16} /> Raqamlarni roʻyxat bilan kiritish
           </Link>
         }
       />
@@ -45,14 +45,14 @@ export function ParentsPage() {
             ] as const
           }
         />
-        <SearchBox value={q} onChange={setQ} placeholder="O'quvchi yoki ota-ona: ism, telefon" />
+        <SearchBox value={q} onChange={setQ} placeholder="Oʻquvchi yoki ota-ona: ism, telefon" />
       </div>
       {links.isPending && <Spinner className="text-ink-4" />}
       {links.data?.length === 0 && (
         <Empty
           Icon={Users}
-          title={tab === "PENDING" ? "Tekshiriladigan so'rov yo'q" : "Ro'yxat bo'sh"}
-          hint={tab === "PENDING" ? "Yangi so'rovlar shu yerda paydo bo'ladi." : undefined}
+          title={tab === "PENDING" ? "Tekshiriladigan soʻrov yoʻq" : "Roʻyxat boʻsh"}
+          hint={tab === "PENDING" ? "Yangi soʻrovlar shu yerda paydo boʻladi." : undefined}
         />
       )}
       {!!links.data?.length && !!q.trim() && !shown.length && <NoMatch q={q} onClear={() => setQ("")} />}
@@ -70,13 +70,13 @@ function Person({ label, name, username, phone }: { label: string; name: string;
     <div className="min-w-0 flex-1">
       <p className="text-[12px] font-semibold text-ink-4">{label}</p>
       <p className="break-words font-bold sm:truncate">{name}</p>
-      <p className="truncate text-xs text-ink-3">{username ? `@${username}` : "username yo'q"}</p>
+      <p className="truncate text-xs text-ink-3">{username ? `@${username}` : "username yoʻq"}</p>
       {phone ? (
         <a href={`tel:${phone}`} className="mt-1 inline-flex items-center gap-1 text-sm font-semibold text-brand">
           <Phone size={14} /> {phone}
         </a>
       ) : (
-        <p className="mt-1 text-xs text-ink-4">Raqam yo'q</p>
+        <p className="mt-1 text-xs text-ink-4">Raqam yoʻq</p>
       )}
     </div>
   );
@@ -90,7 +90,7 @@ export function LinkCard({ link }: { link: AdminParentLink }) {
   const remove = useMutation({
     mutationFn: () => api.deleteParentLink(link.id),
     onSuccess: () => {
-      toast("O'chirildi");
+      toast("Oʻchirildi");
       done();
     },
     onError: (e) => toast(errMsg(e), "error"),
@@ -107,7 +107,7 @@ export function LinkCard({ link }: { link: AdminParentLink }) {
   return (
     <div className={`card p-4 ${link.flags.length && link.status === "PENDING" ? "border-red-500/20" : ""}`}>
       <div className="flex flex-wrap gap-4">
-        <Person label="O'quvchi" name={link.student.name} username={link.student.username} phone={link.student.phone} />
+        <Person label="Oʻquvchi" name={link.student.name} username={link.student.username} phone={link.student.phone} />
         <Person label={`Ota-ona${link.relation ? ` (${link.relation})` : ""}`} name={link.parent.name} username={link.parent.username} phone={link.phone} />
       </div>
       {link.student.groupName && <p className="mt-2 text-xs text-ink-3">Guruh: {link.student.groupName}</p>}
@@ -149,8 +149,8 @@ export function LinkCard({ link }: { link: AdminParentLink }) {
             <button className="btn-secondary btn-sm" onClick={() => approve.mutate()} disabled={approve.isPending}>
               <Check size={14} /> Qayta tasdiqlash
             </button>
-            <ConfirmButton label="Ulanish o'chirilsinmi?" onConfirm={() => remove.mutate()}>
-              O'chirish
+            <ConfirmButton label="Ulanish oʻchirilsinmi?" onConfirm={() => remove.mutate()}>
+              Oʻchirish
             </ConfirmButton>
           </div>
         )}
@@ -166,7 +166,7 @@ function RejectModal({ link, onClose, onDone }: { link: AdminParentLink; onClose
   const reject = useMutation({
     mutationFn: () => api.rejectParent(link.id, reason),
     onSuccess: () => {
-      toast("Rad etildi. O'quvchiga sabab yuborildi");
+      toast("Rad etildi. Oʻquvchiga sabab yuborildi");
       onDone();
       onClose();
     },
@@ -174,7 +174,7 @@ function RejectModal({ link, onClose, onDone }: { link: AdminParentLink; onClose
   });
   return (
     <Modal
-      title={link.status === "APPROVED" ? "Tasdiqni bekor qilish" : "So'rovni rad etish"}
+      title={link.status === "APPROVED" ? "Tasdiqni bekor qilish" : "Soʻrovni rad etish"}
       onClose={onClose}
       footer={
         <>
@@ -188,7 +188,7 @@ function RejectModal({ link, onClose, onDone }: { link: AdminParentLink; onClose
       }
     >
       <p className="mb-3 text-sm text-ink-2">
-        <b>{link.parent.name}</b> → <b>{link.student.name}</b>. Sabab o'quvchiga yuboriladi.
+        <b>{link.parent.name}</b> → <b>{link.student.name}</b>. Sabab oʻquvchiga yuboriladi.
       </p>
       <div className="mb-3 flex flex-wrap gap-2">
         {REASONS.map((r) => (
@@ -201,7 +201,7 @@ function RejectModal({ link, onClose, onDone }: { link: AdminParentLink; onClose
           </button>
         ))}
       </div>
-      <textarea className="textarea min-h-[70px]" placeholder="Yoki o'z sababingizni yozing" value={reason} onChange={(e) => setReason(e.target.value)} />
+      <textarea className="textarea min-h-[70px]" placeholder="Yoki oʻz sababingizni yozing" value={reason} onChange={(e) => setReason(e.target.value)} />
     </Modal>
   );
 }
