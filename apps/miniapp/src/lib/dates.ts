@@ -23,3 +23,9 @@ export const dayWord = (ymd: string, today: string) => nearDay(ymd, today) ?? da
 
 /** 2026-12-18 -> «juma» */
 export const weekdayName = (ymd: string) => (WEEKDAYS[new Date(`${ymd}T00:00:00Z`).getUTCDay()] ?? "").toLowerCase();
+
+/** «2026-12-18» yoki «2026-12» -> «Dekabr» */
+export const fmtMonth = (ym: string) => {
+  const m = MONTHS[Number(ym.slice(5, 7)) - 1] ?? "";
+  return m.charAt(0).toUpperCase() + m.slice(1);
+};

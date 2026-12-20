@@ -1,183 +1,169 @@
 import { formatScore, milliyTotal, type MyExternalResultDetail } from "@onatili/shared";
+import { Card, CardHead, ErrorState, fmtScore, Grade, Hero, PageHead, Progress, Skeleton, Tag } from "@onatili/ui";
 import { useQuery } from "@tanstack/react-query";
-import { Award, Users } from "lucide-react";
-import { useParams } from "react-router-dom";
-import { ExternalEssaySheets } from "../components/ExternalEssaySheets";
-import { FullPage } from "../components/FullPage";
-import { VoiceNote } from "../components/VoiceNote";
+import { useNavigate, useParams } from "react-router-dom";
+import { InnerPage } from "../components/InnerPage";
 import { api } from "../lib/api";
-import { formatDate, useBackButton } from "../lib/hooks";
+import { dayMonth, ymdOfIso } from "../lib/dates";
+import { ExternalEssay } from "./results/ExternalEssay";
 
+/** Savol katagi: toʻgʻri — yashil, xato — qizil, boʻsh — kulrang (rangdan tashqari belgi ham bor) */
 const CELL: Record<string, string> = {
-  c: "bg-success/15 text-success",
-  w: "bg-danger/15 text-danger",
-  p: "bg-amber-500/15 text-amber-600",
-  b: "bg-hint/10 text-hint",
-  v: "bg-hint/10 text-hint",
-  "-": "bg-hint/10 text-hint",
+  c: "bg-ds-soft text-ds-brand-ink",
+  w: "bg-ds-pen-soft text-ds-pen-ink font-bold shadow-[inset_0_0_0_1.5px_rgb(var(--ds-pen))]",
+  p: "bg-ds-gold-soft text-ds-gold-ink",
 };
+const cell = (a: string) => CELL[a] ?? "bg-ds-track text-ds-ink2";
+const comma = (n: number, d: number) => n.toFixed(d).replace(".", ",");
 
-/** Offline testda topshirilgan test natijasi: bo'limlar, har savol, guruhdagi o'rin */
-export function ExternalResultPage() {
-  const { id = "" } = useParams();
-  // Statistika va ota-ona panelidan ochiladi: qayerdan kelgan bo'lsa o'sha yerga
-  useBackButton();
-  const q = useQuery({ queryKey: ["external", id], queryFn: () => api.myExternal(id) });
-  const r = q.data;
-  return (
-    <FullPage>
-      {q.isPending && <div className="skeleton h-60" />}
-      {q.isError && <p className="card text-center text-sm text-hint">Natija topilmadi</p>}
-      {r && (
-        <>
-          <p className="px-1 text-xs text-hint">{[r.subject, r.takenAt && formatDate(r.takenAt)].filter(Boolean).join(" · ")}</p>
-          <h1 className="mb-4 px-1 text-xl font-extrabold">{r.title}</h1>
-          {r.testScore != null && <MilliyCard r={r} />}
-          <div className={`card text-center ${r.testScore != null ? "mt-3" : ""}`}>
-            <p className="text-5xl font-extrabold tabular-nums text-brand">{formatScore(r.percent)}%</p>
-            <p className="mt-1 text-sm text-hint">
-              {r.correct} toʻgʻri · {r.wrong} xato · {r.blank} boʻsh{r.scaledScore != null ? ` · ${formatScore(r.scaledScore)} ball` : ""}
-              {r.grade ? ` · ${r.grade}` : ""}
-            </p>
-            <div className="mt-4 grid grid-cols-2 gap-2 text-sm">
-              <div className="rounded-xl bg-brand-soft p-3">
-                <Award size={18} className="mx-auto text-brand" />
-                <p className="mt-1 font-extrabold">
-                  {r.rank}-oʻrin <span className="font-normal text-hint">/ {r.participants}</span>
-                </p>
-              </div>
-              <div className="rounded-xl bg-hint/10 p-3">
-                <Users size={18} className="mx-auto text-hint" />
-                <p className="mt-1 font-extrabold">
-                  {formatScore(r.avgPercent)}% <span className="font-normal text-hint">oʻrtacha</span>
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {r.sections.length > 0 && r.testScore == null && (
-            <>
-              <h2 className="mb-2 mt-6 px-1 text-[15px] font-bold">Boʻlimlar</h2>
-              <div className="card space-y-3">
-                {r.sections.map((s, i) => (
-                  <div key={i}>
-                    <div className="mb-1 flex justify-between text-sm">
-                      <span className="font-semibold">{s.title ?? `${s.fromQ}–${s.toQ} savollar`}</span>
-                      <span className="tabular-nums text-hint">
-                        {s.correct}/{s.max}
-                      </span>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-hint/15">
-                      <div className={`h-full rounded-full ${s.percent >= 60 ? "bg-brand" : "bg-danger"}`} style={{ width: `${s.percent}%` }} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-
-          <h2 className="mb-2 mt-6 px-1 text-[15px] font-bold">Har savol</h2>
-          <div className="card">
-            <div className="grid grid-cols-6 gap-1.5">
-              {[...r.answers].map((a, i) => (
-                <span key={i} className={`rounded-lg py-1.5 text-center text-xs font-bold tabular-nums ${CELL[a] ?? CELL["-"]}`}>
-                  {i + 1}
-                  {/* Milliy sertifikat: shu savoldan olingan ball */}
-                  {r.questions && (
-                    <span className="block text-[10px] font-semibold opacity-80">{a === "c" ? r.questions[i].points.toFixed(2).replace(".", ",") : "0"}</span>
-                  )}
-                </span>
-              ))}
-            </div>
-            <p className="mt-3 flex flex-wrap gap-3 text-xs text-hint">
-              <span>
-                <b className="text-success">■</b> toʻgʻri
-              </span>
-              <span>
-                <b className="text-danger">■</b> xato
-              </span>
-              <span>
-                <b className="text-hint">■</b> boʻsh
-              </span>
-            </p>
-          </div>
-        </>
-      )}
-    </FullPage>
-  );
-}
-
-/** Milliy sertifikat: sertifikatdagi tartibda — bo'limlar, test, yozma ish, umumiy ball, foiz, daraja */
-function MilliyCard({ r }: { r: MyExternalResultDetail }) {
+/** Umumiy ball (Milliy sertifikat: test va yozma ishning oʻrtachasi) yoki oddiy test foizi */
+function Total({ r }: { r: MyExternalResultDetail }) {
   const f = milliyTotal(r.testScore, r.essayScore);
-  const weak = [...r.sections].sort((a, b) => a.percent - b.percent)[0];
-  const row = (label: string, value: string, strong = false) => (
-    <div key={label} className={`flex justify-between gap-4 py-2 text-sm ${strong ? "font-extrabold" : ""}`}>
-      <span className={strong ? "" : "text-hint"}>{label}</span>
-      <span className="shrink-0 tabular-nums">{value}</span>
-    </div>
-  );
-  return (
-    <div className="card">
-      <div className="grid grid-cols-3 gap-2 text-center">
-        <div className="rounded-xl bg-brand-soft p-3">
-          <p className="text-[11px] text-hint">Umumiy ball</p>
-          <p className="text-2xl font-extrabold tabular-nums text-brand">{f.scaledScore != null ? formatScore(f.scaledScore) : "—"}</p>
-        </div>
-        <div className="rounded-xl bg-hint/10 p-3">
-          <p className="text-[11px] text-hint">Foiz</p>
-          <p className="text-2xl font-extrabold tabular-nums">{f.certPercent != null ? `${formatScore(f.certPercent)}%` : "—"}</p>
-        </div>
-        <div className="rounded-xl bg-hint/10 p-3">
-          <p className="text-[11px] text-hint">Daraja</p>
-          <p className="text-2xl font-extrabold">{f.grade ?? "—"}</p>
-        </div>
-      </div>
-      <p className="mb-1 mt-4 text-sm font-bold">Boʻlimlar boʻyicha test natijalari</p>
-      <div className="divide-y divide-hint/10">
-        {r.sections.map((s) => row(`${s.title ?? ""} · ${s.correct}/${s.max}`, s.points != null ? s.points.toFixed(3).replace(".", ",") : "—"))}
-        {row("Test natijasi", r.testScore != null ? formatScore(r.testScore) : "—", true)}
-        {row("Yozma savodxonlik", f.essay75 != null ? formatScore(f.essay75) : "tekshirilmoqda", true)}
-      </div>
-      {weak && (
-        <p className="mt-3 rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger">
-          Eng zaif boʻlim: <b>{weak.title}</b> · {weak.correct}/{weak.max}
+  const rank = `${r.participants} kishidan ${r.rank}-oʻrin.`;
+  if (r.testScore == null) {
+    return (
+      <Hero>
+        <p className="text-ds-sm opacity-80">Natija</p>
+        <p className="font-ds-serif text-[54px] font-semibold leading-none">{formatScore(r.percent)}%</p>
+        <p>
+          {r.correct} toʻgʻri, {r.wrong} xato, {r.blank} boʻsh. {rank}
         </p>
-      )}
-      <EssayAnalysis r={r} />
-      <ExternalEssaySheets r={r} />
-      {f.essay75 == null && <p className="mt-2 text-xs text-hint">Esse bahosi qoʻshilgach umumiy ball (test + yozma) / 2 boʻladi.</p>}
-      {!f.grade && f.scaledScore != null && <p className="mt-2 text-xs text-hint">Sertifikat 46 balldan boshlab beriladi.</p>}
-    </div>
+      </Hero>
+    );
+  }
+  if (f.essay75 == null) {
+    return (
+      <Card>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-ds-sm text-ds-ink2">Test qismi</p>
+            <p className="font-ds-serif text-[44px] font-semibold leading-none">
+              {formatScore(r.testScore)}
+              <span className="text-[20px] text-ds-ink2"> / 75</span>
+            </p>
+          </div>
+          <Tag tone="warn">Yakuniy emas</Tag>
+        </div>
+        <p className="mt-2.5 text-ds-sm">Yozma ishingizni ustoz tekshirmoqda. Baholangach umumiy ball va daraja chiqadi.</p>
+      </Card>
+    );
+  }
+  return (
+    <Hero data-testid="external-total">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <p className="text-ds-sm opacity-80">Umumiy ball</p>
+          <p className="font-ds-serif text-[54px] font-semibold leading-none">
+            {f.scaledScore != null ? formatScore(f.scaledScore) : "—"}
+            <span className="text-[22px] opacity-75"> / 75</span>
+          </p>
+        </div>
+        {f.grade && <Grade value={f.grade} className="!h-14 !min-w-14 !text-[28px]" />}
+      </div>
+      <p>{rank}</p>
+    </Hero>
   );
 }
 
-/** Ustoz tasdiqlagan esse tahlili: har band bali va izohi, umumiy izoh */
-function EssayAnalysis({ r }: { r: MyExternalResultDetail }) {
-  if (!r.essayBands.length && !r.essaySpecial && !r.essayComment && !r.essayVoice) return null;
+function Parts({ r }: { r: MyExternalResultDetail }) {
+  const f = milliyTotal(r.testScore, r.essayScore);
+  if (r.testScore == null || f.essay75 == null) return null;
   return (
-    <div className="mt-4">
-      <p className="mb-1 text-sm font-bold">Esse tahlili (ustoz)</p>
-      {r.essayVoice && (
-        <div className="mb-2">
-          <VoiceNote voice={r.essayVoice} />
-        </div>
-      )}
-      {r.essaySpecial && <p className="rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger">{r.essaySpecial}</p>}
-      <div className="divide-y divide-hint/10">
-        {r.essayBands.map((b) => (
-          <div key={b.label} className="py-2 text-sm">
-            <div className="flex justify-between gap-4">
-              <span className="text-hint">{b.label}</span>
-              <span className={`shrink-0 font-bold tabular-nums ${b.score >= b.max ? "text-brand" : b.score <= b.max / 2 ? "text-danger" : ""}`}>
-                {formatScore(b.score)} / {b.max}
-              </span>
+    <Card>
+      <div className="flex justify-between py-1.5">
+        <span className="text-ds-ink2">Test qismi</span>
+        <b>{formatScore(r.testScore)}</b>
+      </div>
+      <div className="flex justify-between py-1.5">
+        <span className="text-ds-ink2">Yozma ish (esse), {fmtScore(r.essayScore ?? 0)} / 24</span>
+        <b>{formatScore(f.essay75)}</b>
+      </div>
+      <p className="mt-1 text-ds-xs text-ds-ink2">Umumiy ball: test va yozma ishning oʻrtachasi. Sertifikat 46 balldan beriladi.</p>
+    </Card>
+  );
+}
+
+function Sections({ r }: { r: MyExternalResultDetail }) {
+  if (!r.sections.length) return null;
+  const weak = r.sections.length > 1 ? Math.min(...r.sections.map((s) => s.percent)) : -1;
+  return (
+    <Card>
+      <CardHead title="Boʻlimlar" />
+      <div className="flex flex-col gap-3">
+        {r.sections.map((s, i) => {
+          const name = s.title ?? `${s.fromQ}–${s.toQ} savollar`;
+          const low = s.percent === weak && s.percent < 60;
+          return (
+            <div key={i}>
+              <div className="mb-1 flex justify-between gap-3 text-ds-sm">
+                <span>{name}</span>
+                <b className={low ? "text-ds-pen-ink" : undefined}>
+                  {s.correct} / {s.max}
+                </b>
+              </div>
+              <Progress value={s.max ? s.correct / s.max : 0} low={low} label={name} />
+              {s.points != null && r.testScore != null && <p className="mt-0.5 text-ds-xs text-ds-ink2">{comma(s.points, 3)} ball</p>}
             </div>
-            {b.comment && <p className="mt-1 whitespace-pre-wrap">{b.comment}</p>}
-          </div>
+          );
+        })}
+      </div>
+    </Card>
+  );
+}
+
+function Answers({ r }: { r: MyExternalResultDetail }) {
+  return (
+    <Card>
+      <CardHead
+        title="Har savol"
+        right={
+          <span className="text-ds-sm text-ds-ink2">
+            {r.correct} toʻgʻri, {r.wrong} xato, {r.blank} boʻsh
+          </span>
+        }
+      />
+      <div className="grid grid-cols-7 gap-1.5 sm:grid-cols-10">
+        {[...r.answers].map((a, i) => (
+          <span
+            key={i}
+            className={`grid h-9 place-items-center rounded-lg text-[13px] font-semibold ${cell(a)}`}
+            aria-label={`${i + 1}-savol: ${a === "c" ? "toʻgʻri" : a === "w" ? "xato" : "boʻsh"}`}
+          >
+            {i + 1}
+          </span>
         ))}
       </div>
-      {r.essayComment && <p className="mt-2 whitespace-pre-wrap rounded-xl bg-hint/10 px-3 py-2 text-sm">{r.essayComment}</p>}
-    </div>
+      <p className="mt-2.5 text-ds-xs text-ds-ink2">Toʻgʻri — yashil, xato — qizil ramka, boʻsh — kulrang.</p>
+    </Card>
+  );
+}
+
+/** Qogʻozdagi sinov natijasi (maket ilova-08). Ota-ona ham shu sahifani ochadi */
+export function ExternalResultPage() {
+  const { id = "" } = useParams();
+  const navigate = useNavigate();
+  const q = useQuery({ queryKey: ["external", id], queryFn: () => api.myExternal(id) });
+  const r = q.data;
+  const sub = r ? [r.subject, r.takenAt && dayMonth(ymdOfIso(r.takenAt))].filter(Boolean).join(", ") : undefined;
+  return (
+    <InnerPage back={() => navigate(-1)} testId="external-result">
+      <PageHead title={r?.title ?? "Sinov natijasi"} sub={sub} />
+      {q.isPending && (
+        <Card aria-busy="true" aria-label="Yuklanmoqda">
+          <Skeleton className="w-1/3" />
+          <Skeleton className="mt-3 h-14" />
+        </Card>
+      )}
+      {q.isError && <ErrorState title="Natija topilmadi" text="Internetni tekshirib, qayta urinib koʻring." onRetry={() => void q.refetch()} />}
+      {r && (
+        <>
+          <Total r={r} />
+          <Parts r={r} />
+          <Sections r={r} />
+          <Answers r={r} />
+          <ExternalEssay r={r} />
+        </>
+      )}
+    </InnerPage>
   );
 }
