@@ -20,6 +20,11 @@ const profileSelect = {
   attendance: { orderBy: { date: "desc" as const }, take: 1, select: { groupId: true, date: true, status: true, grade: true, note: true } },
 };
 
+/** Natija ochilgan payt: umumiy natija keyin yuborilsa, u yana «yangi» bo'lib chiqadi */
+function openedAt(r: { testOnly: boolean; takenAt: string | null }, t?: { publishedAt: Date | null; essayPublishedAt: Date | null }) {
+  return (r.testOnly ? null : t?.essayPublishedAt) ?? t?.publishedAt ?? new Date(r.takenAt ?? 0);
+}
+
 /** O'quvchi "Bugun" sahifasi: bitta javobda asosiy ish, oxirgi dars, oxirgi natijalar va to'lov muddati. Faqat o'qiydi */
 @Injectable()
 export class TodayService {
@@ -104,26 +109,27 @@ export class TodayService {
     ];
   }
 
-  /** Faqat e'lon qilingan sinovlar; sana: e'lon qilingan payt (o'quvchi natijani shunda ko'radi) */
+  /** Faqat e'lon qilingan sinovlar; sana: test qismi yoki (yozma ish bali bo'lsa) umumiy natija ochilgan payt */
   private async testResults(studentId: string): Promise<TodayResult[]> {
     const rows = await this.external.forStudent(studentId, RESULTS, { publishedOnly: true });
     if (!rows.length) return [];
     const published = await this.prisma.externalResult.findMany({
       where: { id: { in: rows.map((r) => r.id) } },
-      select: { id: true, test: { select: { publishedAt: true } } },
+      select: { id: true, test: { select: { publishedAt: true, essayPublishedAt: true } } },
     });
-    const at = new Map(published.map((p) => [p.id, p.test.publishedAt]));
+    const at = new Map(published.map((p) => [p.id, p.test]));
     return rows.map((r) => ({
       kind: "TEST",
       id: r.id,
       title: r.title,
-      date: (at.get(r.id) ?? new Date(r.takenAt ?? 0)).toISOString(),
+      date: openedAt(r, at.get(r.id)).toISOString(),
       takenAt: r.takenAt,
       grade: r.grade,
       scaledScore: r.scaledScore,
       percent: r.percent,
       rank: r.rank,
       participants: r.participants,
+      testOnly: r.testOnly,
     }));
   }
 

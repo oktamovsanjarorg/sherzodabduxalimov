@@ -55,7 +55,7 @@ export function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: 
   const save = useMutation({
     mutationFn: (f: Picked) => api.externalCsvImport({ ...f, title: title || null, targetId: targetId || undefined }),
     onSuccess: (r) => {
-      toast(`Import qilindi: ${r.matched} ta oʻquvchi topildi. «Eʼlon qilish»gacha oʻquvchilar koʻrmaydi`);
+      toast(`Import qilindi: ${r.matched} ta oʻquvchi topildi. Natijani yubormaguningizcha oʻquvchilar koʻrmaydi`);
       qc.invalidateQueries({ queryKey: ["external"] });
       onClose();
       onDone(r.id);

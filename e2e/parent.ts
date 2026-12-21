@@ -127,6 +127,7 @@ const test_ = (id: string, takenAt: string, grade: string, scaledScore: number, 
   grade,
   rank,
   participants,
+  testOnly: false,
 });
 export const TESTS = [
   test_("test-1", "2026-12-13", "A", 61.2, 12, 216),

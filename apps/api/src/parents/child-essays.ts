@@ -23,7 +23,7 @@ const bandsOf = (criteria: unknown) =>
 
 /**
  * Farzandning esselari: ustoz bahosi bo'lsa — u; bo'lmasa AI taxmini (aniq yorliq bilan, yakuniy baho emas).
- * Ustoz kiritgan va guruh esselari o'quvchiga ko'rinadigan qoidalar bo'yicha (visibleToStudent). Offline test yozma ishi — faqat e'lon qilingan testdan
+ * Ustoz kiritgan va guruh esselari o'quvchiga ko'rinadigan qoidalar bo'yicha (visibleToStudent). Offline test yozma ishi — faqat umumiy natijasi yuborilgan testdan
  */
 export async function childEssays(prisma: PrismaService, studentId: string, userId: string): Promise<ChildEssay[]> {
   const [own, tests] = await Promise.all([
@@ -40,7 +40,7 @@ export async function childEssays(prisma: PrismaService, studentId: string, user
       },
     }),
     prisma.externalResult.findMany({
-      where: { studentId, essayScore: { not: null }, test: { publishedAt: { not: null } } },
+      where: { studentId, essayScore: { not: null }, test: { essayPublishedAt: { not: null } } },
       orderBy: { test: { takenAt: "desc" } },
       take: 20,
       select: { id: true, essayScore: true, submittedAt: true, test: { select: { title: true, takenAt: true } }, essay: { select: { review: true } } },

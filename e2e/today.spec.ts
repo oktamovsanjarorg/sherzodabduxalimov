@@ -35,6 +35,7 @@ const TEST: TodayResult = {
   percent: 71,
   rank: 41,
   participants: 216,
+  testOnly: false,
 };
 const BASE: MyToday = {
   date: TODAY,

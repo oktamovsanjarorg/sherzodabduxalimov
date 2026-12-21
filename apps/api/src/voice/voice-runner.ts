@@ -101,10 +101,10 @@ export async function processVoice(prisma: PrismaClient, mediaDir: string, voice
   } else if (v.externalResultId) {
     const r = await prisma.externalResult.findUnique({
       where: { id: v.externalResultId },
-      select: { test: { select: { title: true, publishedAt: true } }, student: { select: { user: { select: { telegramId: true } } } } },
+      select: { test: { select: { title: true, essayPublishedAt: true } }, student: { select: { user: { select: { telegramId: true } } } } },
     });
-    // Natija hali e'lon qilinmagan: o'quvchi uni ko'rmasligi kerak, ovoz e'londa yuboriladi (VoiceService.sendPublished)
-    if (r?.test.publishedAt) chatId = r.student?.user.telegramId ?? null;
+    // Yozma ish natijasi hali yuborilmagan: o'quvchi uni ko'rmasligi kerak, ovoz umumiy natija bilan boradi (VoiceService.sendPublished)
+    if (r?.test.essayPublishedAt) chatId = r.student?.user.telegramId ?? null;
     about = r ? `«${esc(r.test.title)}» testidagi esse` : "esse";
   }
   if (chatId !== null) {

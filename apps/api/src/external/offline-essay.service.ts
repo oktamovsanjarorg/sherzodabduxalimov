@@ -113,7 +113,7 @@ export class OfflineEssayService {
         testScore: true,
         essayScore: true,
         voice: true,
-        test: { select: { publishedAt: true } },
+        test: { select: { essayPublishedAt: true } },
         essay: { include: { reviewedBy: { select: { firstName: true, lastName: true } } } },
       },
     });
@@ -201,7 +201,7 @@ export class OfflineEssayService {
       transcript: e?.transcript ?? null,
       review: e ? teacherReviewView(e) : null,
       voice: toVoiceView(r.voice),
-      published: !!r.test.publishedAt,
+      published: !!r.test.essayPublishedAt,
     };
   }
 

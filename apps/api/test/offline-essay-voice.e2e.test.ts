@@ -91,9 +91,16 @@ describe("Offline test essesi: ustozning ovozli izohi (e2e)", () => {
     expect(sent).toEqual([]);
     expect((await prisma.voiceNote.findUniqueOrThrow({ where: { id: vid } })).sentAt).toBeNull();
 
-    // «Xabar yuborish» (e'lon): hali yuborilmagan ovoz navbatga qo'yiladi
+    // Test qismi yuborilsa ovozli izoh hali bormaydi va ko'rinmaydi: u yozma ishga tegishli
     await voiceQ.obliterate({ force: true });
-    expect((await req("POST", `/admin/external-tests/${testId}/notify`)).statusCode).toBe(200);
+    expect((await req("POST", `/admin/external-tests/${testId}/notify`, { part: "TEST" })).statusCode).toBe(200);
+    expect(await voiceQ.getJobs(["waiting", "delayed"])).toHaveLength(0);
+    await processVoice(prisma, MEDIA, vid, send);
+    expect(sent).toEqual([]);
+    expect((await req("GET", `/voice/${vid}`, undefined, S)).statusCode).toBe(403);
+
+    // Umumiy natija: hali yuborilmagan ovoz navbatga qo'yiladi
+    expect((await req("POST", `/admin/external-tests/${testId}/notify`, { part: "ESSAY" })).statusCode).toBe(200);
     expect((await voiceQ.getJobs(["waiting", "delayed"])).map((j) => j.data.voiceId)).toEqual([vid]);
     await processVoice(prisma, MEDIA, vid, send);
     expect(sent).toEqual([BigInt(TG.student)]);

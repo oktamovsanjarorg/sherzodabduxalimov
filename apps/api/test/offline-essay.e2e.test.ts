@@ -64,7 +64,11 @@ describe("Offline test essesi: rasm → AI taxminiy baho → ustoz tasdig'i (e2e
     Object.assign(process.env, { AI_PROVIDER: "deepseek", DEEPSEEK_API_KEY: "test", DEEPSEEK_ENABLED: "1", GEMINI_API_KEY: "test" });
     app = await createApp();
     H = (await login(app, TG.owner, "Ega", OWNER)).headers;
-    testId = (await prisma.externalTest.create({ data: { source: "CSV", code: CODE, title: "E2E Milliy", questionCount: 40, publishedAt: new Date() } })).id;
+    testId = (
+      await prisma.externalTest.create({
+        data: { source: "CSV", code: CODE, title: "E2E Milliy", questionCount: 40, publishedAt: new Date(), essayPublishedAt: new Date() },
+      })
+    ).id;
     r1 = (await result(testId, "name:ali", 60)).id;
     r2 = (await result(testId, "name:vali", 50)).id;
     r3 = (await result(testId, "name:oddiy", null)).id;

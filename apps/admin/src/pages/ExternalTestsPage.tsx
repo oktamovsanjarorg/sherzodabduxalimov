@@ -37,7 +37,7 @@ export function ExternalTestsPage() {
     <>
       <PageHeader
         title="Testlar"
-        subtitle="Qogʻozda oʻtkazilgan sinov natijalarini CSV (matrix.csv) orqali import qiling: tahlil va reyting chiqadi. Oʻquvchi va ota-ona natijani «Eʼlon qilish»dan keyin koʻradi."
+        subtitle="Qogʻozda oʻtkazilgan sinov natijalarini CSV (matrix.csv) orqali import qiling: tahlil va reyting chiqadi. Oʻquvchi va ota-ona natijani siz yuborganingizdan keyin koʻradi."
         actions={
           <button className="btn-primary" onClick={() => setImporting(true)}>
             <Upload size={16} /> Import qilish
@@ -80,7 +80,7 @@ export function ExternalTestsPage() {
                   <p className="truncate text-xs text-ink-3">
                     kod {t.code} · {t.questionCount} savol · {t.takenAt ? fmtDate(t.takenAt) : ""} · {t.matched}/{t.participants} oʻquvchi topilgan
                   </p>
-                  {!t.publishedAt && <p className="text-xs font-semibold text-amber-700">Eʼlon qilinmagan: oʻquvchilar hali koʻrmaydi</p>}
+                  {!t.publishedAt && <p className="text-xs font-semibold text-amber-700">Yuborilmagan: oʻquvchilar hali koʻrmaydi</p>}
                 </div>
                 {t.avgPercent != null && <Badge tone={tone(t.avgPercent)}>oʻrtacha {formatScore(t.avgPercent)}%</Badge>}
                 <ChevronRight size={16} className="text-ink-4" />
@@ -270,7 +270,7 @@ function Analysis({
         )}
         <Tile
           label="Xabar"
-          value={t.notifiedAt ? fmtDate(t.notifiedAt) : t.publishedAt ? "ochiq" : "eʼlon qilinmagan"}
+          value={t.notifiedAt ? fmtDate(t.notifiedAt) : t.publishedAt ? "ochiq" : "yuborilmagan"}
           hint={waiting ? `${waiting} ta oʻquvchi kutmoqda` : undefined}
         />
       </div>

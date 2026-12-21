@@ -97,7 +97,7 @@ test.afterAll(async () => {
   await prisma.$disconnect();
 });
 
-test("1440: 4 qadam, ismlarni 1/2/3 tugmalari bilan bog'lash, begona, e'lon tugmasi baholanmagan ishni aytadi", async ({ browser }) => {
+test("1440: 4 qadam, ismlarni 1/2/3 tugmalari bilan bog'lash, begona, test qismi va umumiy natija alohida yuboriladi", async ({ browser }) => {
   const page = await newPage(browser, 1440, 900);
   await signIn(page);
   await page.goto(`${ADMIN}/sinovlar/${testId}`);
@@ -106,7 +106,8 @@ test("1440: 4 qadam, ismlarni 1/2/3 tugmalari bilan bog'lash, begona, e'lon tugm
   await expect(steps).toContainText("3 ta ism topilmadi");
   await expect(steps).toContainText("2 ta baholanmagan");
   await expect(page.getByTestId("written-count")).toContainText("2 / 4");
-  await expect(page.getByRole("button", { name: "Avval 2 ta yozma ishni baholang" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Test natijasini yuborish" })).toBeEnabled();
+  await expect(page.getByRole("group", { name: "2. Yozma ish va umumiy natija" })).toContainText("2 ta yozma ish hali baholanmagan");
   await expect(page.getByTestId("audience")).toContainText("1 oʻquvchi va 0 ota-onaga botda xabar boradi");
   // F-04: AI taklifi standart o'chiq; yoqilsa taxminiy narx ko'rinadi (4 ta ish, hech biri tekshirilmagan: ball qo'yilganlar sanalmaydi)
   await page.getByRole("switch").click();
@@ -147,11 +148,21 @@ test("1440: 4 qadam, ismlarni 1/2/3 tugmalari bilan bog'lash, begona, e'lon tugm
   await page.getByRole("button", { name: "Bogʻlanishni uzish" }).click();
   await expect(steps).toContainText("1 ta ism topilmadi");
 
-  // E'lon: baholanmagan ish bo'lsa «baribir» ikki bosqichli
-  await page.getByRole("button", { name: /^Baribir eʼlon qilish/ }).click();
+  // Avval test qismi: baholanmagan yozma ish to'smaydi
+  const state = () => prisma.externalTest.findUniqueOrThrow({ where: { id: testId } });
+  const testPart = page.getByRole("group", { name: "1. Test qismi" });
+  const essayPart = page.getByRole("group", { name: "2. Yozma ish va umumiy natija" });
+  await page.getByRole("button", { name: "Test natijasini yuborish" }).click();
+  await expect(testPart).toContainText("Yuborilgan:", { timeout: 15_000 });
+  await expect(testPart.getByRole("button")).toHaveCount(0);
+  await expect(steps).toContainText("Test yuborilgan, umumiy natija qoldi");
+  expect((await state()).publishedAt).not.toBeNull();
+  expect((await state()).essayPublishedAt).toBeNull();
   await shot(page, "sinov", "publish-1440");
-  await page.getByRole("button", { name: "Ha, eʼlon qilish" }).click();
-  await expect.poll(async () => (await prisma.externalTest.findUniqueOrThrow({ where: { id: testId } })).publishedAt).not.toBeNull();
+  // Keyin umumiy natija
+  await page.getByRole("button", { name: "Umumiy natijani yuborish" }).click();
+  await expect(essayPart).toContainText("Yuborilgan:", { timeout: 15_000 });
+  expect((await state()).essayPublishedAt).not.toBeNull();
 });
 
 test("390: qadamlar va bog'lash telefonda sig'adi, tugmalar 40 px dan kichik emas", async ({ browser }) => {
@@ -159,7 +170,7 @@ test("390: qadamlar va bog'lash telefonda sig'adi, tugmalar 40 px dan kichik ema
     where: { testId, name: { in: ["Karimova Dilnoza", "Zokirov Botir"] } },
     data: { studentId: null, outsider: false },
   });
-  await prisma.externalTest.update({ where: { id: testId }, data: { publishedAt: null } });
+  await prisma.externalTest.update({ where: { id: testId }, data: { publishedAt: null, essayPublishedAt: null } });
   const page = await newPage(browser, 390, 844);
   await signIn(page);
   await page.goto(`${ADMIN}/sinovlar/${testId}`);

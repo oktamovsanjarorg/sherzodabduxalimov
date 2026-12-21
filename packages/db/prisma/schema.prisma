@@ -832,6 +832,8 @@ model ExternalTest {
   notifiedAt    DateTime?
   /// Natijalar o'quvchi va ota-onaga ochilgan payt («Xabar yuborish» bosilganda). null: faqat xodimlar ko'radi
   publishedAt   DateTime?
+  /// Yozma ish bali va umumiy natija ochilgan payt (test qismidan keyin alohida). null: o'quvchi faqat test qismini ko'radi
+  essayPublishedAt DateTime?
   /// Yozma ish mavzusi (vaziyat matni): offline esseni AI tekshirishi uchun
   essayPrompt   String?
   /// Skaner eksportidagi kalit: har savol to'g'ri harfi ("" harfsiz savol). Eski importlarda bo'sh
@@ -887,6 +889,8 @@ model ExternalResult {
   durationSec Int?
   /// "Natija tayyor" xabari shu o'quvchi (va ota-onasi)ga yuborilgan payt
   notifiedAt  DateTime?
+  /// Yozma ish (umumiy natija) xabari yuborilgan payt
+  essayNotifiedAt DateTime?
   /// Qog'ozdagi esse rasmi va AI taxminiy bahosi
   essay       ExternalEssay?
   /// Ustozning esse bo'yicha ovozli izohi

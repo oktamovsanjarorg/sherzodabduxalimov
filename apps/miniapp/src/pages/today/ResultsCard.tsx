@@ -33,7 +33,7 @@ export function ResultsCard({ results, today }: { results: TodayResult[]; today:
                 key={r.id}
                 icon={r.grade ? <Grade value={r.grade} /> : undefined}
                 title={r.takenAt ? `${r.title}, ${dayMonth(ymdOfIso(r.takenAt))}` : r.title}
-                sub={`${r.participants} kishidan ${r.rank}-oʻrin`}
+                sub={`${r.testOnly ? "Test qismi, " : ""}${r.participants} kishidan ${r.rank}-oʻrin`}
                 value={r.scaledScore !== null ? fmtScore(r.scaledScore) : `${Math.round(r.percent)}%`}
                 chevron
                 onClick={() => navigate(R.test(r.id))}

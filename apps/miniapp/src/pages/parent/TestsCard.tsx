@@ -14,7 +14,7 @@ export function TestRow({ test }: { test: MyExternalResult }) {
     <Row
       icon={test.grade ? <Grade value={test.grade} /> : undefined}
       title={withDay(test.title, test.takenAt)}
-      sub={`${test.participants} kishidan ${test.rank}-oʻrin`}
+      sub={`${test.testOnly ? "Test qismi, " : ""}${test.participants} kishidan ${test.rank}-oʻrin`}
       value={test.scaledScore !== null ? fmtScore(test.scaledScore) : `${Math.round(test.percent)}%`}
       chevron
       onClick={() => navigate(P.test(test.id))}

@@ -19,6 +19,13 @@ import type { StoredReview } from "./offline-essay-runner";
 const round1 = (x: number) => Math.round(x * 10) / 10;
 const avg = (xs: number[]) => (xs.length ? round1(xs.reduce((s, x) => s + x, 0) / xs.length) : null);
 
+/** O'quvchi ko'radigan qism: yozma ish bali ustoz umumiy natijani yuborgachgina ko'rinadi, ungacha faqat test bali (darajasiz) */
+function shownScores(r: { testScore: number | null; essayScore: number | null; scaledScore: number | null; grade: string | null }, essayOpen: boolean) {
+  const essayScore = essayOpen ? r.essayScore : null;
+  const testOnly = r.testScore != null && essayScore == null;
+  return testOnly ? { essayScore, testOnly, scaledScore: r.testScore, grade: null } : { essayScore, testOnly, scaledScore: r.scaledScore, grade: r.grade };
+}
+
 /** O'quvchi va ota-ona ilovasi: offline test natijalarini ko'rish (admin ko'rinishi: ExternalService) */
 @Injectable()
 export class ExternalStudentService {
@@ -41,11 +48,13 @@ export class ExternalStudentService {
       where: { studentId, ...(opts.publishedOnly ? { test: { publishedAt: { not: null } } } : {}) },
       orderBy: { test: { takenAt: "desc" } },
       take,
-      include: { test: { select: { title: true, subject: true, takenAt: true, questionCount: true } } },
+      include: { test: { select: { title: true, subject: true, takenAt: true, questionCount: true, essayPublishedAt: true } } },
     });
     const rank = await this.ranks([...new Set(rs.map((r) => r.testId))]);
     return rs.map((r) => {
       const k = rank(r.testId, r.percent);
+      // Xodim (publishedOnly emas) kiritilgan ballni darhol ko'radi
+      const shown = shownScores(r, !opts.publishedOnly || !!r.test.essayPublishedAt);
       return {
         id: r.id,
         title: r.test.title,
@@ -56,10 +65,11 @@ export class ExternalStudentService {
         score: r.score,
         maxScore: r.maxScore,
         percent: r.percent,
-        scaledScore: r.scaledScore,
-        grade: r.grade,
+        scaledScore: shown.scaledScore,
+        grade: opts.publishedOnly ? shown.grade : r.grade,
         rank: k.rank,
         participants: k.participants,
+        testOnly: shown.testOnly,
       };
     });
   }
@@ -77,14 +87,15 @@ export class ExternalStudentService {
     const r = await this.prisma.externalResult.findFirst({
       where: { id: resultId, student: visibleStudent(user), test: { publishedAt: { not: null } } },
       include: {
-        test: { select: { title: true, subject: true, takenAt: true, questionCount: true, rasch: true, sections: true } },
+        test: { select: { title: true, subject: true, takenAt: true, questionCount: true, essayPublishedAt: true, rasch: true, sections: true } },
         essay: { select: { review: true, imageUrls: true, transcript: true } },
         voice: true,
       },
     });
     if (!r) throw new NotFoundException("Natija topilmadi");
     const k = (await this.ranks([r.testId]))(r.testId, r.percent);
-    const review = this.shownReview(r.essayScore, r.essay?.review);
+    const shown = shownScores(r, !!r.test.essayPublishedAt);
+    const review = this.shownReview(shown.essayScore, r.essay?.review);
     return {
       id: r.id,
       title: r.test.title,
@@ -95,12 +106,13 @@ export class ExternalStudentService {
       score: r.score,
       maxScore: r.maxScore,
       percent: r.percent,
-      scaledScore: r.scaledScore,
-      grade: r.grade,
+      scaledScore: shown.scaledScore,
+      grade: shown.grade,
       rank: k.rank,
       participants: k.participants,
+      testOnly: shown.testOnly,
       testScore: r.testScore,
-      essayScore: r.essayScore,
+      essayScore: shown.essayScore,
       essayComment: review?.comment ?? null,
       essayBands:
         review && !review.special
@@ -109,7 +121,7 @@ export class ExternalStudentService {
       essaySpecial: review?.special ? ESSAY_SPECIAL[review.special].label : null,
       essayPages: r.essay?.imageUrls.length ?? 0,
       essayText: review ? (r.essay?.transcript ?? null) : null,
-      essayVoice: r.essayScore != null ? toVoiceView(r.voice) : null,
+      essayVoice: shown.essayScore != null ? toVoiceView(r.voice) : null,
       questions: this.questionsOf(r.answers, r.testScore, r.test.rasch as unknown as ExternalRasch | null, r.test.sections as unknown as ExternalSection[]),
       wrong: r.wrong,
       blank: r.blank,
