@@ -217,8 +217,8 @@ export function ExternalTestPage() {
           )}
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
             <aside className="order-first space-y-4 lg:order-last lg:sticky lg:top-4">
-              <WrittenCard t={t} p={progress} />
               <PublishCard t={t} p={progress} onDone={refresh} onLink={() => setNames(true)} />
+              <WrittenCard t={t} p={progress} />
             </aside>
             <div className="min-w-0 space-y-4">
               <Analysis t={t} milliy={milliy} levels={levels} scaled={scaled} waiting={waiting} onChanged={refresh} />
