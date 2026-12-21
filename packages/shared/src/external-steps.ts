@@ -55,7 +55,7 @@ function sendState(t: ExternalTestDetail, hasEssay: boolean): { done: boolean; h
   return { done: false, hint: t.essayPublishedAt ? "Yangi oluvchilar bor" : "Test yuborilgan, umumiy natija qoldi" };
 }
 
-/** Sinovning 4 qadami: fayl, ismlar, yozma ish, yuborish. Hammasi serverdagi ma'lumotdan hisoblanadi */
+/** Sinovning 4 qadami: fayl, ismlar, yozma ish, eʼlon. Hammasi serverdagi ma'lumotdan hisoblanadi */
 export function sinovProgress(t: ExternalTestDetail): SinovProgress {
   const unlinked = t.rows.filter((r) => !r.student && !r.outsider).length;
   const hasEssay = !!t.rasch;
@@ -73,7 +73,7 @@ export function sinovProgress(t: ExternalTestDetail): SinovProgress {
     },
     {
       n: 4,
-      title: "Yuborish",
+      title: "Eʼlon",
       state: send.done ? "done" : "todo",
       hint: send.hint,
     },
