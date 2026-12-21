@@ -93,7 +93,7 @@ describe("Offline test natijalari: CSV import (e2e)", () => {
     expect(await childTests()).not.toContain("Mock #3");
 
     await queue.obliterate({ force: true });
-    expect((await req("POST", `/admin/external-tests/${im.id}/notify`)).json()).toEqual({ students: 1, parents: 1 });
+    expect((await req("POST", `/admin/external-tests/${im.id}/notify`)).json()).toEqual({ students: 1, parents: 1, already: false });
     expect((await req("GET", `/admin/external-tests/${im.id}`)).json().publishedAt).not.toBeNull();
     const mine = (await req("GET", "/me/external", undefined, A)).json();
     expect(mine).toHaveLength(1);
@@ -110,7 +110,7 @@ describe("Offline test natijalari: CSV import (e2e)", () => {
       expect(t).toMatch(/ilovada/i);
     }
     // Ikkinchi marta: hech kimga qayta yuborilmaydi
-    expect((await req("POST", `/admin/external-tests/${im.id}/notify`)).json()).toEqual({ students: 0, parents: 0 });
+    expect((await req("POST", `/admin/external-tests/${im.id}/notify`)).json()).toEqual({ students: 0, parents: 0, already: true });
   });
 
   it("Excel (.xlsx) CSV bilan bir xil o'qiladi; PDF, eski Excel va ichi mos kelmagan fayl tushunarli sabab bilan rad", async () => {
@@ -174,7 +174,7 @@ describe("Offline test natijalari: CSV import (e2e)", () => {
     expect((await req("POST", `/admin/external-tests/${im.id}/essays`, { items: [{ resultId: az.id, score: 25 }] })).statusCode).toBe(400);
     expect((await req("POST", `/admin/external-tests/${im.id}/essays`, { items: [{ resultId: az.id, score: 17.5 }] })).statusCode).toBe(200);
     const total = Math.round(((az.testScore + 62) / 2) * 100) / 100;
-    await prisma.externalTest.update({ where: { id: im.id }, data: { publishedAt: new Date() } });
+    await prisma.externalTest.update({ where: { id: im.id }, data: { publishedAt: new Date(), essayPublishedAt: new Date() } });
     const mine = (await req("GET", `/me/external/${az.id}`, undefined, A)).json();
     expect(mine).toMatchObject({ essayScore: 17.5, testScore: az.testScore, scaledScore: total });
     expect(mine.questions).toHaveLength(49);

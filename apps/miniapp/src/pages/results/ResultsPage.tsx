@@ -29,7 +29,7 @@ function TestRow({ t }: { t: MyExternalResult }) {
     <Row
       icon={t.grade ? <Grade value={t.grade} /> : undefined}
       title={`${t.title}${when}`}
-      sub={`${t.participants} kishidan ${t.rank}-oʻrin`}
+      sub={`${t.testOnly ? "Test qismi, " : ""}${t.participants} kishidan ${t.rank}-oʻrin`}
       value={t.scaledScore !== null ? fmtScore(t.scaledScore) : `${Math.round(t.percent)}%`}
       chevron
       onClick={() => {
@@ -70,7 +70,7 @@ export function ResultsPage() {
   const q = useQuery({ queryKey: ["my-externals"], queryFn: api.myExternals });
   const attempts = useQuery({ queryKey: ["my-attempts"], queryFn: api.myAttempts });
   const list = [...(q.data ?? [])].sort(byDate);
-  const points = list.flatMap((t) => (t.scaledScore !== null ? [t.scaledScore] : []));
+  const points = list.flatMap((t) => (t.scaledScore !== null && !t.testOnly ? [t.scaledScore] : []));
   const lastGrade = [...list].reverse().find((t) => t.grade)?.grade ?? null;
   const empty = q.isSuccess && !list.length && attempts.isSuccess && !attempts.data.length;
 

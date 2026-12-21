@@ -87,6 +87,8 @@ export type TodayResult =
       percent: number;
       rank: number;
       participants: number;
+      /** Faqat test qismi: yozma ish natijasi hali yo'q */
+      testOnly: boolean;
     }
   | {
       kind: "ESSAY";

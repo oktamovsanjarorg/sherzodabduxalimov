@@ -103,7 +103,7 @@ function ResultHero({ result, open }: { result: TodayResult; open: (to: string) 
   if (!isEssay)
     return (
       <Hero data-testid="today-hero" data-kind="NEW_TEST">
-        <Sub>Sinov natijasi eʼlon qilindi</Sub>
+        <Sub>{result.testOnly ? "Sinovning test qismi natijasi chiqdi" : "Sinov natijasi eʼlon qilindi"}</Sub>
         <div className="flex items-center gap-3">
           {result.grade && <Grade value={result.grade} />}
           <p className="font-ds-serif text-[50px] font-semibold leading-none tracking-[-0.01em]">

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ExternalTestDetail } from "./external-types";
+import type { ExternalAudience, ExternalTestDetail } from "./external-types";
 
 /** Natijani bog'lash: o'quvchiga, olib tashlash (null) yoki «ro'yxatda yo'q (begona)» */
 export const externalLinkBody = z.object({
@@ -7,6 +7,9 @@ export const externalLinkBody = z.object({
   outsider: z.boolean().optional(),
 });
 export type ExternalLinkInput = z.infer<typeof externalLinkBody>;
+
+/** Natijaning qaysi qismi yuboriladi (berilmasa test qismi) */
+export const externalNotifyBody = z.object({ part: z.enum(["TEST", "ESSAY"]).default("TEST") });
 
 /** Yozma ishda AI taklifi bitta ish uchun taxminiy narx (so'm). Haqiqiy sarf oldingi sinovlardan o'lchanadi (F-04) */
 export const AI_ESSAY_COST_UZS = 230;
@@ -39,13 +42,26 @@ export interface SinovProgress {
   current: 1 | 2 | 3 | 4;
 }
 
-/** Sinovning 4 qadami: fayl, ismlar, yozma ish, e'lon. Hammasi serverdagi ma'lumotdan hisoblanadi */
+const waits = (a: ExternalAudience) => a.students + a.parents > 0;
+
+/** Test qismi va umumiy natija hammaga yuborilganmi. Yangi bog'langan yoki keyin baholangan o'quvchi bo'lsa yana «kutmoqda» */
+export const testPartSent = (t: Pick<ExternalTestDetail, "publishedAt" | "audience">) => !!t.publishedAt && !waits(t.audience);
+export const essayPartSent = (t: Pick<ExternalTestDetail, "essayPublishedAt" | "essayAudience">) => !!t.essayPublishedAt && !waits(t.essayAudience);
+
+function sendState(t: ExternalTestDetail, hasEssay: boolean): { done: boolean; hint: string } {
+  if (!t.publishedAt) return { done: false, hint: "Hali yuborilmagan" };
+  if (!testPartSent(t)) return { done: false, hint: "Yangi oluvchilar bor" };
+  if (!hasEssay || essayPartSent(t)) return { done: true, hint: "Hammaga yuborilgan" };
+  return { done: false, hint: t.essayPublishedAt ? "Yangi oluvchilar bor" : "Test yuborilgan, umumiy natija qoldi" };
+}
+
+/** Sinovning 4 qadami: fayl, ismlar, yozma ish, eʼlon. Hammasi serverdagi ma'lumotdan hisoblanadi */
 export function sinovProgress(t: ExternalTestDetail): SinovProgress {
   const unlinked = t.rows.filter((r) => !r.student && !r.outsider).length;
   const hasEssay = !!t.rasch;
   const ungraded = hasEssay ? t.rows.filter((r) => r.essayScore == null && !r.outsider).length : 0;
   const essayState: StepState = !hasEssay ? "skip" : ungraded === 0 ? "done" : "todo";
-  const published = !!t.publishedAt && t.audience.students === 0;
+  const send = sendState(t, hasEssay);
   const steps: SinovStep[] = [
     { n: 1, title: "Fayl", state: "done", hint: `${t.participants} natija yuklandi` },
     { n: 2, title: "Ismlar", state: unlinked ? "todo" : "done", hint: unlinked ? `${unlinked} ta ism topilmadi` : "Hammasi bogʻlangan" },
@@ -58,8 +74,8 @@ export function sinovProgress(t: ExternalTestDetail): SinovProgress {
     {
       n: 4,
       title: "Eʼlon",
-      state: published ? "done" : "todo",
-      hint: published ? "Eʼlon qilingan" : t.publishedAt ? `${t.audience.students} oʻquvchi xabar kutmoqda` : "Hali eʼlon qilinmagan",
+      state: send.done ? "done" : "todo",
+      hint: send.hint,
     },
   ];
   const first = steps.find((s) => s.state === "todo");

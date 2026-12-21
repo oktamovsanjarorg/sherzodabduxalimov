@@ -38,7 +38,7 @@ async function tests(prisma: PrismaService): Promise<Counted[]> {
       id: true,
       title: true,
       takenAt: true,
-      publishedAt: true,
+      essayPublishedAt: true,
       results: { where: { testScore: { not: null } }, select: { id: true, essayScore: true, essay: { select: { imageUrls: true, createdAt: true } } } },
     },
   });
@@ -50,7 +50,7 @@ async function tests(prisma: PrismaService): Promise<Counted[]> {
       id: t.id,
       title: t.title,
       date: t.takenAt?.toISOString() ?? null,
-      published: t.publishedAt !== null,
+      published: t.essayPublishedAt !== null,
       ...counts(waiting, t.results.length - open.length, open.length - waiting.length),
     };
   });

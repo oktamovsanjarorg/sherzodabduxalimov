@@ -115,9 +115,9 @@ export interface OfflineEssayDetail {
   /** Ustoz tuzatgan matn (AI o'qigani bilan solishtirilgan) */
   transcript: string | null;
   review: OfflineEssayTeacherReview | null;
-  /** Ustozning ovozli izohi (o'quvchiga test e'lon qilingach boradi) */
+  /** Ustozning ovozli izohi (o'quvchiga umumiy natija yuborilgach boradi) */
   voice: VoiceView | null;
-  /** Test o'quvchilarga e'lon qilinganmi: yo'q bo'lsa ovozli izoh e'londa yuboriladi */
+  /** Umumiy natija (yozma ish) o'quvchilarga yuborilganmi: yo'q bo'lsa ovozli izoh u bilan birga boradi */
   published: boolean;
 }
 

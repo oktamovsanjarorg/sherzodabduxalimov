@@ -1,13 +1,14 @@
 import { Body, Controller, Delete, Get, Global, HttpCode, Module, Param, ParseIntPipe, Patch, Post, Query, Res } from "@nestjs/common";
 import type { FastifyReply } from "fastify";
 import { z } from "zod";
-import { externalLinkBody } from "@onatili/shared";
+import { externalLinkBody, externalNotifyBody } from "@onatili/shared";
 import { parse } from "../admin/zod";
 import { CurrentUser, type JwtUser, Perm } from "../auth/decorators";
 import { ExternalEssayService } from "./external-essay.service";
 import { ExternalFindService } from "./external-find.service";
 import { ExternalImportService } from "./external-import.service";
 import { ExternalKeyService } from "./external-key.service";
+import { ExternalNoticeService } from "./external-notice.service";
 import { ExternalMergeService } from "./external-merge.service";
 import { ExternalRegradeService } from "./external-regrade.service";
 import { ExternalStudentService } from "./external-student.service";
@@ -52,6 +53,7 @@ export class AdminExternalController {
     private readonly importer: ExternalImportService,
     private readonly keys: ExternalKeyService,
     private readonly merger: ExternalMergeService,
+    private readonly notices: ExternalNoticeService,
   ) {}
 
   /** Kalitni o'zgartirish yoki savolni bekor qilish: test bali yangi kalit bilan qayta hisoblanadi, esse saqlanadi, xabar yuborilmaydi */
@@ -124,8 +126,9 @@ export class AdminExternalController {
     return this.svc.link(u.sub, id, rid, d.studentId, d.outsider ?? false);
   }
 
-  @Post(":id/notify") @HttpCode(200) notify(@CurrentUser() u: JwtUser, @Param("id") id: string) {
-    return this.svc.sendNotices(u.sub, id);
+  /** Natijani yuborish: test qismi (standart) yoki yozma ish bilan umumiy natija. Har qism har o'quvchiga bir marta */
+  @Post(":id/notify") @HttpCode(200) notify(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() b: unknown) {
+    return this.notices.send(u.sub, id, parse(externalNotifyBody, b ?? {}).part);
   }
 
   /** Korzinkaga o'tkazadi: varoq rasmlari ham, baholar ham korzinkadan butunlay o'chirilguncha saqlanadi */
@@ -175,6 +178,7 @@ export class MyExternalController {
     ExternalImportService,
     ExternalKeyService,
     ExternalMergeService,
+    ExternalNoticeService,
     ExternalEssayService,
     OfflineEssayAiService,
     OfflineEssayService,

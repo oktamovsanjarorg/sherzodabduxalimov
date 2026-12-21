@@ -9,7 +9,9 @@ const test = (rows: ExternalTestDetail["rows"], o: Partial<ExternalTestDetail> =
     participants: rows.length,
     rasch: { calibrated: true, n: 1, items: [] },
     publishedAt: null,
+    essayPublishedAt: null,
     audience: { students: 0, parents: 0 },
+    essayAudience: { students: 0, parents: 0 },
     rows,
     ...o,
   }) as ExternalTestDetail;
@@ -33,9 +35,16 @@ describe("sinovProgress", () => {
     expect(p.ready).toBe(true);
     expect(p.current).toBe(4);
   });
-  it("eʼlon qilingan va kutayotgan yoʻq: tayyor", () => {
-    expect(sinovProgress(test([row()], { publishedAt: "2026-12-20" })).steps[3].state).toBe("done");
-    expect(sinovProgress(test([row()], { publishedAt: "2026-12-20", audience: { students: 3, parents: 1 } })).steps[3].state).toBe("todo");
+  it("yuborish: test qismi va umumiy natija alohida sanaladi", () => {
+    const step = (o: Partial<ExternalTestDetail>) => sinovProgress(test([row()], o)).steps[3];
+    const at = "2026-12-20";
+    expect(step({})).toMatchObject({ state: "todo", hint: "Hali yuborilmagan" });
+    expect(step({ publishedAt: at })).toMatchObject({ state: "todo", hint: "Test yuborilgan, umumiy natija qoldi" });
+    expect(step({ publishedAt: at, rasch: null }).state).toBe("done");
+    expect(step({ publishedAt: at, essayPublishedAt: at }).state).toBe("done");
+    // Keyin bog'langan o'quvchi yoki faqat ota-ona kutayotgan bo'lsa ham tugamagan
+    expect(step({ publishedAt: at, essayPublishedAt: at, audience: { students: 3, parents: 1 } }).state).toBe("todo");
+    expect(step({ publishedAt: at, essayPublishedAt: at, essayAudience: { students: 0, parents: 1 } }).state).toBe("todo");
   });
 });
 

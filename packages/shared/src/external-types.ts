@@ -104,6 +104,8 @@ export interface ExternalTestSummary {
   notifiedAt: string | null;
   /** Natijalar o'quvchi va ota-onaga ochilgan payt; null — hali faqat xodimlar ko'radi */
   publishedAt: string | null;
+  /** Yozma ish bali va umumiy natija ochilgan payt; null — o'quvchi hali faqat test qismini ko'radi */
+  essayPublishedAt: string | null;
 }
 
 /** Barcha offline testlardan o'quvchi ismi bo'yicha qidiruv natijasi */
@@ -121,9 +123,23 @@ export interface ExternalFindRow {
   essayScore: number | null;
 }
 
+export interface ExternalAudience {
+  students: number;
+  parents: number;
+}
+
+/** TEST: test qismi; ESSAY: yozma ish bilan umumiy natija */
+export type ExternalNoticePart = "TEST" | "ESSAY";
+export interface ExternalNoticeResult extends ExternalAudience {
+  /** Bu qism avval yuborilgan va yangi oluvchi yo'q: hech narsa yuborilmadi */
+  already: boolean;
+}
+
 export interface ExternalTestDetail extends ExternalTestSummary {
-  /** E'lon qilinganda xabar oladiganlar (hali xabar olmagan, bog'langan o'quvchilar va tasdiqlangan ota-onalar) */
-  audience: { students: number; parents: number };
+  /** Test qismi yuborilsa xabar oladiganlar (hali olmagan, bog'langan o'quvchilar va tasdiqlangan ota-onalar) */
+  audience: ExternalAudience;
+  /** Umumiy natija yuborilsa xabar oladiganlar: yozma ishi baholangan, hali bu xabarni olmaganlar */
+  essayAudience: ExternalAudience;
   sections: ExternalSection[];
   rasch: ExternalRasch | null;
   /** Skaner kaliti (har savol harfi, "" harfsiz). Bo'sh: harflarsiz yuklangan, kalitni tahrirlab bo'lmaydi */
@@ -190,6 +206,8 @@ export interface MyExternalResult {
   grade: string | null;
   rank: number;
   participants: number;
+  /** Hozircha faqat test qismi: yozma ish baholanmagan yoki hali yuborilmagan (daraja yo'q, yakuniy emas) */
+  testOnly: boolean;
 }
 export interface MyExternalResultDetail extends MyExternalResult {
   testScore: number | null;

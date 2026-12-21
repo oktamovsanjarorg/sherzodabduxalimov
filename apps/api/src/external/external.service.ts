@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@onatili/db";
 import {
   type ExternalRasch,
@@ -8,28 +8,23 @@ import {
   type ExternalTestDetail,
   type ExternalTestSummary,
 } from "@onatili/shared";
-import { ENV, type Env } from "../config/env";
-import { NotifyService } from "../notify/notify.service";
-import { esc } from "../notify/telegram";
 import { PrismaService } from "../prisma/prisma.service";
 import { TrashService } from "../trash/trash.service";
-import { VoiceService } from "../voice/voice.service";
+import { ExternalNoticeService } from "./external-notice.service";
 
 const fullName = (u: { firstName: string; lastName: string | null }) => [u.firstName, u.lastName].filter(Boolean).join(" ");
 const round1 = (x: number) => Math.round(x * 10) / 10;
 const avg = (xs: number[]) => (xs.length ? round1(xs.reduce((s, x) => s + x, 0) / xs.length) : null);
 
 /**
- * Offline test natijalari: ko'rish, bog'lash, e'lon qilish (import: ExternalImportService).
+ * Offline test natijalari: ko'rish va bog'lash (import: ExternalImportService, yuborish: ExternalNoticeService).
  */
 @Injectable()
 export class ExternalService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly notify: NotifyService,
     private readonly trash: TrashService,
-    private readonly voices: VoiceService,
-    @Inject(ENV) private readonly env: Env,
+    private readonly notices: ExternalNoticeService,
   ) {}
 
   // ---------------- Admin ko'rinishi ----------------
@@ -60,6 +55,7 @@ export class ExternalService {
       importedAt: t.createdAt.toISOString(),
       notifiedAt: t.notifiedAt?.toISOString() ?? null,
       publishedAt: t.publishedAt?.toISOString() ?? null,
+      essayPublishedAt: t.essayPublishedAt?.toISOString() ?? null,
     };
   }
 
@@ -99,7 +95,8 @@ export class ExternalService {
     let prev = -1;
     return {
       ...this.summary(t),
-      audience: await this.audience(id),
+      audience: await this.notices.audience(id, "TEST"),
+      essayAudience: await this.notices.audience(id, "ESSAY"),
       sections: secMeta,
       rasch: (t.rasch as unknown as ExternalRasch | null) ?? null,
       answerKey: t.answerKey,
@@ -137,18 +134,6 @@ export class ExternalService {
     };
   }
 
-  /** E'lon qilinganda kimga xabar boradi: hali xabar olmagan o'quvchilar (bloklanmaganlar) va ularning tasdiqlangan ota-onalari */
-  private async audience(testId: string) {
-    const rows = await this.prisma.externalResult.findMany({
-      where: { testId, studentId: { not: null }, notifiedAt: null, student: { user: { isBlocked: false } } },
-      select: { student: { select: { user: { select: { telegramId: true } }, parents: { where: { status: "APPROVED" }, select: { id: true } } } } },
-    });
-    return {
-      students: rows.filter((r) => r.student?.user.telegramId != null).length,
-      parents: rows.reduce((n, r) => n + (r.student?.parents.length ?? 0), 0),
-    };
-  }
-
   /**
    * Natijani bog'lash. studentId — o'quvchiga bog'lash; null — bog'lanishni uzish (yana «topilmagan» bo'ladi);
    * outsider — «ro'yxatda yo'q (begona)»: bazaga qo'shilmaydi, bog'lanmagan sanalmaydi, xabar bormaydi.
@@ -173,61 +158,6 @@ export class ExternalService {
     await this.trash.remove({ kind: "EXTERNAL_TEST", id, title: t.title, actorId });
     await this.prisma.auditLog.create({ data: { actorId, action: "external.delete", entity: "ExternalTest", entityId: id, meta: t } });
     return { ok: true };
-  }
-
-  /**
-   * "Natija tayyor" xabari: o'quvchi va tasdiqlangan ota-onalarga. Natija matnda YO'Q (ataylab):
-   * ko'rish uchun ilovani ochishga undaydi. Avval xabar olganlarga qayta yuborilmaydi.
-   */
-  async sendNotices(actorId: string, id: string) {
-    const t = await this.prisma.externalTest.findUnique({ where: { id }, select: { title: true, publishedAt: true } });
-    if (!t) throw new NotFoundException("Test topilmadi");
-    // Natija xabardan OLDIN ochiladi: o'quvchi havolani bosganda natija tayyor turishi kerak
-    if (!t.publishedAt) await this.prisma.externalTest.update({ where: { id }, data: { publishedAt: new Date() } });
-    const rows = await this.prisma.externalResult.findMany({
-      where: { testId: id, studentId: { not: null }, notifiedAt: null },
-      select: {
-        id: true,
-        student: {
-          select: {
-            user: { select: { firstName: true, lastName: true, telegramId: true, isBlocked: true } },
-            parents: { where: { status: "APPROVED" }, select: { parent: { select: { telegramId: true } } } },
-          },
-        },
-      },
-    });
-    let students = 0;
-    let parents = 0;
-    const title = esc(t.title);
-    for (const r of rows) {
-      const s = r.student!;
-      if (s.user.isBlocked) continue;
-      if (s.user.telegramId !== null) {
-        await this.notify.sendApp(
-          s.user.telegramId,
-          `📊 <b>${title}</b> testi natijangiz tayyor.\nNatijani, xatolaringizni va guruhdagi oʻrningizni ilovada koʻring.`,
-          `/external/${r.id}`,
-          "Natijani koʻrish",
-        );
-        students++;
-      }
-      for (const p of s.parents) {
-        await this.notify.sendApp(
-          p.parent.telegramId,
-          `📊 <b>${esc(fullName(s.user))}</b> «${title}» testini topshirdi, natijasi tayyor.\nNatijani ilovada koʻring.`,
-          "/",
-          "Ilovani ochish",
-        );
-        parents++;
-      }
-    }
-    const now = new Date();
-    await this.prisma.externalResult.updateMany({ where: { id: { in: rows.map((r) => r.id) } }, data: { notifiedAt: now } });
-    await this.prisma.externalTest.update({ where: { id }, data: { notifiedAt: now } });
-    // Ustozning ovozli izohlari natija xabaridan keyin boradi
-    await this.voices.sendPublished(id);
-    await this.prisma.auditLog.create({ data: { actorId, action: "external.notify", entity: "ExternalTest", entityId: id, meta: { students, parents } } });
-    return { students, parents };
   }
 
   async ranking(days: number): Promise<ExternalRankingRow[]> {

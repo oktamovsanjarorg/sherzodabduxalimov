@@ -31,6 +31,8 @@ import type {
   AdminHwEssay,
   AdminEssayStats,
   BackupList,
+  ExternalNoticePart,
+  ExternalNoticeResult,
   ExternalPreview,
   ExternalFindRow,
   ExternalTestSummary,
@@ -177,7 +179,7 @@ export const api = {
       `/admin/external-tests/${id}/essays/file`,
       json("POST", d),
     ),
-  externalNotify: (id: string) => request<{ students: number; parents: number }>(`/admin/external-tests/${id}/notify`, json("POST")),
+  externalNotify: (id: string, part: ExternalNoticePart) => request<ExternalNoticeResult>(`/admin/external-tests/${id}/notify`, json("POST", { part })),
   externalRegrade: (id: string) =>
     request<{ total: number; raised: number; unchanged: number; lowered: number }>(`/admin/external-tests/${id}/regrade`, json("POST")),
   externalKey: (id: string, changes: { q: number; key: string | null }[]) =>

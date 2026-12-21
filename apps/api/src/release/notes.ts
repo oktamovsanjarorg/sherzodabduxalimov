@@ -11,6 +11,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-21-sinov-ikki-qism",
+    title: "Sinov: test natijasini yozma ishni kutmasdan yuborasiz",
+    items: [
+      "<b>Testlar</b> boʻlimida sinovni oching, «Natijani yuborish» kartasida endi ikki tugma bor. <b>Test natijasini yuborish</b>: test qismi oʻquvchi va ota-onalarga darhol boradi, yozma ishlar tekshirilmagan boʻlsa ham.",
+      "Yozma ishlar baholangach, <b>Umumiy natijani yuborish</b>ni bosasiz. Ungacha oʻquvchi yozma ish balini koʻrmaydi. Hammasi baholanishini kutish shart emas: qolganlariga keyin yuborasiz.",
+      "Har qism har oʻquvchiga bir marta boradi: tugma qayta bosilsa ham xabar takrorlanmaydi.",
+    ],
+  },
+  {
     id: "2026-12-20-yangi-panel",
     title: "Panel yangilandi: menyu boshqacha joylashgan",
     items: [

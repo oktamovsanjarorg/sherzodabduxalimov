@@ -178,6 +178,9 @@ describe("R-03: panel «Bugun» sonlari va baholash navbati (e2e)", () => {
     // E'lon qilingach kutayotgani yo'q manba navbatdan chiqadi
     await prisma.essayBatch.update({ where: { id: batch.id }, data: { publishedAt: new Date() } });
     await prisma.externalTest.update({ where: { id: t.id }, data: { publishedAt: new Date() } });
+    // Sinovda faqat test qismi yuborilgan: varaqsiz yozma ish hali navbatda
+    expect(await source(t.id)).toMatchObject({ published: false, noPages: 1 });
+    await prisma.externalTest.update({ where: { id: t.id }, data: { essayPublishedAt: new Date() } });
     expect(await source(batch.id)).toBeUndefined();
     expect(await source(t.id)).toBeUndefined();
     await prisma.essay.delete({ where: { id: sentEssay.id } });

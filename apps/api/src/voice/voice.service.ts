@@ -72,7 +72,7 @@ export class VoiceService implements OnModuleDestroy {
     return this.save(actorId, body, contentType, prev, { attemptId, questionId });
   }
 
-  /** Offline test essesi: ustoz ball qo'ygandan keyin. Test e'lon qilinmagan bo'lsa o'quvchiga e'londa yuboriladi */
+  /** Offline test essesi: ustoz ball qo'ygandan keyin. Yozma ish natijasi yuborilmagan bo'lsa o'quvchiga u bilan birga boradi */
   async forExternal(actorId: string, resultId: string, body: unknown, contentType: string | undefined): Promise<VoiceView> {
     const r = await this.prisma.externalResult.findUnique({ where: { id: resultId }, select: { essayScore: true, voice: true } });
     if (!r) throw new NotFoundException("Natija topilmadi");
@@ -80,7 +80,7 @@ export class VoiceService implements OnModuleDestroy {
     return this.save(actorId, body, contentType, r.voice, { externalResultId: resultId });
   }
 
-  /** Test e'lon qilinganda: shu testning hali yuborilmagan ovozli izohlari o'quvchilarga jo'natiladi */
+  /** Umumiy natija yuborilganda: shu testning hali yuborilmagan ovozli izohlari o'quvchilarga jo'natiladi */
   async sendPublished(testId: string) {
     const vs = await this.prisma.voiceNote.findMany({ where: { sentAt: null, status: { not: "FAILED" }, externalResult: { testId } }, select: { id: true } });
     // Birinchi ish (o'girish) jobId = id bilan tugagan: navbat uni takror deb tashlab yubormasin
@@ -119,13 +119,13 @@ export class VoiceService implements OnModuleDestroy {
       where: { id },
       include: {
         essay: { select: { userId: true } },
-        externalResult: { select: { student: { select: { userId: true } }, test: { select: { publishedAt: true } } } },
+        externalResult: { select: { student: { select: { userId: true } }, test: { select: { essayPublishedAt: true } } } },
       },
     });
     if (!v) throw new NotFoundException("Ovozli izoh topilmadi");
     let owner = v.essay?.userId;
-    // Offline test: o'quvchi faqat test e'lon qilingach eshitadi
-    if (v.externalResult?.test.publishedAt) owner = v.externalResult.student?.userId;
+    // Offline test: o'quvchi faqat yozma ish natijasi yuborilgach eshitadi
+    if (v.externalResult?.test.essayPublishedAt) owner = v.externalResult.student?.userId;
     if (!owner && v.attemptId) owner = (await this.prisma.attempt.findUnique({ where: { id: v.attemptId }, select: { userId: true } }))?.userId;
     // Tasdiqlangan ota-ona ham farzandiga yozilgan izohni eshitadi
     const parent =
