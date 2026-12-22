@@ -78,7 +78,7 @@ describe("O'quvchi faolligi va o'qishni boshlagan sana (e2e)", () => {
     expect((await req("PATCH", `/admin/students/${studentId}`, { firstName: `${TAG} Yangi` })).json().startedOn).toBe("2026-10-05");
 
     const next = (await req("GET", `/admin/offline-payments/student/${studentId}`)).json();
-    expect(next).toMatchObject({ startedOn: "2026-10-05", nextPeriodStart: "2026-10-05", coveredUntil: null });
+    expect(next).toMatchObject({ today: tashkentToday(), startedOn: "2026-10-05", nextPeriodStart: "2026-10-05", coveredUntil: null });
 
     const ledger = (await req("GET", `/admin/offline-payments?groupId=${groupId}`)).json();
     expect(ledger.rows.find((r: { studentId: string }) => r.studentId === studentId)).toMatchObject({ startedOn: "2026-10-05", nextPeriodStart: "2026-10-05" });

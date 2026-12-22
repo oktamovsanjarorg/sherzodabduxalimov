@@ -284,3 +284,15 @@ for (const size of APP_SIZES) {
     }
   });
 }
+
+test("bepul esse ishlatilgan: yangi esse o'rniga keyingi qadam, to'g'ridan-to'g'ri havolada ham", async ({ page }) => {
+  await mockEssays(page, { list: [summary(essay({ id: "e1" }))], config: { trialUsed: true, aiTrialUsed: true } });
+  await signUpStudent(page, "Dilnoza", "/esse");
+  const card = page.getByTestId("essay-trial-used");
+  await expect(card).toBeVisible();
+  await expect(page.getByRole("button", { name: "Yangi esse" })).toHaveCount(0);
+  await expect(page.getByText(/bepul AI tekshiruv/)).toHaveCount(0);
+  await shot(page, "trial", "esse-sinov-ishlatilgan");
+  await card.getByRole("button", { name: "Qadamlarni koʻrish" }).click();
+  await expect.poll(() => path(page)).toBe("/");
+});

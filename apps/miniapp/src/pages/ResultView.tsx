@@ -8,7 +8,7 @@ import { useNavigate } from "react-router-dom";
 import { FullPage } from "../components/FullPage";
 import { VoiceNote } from "../components/VoiceNote";
 import { MarkedText, MarksLegend } from "../components/Marked";
-import { api } from "../lib/api";
+import { api, ApiError } from "../lib/api";
 import { formatClock, useBackButton } from "../lib/hooks";
 
 export function ResultView({ result }: { result: AttemptResult }) {
@@ -35,12 +35,19 @@ export function ResultView({ result }: { result: AttemptResult }) {
           <button className="btn-ghost w-auto shrink-0 px-5" onClick={() => navigate(-1)}>
             Orqaga
           </button>
-          <button className="btn-primary" disabled={retry.isPending} onClick={() => retry.mutate()}>
-            <RotateCcw size={18} /> Qayta topshirish
-          </button>
+          {result.canRetake && (
+            <button className="btn-primary" disabled={retry.isPending} onClick={() => retry.mutate()}>
+              <RotateCcw size={18} /> Qayta topshirish
+            </button>
+          )}
         </div>
       }
     >
+      {retry.isError && (
+        <p role="alert" className="mb-3 rounded-xl bg-danger/10 px-3 py-2 text-sm font-semibold text-danger">
+          {retry.error instanceof ApiError ? retry.error.message : "Internetni tekshirib, qayta urinib koʻring."}
+        </p>
+      )}
       <div className="card flex flex-col items-center py-6 text-center">
         {m ? (
           <>

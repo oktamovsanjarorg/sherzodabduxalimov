@@ -12,6 +12,8 @@ export const CONFIG: EssayConfig = {
   teacherPriceUzs: 25000,
   card: { number: "8600123456784417", holder: "Sh. Abduxalimov", note: null },
   staffPreview: false,
+  trialUsed: false,
+  aiTrialUsed: false,
 };
 
 export const bandsOf = (scores: number[]) => ESSAY_RUBRIC.map((c, i) => ({ key: c.key, label: c.label, group: c.group, score: scores[i] ?? 0, max: c.max }));

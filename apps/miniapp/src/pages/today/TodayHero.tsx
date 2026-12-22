@@ -13,7 +13,7 @@ const Title = ({ children }: { children: ReactNode }) => <p className="font-ds-s
 
 /** Bugun yana nechta bepul AI tekshiruv borligi; AI oʻchiq boʻlsa hech narsa */
 function aiLeftText(essay: MyToday["essay"]): string | null {
-  if (essay.aiLeft === null) return null;
+  if (essay.aiLeft === null || essay.trialUsed) return null;
   if (essay.aiLeft === 0) return `Bugungi bepul tekshiruvlar tugadi. Ertaga yana ${essay.aiDailyLimit} ta boʻladi`;
   return essay.sentToday ? `Bugun yana ${essay.aiLeft} ta bepul tekshiruv bor` : `Bugun ${essay.aiLeft} ta bepul tekshiruv bor`;
 }
@@ -56,7 +56,7 @@ export function TodayHero({ today, user }: { today: MyToday; user: Me }) {
         <Button full onClick={go(R.essay(main.essayId))}>
           Natijani ochish
         </Button>
-        {essay.aiLeft !== 0 && (
+        {essay.aiLeft !== 0 && !essay.trialUsed && (
           <Button full variant="sec" onClick={go(R.essayNew)}>
             Yana esse yuborish
           </Button>
@@ -67,7 +67,7 @@ export function TodayHero({ today, user }: { today: MyToday; user: Me }) {
   }
   // Cheklangan rejim (yangi oʻquvchi): bitta bepul tekshiruv
   if (user.trial.limited) {
-    const used = user.trial.used.includes("ESSAY");
+    const used = essay.trialUsed;
     return (
       <Hero data-testid="today-hero" data-kind="TRIAL">
         <Sub>{used ? "Bepul tekshiruvingizni ishlatdingiz" : "Bitta bepul tekshiruvingiz bor"}</Sub>

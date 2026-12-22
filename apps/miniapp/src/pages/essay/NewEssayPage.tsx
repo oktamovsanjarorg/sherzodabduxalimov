@@ -8,6 +8,7 @@ import { api } from "../../lib/api";
 import { R } from "../../lib/routes";
 import { haptic } from "../../lib/telegram";
 import { ModeStep, SheetsStep, TopicStep } from "./NewEssaySteps";
+import { TrialUsed } from "./TrialUsed";
 import { useNewEssay } from "./useNewEssay";
 
 const TITLE = ["Esse mavzusi", "Varaqlar", "Kim tekshirsin?"] as const;
@@ -31,6 +32,13 @@ export function NewEssayPage() {
     setOpenCamera(camera);
     setStep(s);
   };
+
+  if (e.cfg?.aiTrialUsed)
+    return (
+      <InnerPage back={() => navigate(R.essays)} backLabel="Esse" testId="essay-new">
+        <TrialUsed />
+      </InnerPage>
+    );
 
   const foot =
     step === 1 ? (

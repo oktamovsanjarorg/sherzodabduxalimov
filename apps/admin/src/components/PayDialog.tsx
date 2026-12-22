@@ -1,14 +1,4 @@
-import {
-  daysBetween,
-  defaultPeriodEnd,
-  formatSum,
-  PAY_GRACE_DAYS,
-  periodEndFor,
-  periodMonths,
-  periodStartInMonth,
-  shortDate,
-  tashkentToday,
-} from "@onatili/shared";
+import { daysBetween, defaultPeriodEnd, formatSum, PAY_GRACE_DAYS, periodEndFor, periodMonths, periodStartInMonth, shortDate } from "@onatili/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { useState } from "react";
@@ -41,7 +31,8 @@ type NextInfo = Awaited<ReturnType<typeof api.offlineNextPeriod>>;
 
 function Form({ studentId, info, month, onClose, onDone }: { studentId: string; info: NextInfo; month?: string; onClose: () => void; onDone: () => void }) {
   const toast = useToast();
-  const today = tashkentToday();
+  // Kompyuter soati oldinda bo'lsa, server «kelajakdagi sana» deb rad etardi (2026-12-19): sana serverdan
+  const today = info.today;
   const fee = info.feeUzs ?? 0;
   const [amount, setAmount] = useState(fee ? String(fee) : "");
   const [note, setNote] = useState("Naqd");

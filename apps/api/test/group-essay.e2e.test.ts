@@ -1,10 +1,11 @@
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { PrismaClient } from "@onatili/db";
+import { NO_ESSAY_ERROR } from "@onatili/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp, login, parentTgId } from "./helpers";
 
 const prisma = new PrismaClient();
-const TG = { group: 900001001, online: 900001002, closed: 900001003 };
+const TG = { group: 900001001, online: 900001002, closed: 900001003, unread: 900001004 };
 const ALL = [...Object.values(TG).map(BigInt), ...Object.values(TG).map(parentTgId)];
 const GROUP = "E2E esse guruhi";
 const TEXT = "Kitob insonning eng yaqin do'sti hisoblanadi. ".repeat(20);
@@ -45,7 +46,7 @@ describe("Guruh o'quvchisi: to'lov kechiksa ham kuniga 1 ta AI esse (e2e)", () =
     await prisma.studentProfile.update({ where: { userId: s.userId }, data: { groupId: g.id } });
     // Kecha ham yozgan (sinov allaqachon ishlatilgan bo'lsa ham) — bugun yana 1 ta mumkin
     await prisma.trialUse.create({ data: { userId: s.userId, kind: "ESSAY" } });
-    expect(await config(s.headers)).toMatchObject({ aiDailyLimit: 1, aiUsedToday: 0 });
+    expect(await config(s.headers)).toMatchObject({ aiDailyLimit: 1, aiUsedToday: 0, aiTrialUsed: false, trialUsed: true });
     expect((await post(s.headers, "Birinchi")).statusCode).toBe(201);
     const second = await post(s.headers, "Ikkinchi");
     expect(second.statusCode).toBe(409);
@@ -54,9 +55,23 @@ describe("Guruh o'quvchisi: to'lov kechiksa ham kuniga 1 ta AI esse (e2e)", () =
 
   it("online (guruhsiz), to'lovsiz o'quvchi: avvalgidek bir martalik sinov", async () => {
     const s = await login(app, TG.online, "Onlayn", undefined, { paid: false });
-    expect((await config(s.headers)).aiDailyLimit).toBe(2);
+    expect(await config(s.headers)).toMatchObject({ aiDailyLimit: 2, aiTrialUsed: false, trialUsed: false });
     expect((await post(s.headers, "Birinchi")).statusCode).toBe(201);
+    // Ilova buni oldindan biladi: yo'q bepul tekshiruvni va'da qilmaydi
+    expect(await config(s.headers)).toMatchObject({ aiTrialUsed: true, trialUsed: true });
+    const today = await app.inject({ method: "GET", url: "/api/me/today", headers: s.headers });
+    expect(today.json().essay.trialUsed).toBe(true);
     expect((await post(s.headers, "Ikkinchi")).statusCode).toBe(403);
+  });
+
+  it("yagona urinishda varaqdan matn topilmagan bo'lsa, sinov qaytadi; tekshirilgach yana yopiladi", async () => {
+    const s = await login(app, TG.unread, "Xira", undefined, { paid: false });
+    const first = (await post(s.headers, "Birinchi")).json();
+    await prisma.essay.update({ where: { id: first.id }, data: { status: "AI_FAILED", error: NO_ESSAY_ERROR } });
+    expect(await config(s.headers)).toMatchObject({ aiTrialUsed: false, trialUsed: false });
+    expect((await post(s.headers, "Ikkinchi")).statusCode).toBe(201);
+    expect((await config(s.headers)).aiTrialUsed).toBe(true);
+    expect((await post(s.headers, "Uchinchi")).statusCode).toBe(403);
   });
 
   it("ustoz «yopiq» qilgan guruh o'quvchisiga imtiyoz yo'q", async () => {
