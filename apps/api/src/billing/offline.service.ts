@@ -251,6 +251,8 @@ export class OfflineBillingService {
       startedOn: cov.startedOn,
       feeUzs: fee,
       hasGroup: !!s.group,
+      // Ustoz kompyuterining soati noto'g'ri bo'lishi mumkin: «bugun»ni server aytadi
+      today: tashkentToday(),
     };
   }
 

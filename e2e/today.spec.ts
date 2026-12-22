@@ -41,7 +41,7 @@ const BASE: MyToday = {
   date: TODAY,
   group: { name: "Du-Chor-Ju 14:00", schedule: "Du-Chor-Ju 14:00" },
   main: { kind: "WRITE_ESSAY" },
-  essay: { sentToday: 0, aiLeft: 2, aiDailyLimit: 2 },
+  essay: { sentToday: 0, aiLeft: 2, aiDailyLimit: 2, trialUsed: false },
   lastLesson: { date: "2026-12-17", status: "PRESENT", grade: 5, note: null },
   results: [AI_ESSAY, TEST],
   payment: { state: "PAID", level: "none", feeUzs: 350000, coveredUntil: "2027-01-04", daysLeft: 17, overdueDays: null },

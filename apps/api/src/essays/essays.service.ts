@@ -32,6 +32,7 @@ import {
   type RoleName,
   type TeacherEssayReviewInput,
   formatScore,
+  NO_ESSAY_ERROR,
 } from "@onatili/shared";
 import { Queue } from "bullmq";
 import { mkdir, rm, writeFile } from "node:fs/promises";
@@ -162,19 +163,37 @@ export class EssaysService implements OnModuleDestroy {
    * AI esse qoidasi: to'liq ochiq — kuniga AI_ESSAY_DAILY_LIMIT; guruhdagi, lekin to'lovi kechikkan — kuniga 1 ta
    * (umrbod sinovsiz); qolgan cheklanganlar (online, guruhsiz) — bir martalik sinov
    */
-  private async aiPolicy(userId: string): Promise<{ limit: number; trial: boolean }> {
-    if (!(await this.access.trialState(userId)).limited) return { limit: AI_ESSAY_DAILY_LIMIT, trial: false };
-    if (await this.access.inOpenGroup(userId)) return { limit: GROUP_AI_ESSAY_DAILY_LIMIT, trial: false };
-    return { limit: AI_ESSAY_DAILY_LIMIT, trial: true };
+  private async aiPolicy(userId: string): Promise<{ limit: number; trial: boolean; limited: boolean }> {
+    if (!(await this.access.trialState(userId)).limited) return { limit: AI_ESSAY_DAILY_LIMIT, trial: false, limited: false };
+    if (await this.access.inOpenGroup(userId)) return { limit: GROUP_AI_ESSAY_DAILY_LIMIT, trial: false, limited: true };
+    return { limit: AI_ESSAY_DAILY_LIMIT, trial: true, limited: true };
+  }
+
+  /** Bir martalik sinov ishlatilganmi. Yagona urinishda varaqdan matn topilmagan boʻlsa, hisoblanmaydi: qayta suratga olish mumkin */
+  private async trialSpent(userId: string): Promise<boolean> {
+    const used = await this.prisma.trialUse.findUnique({ where: { userId_kind: { userId, kind: "ESSAY" } }, select: { kind: true } });
+    if (!used) return false;
+    const own = { userId, enteredById: null };
+    const [all, unread] = await Promise.all([
+      this.prisma.essay.count({ where: own }),
+      this.prisma.essay.count({ where: { ...own, status: "AI_FAILED", error: NO_ESSAY_ERROR } }),
+    ]);
+    return all === 0 || all > unread;
+  }
+
+  private async useEssayTrial(userId: string) {
+    if (!(await this.trialSpent(userId))) await this.prisma.trialUse.deleteMany({ where: { userId, kind: "ESSAY" } });
+    await this.access.useTrial(userId, "ESSAY");
   }
 
   async config(userId: string): Promise<EssayConfig> {
-    const [used, price, card, me, policy] = await Promise.all([
+    const [used, price, card, me, policy, spent] = await Promise.all([
       this.aiUsedToday(userId),
       this.teacherPrice(),
       this.billing.card(),
       this.prisma.user.findUnique({ where: { id: userId }, select: { role: true } }),
       this.aiPolicy(userId),
+      this.trialSpent(userId),
     ]);
     const staff = !!me && STAFF_ROLES.includes(me.role);
     return {
@@ -185,6 +204,8 @@ export class EssaysService implements OnModuleDestroy {
       teacherPriceUzs: price && card ? price : null,
       card,
       staffPreview: staff,
+      trialUsed: policy.limited && spent,
+      aiTrialUsed: policy.trial && spent,
     };
   }
 
@@ -204,7 +225,7 @@ export class EssaysService implements OnModuleDestroy {
       await this.assertAiLimit(userId, policy.limit);
       if (!d.text && !this.aiPhotoEnabled) throw new ConflictException("AI hozircha faqat yozilgan matnni tekshira oladi");
       if (!d.text) await this.assertFewDrafts(userId);
-      if (policy.trial) await this.access.useTrial(userId, "ESSAY");
+      if (policy.trial) await this.useEssayTrial(userId);
       if (!d.text) {
         // Qo'lyozma: avval varoq rasmlari yuklanadi, keyin "finish"
         const e = await this.prisma.essay.create({ data: { userId, mode: "AI", prompt: d.prompt, status: "DRAFT" } });
@@ -219,7 +240,7 @@ export class EssaysService implements OnModuleDestroy {
     const staff = !!author && STAFF_ROLES.includes(author.role);
     if (!staff && (!price || !(await this.billing.card()))) throw new ConflictException("Ustoz tekshiruvi hali yoqilmagan");
     await this.assertFewDrafts(userId);
-    await this.access.useTrial(userId, "ESSAY");
+    await this.useEssayTrial(userId);
     const e = await this.prisma.essay.create({ data: { userId, mode: "TEACHER", prompt: d.prompt, text: d.text, priceUzs: price, status: "DRAFT" } });
     return this.detail(userId, e.id);
   }

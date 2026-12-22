@@ -218,6 +218,8 @@ export const api = {
   }) => request<{ ok: true; lateDays: number }>("/admin/offline-payments", json("PUT", d)),
   offlineNextPeriod: (studentId: string) =>
     request<{
+      /** Server bo'yicha bugun (Toshkent) */
+      today: string;
       name: string;
       approvedParents: number;
       coveredUntil: string | null;

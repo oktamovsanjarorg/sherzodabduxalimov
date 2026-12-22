@@ -54,7 +54,12 @@ export class TodayService {
       date,
       group: sp?.group?.isActive ? { name: sp.group.name, schedule: sp.group.schedule } : null,
       main: this.main(own, results, sentToday),
-      essay: { sentToday: sentToday.length, aiLeft: cfg.aiEnabled ? Math.max(0, cfg.aiDailyLimit - cfg.aiUsedToday) : null, aiDailyLimit: cfg.aiDailyLimit },
+      essay: {
+        sentToday: sentToday.length,
+        aiLeft: cfg.aiEnabled ? Math.max(0, cfg.aiDailyLimit - cfg.aiUsedToday) : null,
+        aiDailyLimit: cfg.aiDailyLimit,
+        trialUsed: cfg.aiTrialUsed,
+      },
       lastLesson,
       results: results.slice(0, RESULTS),
       payment,

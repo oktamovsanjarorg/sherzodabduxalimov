@@ -9,19 +9,28 @@ import { R } from "../../lib/routes";
 import { hapticResult } from "../../lib/telegram";
 
 export const MIN_WORDS = 30;
+const TRIAL_USED = "Bepul esse ishlatilgan. Yana yuborish uchun «Bugun» sahifasidagi qadamlarni bajaring";
 export const wordCount = (t: string) => (t.trim().match(/\S+/g) ?? []).length;
 
 /** Qaysi tekshiruv tanlanishi mumkin va nega mumkin emas (3-qadam kartalarida yoziladi) */
 export function modeOptions(c: EssayConfig | undefined, typed: boolean) {
   const left = c ? c.aiDailyLimit - c.aiUsedToday : 0;
-  const ai = !c?.aiEnabled
-    ? "Hozircha oʻchiq"
-    : left <= 0
-      ? "Bugungi limit tugadi"
-      : !typed && !c.aiPhotoEnabled
-        ? "Hozircha faqat yozilgan matnni tekshiradi"
+  const ai = c?.aiTrialUsed
+    ? TRIAL_USED
+    : !c?.aiEnabled
+      ? "Hozircha oʻchiq"
+      : left <= 0
+        ? "Bugungi limit tugadi"
+        : !typed && !c.aiPhotoEnabled
+          ? "Hozircha faqat yozilgan matnni tekshiradi"
+          : null;
+  const teacher = c?.trialUsed
+    ? TRIAL_USED
+    : typed
+      ? "Ustoz qoʻlyozmani tekshiradi: varaq rasmi kerak"
+      : !c?.teacherPriceUzs && !c?.staffPreview
+        ? "Tez orada"
         : null;
-  const teacher = typed ? "Ustoz qoʻlyozmani tekshiradi: varaq rasmi kerak" : !c?.teacherPriceUzs && !c?.staffPreview ? "Tez orada" : null;
   return { left, aiOff: ai, teacherOff: teacher };
 }
 
@@ -32,7 +41,8 @@ export function modeOptions(c: EssayConfig | undefined, typed: boolean) {
 export function useNewEssay(initial: { prompt?: string; mode?: EssayModeName }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const cfg = useQuery({ queryKey: ["essay-config"], queryFn: api.essayConfig });
+  // Faqat ochilganda olinadi: qoralama yaratilgach sinov «ishlatilgan» bo'ladi, internet qaytganda yangilansa sahifa yopilib qolardi
+  const cfg = useQuery({ queryKey: ["essay-config"], queryFn: api.essayConfig, refetchOnWindowFocus: false, refetchOnReconnect: false });
   const [prompt, setPrompt] = useState(initial.prompt ?? "");
   const [typed, setTyped] = useState(false);
   const [text, setText] = useState("");

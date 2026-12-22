@@ -58,15 +58,20 @@ export class AttemptsService {
     return summaries.map((t, i) => ({ ...t, isDraft: !tests[i].isPublished }));
   }
 
+  /** Yashirin kursdagi mavzu testi o'quvchiga ochilmaydi (ro'yxatda ham chiqmaydi). Xodim qoralamani ham ochadi */
+  private openTest(user: JwtUser, testId: string): Prisma.TestWhereInput {
+    if (this.access.isStaff(user.role)) return { id: testId };
+    return { id: testId, isPublished: true, OR: [{ type: "MOCK" }, { topic: { course: { isPublished: true } } }] };
+  }
+
+  private async result(user: JwtUser, a: AttemptFull): Promise<AttemptResult> {
+    const [voices, open] = await Promise.all([this.voices(a.id), this.prisma.test.count({ where: this.openTest(user, a.testId) })]);
+    return this.toResult(a, voices, open > 0);
+  }
+
   /** Testni boshlaydi. Tugallanmagan urinish bo'lsa, o'shani davom ettiradi. */
   async start(user: JwtUser, testId: string): Promise<AttemptState> {
-    const test = await this.prisma.test.findFirst({
-      // Yashirin kursdagi mavzu testi o'quvchiga ochilmaydi (ro'yxatda ham chiqmaydi)
-      where: {
-        id: testId,
-        ...(this.access.isStaff(user.role) ? {} : { isPublished: true, OR: [{ type: "MOCK" }, { topic: { course: { isPublished: true } } }] }),
-      },
-    });
+    const test = await this.prisma.test.findFirst({ where: this.openTest(user, testId) });
     if (!test) throw new NotFoundException("Test topilmadi");
     this.access.assertAccess(test.isFree, await this.access.canAccessPaid(user));
 
@@ -96,7 +101,7 @@ export class AttemptsService {
     let a = await this.load(user, attemptId);
     // «Ko'rish rejimi»: muddati o'tgan urinishni yakunlash (baho yozish) ham yozuv, shuning uchun o'tkazib yuboriladi
     if (!user.imp && a.status === "IN_PROGRESS" && (await this.expireIfNeeded(a))) a = await this.load(user, attemptId);
-    return a.status === "IN_PROGRESS" ? this.toState(a) : this.toResult(a, await this.voices(a.id));
+    return a.status === "IN_PROGRESS" ? this.toState(a) : this.result(user, a);
   }
 
   async saveAnswer(user: JwtUser, attemptId: string, questionId: string, body: SaveAnswerBody) {
@@ -137,7 +142,7 @@ export class AttemptsService {
       await this.finalize(a, late ? "EXPIRED" : "SUBMITTED");
     }
     const done = await this.load(user, attemptId);
-    return this.toResult(done, await this.voices(done.id));
+    return this.result(user, done);
   }
 
   // ------------------------------------------------------------------
@@ -261,7 +266,7 @@ export class AttemptsService {
     return new Map(rows.map((v) => [v.questionId!, toVoiceView(v)]));
   }
 
-  private toResult(a: AttemptFull, voices: Map<string, ReturnType<typeof toVoiceView>> = new Map()): AttemptResult {
+  private toResult(a: AttemptFull, voices: Map<string, ReturnType<typeof toVoiceView>>, canRetake: boolean): AttemptResult {
     const answers = new Map(a.answers.map((x) => [x.questionId, x]));
     const questions = this.questions(a.test, a.id).map((q) => {
       const given = answers.get(q.id);
@@ -298,6 +303,7 @@ export class AttemptsService {
       id: a.id,
       testId: a.testId,
       testTitle: a.test.title,
+      canRetake,
       status: a.status as "SUBMITTED" | "EXPIRED",
       score,
       maxScore,

@@ -13,5 +13,7 @@ allowBuilds:
 overrides:
   # @nestjs/platform-fastify o'z fastify nusxasini olib keladi: xavfsizlik yamoqlari bor versiyaga majburlaymiz
   fastify: ^5.12.8
+  # GHSA-rfgr-cjwv-66j6 (ReDoS)
+  semver@^7: ^7.8.6
 # Yangi chiqqan paket versiyasi 3 kun o'tmaguncha o'rnatilmaydi (supply-chain hujumlaridan himoya)
 minimumReleaseAge: 4320

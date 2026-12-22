@@ -119,6 +119,19 @@ describe("Kirish darajalari (e2e)", () => {
     expect(me.trial.used.sort()).toEqual(["LESSON", "MOCK", "TOPIC_TEST"]);
   });
 
+  it("test yopilgach natijada qayta topshirish taklif qilinmaydi", async () => {
+    const s = await login(app, TG.fresh, "Yangi", undefined, { withParent: false });
+    const id = (await start("m1", s.headers)).json().id;
+    expect((await req("POST", `/attempts/${id}/submit`, s.headers)).json().canRetake).toBe(true);
+    await prisma.test.update({ where: { id: `${P}-m1` }, data: { isPublished: false } });
+    try {
+      expect((await req("GET", `/attempts/${id}`, s.headers)).json().canRetake).toBe(false);
+      expect((await start("m1", s.headers)).statusCode).toBe(404);
+    } finally {
+      await prisma.test.update({ where: { id: `${P}-m1` }, data: { isPublished: true } });
+    }
+  });
+
   it("esse ham bir marta", async () => {
     const s = await login(app, TG.fresh, "Yangi", undefined, { withParent: false });
     const access = app.get(AccessService);

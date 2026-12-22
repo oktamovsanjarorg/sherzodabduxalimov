@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../../lib/api";
 import { R } from "../../lib/routes";
 import { haptic } from "../../lib/telegram";
+import { TrialUsed } from "./TrialUsed";
 import { averageBands, emptyBands } from "./trend";
 
 /** Qatorning oʻng tomoni: ball (siyoh yoki qalam) yoki holat belgisi */
@@ -107,7 +108,8 @@ export function EssaysPage() {
     refetchInterval: (q) => (q.state.data?.some((e) => e.status === "AI_CHECKING") ? 5000 : false),
   });
   const cfg = useQuery({ queryKey: ["essay-config"], queryFn: api.essayConfig });
-  const left = cfg.data?.aiEnabled ? cfg.data.aiDailyLimit - cfg.data.aiUsedToday : 0;
+  const blocked = !!cfg.data?.aiTrialUsed;
+  const left = cfg.data?.aiEnabled && !blocked ? cfg.data.aiDailyLimit - cfg.data.aiUsedToday : 0;
   const empty = list.data?.length === 0;
   const send = () => {
     haptic();
@@ -130,9 +132,13 @@ export function EssaysPage() {
       {list.data && !empty && (
         <div className="grid items-start gap-3 lg:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-3">
-            <Button full onClick={send}>
-              <Camera size={20} aria-hidden="true" /> Yangi esse
-            </Button>
+            {blocked ? (
+              <TrialUsed />
+            ) : (
+              <Button full onClick={send}>
+                <Camera size={20} aria-hidden="true" /> Yangi esse
+              </Button>
+            )}
             <TrendCard list={list.data} />
           </div>
           <Card flush data-testid="essay-list">

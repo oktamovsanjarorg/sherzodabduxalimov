@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { formatServerError } from "../src/common/error-log.filter";
+import { BadRequestException } from "@nestjs/common";
+import { formatBadRequest, formatServerError } from "../src/common/error-log.filter";
 import { isRecordGone } from "../src/common/record-gone";
 
 describe("500 xato logi", () => {
@@ -13,6 +14,16 @@ describe("500 xato logi", () => {
   });
   it("kirmagan foydalanuvchi va Error bo'lmagan xato", () => {
     expect(formatServerError({ method: "GET", url: "/api/x" }, "yomon")).toBe("[500] GET /api/x user=- yomon");
+  });
+});
+
+describe("400 logi", () => {
+  it("yo'l, maydon va sabab; query va telefon raqami yo'q", () => {
+    const e = new BadRequestException({ message: "Raqam 998901234567 notoʻgʻri", field: "phone" });
+    expect(formatBadRequest({ method: "PUT", url: "/api/x?phone=998901234567", user: { sub: "u1" } }, e)).toBe(
+      "[400] PUT /api/x user=u1 field=phone Raqam *** notoʻgʻri",
+    );
+    expect(formatBadRequest(undefined, new BadRequestException("Kelajak"))).toBe("[400] ? - user=- field=- Kelajak");
   });
 });
 

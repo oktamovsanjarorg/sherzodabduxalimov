@@ -151,6 +151,8 @@ export interface MyToday {
     /** Bugun yana nechta bepul AI tekshiruv; AI o'chiq bo'lsa null */
     aiLeft: number | null;
     aiDailyLimit: number;
+    /** Bir martalik sinov ishlatilgan: yangi esse yuborib boʻlmaydi */
+    trialUsed: boolean;
   };
   /** Oxirgi dars: keldi, baho, izoh. Guruhsiz o'quvchida null */
   lastLesson: { date: string; status: AttendanceStatusName; grade: number | null; note: string | null } | null;

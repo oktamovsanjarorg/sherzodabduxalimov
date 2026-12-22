@@ -149,6 +149,8 @@ export interface AttemptResult {
   totalCount: number;
   startedAt: string;
   finishedAt: string;
+  /** Test hozir ochiq: qayta topshirish mumkin */
+  canRetake: boolean;
   questions: ResultQuestion[];
 }
 
