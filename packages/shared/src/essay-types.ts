@@ -281,9 +281,7 @@ export interface EssayConfig {
   card: BillingCard | null;
   /** Xodim sinab ko'rmoqda: ustoz tekshiruvi to'lovsiz */
   staffPreview: boolean;
-  /** Cheklangan rejimdagi bir martalik esse ishlatilgan: ustozga yangi esse yuborib boʻlmaydi */
-  trialUsed: boolean;
-  /** Xuddi shu, AI uchun. Guruh oʻquvchisida doim false: unga kuniga 1 ta AI tekshiruv bor */
+  /** Bir martalik bepul AI tekshiruv ishlatilgan (pullik ustoz tekshiruvi ochiq qoladi). Guruh oʻquvchisida doim false: unga kuniga 1 ta */
   aiTrialUsed: boolean;
 }
 

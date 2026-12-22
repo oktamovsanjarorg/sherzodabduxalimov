@@ -286,7 +286,7 @@ for (const size of APP_SIZES) {
 }
 
 test("bepul esse ishlatilgan: yangi esse o'rniga keyingi qadam, to'g'ridan-to'g'ri havolada ham", async ({ page }) => {
-  await mockEssays(page, { list: [summary(essay({ id: "e1" }))], config: { trialUsed: true, aiTrialUsed: true } });
+  await mockEssays(page, { list: [summary(essay({ id: "e1" }))], config: { aiTrialUsed: true, teacherPriceUzs: null } });
   await signUpStudent(page, "Dilnoza", "/esse");
   const card = page.getByTestId("essay-trial-used");
   await expect(card).toBeVisible();
@@ -295,4 +295,17 @@ test("bepul esse ishlatilgan: yangi esse o'rniga keyingi qadam, to'g'ridan-to'g'
   await shot(page, "trial", "esse-sinov-ishlatilgan");
   await card.getByRole("button", { name: "Qadamlarni koʻrish" }).click();
   await expect.poll(() => path(page)).toBe("/");
+});
+
+test("bepul esse ishlatilgan, ustoz tekshiruvi yoqilgan: pullik yuborish ochiq, matn yozish yo'q", async ({ page }) => {
+  await mockEssays(page, { list: [summary(essay({ id: "e1" }))], config: { aiTrialUsed: true } });
+  await signUpStudent(page, "Dilnoza", "/esse");
+  const card = page.getByTestId("essay-trial-used");
+  await expect(card.getByRole("button", { name: "Qadamlarni koʻrish" })).toBeVisible();
+  await shot(page, "trial", "esse-sinov-ustozga");
+  await card.getByRole("button", { name: /^Ustozga yuborish, 25/ }).click();
+  await expect.poll(() => path(page)).toBe("/esse/yangi");
+  await page.getByRole("textbox").fill("Kitob oʻqish foydasi");
+  await expect(page.getByRole("button", { name: "Varaqni suratga olish" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Matnni shu yerda yozish" })).toHaveCount(0);
 });

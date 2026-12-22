@@ -35,8 +35,7 @@ export function EssayPage() {
   });
   const cfg = useQuery({ queryKey: ["essay-config"], queryFn: api.essayConfig });
   const e = q.data;
-  // Sinov ishlatilgan: «Ustozga yuborish» rad etiladi, shuning uchun taklif ham qilinmaydi
-  const teacherPrice = cfg.data?.trialUsed ? null : (cfg.data?.teacherPriceUzs ?? null);
+  const teacherPrice = cfg.data?.teacherPriceUzs ?? null;
   const a = useEssayActions(e, !!teacherPrice || !!cfg.data?.staffPreview);
   // "Juda uzoq" faqat serverdan hozirgina kelgan javob bo'yicha: eski keshdagi AI_CHECKING tekshiruv tugamagan degani emas
   const stuck =

@@ -163,17 +163,17 @@ export class EssaysService implements OnModuleDestroy {
    * AI esse qoidasi: to'liq ochiq — kuniga AI_ESSAY_DAILY_LIMIT; guruhdagi, lekin to'lovi kechikkan — kuniga 1 ta
    * (umrbod sinovsiz); qolgan cheklanganlar (online, guruhsiz) — bir martalik sinov
    */
-  private async aiPolicy(userId: string): Promise<{ limit: number; trial: boolean; limited: boolean }> {
-    if (!(await this.access.trialState(userId)).limited) return { limit: AI_ESSAY_DAILY_LIMIT, trial: false, limited: false };
-    if (await this.access.inOpenGroup(userId)) return { limit: GROUP_AI_ESSAY_DAILY_LIMIT, trial: false, limited: true };
-    return { limit: AI_ESSAY_DAILY_LIMIT, trial: true, limited: true };
+  private async aiPolicy(userId: string): Promise<{ limit: number; trial: boolean }> {
+    if (!(await this.access.trialState(userId)).limited) return { limit: AI_ESSAY_DAILY_LIMIT, trial: false };
+    if (await this.access.inOpenGroup(userId)) return { limit: GROUP_AI_ESSAY_DAILY_LIMIT, trial: false };
+    return { limit: AI_ESSAY_DAILY_LIMIT, trial: true };
   }
 
   /** Bir martalik sinov ishlatilganmi. Yagona urinishda varaqdan matn topilmagan boʻlsa, hisoblanmaydi: qayta suratga olish mumkin */
   private async trialSpent(userId: string): Promise<boolean> {
     const used = await this.prisma.trialUse.findUnique({ where: { userId_kind: { userId, kind: "ESSAY" } }, select: { kind: true } });
     if (!used) return false;
-    const own = { userId, enteredById: null };
+    const own = { userId, mode: "AI" as const, enteredById: null };
     const [all, unread] = await Promise.all([
       this.prisma.essay.count({ where: own }),
       this.prisma.essay.count({ where: { ...own, status: "AI_FAILED", error: NO_ESSAY_ERROR } }),
@@ -181,6 +181,7 @@ export class EssaysService implements OnModuleDestroy {
     return all === 0 || all > unread;
   }
 
+  /** Faqat AI: pullik ustoz tekshiruvi sinovga bog'liq emas */
   private async useEssayTrial(userId: string) {
     if (!(await this.trialSpent(userId))) await this.prisma.trialUse.deleteMany({ where: { userId, kind: "ESSAY" } });
     await this.access.useTrial(userId, "ESSAY");
@@ -204,7 +205,6 @@ export class EssaysService implements OnModuleDestroy {
       teacherPriceUzs: price && card ? price : null,
       card,
       staffPreview: staff,
-      trialUsed: policy.limited && spent,
       aiTrialUsed: policy.trial && spent,
     };
   }
@@ -240,7 +240,6 @@ export class EssaysService implements OnModuleDestroy {
     const staff = !!author && STAFF_ROLES.includes(author.role);
     if (!staff && (!price || !(await this.billing.card()))) throw new ConflictException("Ustoz tekshiruvi hali yoqilmagan");
     await this.assertFewDrafts(userId);
-    await this.useEssayTrial(userId);
     const e = await this.prisma.essay.create({ data: { userId, mode: "TEACHER", prompt: d.prompt, text: d.text, priceUzs: price, status: "DRAFT" } });
     return this.detail(userId, e.id);
   }
@@ -352,8 +351,9 @@ export class EssaysService implements OnModuleDestroy {
     const pending = await this.prisma.payment.count({ where: { essayId: id, status: { in: ["PENDING", "APPROVED"] } } });
     if (!["DRAFT", "AWAITING_PAYMENT", "AI_FAILED"].includes(e.status) || pending) throw new ConflictException("Bu esseni oʻchirib boʻlmaydi");
     await this.prisma.essay.delete({ where: { id } });
-    // Tekshirilmagan esse o'chirildi: cheklangan rejimdagi bir martalik imkoniyat qaytadi
-    await this.prisma.trialUse.deleteMany({ where: { userId, kind: "ESSAY" } });
+    // Yagona AI esse tekshirilmay o'chirildi: bir martalik imkoniyat qaytadi. To'lanmagan ustoz essesini o'chirish uni qaytarmaydi
+    if (e.mode === "AI" && !(await this.prisma.essay.count({ where: { userId, mode: "AI", enteredById: null } })))
+      await this.prisma.trialUse.deleteMany({ where: { userId, kind: "ESSAY" } });
     await rm(join(this.mediaRoot, "essays", id), { recursive: true, force: true });
     return { ok: true };
   }

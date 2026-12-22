@@ -8,6 +8,8 @@ describe("POST /api/client-errors (e2e)", () => {
     app = await createApp();
   });
   afterAll(async () => {
+    // Test juda tez tugaydi: navbatlar Redis'ga ulanib ulgurmay yopilsa «Connection is closed» (2026-12-22 CI yiqildi, deploy to'xtadi)
+    await new Promise((r) => setTimeout(r, 1000));
     await app.close();
   });
 
