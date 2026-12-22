@@ -72,7 +72,7 @@ export function TodayHero({ today, user }: { today: MyToday; user: Me }) {
       <Hero data-testid="today-hero" data-kind="TRIAL">
         <Sub>{used ? "Bepul tekshiruvingizni ishlatdingiz" : "Bitta bepul tekshiruvingiz bor"}</Sub>
         <Title>
-          {used ? "Yana esse yuborish uchun pastdagi qadamlarni bajaring" : "Birinchi essengizni yuboring: 12 band boʻyicha baho va maslahat olasiz"}
+          {used ? "Yana bepul esse yuborish uchun pastdagi qadamlarni bajaring" : "Birinchi essengizni yuboring: 12 band boʻyicha baho va maslahat olasiz"}
         </Title>
         {used ? (
           <Button full onClick={go(R.essays)}>

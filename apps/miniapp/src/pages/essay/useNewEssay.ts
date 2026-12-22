@@ -9,7 +9,7 @@ import { R } from "../../lib/routes";
 import { hapticResult } from "../../lib/telegram";
 
 export const MIN_WORDS = 30;
-const TRIAL_USED = "Bepul esse ishlatilgan. Yana yuborish uchun «Bugun» sahifasidagi qadamlarni bajaring";
+const TRIAL_USED = "Bepul tekshiruv ishlatilgan. Yana ochish qadamlari «Bugun» sahifasida";
 export const wordCount = (t: string) => (t.trim().match(/\S+/g) ?? []).length;
 
 /** Qaysi tekshiruv tanlanishi mumkin va nega mumkin emas (3-qadam kartalarida yoziladi) */
@@ -24,13 +24,7 @@ export function modeOptions(c: EssayConfig | undefined, typed: boolean) {
         : !typed && !c.aiPhotoEnabled
           ? "Hozircha faqat yozilgan matnni tekshiradi"
           : null;
-  const teacher = c?.trialUsed
-    ? TRIAL_USED
-    : typed
-      ? "Ustoz qoʻlyozmani tekshiradi: varaq rasmi kerak"
-      : !c?.teacherPriceUzs && !c?.staffPreview
-        ? "Tez orada"
-        : null;
+  const teacher = typed ? "Ustoz qoʻlyozmani tekshiradi: varaq rasmi kerak" : !c?.teacherPriceUzs && !c?.staffPreview ? "Tez orada" : null;
   return { left, aiOff: ai, teacherOff: teacher };
 }
 

@@ -12,7 +12,6 @@ export const CONFIG: EssayConfig = {
   teacherPriceUzs: 25000,
   card: { number: "8600123456784417", holder: "Sh. Abduxalimov", note: null },
   staffPreview: false,
-  trialUsed: false,
   aiTrialUsed: false,
 };
 

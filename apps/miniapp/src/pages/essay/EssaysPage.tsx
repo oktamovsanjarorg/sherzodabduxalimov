@@ -133,7 +133,7 @@ export function EssaysPage() {
         <div className="grid items-start gap-3 lg:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-3">
             {blocked ? (
-              <TrialUsed />
+              <TrialUsed teacherPrice={cfg.data?.teacherPriceUzs ?? null} />
             ) : (
               <Button full onClick={send}>
                 <Camera size={20} aria-hidden="true" /> Yangi esse

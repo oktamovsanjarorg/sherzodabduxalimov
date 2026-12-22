@@ -33,7 +33,9 @@ export function NewEssayPage() {
     setStep(s);
   };
 
-  if (e.cfg?.aiTrialUsed)
+  // Bepul AI ishlatilgan: faqat ustoz (pullik, varaq rasmi bilan) qoladi, u ham yoqilmagan bo'lsa yo'l yo'q
+  const teacherOnly = !!e.cfg?.aiTrialUsed;
+  if (teacherOnly && e.opt.teacherOff)
     return (
       <InnerPage back={() => navigate(R.essays)} backLabel="Esse" testId="essay-new">
         <TrialUsed />
@@ -46,36 +48,40 @@ export function NewEssayPage() {
         <Button full disabled={!e.topicOk} onClick={() => go(2, !e.typed && e.photos.length === 0)}>
           <Camera size={20} aria-hidden="true" /> Varaqni suratga olish
         </Button>
-        <p className="text-center text-ds-sm text-ds-ink2">
-          Qogʻozga yozmaganmisiz?{" "}
-          <button
-            type="button"
-            className="min-h-ds-tap font-semibold text-ds-brand-ink"
-            disabled={!e.topicOk}
-            onClick={() => {
-              e.setTyped(true);
-              go(2);
-            }}
-          >
-            Matnni shu yerda yozish
-          </button>
-        </p>
+        {!teacherOnly && (
+          <p className="text-center text-ds-sm text-ds-ink2">
+            Qogʻozga yozmaganmisiz?{" "}
+            <button
+              type="button"
+              className="min-h-ds-tap font-semibold text-ds-brand-ink"
+              disabled={!e.topicOk}
+              onClick={() => {
+                e.setTyped(true);
+                go(2);
+              }}
+            >
+              Matnni shu yerda yozish
+            </button>
+          </p>
+        )}
       </>
     ) : step === 2 ? (
       <>
         <Button full disabled={!e.hasSheets || e.preparing} onClick={() => go(3)}>
           Davom etish
         </Button>
-        <button
-          type="button"
-          className="min-h-ds-tap text-center text-ds-sm font-semibold text-ds-brand-ink"
-          onClick={() => {
-            e.setTyped(!e.typed);
-            e.setErr(null);
-          }}
-        >
-          {e.typed ? "Varaqqa yozganman: rasmini yuklayman" : "Yoki matnni telefonda yozaman"}
-        </button>
+        {!teacherOnly && (
+          <button
+            type="button"
+            className="min-h-ds-tap text-center text-ds-sm font-semibold text-ds-brand-ink"
+            onClick={() => {
+              e.setTyped(!e.typed);
+              e.setErr(null);
+            }}
+          >
+            {e.typed ? "Varaqqa yozganman: rasmini yuklayman" : "Yoki matnni telefonda yozaman"}
+          </button>
+        )}
       </>
     ) : (
       <Button full disabled={!e.mode || e.send.isPending} onClick={() => e.send.mutate()}>
