@@ -15,6 +15,7 @@ import { markVoiceFailed, processVoice } from "./voice/voice-runner";
 import { archiveStale } from "./students/inbox-archive";
 import { purgeExpiredTrash } from "./trash/trash.service";
 import { announceReleaseNotes } from "./release/announce-notes";
+import { sendGreeting } from "./greeting/greeting";
 import { readFile, rm } from "node:fs/promises";
 import { resolve } from "node:path";
 import { isRecordGone } from "./common/record-gone";
@@ -172,6 +173,10 @@ const cron = new Worker(
       env.MINIAPP_URL,
     );
     if (r.sent) console.log(`[cron] obuna eslatmalari: ${r.sent} ta yuborildi`);
+    const greeted = await sendGreeting(prisma, (chatId, text, button) => notifyQueue.add("send", { chatId, text, button }), env.MINIAPP_URL).catch(
+      (e: Error) => (console.error("[cron] tabrik:", e.message), false),
+    );
+    if (greeted) console.log("[cron] tabrik xabari yuborildi");
     // T-01: eski varaqlarning kichik nusxasi. Faqat tunda (Toshkent 01–05), har soatda ko'pi bilan 25 ta
     const tashkentHour = (new Date().getUTCHours() + 5) % 24;
     if (tashkentHour >= 1 && tashkentHour < 5) {

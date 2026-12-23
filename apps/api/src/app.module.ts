@@ -31,6 +31,7 @@ import { UsersModule } from "./users/users.module";
 import { ChatModule } from "./chat/chat.module";
 import { FinanceModule } from "./finance/finance.module";
 import { TodayModule } from "./today/today.module";
+import { GreetingModule } from "./greeting/greeting.module";
 
 @Global()
 @Module({})
@@ -76,6 +77,7 @@ export class AppModule {
         ChatModule,
         FinanceModule,
         TodayModule,
+        GreetingModule,
       ],
       controllers: [HealthController, ClientErrorsController],
     };

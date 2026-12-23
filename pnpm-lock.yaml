@@ -233,6 +233,12 @@ importers:
       '@fontsource-variable/manrope':
         specifier: 5.3.0
         version: 5.3.0
+      '@fontsource/bad-script':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/old-standard-tt':
+        specifier: 5.3.1
+        version: 5.3.1
       '@onatili/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -919,6 +925,12 @@ packages:
 
   '@fontsource-variable/manrope@5.3.0':
     resolution: {integrity: sha512-6D5dgokHsWDDMtmXHznKa0hK229NN+1a4BLPmUCLqcO1Pw5EEhWY5RFt0AcXnVRAljFFPfRtLkJePQj6LSsV6g==}
+
+  '@fontsource/bad-script@5.3.1':
+    resolution: {integrity: sha512-JZKMkLSXZDz/13YDwObUh2IYeH52fsk9uAaXkyslY82/ycSGzp7bd2t/UU4sxM7tlXwefV7hdM9M/gqj3CG78g==}
+
+  '@fontsource/old-standard-tt@5.3.1':
+    resolution: {integrity: sha512-8Yo61jl479XLeEOxOMBDKff0v3hw8LcrXwt5NQ9pXcCZmpwv5/cd4sz92s5q5izAjOclJNJ+cxsMGkd0wJLTYQ==}
 
   '@grammyjs/types@5.0.0':
     resolution: {integrity: sha512-iq1Qrq1iPKkB8yAa0qSuIURMZOCuqTY5pWy5gHpCeL1oQ+GPadGhw/cDTVE8waJwuCzacUzuIjRv1sESvk7u7A==}
@@ -4033,6 +4045,10 @@ snapshots:
   '@fontsource-variable/inter@5.2.8': {}
 
   '@fontsource-variable/manrope@5.3.0': {}
+
+  '@fontsource/bad-script@5.3.1': {}
+
+  '@fontsource/old-standard-tt@5.3.1': {}
 
   '@grammyjs/types@5.0.0': {}
 
