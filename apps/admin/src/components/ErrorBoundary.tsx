@@ -3,9 +3,9 @@ import { reportClientError } from "../lib/client-errors";
 
 /**
  * Sahifada kutilmagan xato bo'lsa butun panel bo'sh oq ekranga aylanmasin: xato matni va «Qayta yuklash» chiqadi.
- * resetKey o'zgarsa (boshqa sahifaga o'tilsa) qayta urinadi
+ * resetKey o'zgarsa (boshqa sahifaga o'tilsa) qayta urinadi. fallback berilsa xato ekrani o'rniga shu chiqadi
  */
-export class ErrorBoundary extends Component<{ children: ReactNode; resetKey?: string }, { error: Error | null }> {
+export class ErrorBoundary extends Component<{ children: ReactNode; resetKey?: string; fallback?: ReactNode }, { error: Error | null }> {
   state: { error: Error | null } = { error: null };
 
   static getDerivedStateFromError(error: Error) {
@@ -24,6 +24,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey?: s
   render() {
     const e = this.state.error;
     if (!e) return this.props.children;
+    if (this.props.fallback !== undefined) return this.props.fallback;
     return (
       <div className="mx-auto max-w-lg p-6 text-center">
         <p className="text-lg font-bold">Sahifada xato yuz berdi</p>

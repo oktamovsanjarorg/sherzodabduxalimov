@@ -59,7 +59,9 @@ function Shell({ s }: { s: Session }) {
         </Main>
       </div>
       <TabBar tabs={tabs} />
-      <GreetingGate />
+      <ErrorBoundary fallback={null}>
+        <GreetingGate />
+      </ErrorBoundary>
     </div>
   );
 }

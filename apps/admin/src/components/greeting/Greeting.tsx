@@ -13,6 +13,10 @@ export interface GreetingProps {
   onDone: () => void;
 }
 
+/** Varaqlash tugaguncha (oxirgi betda tilak oʻqilguncha) bosish hisobga olinmaydi: ikki marta tez bosilsa bet oʻtib ketmasin */
+const FLIP_MS = 900;
+const LAST_MS = 1500;
+
 /**
  * Maktab daftari: muqova va toʻrt bet, birma-bir varaqlanadi.
  * Varaqning old va orqa tomoni varaqlash yarmida almashadi (greeting.css): iPhone'da backface-visibility ishonchsiz
@@ -29,6 +33,15 @@ export function Greeting({ students, parents, onLater, onDone }: GreetingProps) 
   ];
   const last = sheets.length - 1;
   const canvas = usePetals(at === last);
+  const busyUntil = useRef(0);
+  const tap = (act: () => void) => () => {
+    if (Date.now() >= busyUntil.current) act();
+  };
+  const go = (n: number) =>
+    tap(() => {
+      busyUntil.current = Date.now() + (n === last ? LAST_MS : FLIP_MS);
+      setAt(n);
+    });
 
   useEffect(() => {
     root.current?.focus({ preventScroll: true });
@@ -48,7 +61,7 @@ export function Greeting({ students, parents, onLater, onDone }: GreetingProps) 
             className={`gr-sheet ${s.cover ? "gr-cover" : "gr-page"} ${i < at ? "gr-off" : ""} ${i === at ? "gr-live" : ""}`}
             style={{ zIndex: i < at ? i + 1 : 10 - i }}
             aria-hidden={i !== at}
-            onClick={i === 0 && at === 0 ? () => setAt(1) : undefined}
+            onClick={i === 0 && at === 0 ? go(1) : undefined}
           >
             <div className="gr-front">{s.front}</div>
             <div className="gr-back">{s.back}</div>
@@ -56,10 +69,10 @@ export function Greeting({ students, parents, onLater, onDone }: GreetingProps) 
         ))}
       </div>
       <div className="gr-nav">
-        <button type="button" className="gr-ghost" onClick={at === 0 ? onLater : () => setAt(at - 1)}>
+        <button type="button" className="gr-ghost" onClick={at === 0 ? tap(onLater) : go(at - 1)}>
           {at === 0 ? "Keyinroq" : "Orqaga"}
         </button>
-        <button type="button" onClick={at === last ? onDone : () => setAt(at + 1)}>
+        <button type="button" onClick={at === last ? tap(onDone) : go(at + 1)}>
           {at === 0 ? "Daftarni ochish" : at === last ? "Panelga oʻtish" : "Keyingi bet"}
         </button>
       </div>

@@ -49,7 +49,8 @@ for (const [name, size] of [
     await book.getByRole("button", { name: "Keyingi bet" }).click();
     await expect(book.getByText("537")).toBeVisible();
     await shot(3, 1200);
-    await book.getByRole("button", { name: "Keyingi bet" }).click();
+    // Ikki marta tez bosish: tilak beti o'tib ketmaydi, daftar «o'qildi» bo'lmaydi
+    await book.getByRole("button", { name: "Keyingi bet" }).dblclick();
     await expect(book.getByText("Toʻyingiz muborak, ustoz!")).toBeVisible();
     await shot(4, 4000);
     expect(seen).toBe(0);
