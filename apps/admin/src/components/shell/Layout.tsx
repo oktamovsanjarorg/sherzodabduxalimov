@@ -12,6 +12,7 @@ import { loadSession, saveSession, type Session } from "../../lib/session";
 import { useTelegramBackButton } from "../../lib/telegram";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { FullscreenButton } from "../FullscreenButton";
+import { GreetingGate } from "../greeting/GreetingGate";
 import { pageTitle, usePanelNav, type PanelLink } from "./nav";
 import { Sidebar } from "./Sidebar";
 
@@ -58,6 +59,7 @@ function Shell({ s }: { s: Session }) {
         </Main>
       </div>
       <TabBar tabs={tabs} />
+      <GreetingGate />
     </div>
   );
 }
