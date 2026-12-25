@@ -1,4 +1,4 @@
-import { formatMoney, incomePartsLine, monthTitle, otherMonthsLine } from "@onatili/shared";
+import { formatMoney, incomePartsLine, leftLine, monthTitle, otherMonthsLine } from "@onatili/shared";
 import { Card, cx, Note, Skeleton } from "@onatili/ui";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
@@ -44,7 +44,7 @@ function IncomeCard({ month, groupId }: { month: string; groupId: string }) {
     queryFn: () => api.monthIncome(month, groupId === ALL_GROUPS ? undefined : groupId),
   });
   if (!q.data) return q.isError ? <Note tone="bad">{errMsg(q.error)}</Note> : <Skeleton className="h-[62px] w-full lg:h-full lg:min-h-[78px]" />;
-  const notes = [incomePartsLine(q.data), otherMonthsLine(q.data)].filter(Boolean);
+  const notes = [incomePartsLine(q.data), leftLine(q.data), otherMonthsLine(q.data)].filter(Boolean);
   return (
     <Card className="!py-3.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 lg:flex-col">

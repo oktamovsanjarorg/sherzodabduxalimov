@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import type { Prisma } from "@onatili/db";
 import { ATTENDANCE_LABELS, daysBetween, monthIncome, monthLabel, periodLabel, placeLabel, type AppMoney, type GroupMoney } from "@onatili/shared";
-import { appMoney, appMoneySelect, groupMoney } from "../billing/month-income";
+import { appMoney, appMoneySelect, groupMoney, groupMoneySelect } from "../billing/month-income";
 import { effective } from "../billing/offline-period";
 import { PrismaService } from "../prisma/prisma.service";
 import { paidSubscription, stateOf } from "../students/student-state";
@@ -35,13 +35,14 @@ function incomeSheet(groups: GroupMoney[], app: AppMoney[]): Sheet {
   const cells = months.map((m) => {
     const i = monthIncome(m, groups, app);
     const other = i.otherMonths.reduce((t, x) => t + x.amountUzs, 0);
-    return [monthLabel(m), i.groupsUzs, i.onlineUzs, i.essaysUzs, i.totalUzs, other];
+    return [monthLabel(m), i.groupsUzs, i.left.amountUzs, i.onlineUzs, i.essaysUzs, i.totalUzs, other];
   });
   return {
     name: "Oylar tushumi",
     columns: [
       { header: "Oy", width: 16 },
       { header: "Guruhlar, shu oy uchun (soʻm)", width: 18 },
+      { header: "Shundan hozir guruhda yoʻq oʻquvchilardan (soʻm)", width: 22 },
       { header: "Online obuna (soʻm)", width: 13 },
       { header: "Esse (soʻm)", width: 13 },
       { header: "Jami (soʻm)", width: 14 },
@@ -101,16 +102,11 @@ export class ExportService {
       this.prisma.offlinePayment.findMany({
         orderBy: [{ month: "desc" }, { createdAt: "desc" }],
         select: {
-          month: true,
-          periodStart: true,
-          periodEnd: true,
-          paidOn: true,
-          amountUzs: true,
+          ...groupMoneySelect,
           note: true,
-          createdAt: true,
           group: { select: { name: true } },
           markedBy: { select: { firstName: true, lastName: true } },
-          student: { select: { user: { select: { firstName: true, lastName: true } } } },
+          student: { select: { group: { select: { isActive: true } }, user: { select: { firstName: true, lastName: true, isBlocked: true } } } },
         },
       }),
       this.prisma.payment.findMany({

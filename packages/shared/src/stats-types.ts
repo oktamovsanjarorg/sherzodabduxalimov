@@ -236,6 +236,6 @@ export interface PaymentInsights {
   /** Oy oxirigacha prognoz: hozirgi tushum + kutilayotgan cheklar + qolgan qarzning odatdagi undirilish ulushi */
   forecast: { endOfMonthUzs: number; basis: string; nextMonthExpectedUzs: number };
   /** Oxirgi 3 oy: kutilgan va shu oy uchun to'langan (offline guruhlar bo'yicha) */
-  history: { month: string; expectedUzs: number; collectedUzs: number }[];
+  history: { month: string; expectedUzs: number; collectedUzs: number; left: MonthIncome["left"] }[];
   debtors: DebtorRow[];
 }

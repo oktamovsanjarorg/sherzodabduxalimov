@@ -4,11 +4,24 @@ import { dateCol, effective, type PayRecord } from "./offline-period";
 
 type Db = Pick<PrismaClient, "offlinePayment" | "payment">;
 
+/** Tushumga kerakli ustunlar. Excel ham shu bilan o'qiydi */
+export const groupMoneySelect = {
+  month: true,
+  periodStart: true,
+  periodEnd: true,
+  paidOn: true,
+  createdAt: true,
+  amountUzs: true,
+  student: { select: { group: { select: { isActive: true } }, user: { select: { isBlocked: true } } } },
+} satisfies Prisma.OfflinePaymentSelect;
+type GroupPayment = PayRecord & { amountUzs: number; student: { group: { isActive: boolean } | null; user: { isBlocked: boolean } } };
+
 /** Bazadagi yozuv -> umumiy hisob (`monthIncome`) kutadigan ko'rinish. Excel ham shu ikkisidan foydalanadi */
-export const groupMoney = (p: PayRecord & { amountUzs: number }): GroupMoney => ({
+export const groupMoney = (p: GroupPayment): GroupMoney => ({
   month: p.month,
   receivedOn: effective(p).paidOn,
   amountUzs: p.amountUzs,
+  studying: !!p.student.group?.isActive && !p.student.user.isBlocked,
 });
 export const appMoneySelect = { createdAt: true, amountUzs: true, planId: true, isGroupFee: true } satisfies Prisma.PaymentSelect;
 export const appMoney = (p: Prisma.PaymentGetPayload<{ select: typeof appMoneySelect }>): AppMoney => ({
@@ -30,7 +43,7 @@ export async function loadIncome(prisma: Db, months: string[], groupId?: string)
         // Shu oylar uchun to'langan yoki shu oylarda olingan (eski yozuvda olingan kun yo'q: kiritilgan kun)
         OR: [{ month: { in: months } }, { paidOn: { gte: dateCol(from), lte: dateCol(to) } }, { paidOn: null, createdAt }],
       },
-      select: { month: true, periodStart: true, periodEnd: true, paidOn: true, createdAt: true, amountUzs: true },
+      select: groupMoneySelect,
     }),
     groupId ? [] : prisma.payment.findMany({ where: { status: "APPROVED", createdAt }, select: appMoneySelect }),
   ]);

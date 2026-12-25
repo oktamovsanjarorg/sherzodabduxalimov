@@ -27,7 +27,6 @@ import { TrashService } from "../trash/trash.service";
 import { dateCol, effective, pickPayment, referenceDate, ymdOf } from "./offline-period";
 import { loadIncome } from "./month-income";
 import { payStateOf, studentFee } from "./offline-state";
-import { finishedSelect, isFinished } from "./finished";
 import { openPromises } from "./promises";
 
 const fullName = (u: { firstName: string; lastName: string | null }) => [u.firstName, u.lastName].filter(Boolean).join(" ");
@@ -40,13 +39,13 @@ const studentSelect = {
   id: true,
   startedOn: true,
   feeUzs: true,
-  user: { select: { firstName: true, lastName: true, username: true, phone: true, telegramId: true } },
+  user: { select: { firstName: true, lastName: true, username: true, phone: true, telegramId: true, isBlocked: true } },
   parents: { where: { status: "APPROVED" as const }, select: { parent: { select: { telegramId: true } } } },
 };
 
 const ledgerSelect = {
   ...studentSelect,
-  ...finishedSelect,
+  groupId: true,
   offlinePayments: { orderBy: { month: "desc" as const }, take: 24, include: { markedBy: { select: { firstName: true, lastName: true } } } },
 };
 type LedgerStudent = Prisma.StudentProfileGetPayload<{ select: typeof ledgerSelect }>;
@@ -81,11 +80,11 @@ export class OfflineBillingService {
     const lessons = await this.lessonRange(students.map((s) => s.id));
     // Va'da bugungi qarzga tegishli: o'tgan oy hisobotida ko'rsatilmaydi
     const promises = month === currentMonth() ? await openPromises(this.prisma, students, tashkentToday()) : new Map<string, PaymentPromise>();
-    const finished = new Set(students.filter(isFinished).map((s) => s.id));
+    const studying = new Set(students.filter((s) => s.groupId === groupId && !s.user.isBlocked).map((s) => s.id));
     const rows = students
       .map((s) => this.ledgerRow(s, month, ref, group.monthlyFeeUzs, lessons.get(s.id), promises.get(s.id)))
-      // Tugatgan o'quvchi faqat to'lagan oyining hisobotida qoladi, qarzdor bo'lib chiqmaydi
-      .filter((r) => r.paid || !finished.has(r.studentId))
+      // Guruhdan chiqqan, tugatgan yoki bloklangan o'quvchi faqat to'lagan oyining hisobotida qoladi, qarzdor bo'lib chiqmaydi
+      .filter((r) => r.paid || studying.has(r.studentId))
       // O'tgan oy hisobotida keyin boshlaganlar ko'rinmaydi
       .filter((r) => r.paid || month === currentMonth() || !r.startedOn || r.startedOn <= ref)
       // Qarzdorlar tepada, ichida eng uzoq muddati o'tgani birinchi

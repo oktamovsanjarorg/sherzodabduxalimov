@@ -6,7 +6,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { defaultMonthlyFee } from "../billing/fee";
 import { referenceDate } from "../billing/offline-period";
 import { loadIncome } from "../billing/month-income";
-import { type PayStudent, payStateOf, payStateSelect } from "../billing/offline-state";
+import { payStateOf, payStateSelect, studyingWhere } from "../billing/offline-state";
 import { stateWhere } from "../students/student-state";
 import { milliyOf, milliySelect } from "../tests/milliy";
 
@@ -201,7 +201,7 @@ export class StatsController {
       attention: attention.slice(0, 15),
       top,
       weeks: await this.weeks(now),
-      income: can(u, "PAYMENTS") ? await this.income(month, inActiveGroup) : null,
+      income: can(u, "PAYMENTS") ? await this.income(month) : null,
     };
   }
 
@@ -266,15 +266,20 @@ export class StatsController {
   }
 
   /** Oxirgi 6 oy tushumi: hamma joydagi bilan bir xil hisob (loadIncome) */
-  private async income(month: string, offline: { student: (PayStudent & { group: { monthlyFeeUzs: number | null } | null }) | null }[]) {
+  private async income(month: string) {
     const months = Array.from({ length: 6 }, (_, i) => shiftMonth(month, i - 5));
     const ref = referenceDate(month);
+    // Kim qarzdor bo'lishi mumkinligi Tahlil bilan bir xil: bloklangan va guruhdan chiqqan kirmaydi
+    const students = await this.prisma.studentProfile.findMany({
+      where: studyingWhere(month),
+      select: { ...payStateSelect, group: { select: { monthlyFeeUzs: true } } },
+    });
     const defaultFee = await defaultMonthlyFee(this.prisma);
     return {
       months: await loadIncome(this.prisma, months),
       // To'lovlar sahifasi bilan bir xil qoida: muhlatdagi, yangi va bepul o'quvchi qarzdor emas
-      offlineDebtors: offline.filter(({ student: s }) => s && payStateOf(s, s.feeUzs, ref).state === "DEBTOR").length,
-      feeMissing: defaultFee ? 0 : offline.filter((s) => !s.student?.group?.monthlyFeeUzs).length,
+      offlineDebtors: students.filter((s) => payStateOf(s, s.feeUzs, ref).state === "DEBTOR").length,
+      feeMissing: defaultFee ? 0 : students.filter((s) => !s.group?.monthlyFeeUzs).length,
     };
   }
 }
