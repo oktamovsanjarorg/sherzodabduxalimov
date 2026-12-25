@@ -16,6 +16,7 @@ import {
   type OfflineLedger,
   type OfflineLedgerRow,
   type OfflinePayState,
+  type PaymentPromise,
 } from "@onatili/shared";
 import { NotifyService } from "../notify/notify.service";
 import { esc } from "../notify/telegram";
@@ -23,6 +24,8 @@ import { PrismaService } from "../prisma/prisma.service";
 import { TrashService } from "../trash/trash.service";
 import { dateCol, effective, pickPayment, referenceDate, ymdOf } from "./offline-period";
 import { payStateOf, receivedSum, studentFee } from "./offline-state";
+import { finishedSelect, isFinished } from "./finished";
+import { openPromises } from "./promises";
 
 const fullName = (u: { firstName: string; lastName: string | null }) => [u.firstName, u.lastName].filter(Boolean).join(" ");
 /** Ro'yxat tartibi: ish talab qiladiganlar tepada */
@@ -38,6 +41,7 @@ const studentSelect = {
 
 const ledgerSelect = {
   ...studentSelect,
+  ...finishedSelect,
   offlinePayments: { orderBy: { month: "desc" as const }, take: 24, include: { markedBy: { select: { firstName: true, lastName: true } } } },
 };
 type LedgerStudent = Prisma.StudentProfileGetPayload<{ select: typeof ledgerSelect }>;
@@ -70,8 +74,13 @@ export class OfflineBillingService {
     });
     const ref = referenceDate(month);
     const lessons = await this.lessonRange(students.map((s) => s.id));
+    // Va'da bugungi qarzga tegishli: o'tgan oy hisobotida ko'rsatilmaydi
+    const promises = month === currentMonth() ? await openPromises(this.prisma, students, tashkentToday()) : new Map<string, PaymentPromise>();
+    const finished = new Set(students.filter(isFinished).map((s) => s.id));
     const rows = students
-      .map((s) => this.ledgerRow(s, month, ref, group.monthlyFeeUzs, lessons.get(s.id)))
+      .map((s) => this.ledgerRow(s, month, ref, group.monthlyFeeUzs, lessons.get(s.id), promises.get(s.id)))
+      // Tugatgan o'quvchi faqat to'lagan oyining hisobotida qoladi, qarzdor bo'lib chiqmaydi
+      .filter((r) => r.paid || !finished.has(r.studentId))
       // O'tgan oy hisobotida keyin boshlaganlar ko'rinmaydi
       .filter((r) => r.paid || month === currentMonth() || !r.startedOn || r.startedOn <= ref)
       // Qarzdorlar tepada, ichida eng uzoq muddati o'tgani birinchi
@@ -99,7 +108,14 @@ export class OfflineBillingService {
     };
   }
 
-  private ledgerRow(s: LedgerStudent, month: string, ref: string, groupFee: number | null, lesson?: { first: string; last: string }): OfflineLedgerRow {
+  private ledgerRow(
+    s: LedgerStudent,
+    month: string,
+    ref: string,
+    groupFee: number | null,
+    lesson?: { first: string; last: string },
+    promise?: PaymentPromise,
+  ): OfflineLedgerRow {
     const p = pickPayment(s.offlinePayments, month);
     const e = p && effective(p);
     const fee = s.feeUzs ?? groupFee;
@@ -134,6 +150,7 @@ export class OfflineBillingService {
       ownFeeUzs: s.feeUzs,
       firstLesson: lesson?.first ?? null,
       lastLesson: lesson?.last ?? null,
+      promise: st.state === "PAID" || st.state === "FREE" ? null : (promise ?? null),
     };
   }
 

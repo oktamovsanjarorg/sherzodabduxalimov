@@ -4,6 +4,7 @@
  */
 import { formatScore, sectionScore, sortAdvice, type Advice, type ExternalRasch, type ExternalSection, type PlatformAdvice } from "@onatili/shared";
 import { Prisma } from "@onatili/db";
+import { finishedSelect, isFinished } from "../billing/finished";
 import type { PrismaService } from "../prisma/prisma.service";
 import { dateDaysAgo, daysAgo, essayFacts, fullName, names, pct, topicAccuracy } from "./facts";
 import { manageAdvice } from "./manage-advice";
@@ -22,7 +23,9 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
       createdAt: true,
       lastAppAt: true,
       botJoinedAt: true,
-      student: { select: { id: true, groupId: true, group: { select: { isActive: true } }, parents: { where: { status: "APPROVED" }, select: { id: true } } } },
+      student: {
+        select: { id: true, ...finishedSelect, group: { select: { isActive: true } }, parents: { where: { status: "APPROVED" }, select: { id: true } } },
+      },
     },
   });
   const total = students.length;
@@ -73,7 +76,8 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
       action: { label: "Oʻquvchilar", to: "/students" },
     });
   const idleOnline = students.filter(
-    (s) => !(s.student?.groupId && s.student.group?.isActive) && s.createdAt < daysAgo(14) && (!s.lastAppAt || s.lastAppAt < daysAgo(14)),
+    (s) =>
+      !(s.student?.groupId && s.student.group?.isActive) && !isFinished(s.student) && s.createdAt < daysAgo(14) && (!s.lastAppAt || s.lastAppAt < daysAgo(14)),
   );
   if (idleOnline.length)
     add({
@@ -93,13 +97,15 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
       status: true,
       groupId: true,
       group: { select: { name: true } },
-      student: { select: { id: true, user: { select: { firstName: true, lastName: true } } } },
+      student: { select: { id: true, ...finishedSelect, user: { select: { firstName: true, lastName: true } } } },
     },
   });
   const came = att.filter((a) => a.status === "PRESENT" || a.status === "LATE").length;
   if (att.length) pulse.push({ label: "Davomat (30 kun)", value: `${pct(came, att.length)}%` });
   const absent = new Map<string, { name: string; n: number }>();
-  for (const a of att) if (a.status === "ABSENT") absent.set(a.student.id, { name: fullName(a.student.user), n: (absent.get(a.student.id)?.n ?? 0) + 1 });
+  for (const a of att)
+    if (a.status === "ABSENT" && !isFinished(a.student))
+      absent.set(a.student.id, { name: fullName(a.student.user), n: (absent.get(a.student.id)?.n ?? 0) + 1 });
   const chronic = [...absent.values()].filter((x) => x.n >= 3).sort((a, b) => b.n - a.n);
   if (chronic.length)
     add({

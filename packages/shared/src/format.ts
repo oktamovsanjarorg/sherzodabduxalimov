@@ -3,7 +3,7 @@
  * brauzer tiliga bog'liq emas (`12/18/2026` chiqmaydi). Vaqt Toshkent bo'yicha (UTC+5, yozgi vaqt yo'q).
  * Ball uchun `formatScore` (billing-types).
  */
-import { addDays, tashkentToday } from "./period";
+import { addDays, daysBetween, tashkentToday } from "./period";
 
 export const MONTHS_UZ = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentyabr", "oktyabr", "noyabr", "dekabr"] as const;
 export const WEEKDAYS_UZ = ["Yakshanba", "Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba"] as const;
@@ -20,6 +20,13 @@ export function formatDay(ymd: string, opts: { today?: string; weekday?: boolean
   const base = `${d}-${MONTHS_UZ[m - 1]}${y === thisYear ? "" : `, ${y}`}`;
   if (!opts.weekday) return base;
   return `${WEEKDAYS_UZ[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${base}`;
+}
+
+/** Gap ichidagi sana: "10-dekabrdan", "28-dekabrda", "10-yanvargacha". Yili faqat uzoq sanada: "2025-yil 3-martdan" */
+export function dayWith(ymd: string, suffix: "dan" | "da" | "gacha" | "", today = tashkentToday()): string {
+  const [y, m, d] = parts(ymd);
+  const far = Math.abs(daysBetween(today, ymd)) > 300 && y !== parts(today)[0];
+  return `${far ? `${y}-yil ` : ""}${d}-${MONTHS_UZ[m - 1]}${suffix}`;
 }
 
 /** "Bugun 14:02", "Kecha 18:20", boshqa kun "16-dekabr, 14:02", boshqa yil "16-dekabr, 2025" */

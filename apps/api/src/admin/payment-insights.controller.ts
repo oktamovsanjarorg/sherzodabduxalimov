@@ -20,6 +20,7 @@ import { CurrentUser, type JwtUser, Perm } from "../auth/decorators";
 import { ENV, type Env } from "../config/env";
 import { PrismaService } from "../prisma/prisma.service";
 import { defaultMonthlyFee, effectiveFee } from "../billing/fee";
+import { endedWithStudy, finishedSelect } from "../billing/finished";
 import { referenceDate } from "../billing/offline-period";
 import { payStateOf, payStateSelect, receivedSum, studentFee } from "../billing/offline-state";
 import { debtOf, offlineTotals } from "./offline-totals";
@@ -197,6 +198,7 @@ Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
       select: {
         id: true,
         userId: true,
+        startsAt: true,
         endsAt: true,
         plan: { select: { name: true, priceUzs: true } },
         user: {
@@ -208,6 +210,7 @@ Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
             student: {
               select: {
                 id: true,
+                ...finishedSelect,
                 parents: {
                   where: { status: "APPROVED" },
                   take: 1,
@@ -220,7 +223,7 @@ Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
       },
       orderBy: { endsAt: "asc" },
     });
-    const dueSubs = subs.filter((s) => !offUserIds.has(s.userId));
+    const dueSubs = subs.filter((s) => !offUserIds.has(s.userId) && !endedWithStudy(s, s.user.student));
     const later = await p.subscription.findMany({
       where: { userId: { in: dueSubs.map((s) => s.userId) }, status: "ACTIVE", endsAt: { gte: to } },
       select: { userId: true, endsAt: true },
