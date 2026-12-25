@@ -22,7 +22,7 @@ const AttendancePage = page(() => import("../pages/results/AttendancePage"), "At
 const SettingsPage = page(() => import("../pages/SettingsPage"), "SettingsPage");
 const ResultsPage = page(() => import("../pages/results/ResultsPage"), "ResultsPage");
 const ExternalResultPage = page(() => import("../pages/ExternalResultPage"), "ExternalResultPage");
-const SubscribePage = page(() => import("../pages/SubscribePage"), "SubscribePage");
+const SubscribePage = page(() => import("../pages/pay/SubscribePage"), "SubscribePage");
 const TopicTestsPage = page(() => import("../pages/TopicTestsPage"), "TopicTestsPage");
 
 /** Oʻquvchi ilovasi: pastki menyuli tablar, ichki sahifalar va eski manzillardan yoʻnaltirish */
