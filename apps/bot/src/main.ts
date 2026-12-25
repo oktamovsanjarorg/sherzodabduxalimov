@@ -98,7 +98,7 @@ bot.command("start", async (ctx) => {
     const reply = await startGroupInvite(payload, fromOf(ctx.from), internal, (e) => redact(e));
     await ctx.reply(reply.text, {
       parse_mode: "HTML",
-      reply_markup: reply.askPhone ? contactKeyboard("📱 Raqamimni ulashish") : reply.openApp ? openAppKeyboard() : undefined,
+      reply_markup: reply.askPhone ? contactKeyboard("📱 Raqamni ulashish") : reply.openApp ? openAppKeyboard() : undefined,
     });
     return;
   }

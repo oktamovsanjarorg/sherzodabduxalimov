@@ -60,9 +60,9 @@ export class ParentsService {
     if (!contact.user_id || BigInt(contact.user_id) !== BigInt(from.id)) return { status: "not_own_contact" as const };
     const user = await this.staff.upsertTelegramUser(from);
     const phone = normPhone(contact.phone_number);
+    const invited = await this.groupInvites.invitedTo(user.id);
     // Ustoz shu raqam bilan qo'lda kiritgan o'quvchi bo'lsa: guruh, davomat, to'lovlar shu hisobga o'tadi.
     // Ota-ona (ulanish so'rovi bor) bo'lsa birlashtirilmaydi: ustoz farzandni ota-onasi raqami bilan kiritgan bo'lishi mumkin
-    const invited = await this.groupInvites.invitedTo(user.id);
     const isParent = (await this.prisma.parentLink.count({ where: { parentId: user.id } })) > 0;
     const merged = isParent ? false : await this.students.claimByPhone(user.id, phone).catch(() => false);
     await this.prisma.user.update({ where: { id: user.id }, data: { phone } });
