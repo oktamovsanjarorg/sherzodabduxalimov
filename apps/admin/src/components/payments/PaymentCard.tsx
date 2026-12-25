@@ -72,6 +72,8 @@ function PaymentCard({ p }: { p: AdminPayment }) {
     qc.invalidateQueries({ queryKey: ["payments"] });
     qc.invalidateQueries({ queryKey: ["subscriptions"] });
     qc.invalidateQueries({ queryKey: ["dashboard"] });
+    qc.invalidateQueries({ queryKey: ["offline-ledger"] });
+    qc.invalidateQueries({ queryKey: ["month-income"] });
   };
   return (
     <div className="card p-4">

@@ -1,4 +1,14 @@
-import { currentMonth, FOLLOW_UP_LABELS, formatSum, monthLabel, type DebtorRow, type PaymentInsights as Insights } from "@onatili/shared";
+import {
+  currentMonth,
+  FOLLOW_UP_LABELS,
+  formatSum,
+  incomePartsLine,
+  monthLabel,
+  monthTitle,
+  otherMonthsLine,
+  type DebtorRow,
+  type PaymentInsights as Insights,
+} from "@onatili/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, BellRing, Bot, Check, ChevronRight, MessageSquare, Phone, Sparkles, TrendingUp, Wallet, X } from "lucide-react";
 import { Fragment, useState, type ReactNode } from "react";
@@ -15,7 +25,7 @@ import { useToast } from "../lib/toast";
 const S1 = "#0d9488"; // tushgan
 const sum = (n: number) => `${formatSum(n)} soʻm`;
 
-/** To'lovlar tahlili: kim to'lashi kerak edi, qancha tushdi, prognoz, kim to'lamayapti va ular bilan ishlash */
+/** To'lovlar tahlili: kim to'lashi kerak edi, shu oy uchun qancha to'landi, prognoz, kim to'lamayapti va ular bilan ishlash */
 export function PaymentInsightsView({ month }: { month: string }) {
   const q = useQuery({ queryKey: ["payment-insights", month], queryFn: () => api.paymentInsights(month) });
   if (q.isPending) return <LogoLoader small className="py-24" />;
@@ -36,9 +46,9 @@ export function PaymentInsightsView({ month }: { month: string }) {
           }
         />
         <Kpi
-          label="Shu oyda qoʻlga tushdi"
+          label={`${monthTitle(d.month)} uchun toʻlangan`}
           value={sum(d.total.collectedUzs)}
-          hint={`Offline ${formatSum(d.offline.receivedUzs)} · obuna ${formatSum(d.online.collectedUzs)} · esse ${formatSum(d.essays.collectedUzs)}`}
+          hint={[incomePartsLine(d.income), otherMonthsLine(d.income)].filter(Boolean).join(". ")}
           strong
         />
         <Kpi
@@ -102,7 +112,10 @@ export function PaymentInsightsView({ month }: { month: string }) {
       </div>
 
       {d.history.some((h) => h.expectedUzs > 0) && (
-        <Card title="Oldingi oylar (offline)" hint="Qancha tushishi kerak edi va qancha tushdi. Taxminiy: hozirgi guruh tarkibi va summasi boʻyicha">
+        <Card
+          title="Oldingi oylar (offline)"
+          hint="Shu oy uchun qancha toʻlanishi kerak edi va qancha toʻlandi. Kerakli summa taxminiy: hozirgi guruh tarkibi va narxi boʻyicha"
+        >
           <ul className="space-y-3">
             {d.history.map((h) => (
               <li key={h.month}>

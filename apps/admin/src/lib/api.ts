@@ -44,6 +44,7 @@ import type {
   AdminEssayLogRow,
   EssayStatsPeriod,
   TeacherEssayReviewInput,
+  MonthIncome,
   OfflineLedger,
   FinishedStudent,
   BillingCard,
@@ -214,6 +215,9 @@ export const api = {
   },
   subscriptions: () => request<AdminSubscriptions>("/admin/subscriptions"),
   offlineLedger: (groupId: string, month: string) => request<OfflineLedger>(`/admin/offline-payments?groupId=${groupId}&month=${month}`),
+  /** Shu oy tushumi; groupId berilsa faqat shu guruhniki */
+  monthIncome: (month: string, groupId?: string) =>
+    request<MonthIncome>(`/admin/offline-payments/income?month=${month}${groupId ? `&groupId=${groupId}` : ""}`),
   markOffline: (d: {
     studentId: string;
     month?: string;
@@ -222,6 +226,7 @@ export const api = {
     paidOn?: string;
     amountUzs?: number;
     note?: string | null;
+    confirmed?: boolean;
   }) => request<{ ok: true; lateDays: number }>("/admin/offline-payments", json("PUT", d)),
   offlineNextPeriod: (studentId: string) =>
     request<{

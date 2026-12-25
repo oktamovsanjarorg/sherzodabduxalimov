@@ -5,7 +5,8 @@ import { CurrentUser, type JwtUser, Perm, can } from "../auth/decorators";
 import { PrismaService } from "../prisma/prisma.service";
 import { defaultMonthlyFee } from "../billing/fee";
 import { referenceDate } from "../billing/offline-period";
-import { type PayStudent, payStateOf, payStateSelect, receivedSum } from "../billing/offline-state";
+import { loadIncome } from "../billing/month-income";
+import { type PayStudent, payStateOf, payStateSelect } from "../billing/offline-state";
 import { stateWhere } from "../students/student-state";
 import { milliyOf, milliySelect } from "../tests/milliy";
 
@@ -264,26 +265,13 @@ export class StatsController {
     return weeks;
   }
 
-  /** Oxirgi 6 oy daromadi: online (tasdiqlangan cheklar) va offline (oylik to'lovlar) */
+  /** Oxirgi 6 oy tushumi: hamma joydagi bilan bir xil hisob (loadIncome) */
   private async income(month: string, offline: { student: (PayStudent & { group: { monthlyFeeUzs: number | null } | null }) | null }[]) {
     const months = Array.from({ length: 6 }, (_, i) => shiftMonth(month, i - 5));
-    const [pays, off] = await Promise.all([
-      this.prisma.payment.findMany({
-        where: { status: "APPROVED", createdAt: { gte: monthStart(months[0]), lt: monthStart(shiftMonth(month, 1)) } },
-        select: { amountUzs: true, createdAt: true, essayId: true },
-      }),
-      // Daromad: pul qo'lga tushgan oyda (to'lov sanasi), davr boshlangan oyda emas
-      Promise.all(months.map((m) => receivedSum(this.prisma, m))),
-    ]);
     const ref = referenceDate(month);
     const defaultFee = await defaultMonthlyFee(this.prisma);
     return {
-      months: months.map((m, i) => ({
-        month: m,
-        online: pays.filter((x) => !x.essayId && monthOf(x.createdAt) === m).reduce((s, x) => s + x.amountUzs, 0),
-        essays: pays.filter((x) => x.essayId && monthOf(x.createdAt) === m).reduce((s, x) => s + x.amountUzs, 0),
-        offline: off[i],
-      })),
+      months: await loadIncome(this.prisma, months),
       // To'lovlar sahifasi bilan bir xil qoida: muhlatdagi, yangi va bepul o'quvchi qarzdor emas
       offlineDebtors: offline.filter(({ student: s }) => s && payStateOf(s, s.feeUzs, ref).state === "DEBTOR").length,
       feeMissing: defaultFee ? 0 : offline.filter((s) => !s.student?.group?.monthlyFeeUzs).length,

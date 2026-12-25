@@ -164,7 +164,7 @@ describe("to'lovga va'da va o'qishni tugatgan (e2e)", () => {
     expect(await row("a")).toMatchObject({ state: "DEBTOR" });
     await finish();
     expect(await row("a")).toBeUndefined();
-    expect((await ledger()).totals.receivedUzs).toBe(100_000);
+    expect((await req("GET", `/admin/offline-payments/income?groupId=${groupId}&month=${month}`)).json().totalUzs).toBe(100_000);
   });
 
   it("umumiy e'lon va obunani uzaytirish eslatmasi tugatganga bormaydi", async () => {
