@@ -7,7 +7,7 @@ import { CurrentUser, type JwtUser, Perm } from "../auth/decorators";
 import { EssayStatsService } from "./essay-stats.service";
 import { EssaysService } from "./essays.service";
 
-/** O'quvchi: esse yozish, varoq rasmlari, natija */
+/** O'quvchi: esse yozish, varaq rasmlari, natija */
 @Controller("essays")
 export class EssaysController {
   constructor(private readonly svc: EssaysService) {}

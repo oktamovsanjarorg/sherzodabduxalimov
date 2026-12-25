@@ -60,9 +60,9 @@ function Part(p: {
 
 /**
  * 4-qadam: natijani yuborish. Test qismi va umumiy natija (yozma ish bilan) alohida, har biri bir marta:
- * yozma ish tekshirilmagani test qismini toʻsmaydi
+ * yozma ish tekshirilmagani test qismini toʻsmaydi. Bogʻlanmagan ismlar soni 2-qadamda aytiladi, bu yerda takrorlanmaydi
  */
-export function PublishCard({ t, p, onDone, onLink }: { t: ExternalTestDetail; p: SinovProgress; onDone: () => void; onLink: () => void }) {
+export function PublishCard({ t, p, onDone }: { t: ExternalTestDetail; p: SinovProgress; onDone: () => void }) {
   const toast = useToast();
   const send = useMutation({
     mutationFn: (part: ExternalNoticePart) => api.externalNotify(t.id, part),
@@ -80,14 +80,6 @@ export function PublishCard({ t, p, onDone, onLink }: { t: ExternalTestDetail; p
     <section id="sinov-elon" className="space-y-3 rounded-ds-card bg-ds-paper p-4" aria-label="Natijani yuborish">
       <h2 className="text-[17px] font-[650]">Natijani yuborish</h2>
       <p className="text-ds-sm text-ds-ink2">Natija ilovada ochiladi, botda xabar boradi. Xabarda ball yozilmaydi.</p>
-      {p.unlinked > 0 && (
-        <Note tone="warn">
-          {p.unlinked} ta ism bogʻlanmagan: ularga xabar bormaydi.{" "}
-          <button className="font-semibold underline" onClick={onLink}>
-            Bogʻlash
-          </button>
-        </Note>
-      )}
       <Part
         title={hasEssay ? "1. Test qismi" : "Test natijasi"}
         openedAt={t.publishedAt}

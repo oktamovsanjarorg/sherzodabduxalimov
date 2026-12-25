@@ -123,7 +123,7 @@ function EssayPrice() {
       <h2 className="flex items-center gap-2 font-bold">
         <PenLine size={18} className="text-brand" /> Esseni ustoz tekshirishi
       </h2>
-      <p className="text-sm text-ink-3">Oʻquvchi varoqqa yozgan essesining rasmini yuboradi va shu summani toʻlaydi. AI tekshiruvi bepul (kuniga 2 ta).</p>
+      <p className="text-sm text-ink-3">Oʻquvchi varaqqa yozgan essesining rasmini yuboradi va shu summani toʻlaydi. AI tekshiruvi bepul (kuniga 2 ta).</p>
       <Field label="Bitta esse narxi (soʻm)" hint="Boʻsh qoldirilsa, ustoz tekshiruvi oʻchiq turadi">
         <input className="input" inputMode="numeric" placeholder="Masalan: 25000" value={v} onChange={(e) => setV(e.target.value.replace(/\D/g, ""))} />
       </Field>

@@ -13,7 +13,7 @@ import { loadSession } from "./session";
 
 const base = "/admin/offline-essays";
 
-/** Offline test essesi: varoq rasmi → AI taxminiy baho → ustoz tasdig'i */
+/** Offline test essesi: varaq rasmi → AI taxminiy baho → ustoz tasdig'i */
 export const offlineApi = {
   tests: () => request<OfflineEssayTest[]>(`${base}/tests`),
   test: (id: string) => request<OfflineEssayTestDetail>(`${base}/tests/${id}`),
@@ -32,7 +32,7 @@ export const offlineApi = {
     if (!res.ok) throw new ApiError(res.status, "Rasmni yuklab boʻlmadi");
     return URL.createObjectURL(await res.blob());
   },
-  /** Ustoz bahosi 12 band bo'yicha; transcript — varoq bilan solishtirilgan matn (yoki null) */
+  /** Ustoz bahosi 12 band bo'yicha; transcript — varaq bilan solishtirilgan matn (yoki null) */
   confirm: (resultId: string, d: OfflineEssayConfirmInput) => request<OfflineEssayDetail>(`${base}/${resultId}/confirm`, json("POST", d)),
   /** Ustozning ovozli izohi: xom audio (ball qo'yilgandan keyin) */
   uploadVoice: (resultId: string, audio: Blob) =>

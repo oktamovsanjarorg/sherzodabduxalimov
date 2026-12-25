@@ -5,7 +5,7 @@ import { useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "r
 const W = 1000; // SVG koordinatalari: rasm kengligi = 1000
 const COLORS = { pen: "#dc2626", marker: "rgba(250, 204, 21, 0.45)" };
 
-/** Varoq rasmi ustidagi chizgilar va xato yorliqlari (faqat ko'rsatish) */
+/** Varaq rasmi ustidagi chizgilar va xato yorliqlari (faqat ko'rsatish) */
 export function AnnotationOverlay({ a, ratio }: { a: PageAnnotations; ratio: number }) {
   const H = W * ratio;
   return (
@@ -73,7 +73,7 @@ function simplify(points: [number, number][]): [number, number][] {
 }
 
 /**
- * Varoq rasmini belgilash: qizil qalam (tagiga chizish, doiraga olish), sariq marker, xato yorlig'i
+ * Varaq rasmini belgilash: qizil qalam (tagiga chizish, doiraga olish), sariq marker, xato yorlig'i
  * (turini tanlab so'z ustiga bosiladi), o'chirg'ich (chizgi yoki yorliq ustiga bosiladi), qo'l (siljitish).
  */
 export function PageAnnotator({ src, value, onChange }: { src: string; value: PageAnnotations; onChange: (v: PageAnnotations) => void }) {
@@ -173,7 +173,7 @@ export function PageAnnotator({ src, value, onChange }: { src: string; value: Pa
           <ZoomIn size={16} />
         </button>
         <button type="button" className="ml-auto text-xs font-semibold text-red-600 hover:underline" onClick={() => commit({ strokes: [], marks: [] })}>
-          Varoqni tozalash
+          Varaqni tozalash
         </button>
       </div>
       {tool === "mark" && (

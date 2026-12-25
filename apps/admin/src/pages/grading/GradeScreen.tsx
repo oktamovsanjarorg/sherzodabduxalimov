@@ -18,7 +18,8 @@ import { useGradeItem } from "./use-item";
 import { useQueueNav } from "./use-queue-nav";
 
 type Tab = "sheet" | "band" | "text";
-const PAGE = "mx-auto w-full max-w-[1400px] pb-[calc(env(safe-area-inset-bottom)+96px)] md:gap-4 md:px-[30px] md:pb-24 md:pt-[22px]";
+/** Pastda: telefonda menyu va uning ustidagi «Saqlash» paneli, kompyuterda faqat panel */
+const PAGE = "mx-auto w-full max-w-[1400px] pb-[calc(var(--tabbar-h)+var(--safe-bottom)+88px)] md:gap-4 md:px-[30px] md:pb-24 md:pt-[22px]";
 
 /** Bitta ish: /baholash/ish/:kind/:id. Tur noma'lum bo'lsa navbatga qaytadi */
 export function GradeScreen() {
@@ -55,7 +56,7 @@ export function GradeScreen() {
 function BackHead({ title, sub, right }: { title: string; sub?: string; right?: React.ReactNode }) {
   const navigate = useNavigate();
   return (
-    <header className="flex items-center gap-2 px-2 pt-1 md:px-0">
+    <header className="flex items-center gap-2 pt-1">
       <button
         type="button"
         aria-label="Navbatga qaytish"
@@ -142,7 +143,7 @@ function Grader({ item }: { item: GradeItem }) {
           ) : undefined
         }
       />
-      <div className="flex flex-col gap-3 px-2 md:px-0">
+      <div className="flex flex-col gap-3">
         {claim.by && (
           <Note tone="warn" className="flex flex-wrap items-center gap-3">
             <span className="min-w-0 flex-1">
@@ -158,7 +159,7 @@ function Grader({ item }: { item: GradeItem }) {
         )}
         {restored && <Note tone="ok">Yarim qolgan bahoyingiz tiklandi.</Note>}
         {item.busy && <Note tone="ok">{item.busy}</Note>}
-        {item.error && <Note tone="bad">AI tekshira olmadi: {item.error}. Varoqqa qarab oʻzingiz baholang.</Note>}
+        {item.error && <Note tone="bad">AI tekshira olmadi: {item.error}. Varaqqa qarab oʻzingiz baholang.</Note>}
         <Segment className="lg:hidden" label="Boʻlim" options={tabs} value={tab} onChange={setTab} />
         <div className="grid gap-4 lg:h-[calc(100vh-210px)] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
           <div className="flex min-h-0 flex-col gap-4">
@@ -181,11 +182,17 @@ function Grader({ item }: { item: GradeItem }) {
           </Pane>
         </div>
       </div>
-      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 border-t border-ds-line bg-ds-paper px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-2.5 lg:left-[var(--sidebar-w)] lg:px-[30px]">
-        <Button variant="sec" onClick={() => void go([...skip, item.id])}>
+      {/* Telefonda pastki menyu ustida turadi: menyu hamma sahifada koʻrinadi. Klaviatura ochilib ekran pasaysa, panel sahifa oxiriga tushadi: izoh maydoni koʻrinib tursin */}
+      <div className="fixed inset-x-0 bottom-[calc(var(--tabbar-h)+var(--safe-bottom))] z-20 flex items-center gap-2 border-t border-ds-line bg-ds-paper px-3.5 py-2.5 max-md:[@media(max-height:480px)]:static max-md:[@media(max-height:480px)]:-mx-3.5 md:bottom-0 md:left-[var(--sidebar-w)] md:px-[30px] md:pb-[max(10px,var(--safe-bottom))]">
+        <Button variant="sec" className="max-md:!px-2.5 max-md:text-[14px]" onClick={() => void go([...skip, item.id])}>
           Oʻtkazib yuborish
         </Button>
-        <Button full disabled={total === null || save.isPending} onClick={submit}>
+        <Button
+          full
+          className="min-w-0 leading-tight max-md:!whitespace-normal max-md:!px-2 max-md:text-[14px]"
+          disabled={total === null || save.isPending}
+          onClick={submit}
+        >
           Saqlash va keyingisi{total !== null ? `, ${formatScore(total)} ball` : ""}
           <Kbd className="ml-1 border-white/40 bg-transparent text-white">Ctrl+Enter</Kbd>
         </Button>

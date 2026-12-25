@@ -1,10 +1,10 @@
-import { formatDay, type AdminToday, type AdminTodayLesson } from "@onatili/shared";
+import { formatDay, lessonTitle, minutesToClock, todayAdvice, type AdminToday, type AdminTodayLesson } from "@onatili/shared";
 import { Button, Card, CardHead, Hero, List, Note, Page, PageHead, Tag, TextLink } from "@onatili/ui";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarCheck } from "lucide-react";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { AdviceList, useReconcileAdvice } from "../components/Advisor";
+import { useAdvice, useReconcileAdvice } from "../components/Advisor";
 import { LinkRow } from "../components/LinkRow";
 import { api, errMsg } from "../lib/api";
 import { R } from "../lib/routes";
@@ -12,8 +12,6 @@ import { can } from "../lib/session";
 import { useAdminToday } from "../lib/today-api";
 import { PANEL_PAGE } from "./more/MorePage";
 
-const hhmm = (min: number) => `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}`;
-const lessonTitle = (l: AdminTodayLesson) => (l.startMin == null ? l.name : `${l.name} ${hhmm(l.startMin)}`);
 const attendanceTo = (groupId: string, date?: string) => `${R.attendance}?group=${groupId}${date ? `&date=${date}` : ""}`;
 
 /** «Bugun» (panel-01, panel-02): keyingi dars, kutayotgan ishlar son bilan, bugungi darslar. Har son oʻz ruxsati bilan */
@@ -41,14 +39,19 @@ export function DashboardPage() {
         sub={formatDay(x.date, { weekday: true })}
         right={gradedToday > 0 ? <Tag tone="mute">Bugun baholandi: {gradedToday}</Tag> : undefined}
       />
-      <div className="grid gap-3 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] md:items-start md:gap-4">
+      {/* Telefonda bitta ustun: ishlar, darslar, tavsiya. Kompyuterda darslar oʻng ustunda */}
+      <div className="grid gap-3 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:items-start md:gap-4">
         <div className="flex min-w-0 flex-col gap-3 md:gap-4">
           {can("GROUPS") && <NextLesson x={x} />}
           {can("GROUPS") && x.missed.length > 0 && <Missed missed={x.missed} />}
           <Waiting x={x} />
-          {can("STATS") && <AdvisorBlock />}
         </div>
-        {can("GROUPS") && <Lessons lessons={x.lessons} />}
+        {can("GROUPS") && (
+          <div className="min-w-0 md:col-start-2 md:row-span-2 md:row-start-1">
+            <Lessons lessons={x.lessons} />
+          </div>
+        )}
+        {can("STATS") && <AdvisorBlock />}
       </div>
     </Page>
   );
@@ -69,7 +72,7 @@ function NextLesson({ x }: { x: AdminToday }) {
   return (
     <Hero>
       <p className="text-ds-sm opacity-80">
-        {now ? "Dars boshlangan, davomat olinmagan" : next.startMin == null ? "Keyingi dars" : `Keyingi dars ${hhmm(next.startMin)} da`}
+        {now ? "Dars boshlangan, davomat olinmagan" : next.startMin == null ? "Keyingi dars" : `Keyingi dars ${minutesToClock(next.startMin)} da`}
       </p>
       <p className="font-ds-serif text-[24px] font-semibold leading-tight">
         {lessonTitle(next)}, {next.students} oʻquvchi
@@ -185,20 +188,29 @@ function Lessons({ lessons }: { lessons: AdminTodayLesson[] }) {
 function LessonTag({ l }: { l: AdminTodayLesson }) {
   if (l.state === "DONE") return <Tag>Olindi, {l.present} keldi</Tag>;
   if (l.state === "NOW") return <Tag tone="warn">Belgilanmagan</Tag>;
-  return <Tag tone="mute">{l.startMin == null ? "Keyin" : `${hhmm(l.startMin)} da`}</Tag>;
+  return <Tag tone="mute">{l.startMin == null ? "Keyin" : `${minutesToClock(l.startMin)} da`}</Tag>;
 }
 
-/** «Yordamchi tavsiyasi»: eng muhim 3 ta (toʻliq roʻyxat «Yana» → Maslahatlar) */
+/** Qisqa matn 360px dan boshlab bir qatorga sigʻadi; torroq ekranda yoki uzun guruh nomida ikkinchi qatorga oʻtadi */
+const line = (text: string) => <span className="line-clamp-2">{text}</span>;
+
+/** «Yordamchi tavsiyasi»: eng muhim 3 ta, har biri bitta qator. Toʻliq matni va yashirish «Hammasi»da (Maslahatlar) */
 function AdvisorBlock() {
   const q = useQuery({ queryKey: ["advisor"], queryFn: api.advisor, staleTime: 5 * 60_000 });
   useReconcileAdvice(q.data?.advice, "platform");
-  const top = q.data?.advice.filter((a) => a.level !== "idea") ?? [];
-  if (!top.length) return null;
+  const { shown } = useAdvice(todayAdvice(q.data?.advice ?? []), "platform");
+  if (!shown.length) return null;
   return (
-    <section>
-      <CardHead className="px-1" title="Yordamchi tavsiyasi" right={<LinkText to={R.advisor} />} />
-      <AdviceList items={top} scope="platform" limit={3} />
-    </section>
+    <Card flush className="md:col-start-1">
+      <div className="px-4 pt-4">
+        <CardHead title="Yordamchi tavsiyasi" right={<LinkText to={R.advisor} />} />
+      </div>
+      <List>
+        {shown.slice(0, 3).map((a) => (
+          <LinkRow key={a.key} to={a.action?.to ?? R.advisor} title={line(a.short?.title ?? a.title)} sub={line(a.short?.sub ?? a.why)} />
+        ))}
+      </List>
+    </Card>
   );
 }
 

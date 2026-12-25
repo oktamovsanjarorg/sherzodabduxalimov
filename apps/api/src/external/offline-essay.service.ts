@@ -122,8 +122,8 @@ export class OfflineEssayService {
     return r;
   }
 
-  /** Varoq qo'shish yoki olib tashlash avvalgi AI bahosini eskirtiradi: qayta tekshirish kerak bo'ladi */
-  // Ustoz bahosi va tuzatilgan matn ham: ular eski varoqlarga tegishli, AI bilan solishtiruvga o'tmasin (natijadagi ball qoladi)
+  /** Varaq qo'shish yoki olib tashlash avvalgi AI bahosini eskirtiradi: qayta tekshirish kerak bo'ladi */
+  // Ustoz bahosi va tuzatilgan matn ham: ular eski varaqlarga tegishli, AI bilan solishtiruvga o'tmasin (natijadagi ball qoladi)
   private static readonly RESET = {
     status: "DRAFT" as const,
     text: null,
@@ -142,8 +142,8 @@ export class OfflineEssayService {
     const ext = sniffImage(body);
     if (!ext) throw new BadRequestException("Faqat rasm (JPG, PNG, WEBP) qabul qilinadi");
     const r = await this.result(resultId);
-    if (r.essay?.status === "CHECKING") throw new ConflictException("AI tekshirayotganda varoq qoʻshib boʻlmaydi");
-    if ((r.essay?.imageUrls.length ?? 0) >= OFFLINE_ESSAY_MAX_PAGES) throw new ConflictException(`Koʻpi bilan ${OFFLINE_ESSAY_MAX_PAGES} ta varoq`);
+    if (r.essay?.status === "CHECKING") throw new ConflictException("AI tekshirayotganda varaq qoʻshib boʻlmaydi");
+    if ((r.essay?.imageUrls.length ?? 0) >= OFFLINE_ESSAY_MAX_PAGES) throw new ConflictException(`Koʻpi bilan ${OFFLINE_ESSAY_MAX_PAGES} ta varaq`);
     const rel = `essays/external/${r.testId}/${r.id}/${Date.now()}.${ext}`;
     await mkdir(dirname(this.abs(rel)), { recursive: true });
     await writeFile(this.abs(rel), body);
@@ -159,8 +159,8 @@ export class OfflineEssayService {
   async removePage(resultId: string, n: number): Promise<OfflineEssayDetail> {
     const r = await this.result(resultId);
     const rel = r.essay?.imageUrls[n];
-    if (!r.essay || !rel) throw new NotFoundException("Varoq topilmadi");
-    if (r.essay.status === "CHECKING") throw new ConflictException("AI tekshirayotganda varoqni oʻchirib boʻlmaydi");
+    if (!r.essay || !rel) throw new NotFoundException("Varaq topilmadi");
+    if (r.essay.status === "CHECKING") throw new ConflictException("AI tekshirayotganda varaqni oʻchirib boʻlmaydi");
     await this.prisma.externalEssay.update({
       where: { resultId },
       data: { ...OfflineEssayService.RESET, imageUrls: r.essay.imageUrls.filter((_, i) => i !== n) },
@@ -173,14 +173,14 @@ export class OfflineEssayService {
     const e = await this.prisma.externalEssay.findUnique({ where: { resultId }, select: { imageUrls: true } });
     const rel = e?.imageUrls[n];
     const p = rel ? await readPage(this.abs(rel), full) : null;
-    if (!p) throw new NotFoundException("Varoq topilmadi");
+    if (!p) throw new NotFoundException("Varaq topilmadi");
     return { mime: p.webp ? MIME.webp : MIME[sniffImage(p.data) ?? "jpg"], data: p.data };
   }
 
-  /** O'quvchi o'z esse varog'ini: faqat o'zining va e'lon qilingan testdagi natija */
+  /** O'quvchi o'z esse varag'ini: faqat o'zining va e'lon qilingan testdagi natija */
   async myPage(user: JwtUser, resultId: string, n: number, full = false) {
     const own = await this.prisma.externalResult.count({ where: { id: resultId, student: visibleStudent(user), test: { publishedAt: { not: null } } } });
-    if (!own) throw new NotFoundException("Varoq topilmadi");
+    if (!own) throw new NotFoundException("Varaq topilmadi");
     return this.page(resultId, n, full);
   }
 
@@ -205,7 +205,7 @@ export class OfflineEssayService {
     };
   }
 
-  /** Test o'chirilganda varoq rasmlari ham o'chadi */
+  /** Test o'chirilganda varaq rasmlari ham o'chadi */
   removeFiles(testId: string) {
     return rm(dirname(this.abs(`essays/external/${testId}/x`)), { recursive: true, force: true });
   }

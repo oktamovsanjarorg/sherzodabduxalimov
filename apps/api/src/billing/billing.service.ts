@@ -139,16 +139,31 @@ export class BillingService {
       status: p.status,
       reviewNote: p.reviewNote,
       createdAt: p.createdAt.toISOString(),
+      isGroupFee: p.isGroupFee,
     }));
+    const lastGroup = payments.findIndex((p) => p.isGroupFee);
+    const lastPlan = payments.findIndex((p) => p.planId);
+    const isRejected = offline && (await this.stillRejected(userId, payments[lastGroup]));
     return {
       plans: plans.map((p) => ({ id: p.id, name: p.name, priceUzs: p.priceUzs, durationDays: p.durationDays, description: p.description })),
       card,
       subscription: sub ? { planName: sub.plan.name, endsAt: sub.endsAt.toISOString() } : null,
       // Obuna sahifasida faqat obuna to'lovi kutilayotgani ko'rsatiladi (esse to'lovi esse sahifasida)
       pending: mine.find((p, i) => p.status === "PENDING" && payments[i].planId) ?? null,
+      rejected: payments[lastPlan]?.status === "REJECTED" ? mine[lastPlan] : null,
       history: mine,
-      offline: offline && { ...offline, pending: mine.find((p, i) => p.status === "PENDING" && payments[i].isGroupFee) ?? null },
+      offline: offline && {
+        ...offline,
+        pending: mine.find((p, i) => p.status === "PENDING" && payments[i].isGroupFee) ?? null,
+        rejected: isRejected ? mine[lastGroup] : null,
+      },
     };
+  }
+
+  /** Oxirgi guruh cheki rad etilgan va undan keyin to'lov belgilanmagan (masalan, naqd to'lamagan) */
+  private async stillRejected(userId: string, p: { status: PaymentStatusName; updatedAt: Date } | undefined) {
+    if (p?.status !== "REJECTED") return false;
+    return !(await this.prisma.offlinePayment.count({ where: { student: { userId }, createdAt: { gt: p.updatedAt } } }));
   }
 
   async submit(userId: string, target: { planId?: string; essayId?: string; group?: boolean }, payerNote: string | null, body: unknown): Promise<MyPayment> {

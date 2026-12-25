@@ -50,7 +50,7 @@ const ADVICE = {
   pulse: [{ label: "Faol oʻquvchi", value: "212", hint: "7 kunda" }],
   advice: [
     {
-      key: "a1",
+      key: "payments:debtors:g1",
       level: "urgent",
       area: "payments",
       title: "12 ta toʻlov kechikkan",
@@ -74,7 +74,9 @@ for (const [name, size] of [
     await page.route("**/api/admin/advisor", (r) => r.fulfill({ json: ADVICE }));
     await page.goto(`${ADMIN}/`);
     await expect(page.getByText("Yordamchi tavsiyasi")).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText("12 ta toʻlov kechikkan")).toBeVisible();
+    // Toʻlov tepada «Kutayotgan ishlar»da bor: tavsiyada takrorlanmaydi
+    await expect(page.getByText("38 ta esse baholanmagan")).toBeVisible();
+    await expect(page.getByText("12 ta toʻlov kechikkan")).toHaveCount(0);
     await expect(page.getByText("Takrorlash testi qoʻshing")).toHaveCount(0);
     await page.screenshot({ path: `e2e/.results/advisor/bugun-${name}.png` });
     await page.getByRole("link", { name: "Hammasi" }).click();

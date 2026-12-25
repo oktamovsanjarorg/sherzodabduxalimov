@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayWith, formatDay, formatMoney, formatPhone, formatWhen } from "./format";
+import { dayWith, formatDay, formatMoney, formatPhone, formatWhen, maskPhone } from "./format";
 
 // 2026-12-18 14:02 Toshkent = 09:02 UTC
 const NOW = Date.UTC(2026, 11, 18, 9, 2);
@@ -34,5 +34,10 @@ describe("format", () => {
     expect(formatPhone("90 123 45 67")).toBe("+998 90 123 45 67");
     expect(formatPhone("901234567", true)).toBe("…45 67");
     expect(formatPhone("12345")).toBe("12345");
+  });
+  it("telefon: o'rtasi yashirin", () => {
+    expect(maskPhone("+998901231000")).toBe("+998 90 ••• 10 00");
+    expect(maskPhone("901231000")).toBe("••• 10 00");
+    expect(maskPhone("123")).toBe("123");
   });
 });

@@ -1,14 +1,13 @@
-import { formatScore } from "@onatili/shared";
+import { formatScore, sinovDay } from "@onatili/shared";
+import { Card, List } from "@onatili/ui";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { LinkRow } from "../components/LinkRow";
 import { Badge, NoMatch } from "../components/ui";
 import { LogoLoader } from "@onatili/ui/loader";
 import { api } from "../lib/api";
-import { fmtDate } from "../lib/format";
-
-const tone = (p: number) => (p >= 80 ? "green" : p >= 60 ? "blue" : p >= 40 ? "amber" : "red");
+import { R } from "../lib/routes";
+import { tone } from "./sinov/tone";
 
 function useDebounced(value: string, ms = 300) {
   const [v, setV] = useState(value);
@@ -31,33 +30,42 @@ export function StudentFind({ q, noTests, onClear }: { q: string; noTests: boole
   if (noTests && (term !== q.trim() || (ready && res.isPending))) return <LogoLoader small className="py-24" />;
   if (!res.data?.length || !ready) return noTests ? <NoMatch q={q} onClear={onClear} /> : null;
   return (
-    <section className="mt-4">
-      <h2 className="mb-2 text-sm font-bold text-ink-2">
+    <section>
+      <h2 className="mb-2 px-1 text-ds-h2 font-[650]">
         Oʻquvchilar natijalari ({res.data.length}
         {res.data.length >= 50 ? "+" : ""})
       </h2>
-      <div className="card divide-y divide-line overflow-hidden">
-        {res.data.map((r) => (
-          <Link key={r.resultId} to={`/external/${r.testId}`} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-2">
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-semibold">
-                {r.student?.name ?? r.name}
-                {r.student && r.student.name !== r.name && <span className="ml-1.5 text-xs font-normal text-ink-4">testda: {r.name}</span>}
-              </p>
-              <p className="truncate text-xs text-ink-3">
-                {r.testTitle}
-                {r.takenAt ? ` · ${fmtDate(r.takenAt)}` : ""}
-                {r.scaledScore != null ? ` · ${formatScore(r.scaledScore)} ball` : ""}
-                {r.grade ? ` · ${r.grade}` : ""}
-                {r.essayScore != null ? ` · esse ${formatScore(r.essayScore)}/24` : ""}
-                {!r.student && <span className="text-amber-700"> · platformada topilmagan</span>}
-              </p>
-            </div>
-            <Badge tone={tone(r.percent)}>{formatScore(r.percent)}%</Badge>
-            <ChevronRight size={16} className="text-ink-4" />
-          </Link>
-        ))}
-      </div>
+      <Card flush>
+        <List>
+          {res.data.map((r) => (
+            <LinkRow
+              key={r.resultId}
+              to={R.test(r.testId)}
+              title={
+                <>
+                  {r.student?.name ?? r.name}
+                  {r.student && r.student.name !== r.name && <span className="ml-1.5 text-ds-xs font-normal text-ds-ink2">testda: {r.name}</span>}
+                </>
+              }
+              sub={
+                <>
+                  {[
+                    r.testTitle,
+                    sinovDay(r.takenAt),
+                    r.scaledScore != null ? `${formatScore(r.scaledScore)} ball` : null,
+                    r.grade,
+                    r.essayScore != null ? `esse ${formatScore(r.essayScore)}/24` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
+                  {!r.student && <span className="block font-semibold text-ds-gold">Ism bogʻlanmagan</span>}
+                </>
+              }
+              value={<Badge tone={tone(r.percent)}>{formatScore(r.percent)}%</Badge>}
+            />
+          ))}
+        </List>
+      </Card>
     </section>
   );
 }
