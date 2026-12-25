@@ -1,8 +1,9 @@
-import { formatScore, PAY_STATE_LABELS, type StudentDetail } from "@onatili/shared";
+import { formatScore, PAY_STATE_LABELS, placeLabel, type StudentDetail } from "@onatili/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { api } from "../../lib/api";
 import { fmtDate } from "../../lib/format";
+import { StudentQrButton } from "../invite/StudentInvite";
 import { StudentAdvisor } from "../StudentAdvisor";
 import { StudentInfoCard } from "./Info";
 import { CopyField, Section } from "./shared";
@@ -113,8 +114,9 @@ function ConnectCard({ s }: { s: StudentDetail }) {
         <b>Hali botga kirmagan.</b> Shu havolani oʻquvchiga yuboring:
       </p>
       {s.inviteUrl ? (
-        <div className="mt-2">
+        <div className="mt-2 space-y-2">
           <CopyField value={s.inviteUrl} />
+          <StudentQrButton name={s.name} place={placeLabel(s)} url={s.inviteUrl} />
         </div>
       ) : (
         <button className="btn-secondary btn-sm mt-3" onClick={() => reset.mutate()}>

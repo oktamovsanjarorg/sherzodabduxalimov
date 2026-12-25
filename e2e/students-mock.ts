@@ -116,6 +116,7 @@ const newcomer = (n: number, name: string, over: Partial<NewcomerRow> = {}): New
     archivedAt: null,
     duplicateOf: [],
     parentStatus: "NONE",
+    invitedGroup: null,
     activity: { lessons: 0, tests: 0, essays: 0 },
     nameConfirmed: true,
     matches: [],
@@ -128,7 +129,7 @@ export const NEWCOMERS: Record<InboxView, NewcomerRow[]> = {
     newcomer(1, "Muslima Raxmonova", {
       matches: [{ studentId: "s50", name: "Muslima Raxmonova", groupName: "Du-Chor-Ju 14:00", reasons: ["NAME"], ...target }],
     }),
-    newcomer(2, "Aziza Toshmatova"),
+    newcomer(2, "Aziza Toshmatova", { invitedGroup: { id: "g2", name: "Du-Chor-Ju 14:00" } }),
     newcomer(3, "Doston Yusupov", { activity: { lessons: 0, tests: 2, essays: 1 }, phone: "+998900003003", username: "doston_y" }),
     newcomer(4, "Sardor Aliyev", {
       duplicateOf: [
@@ -174,6 +175,10 @@ export interface Options {
   duplicates?: DuplicateRow[];
 }
 
+/** Taklif havolalari: o'quvchi qo'shilganda va guruh oynasida. n: nechanchi havola (almashtirilsa oshadi) */
+export const STUDENT_LINK = "https://t.me/onatili_bot?start=s_Ab3-_x9Z";
+export const groupLink = (n: number) => `https://t.me/onatili_bot?start=g_0aZ-_9bY1cX2dW3eV4fU5${n}`;
+
 /** Panelga kiradi va ro'yxat javoblarini beradi. Qaytadi: yuborilgan yozish so'rovlari */
 export async function mockStudents(page: Page, opts: Options = {}): Promise<Sent[]> {
   const user = JSON.stringify({ id: newTgId(), first_name: "Ustoz", username: E2E_OWNER });
@@ -202,12 +207,21 @@ export async function mockStudents(page: Page, opts: Options = {}): Promise<Sent
     "/admin/roster": (p) => ROSTER.filter((r) => inView(r, p.get("groupId") ?? "") && match(p.get("q") ?? "", r.name, r.phone)),
     "/admin/users": (p) => PARENTS.filter((u) => match(p.get("q") ?? "", u.name, u.phone, ...u.children)),
   };
+  let link: string | null = null;
+  let made = 0;
   await page.route(/\/api\/admin\/(groups|students|parent-links|roster|users)(\/|\?|$)/, async (r) => {
     const url = new URL(r.request().url());
     const path = url.pathname.replace(/^.*\/api/, "");
+    if (/^\/admin\/groups\/\w+\/invite$/.test(path)) {
+      const method = r.request().method();
+      if (method !== "GET") sent.push({ method, path, body: null });
+      if (method === "POST") link = groupLink(++made);
+      if (method === "DELETE") link = null;
+      return r.fulfill({ json: { inviteUrl: link } });
+    }
     if (r.request().method() !== "GET") {
       sent.push({ method: r.request().method(), path, body: r.request().postDataJSON() });
-      return r.fulfill({ json: { ok: true, name: "Muslima Raxmonova", done: 2, skipped: 0, studentId: "s99" } });
+      return r.fulfill({ json: { ok: true, name: "Muslima Raxmonova", done: 2, skipped: 0, studentId: "s99", inviteUrl: STUDENT_LINK } });
     }
     const answer = answers[path];
     return answer ? r.fulfill({ json: answer(url.searchParams) }) : r.fallback();

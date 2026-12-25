@@ -75,6 +75,11 @@ export interface AdminGroup {
   studentCount: number;
 }
 
+/** Guruhga taklif havolasi (t.me/bot?start=g_<kod>); null: hali yaratilmagan yoki o'chirilgan */
+export interface GroupInvite {
+  inviteUrl: string | null;
+}
+
 export interface AdminParentLink {
   id: string;
   status: "PENDING" | "APPROVED" | "REJECTED";

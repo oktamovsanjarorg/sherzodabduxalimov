@@ -53,6 +53,8 @@ export interface StudentInfo {
 export interface StudentDetail extends RosterRow {
   createdAt: string;
   blockedReason: string | null;
+  /** Guruh havolasidan kelgan, hali ko'rib chiqilmagan: qaysi guruhga taklif qilingan */
+  invitedGroup: { id: string; name: string } | null;
   /** Qo'lda kiritilgan va hali botga kirmagan o'quvchi uchun shaxsiy havola */
   inviteUrl: string | null;
   /** Ota-onaga yuboriladigan havola */
@@ -269,6 +271,8 @@ export interface NewcomerRow {
   duplicateOf: MergeTarget[];
   /** Ota-ona ulash so'rovi bor-yo'qligi */
   parentStatus: "NONE" | "PENDING" | "APPROVED";
+  /** Qaysi guruhning havolasidan kelgan: «Guruhga qo'shish»da shu guruh birinchi turadi */
+  invitedGroup: { id: string; name: string } | null;
   /** Ilovada nimadir qilganmi (dars, test, esse) */
   activity: { lessons: number; tests: number; essays: number };
   /** Ism-familiyasini o'zi yozganmi. Yo'q bo'lsa, name Telegram'dagi ism */

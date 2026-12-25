@@ -2,8 +2,10 @@ import { Agent } from "node:https";
 import { studentNameInput } from "@onatili/shared";
 import { internalKey } from "@onatili/shared/server";
 import { Bot, type Context, InlineKeyboard, Keyboard } from "grammy";
+import { groupPhoneReply, type JoinOutcome, startGroupInvite } from "./group-invite";
 import { registerInbox } from "./inbox";
 import { registerTypedPhone } from "./typed-phone";
+import { esc, fromOf } from "./util";
 import { registerMirror } from "./mirror";
 import { registerStaff } from "./staff";
 
@@ -38,15 +40,6 @@ async function internal<T>(path: string, body: object): Promise<T> {
   if (!res.ok) throw new Error(`API ${res.status}`);
   return (await res.json()) as T;
 }
-
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
-const fromOf = (f: { id: number; username?: string; first_name: string; last_name?: string }) => ({
-  id: f.id,
-  username: f.username,
-  first_name: f.first_name,
-  last_name: f.last_name,
-});
 
 bot.command("start", async (ctx) => {
   const payload = ctx.match?.trim() ?? "";
@@ -97,6 +90,16 @@ bot.command("start", async (ctx) => {
       console.error("claim-student:", redact(e));
       await ctx.reply("Hozir bogʻlab boʻlmadi, birozdan keyin havolani qayta bosing.");
     }
+    return;
+  }
+
+  // O'quvchi: guruh havolasi yoki QR orqali keldi
+  if (payload.startsWith("g_")) {
+    const reply = await startGroupInvite(payload, fromOf(ctx.from), internal, (e) => redact(e));
+    await ctx.reply(reply.text, {
+      parse_mode: "HTML",
+      reply_markup: reply.askPhone ? contactKeyboard("📱 Raqamimni ulashish") : reply.openApp ? openAppKeyboard() : undefined,
+    });
     return;
   }
 
@@ -198,7 +201,16 @@ Ustoz yoki yordamchi tasdiqlagach, sizga xabar keladi.`,
       await ctx.reply(msg[r.status] ?? "Xatolik yuz berdi", { parse_mode: "HTML", ...done });
       return;
     }
-    const r = await internal<{ status: string }>("user-phone", { from: fromOf(from), contact: { phone_number: c.phone_number, user_id: c.user_id } });
+    const r = await internal<{ status: string; join?: JoinOutcome }>("user-phone", {
+      from: fromOf(from),
+      contact: { phone_number: c.phone_number, user_id: c.user_id },
+    });
+    if (r.join) {
+      const { text, openApp } = groupPhoneReply(r.join);
+      if (r.join.status === "review" && r.join.needsName) nameFlow.set(from.id, { at: Date.now() });
+      await ctx.reply(text, { parse_mode: "HTML", reply_markup: openApp ? openAppKeyboard() : done.reply_markup });
+      return;
+    }
     const ok = r.status === "saved" || r.status === "merged";
     const text =
       r.status === "merged"

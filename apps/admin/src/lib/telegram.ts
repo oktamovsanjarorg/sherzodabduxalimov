@@ -18,6 +18,7 @@ export interface TgWebApp {
   requestFullscreen?(): void;
   downloadFile?(p: { url: string; file_name: string }, cb?: (accepted: boolean) => void): void;
   openLink?(url: string): void;
+  openTelegramLink?(url: string): void;
   exitFullscreen?(): void;
   onEvent(e: "fullscreenChanged", cb: () => void): void;
   offEvent?(e: "fullscreenChanged", cb: () => void): void;

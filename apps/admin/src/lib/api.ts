@@ -51,6 +51,7 @@ import type {
   AdminPassage,
   PassageInput,
   AdminGroup,
+  GroupInvite,
   AdminParentLink,
   AdminUserRow,
   AdminStudent,
@@ -147,7 +148,7 @@ export const api = {
   roster: (groupId: string, q: string) =>
     request<RosterRow[]>(`/admin/roster?${new URLSearchParams({ ...(groupId ? { groupId } : {}), ...(q ? { q } : {}) })}`),
   student: (id: string) => request<StudentDetail>(`/admin/students/${id}`),
-  createStudent: (d: StudentNewInput) => request<{ studentId: string }>("/admin/students", json("POST", d)),
+  createStudent: (d: StudentNewInput) => request<{ studentId: string; inviteUrl: string | null }>("/admin/students", json("POST", d)),
   bulkStudents: (groupId: string | null, text: string) =>
     request<{ added: number; skipped: { line: string; reason: string }[] }>("/admin/students/bulk", json("POST", { groupId, text })),
   updateStudent: (id: string, d: StudentUpdateInput) => request<StudentDetail>(`/admin/students/${id}`, json("PATCH", d)),
@@ -159,6 +160,10 @@ export const api = {
   blockStudent: (id: string, blocked: boolean, reason: string | null) =>
     request<StudentDetail>(`/admin/students/${id}/block`, json("POST", { blocked, reason })),
   deleteParentLink: (id: string) => request(`/admin/parent-links/${id}`, json("DELETE")),
+  /** Guruhga taklif havolasi: POST yangisini yaratadi (eskisi ishlamay qoladi), DELETE oʻchiradi */
+  groupInvite: (id: string) => request<GroupInvite>(`/admin/groups/${id}/invite`),
+  resetGroupInvite: (id: string) => request<GroupInvite>(`/admin/groups/${id}/invite`, json("POST")),
+  disableGroupInvite: (id: string) => request<GroupInvite>(`/admin/groups/${id}/invite`, json("DELETE")),
   resetStudentInvite: (id: string) => request<{ inviteUrl: string }>(`/admin/students/${id}/invite`, json("POST")),
   payments: (status: PaymentStatusName) => request<AdminPayment[]>(`/admin/payments?status=${status}`),
   approvePayment: (id: string) => request<{ ok: true; endsAt: string | null }>(`/admin/payments/${id}/approve`, json("POST")),

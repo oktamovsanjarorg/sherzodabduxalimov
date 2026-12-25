@@ -1,5 +1,5 @@
 /**
- * Havola orqali kelgan ota-ona raqamini tugma o'rniga matn qilib yozib yubordi. Bunday xabar ustozga yuborilmaydi,
+ * Havola orqali kelgan ota-ona yoki o'quvchi raqamini tugma o'rniga matn qilib yozib yubordi. Bunday xabar ustozga yuborilmaydi,
  * tugma qayta ko'rsatiladi. Yozilgan raqam qabul qilinmaydi: faqat tugma raqam shu Telegram hisobiniki ekanini tasdiqlaydi
  */
 import { type Bot, Keyboard } from "grammy";
