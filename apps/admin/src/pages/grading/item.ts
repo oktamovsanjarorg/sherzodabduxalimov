@@ -58,7 +58,7 @@ export interface GradeItem {
   voice: { voice: VoiceView; held: boolean } | null;
   recheck?: { label: string; run: () => Promise<void> };
   removePage?: (n: number) => Promise<void>;
-  /** AI oʻqigan matn mavjud boʻlsa, ustoz uni varoq bilan solishtiradi */
+  /** AI oʻqigan matn mavjud boʻlsa, ustoz uni varaq bilan solishtiradi */
   transcriptBase: string | null;
   save: (d: GradeDraft, voice: Blob | null) => Promise<void>;
 }

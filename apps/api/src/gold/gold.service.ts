@@ -114,7 +114,7 @@ export class GoldService {
     const handwritten = essay.imageUrls.length > 0;
     if (!handwritten && !essay.text?.trim()) throw new BadRequestException("Essening matni ham, rasmi ham yoʻq");
     const e = await this.prisma.goldEssay.create({
-      // Qo'lyozma: AI o'qigan matn tayyor turadi, ustoz varoqqa qarab faqat tuzatadi. Ko'chirilgan deb sanalmaydi,
+      // Qo'lyozma: AI o'qigan matn tayyor turadi, ustoz varaqqa qarab faqat tuzatadi. Ko'chirilgan deb sanalmaydi,
       // ustoz saqlamaguncha (AI xatosi o'lchovga tekshirilmay o'tmasin). AI matni bilan farqi — AI o'qish aniqligi
       data: {
         essayId,
@@ -135,7 +135,7 @@ export class GoldService {
   async addPage(me: string, id: string, body: unknown): Promise<GoldDetail> {
     if (!Buffer.isBuffer(body) || !body.length) throw new BadRequestException("Rasm yuboring");
     const e = await this.get(id);
-    if (e.imageUrls.length >= GOLD_MAX_PAGES) throw new ConflictException(`Koʻpi bilan ${GOLD_MAX_PAGES} ta varoq`);
+    if (e.imageUrls.length >= GOLD_MAX_PAGES) throw new ConflictException(`Koʻpi bilan ${GOLD_MAX_PAGES} ta varaq`);
     const rel = await this.files.save(id, body);
     if (!rel) throw new BadRequestException("Faqat rasm (JPG, PNG, WEBP) qabul qilinadi");
     await this.prisma.goldEssay.update({ where: { id }, data: { imageUrls: { push: rel } } });
@@ -145,7 +145,7 @@ export class GoldService {
   async removePage(me: string, id: string, n: number): Promise<GoldDetail> {
     const e = await this.get(id);
     const rel = e.imageUrls[n];
-    if (!rel) throw new NotFoundException("Varoq topilmadi");
+    if (!rel) throw new NotFoundException("Varaq topilmadi");
     await this.prisma.goldEssay.update({ where: { id }, data: { imageUrls: e.imageUrls.filter((_, i) => i !== n) } });
     await this.files.remove(rel);
     return this.detail(me, id);
@@ -154,7 +154,7 @@ export class GoldService {
   async page(id: string, n: number) {
     const e = await this.get(id);
     const img = e.imageUrls[n] ? await this.files.read(e.imageUrls[n]) : null;
-    if (!img) throw new NotFoundException("Varoq topilmadi");
+    if (!img) throw new NotFoundException("Varaq topilmadi");
     return img;
   }
 

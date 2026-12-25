@@ -19,9 +19,9 @@ import { esc } from "../notify/telegram";
 import { isPaused } from "./ai-pause";
 
 export type GradeFn = (topic: string, text: string, handwritten: boolean) => Promise<AiEssayResult>;
-/** Varoq rasmlarini matnga aylantiradi (nisbiy yo'llar: essays/<id>/<n>.jpg) */
+/** Varaq rasmlarini matnga aylantiradi (nisbiy yo'llar: essays/<id>/<n>.jpg) */
 export type ReadFn = (imagePaths: string[]) => Promise<string>;
-/** Xato iboralarning varoqdagi joyi: [ymin, xmin, ymax, xmax] 0..1000 */
+/** Xato iboralarning varaqdagi joyi: [ymin, xmin, ymax, xmax] 0..1000 */
 export type LocateFn = (imagePaths: string[], phrases: string[]) => Promise<{ i: number; page: number; box: [number, number, number, number] }[]>;
 
 /**
@@ -114,8 +114,8 @@ export interface EssayAssessment {
 /**
  * Bitta esseni tekshirish yadrosi (bot essesi ham, offline test essesi ham shu orqali):
  * qo'lyozma bo'lsa o'qiydi (onRead bilan matn darhol saqlanadi), maxsus holatlarni server o'zi aniqlaydi,
- * qolganini AI'ga beradi, ballni mezon bo'yicha hisoblaydi va xatolarni varoqda belgilaydi.
- * null: varoqda esse topilmadi (NO_ESSAY_ERROR).
+ * qolganini AI'ga beradi, ballni mezon bo'yicha hisoblaydi va xatolarni varaqda belgilaydi.
+ * null: varaqda esse topilmadi (NO_ESSAY_ERROR).
  */
 export async function assessEssay(
   e: { prompt: string; text: string | null; imageUrls: string[] },
@@ -147,7 +147,7 @@ export async function assessEssay(
   const special = (r.special ?? null) as EssaySpecialKey | null;
   const scored = rubricScore(special, r.criteria);
   const criteria = scored.criteria.map((c) => ({ ...c, comment: r.criteria.find((x) => x.key === c.key)?.comment ?? null }));
-  // Xatolarni varoqda (yoki matnda) belgilash — topilmasa ham baho saqlanadi
+  // Xatolarni varaqda (yoki matnda) belgilash — topilmasa ham baho saqlanadi
   const annotations = await aiAnnotations(r.mistakes, { pages: handwritten ? e.imageUrls : [], text: handwritten ? null : text, locate: deps.locate }).catch(
     () => null,
   );

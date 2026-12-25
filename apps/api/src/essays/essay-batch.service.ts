@@ -36,7 +36,7 @@ type BatchEssay = Prisma.EssayGetPayload<{ select: typeof essaySelect }>;
 const score = (e: BatchEssay, source: "AI" | "TEACHER") => e.reviews.find((r) => r.source === source)?.totalScore ?? null;
 
 /**
- * Guruh essesi: guruhga bitta mavzu, har o'quvchining qog'oz varoqlari. Esse o'quvchiga birinchi varoq
+ * Guruh essesi: guruhga bitta mavzu, har o'quvchining qog'oz varaqlari. Esse o'quvchiga birinchi varaq
  * yuklanganda yaratiladi (ustoz kiritgan esse sifatida). AI faqat ustoz «AI'ga yuborish»ni bosganda ishlaydi.
  */
 @Injectable()
@@ -66,7 +66,7 @@ export class EssayBatchService {
         essays: { select: essaySelect },
       },
     });
-    // Guruhdan chiqib ketgan, lekin essesi kiritilganlar ham sanaladi: «varoqli 5/61» 61 dan oshmasin
+    // Guruhdan chiqib ketgan, lekin essesi kiritilganlar ham sanaladi: «varaqli 5/61» 61 dan oshmasin
     const left = (b: (typeof rows)[number]) => b.essays.filter((e) => !b.groupId || e.user.student?.groupId !== b.groupId).length;
     return rows.map((b) => ({ ...this.summary(b, b.essays), students: (b.group?._count.students ?? 0) + left(b) }));
   }
@@ -130,7 +130,7 @@ export class EssayBatchService {
     return { ok: true };
   }
 
-  /** O'quvchining varog'i: esse hali bo'lmasa shu yerda yaratiladi */
+  /** O'quvchining varag'i: esse hali bo'lmasa shu yerda yaratiladi */
   async addPage(actorId: string, id: string, userId: string, body: unknown): Promise<EssayEntryDraft> {
     const b = await this.prisma.essayBatch.findUnique({ where: { id }, select: { prompt: true, groupId: true } });
     if (!b) throw new NotFoundException("Guruh essesi topilmadi");
@@ -141,7 +141,7 @@ export class EssayBatchService {
       try {
         e = await this.entry.create(actorId, { userId, prompt: b.prompt, batchId: id });
       } catch (err) {
-        // Bir vaqtda ikki varoq yuklansa: ikkinchisi birinchisi yaratgan essega qo'shiladi
+        // Bir vaqtda ikki varaq yuklansa: ikkinchisi birinchisi yaratgan essega qo'shiladi
         if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002")) throw err;
         e = await this.prisma.essay.findUniqueOrThrow({ where: { batchId_userId: { batchId: id, userId } }, select: { id: true } });
       }
@@ -150,7 +150,7 @@ export class EssayBatchService {
   }
 
   /**
-   * «AI'ga yuborish»: varog'i bor, hali hech kim baholamagan hamma esse. Ustoz baholaganini AI'ga esse ichidan alohida yuborsa bo'ladi.
+   * «AI'ga yuborish»: varag'i bor, hali hech kim baholamagan hamma esse. Ustoz baholaganini AI'ga esse ichidan alohida yuborsa bo'ladi.
    * Yuborilmay qolganlar sababi bilan sanaladi: ustoz «yuboriladigan esse yo'q» deb adashmasin
    */
   async check(actorId: string, id: string): Promise<EssayBatchCheckResult> {
@@ -208,16 +208,16 @@ export class EssayBatchService {
     return res;
   }
 
-  /** O'chirish: faqat hali varoq yuklanmagan bo'lsa (adashib ochilgani) */
+  /** O'chirish: faqat hali varaq yuklanmagan bo'lsa (adashib ochilgani) */
   async remove(actorId: string, id: string) {
     // Korzinkadagi esse shu guruh essesiga bog'langan: o'chirilsa uni tiklab bo'lmay qoladi
     const trashed = await this.prisma.$queryRaw<{ n: number }[]>`
       SELECT count(*)::int AS n FROM "TrashItem" WHERE kind = 'ESSAY' AND payload->'Essay'->0->>'batchId' = ${id}`;
     if (trashed[0]?.n) throw new ConflictException("Bu guruh essesining esselari korzinkada: avval ularni tiklang yoki korzinkadan butunlay oʻchiring");
-    // Tekshiruv va o'chirish bitta so'rovda: shu orada yuklangan varoq esse bilan birga o'chib ketmasin
+    // Tekshiruv va o'chirish bitta so'rovda: shu orada yuklangan varaq esse bilan birga o'chib ketmasin
     const { count } = await this.prisma.essayBatch.deleteMany({ where: { id, essays: { none: { imageUrls: { isEmpty: false } } } } });
     if (!count) {
-      if (await this.prisma.essayBatch.count({ where: { id } })) throw new ConflictException("Varoq yuklangan guruh essesini oʻchirib boʻlmaydi");
+      if (await this.prisma.essayBatch.count({ where: { id } })) throw new ConflictException("Varaq yuklangan guruh essesini oʻchirib boʻlmaydi");
       throw new NotFoundException("Guruh essesi topilmadi");
     }
     await this.audit(actorId, "essay.batch.delete", id, {});

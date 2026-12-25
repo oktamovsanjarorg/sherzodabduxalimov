@@ -45,7 +45,7 @@ export const textMarkSchema = z.object({
   note: z.string().trim().max(120).nullable().default(null),
 });
 export const essayAnnotationsSchema = z.object({
-  /** Varoqlar tartibida */
+  /** Varaqlar tartibida */
   pages: z.array(pageAnnotationsSchema).max(4).default([]),
   /** Matndagi belgilar (yozilgan esse) */
   text: z.array(textMarkSchema).max(500).default([]),

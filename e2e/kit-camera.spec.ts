@@ -30,7 +30,7 @@ for (const { app, url } of KIT_APPS) {
 
       // 1-varaq: qayta olish, keyin qabul qilish
       await shoot.click();
-      await expect(page.getByText("Matn tiniq va varoq toʻliq koʻrinyaptimi?")).toBeVisible();
+      await expect(page.getByText("Matn tiniq va varaq toʻliq koʻrinyaptimi?")).toBeVisible();
       await page.screenshot({ path: `e2e/.results/kit/d-${app}-${size.width}-korib-chiqish.png` });
       await page.getByRole("button", { name: "Qayta olish" }).click();
       await expect(page.getByRole("button", { name: "Tayyor (0)" })).toBeDisabled();

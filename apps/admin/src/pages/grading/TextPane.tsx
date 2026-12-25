@@ -4,9 +4,9 @@ import { MarkCounts, TextAnnotator } from "../../components/Annotate";
 import { OfflineTranscript } from "../OfflineTranscript";
 import type { GradeDraft, GradeItem } from "./item";
 
-/** «Matn»: AI oʻqigan matn (qogʻoz sinovda varoq bilan solishtiriladi), ilovadagi esse matni (xato belgilanadi) yoki oddiy matn */
+/** «Matn»: AI oʻqigan matn (qogʻoz sinovda varaq bilan solishtiriladi), ilovadagi esse matni (xato belgilanadi) yoki oddiy matn */
 export function TextPane({ item, draft, onChange }: { item: GradeItem; draft: GradeDraft; onChange: (d: GradeDraft) => void }) {
-  if (!item.text) return <Note tone="warn">Matn yoʻq: AI varoqni oʻqiy olmagan yoki hali oʻqimagan. Varoqqa qarab baholang.</Note>;
+  if (!item.text) return <Note tone="warn">Matn yoʻq: AI varaqni oʻqiy olmagan yoki hali oʻqimagan. Varaqqa qarab baholang.</Note>;
   if (item.transcriptBase && draft.transcript)
     return <OfflineTranscript aiText={item.transcriptBase} value={draft.transcript} onChange={(transcript) => onChange({ ...draft, transcript })} />;
   if (item.markableText) {
