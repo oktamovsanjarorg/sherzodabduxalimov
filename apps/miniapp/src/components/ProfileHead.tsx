@@ -1,7 +1,5 @@
 import type { Me } from "@onatili/shared";
-
-/** «Malika Allayarova» -> «MA» */
-const initials = (first: string, last: string | null) => [first, last ?? ""].map((s) => [...s.trim()][0]?.toUpperCase() ?? "").join("");
+import { Initials } from "./Initials";
 
 /** Profil tepasi (oʻquvchi va ota-ona): rasm yoki ism harflari, ism-familiya va bir qator izoh */
 export function ProfileHead({ user, sub, photoUrl }: { user: Pick<Me, "firstName" | "lastName">; sub: string; photoUrl?: string | null }) {
@@ -10,9 +8,7 @@ export function ProfileHead({ user, sub, photoUrl }: { user: Pick<Me, "firstName
       {photoUrl ? (
         <img src={photoUrl} alt="" className="size-14 flex-none rounded-full object-cover" />
       ) : (
-        <span aria-hidden="true" className="grid size-14 flex-none place-items-center rounded-full bg-ds-soft text-[21px] font-[650] text-ds-brand-ink">
-          {initials(user.firstName, user.lastName)}
-        </span>
+        <Initials name={`${user.firstName} ${user.lastName ?? ""}`} className="size-14 text-[21px]" />
       )}
       <div className="min-w-0 flex-1">
         <h1 className="break-words font-ds-serif text-[23px] font-semibold leading-[1.14] tracking-[-0.01em]">
