@@ -7,7 +7,6 @@ export function initTheme() {
   root.dataset.theme = "light";
   const css = getComputedStyle(root);
   const color = (name: string) => `rgb(${css.getPropertyValue(`--c-${name}`).trim().split(/\s+/).join(",")})`;
-  // Brauzer/Telegram tepa paneli sahifa foni bilan bir rangda: ilova ekranning o'zidek ko'rinadi
+  // Brauzer tepa paneli sahifa foni bilan bir rangda: ilova ekranning o'zidek ko'rinadi (Telegram'niki: lib/telegram.ts)
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", color("page"));
-  window.dispatchEvent(new CustomEvent("onatili-theme", { detail: { navy: color("page"), page: color("page"), surface: color("surface") } }));
 }

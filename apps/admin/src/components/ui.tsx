@@ -34,8 +34,8 @@ function Subtitle({ text }: { text: string }) {
 export function MobileBar({ children }: { children: ReactNode }) {
   return (
     <>
-      <div className="h-16 md:hidden" />
-      <div className="glass fixed inset-x-0 z-20 border-t border-line/70 px-4 py-2.5 md:hidden" style={{ bottom: "calc(3.5rem + var(--safe-bottom))" }}>
+      <div className="h-[72px] md:hidden" />
+      <div className="fixed inset-x-3 bottom-[calc(var(--tabbar-h)+8px)] z-20 rounded-ds-card bg-ds-paper p-2.5 shadow-[var(--tabbar-shadow)] md:hidden">
         {children}
       </div>
     </>

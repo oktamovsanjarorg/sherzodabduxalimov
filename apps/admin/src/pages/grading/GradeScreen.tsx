@@ -19,7 +19,7 @@ import { useQueueNav } from "./use-queue-nav";
 
 type Tab = "sheet" | "band" | "text";
 /** Pastda: telefonda menyu va uning ustidagi «Saqlash» paneli, kompyuterda faqat panel */
-const PAGE = "mx-auto w-full max-w-[1400px] pb-[calc(var(--tabbar-h)+var(--safe-bottom)+88px)] md:gap-4 md:px-[30px] md:pb-24 md:pt-[22px]";
+const PAGE = "mx-auto w-full max-w-[1400px] pb-[calc(var(--tabbar-h)+100px)] md:gap-4 md:px-[30px] md:pb-24 md:pt-[22px]";
 
 /** Bitta ish: /baholash/ish/:kind/:id. Tur noma'lum bo'lsa navbatga qaytadi */
 export function GradeScreen() {
@@ -183,7 +183,7 @@ function Grader({ item }: { item: GradeItem }) {
         </div>
       </div>
       {/* Telefonda pastki menyu ustida turadi: menyu hamma sahifada koʻrinadi. Klaviatura ochilib ekran pasaysa, panel sahifa oxiriga tushadi: izoh maydoni koʻrinib tursin */}
-      <div className="fixed inset-x-0 bottom-[calc(var(--tabbar-h)+var(--safe-bottom))] z-20 flex items-center gap-2 border-t border-ds-line bg-ds-paper px-3.5 py-2.5 max-md:[@media(max-height:480px)]:static max-md:[@media(max-height:480px)]:-mx-3.5 md:bottom-0 md:left-[var(--sidebar-w)] md:px-[30px] md:pb-[max(10px,var(--safe-bottom))]">
+      <div className="fixed inset-x-3 bottom-[calc(var(--tabbar-h)+8px)] z-20 flex items-center gap-2 border-ds-line bg-ds-paper px-2.5 py-2.5 max-md:rounded-ds-card max-md:shadow-[var(--tabbar-shadow)] max-md:[@media(max-height:480px)]:static md:inset-x-0 md:bottom-0 md:left-[var(--sidebar-w)] md:border-t md:px-[30px] md:pb-[max(10px,var(--safe-bottom))]">
         <Button variant="sec" className="max-md:!px-2.5 max-md:text-[14px]" onClick={() => void go([...skip, item.id])}>
           Oʻtkazib yuborish
         </Button>

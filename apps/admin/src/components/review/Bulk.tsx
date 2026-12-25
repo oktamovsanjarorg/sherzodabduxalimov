@@ -62,7 +62,7 @@ export function BulkBar({ all, chosen, archive, onPick }: BarProps) {
   const off = !chosen.length || bulk.isPending;
   const count = `${chosen.length} oʻquvchi`;
   return (
-    <div className="sticky bottom-[calc(var(--tabbar-h)+var(--safe-bottom)+8px)] z-10 flex flex-col gap-1.5 rounded-ds-card bg-ds-paper p-3 shadow-[0_-4px_18px_rgb(14_28_22/0.12)] md:bottom-4">
+    <div className="sticky bottom-[calc(var(--tabbar-h)+8px)] z-10 flex flex-col gap-1.5 rounded-ds-card bg-ds-paper p-3 shadow-[0_-4px_18px_rgb(14_28_22/0.12)] md:bottom-4">
       <Labeled
         label={chosen.length ? `Belgilandi: ${chosen.length}` : `Hammasini belgilash (${all.length})`}
         checked={all.length > 0 && chosen.length === all.length}

@@ -133,9 +133,9 @@ function todoList(t: AdminToday["todo"]): Todo[] {
 
 const bubble = (n: number, pen?: boolean): ReactNode => (
   <span
-    className={`grid size-[38px] place-items-center rounded-full font-ds-serif text-[18px] font-semibold ${pen ? "bg-ds-pen-soft text-ds-pen" : "bg-ds-soft text-ds-brand-ink"}`}
+    className={`grid h-[38px] min-w-[38px] place-items-center rounded-full px-1 font-ds-serif font-semibold ${n > 99 ? "text-[16px]" : "text-[18px]"} ${pen ? "bg-ds-pen-soft text-ds-pen" : "bg-ds-soft text-ds-brand-ink"}`}
   >
-    {n > 99 ? "99+" : n}
+    {n}
   </span>
 );
 

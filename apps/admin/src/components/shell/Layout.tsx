@@ -1,4 +1,4 @@
-import { BottomNav, cx } from "@onatili/ui";
+import { BottomDock, cx, useKeyboardFlag } from "@onatili/ui";
 import { LogoLoader } from "@onatili/ui/loader";
 import { useQuery } from "@tanstack/react-query";
 import { Menu } from "lucide-react";
@@ -25,7 +25,7 @@ const BARE = /^\/(davomat|baholash|maslahat|yana|xabarlar)?(\/|$)/;
 
 /**
  * Panel karkasi (R-08): telefonda tepada ☰ va pastda 5 tab, kompyuterda yon menyu.
- * --sidebar-w va --tabbar-h: sahifadagi fixed panellar (masalan, Davomat «Saqlash») menyuga tegmasin
+ * --sidebar-w va --tabbar-h (packages/ui tailwind-preset): sahifadagi fixed panellar (masalan, Davomat «Saqlash») menyuga tegmasin
  */
 export function Layout() {
   const s = loadSession();
@@ -45,16 +45,17 @@ function Shell({ s }: { s: Session }) {
   }, []);
   useTelegramBackButton();
   useFullscreenKey();
+  useKeyboardFlag();
   const bare = BARE.test(pathname);
   const Main = bare ? "div" : "main";
 
   return (
-    <div className="min-h-screen" style={{ "--sidebar-w": "236px", "--tabbar-h": "3.5rem" } as CSSProperties}>
+    <div className="min-h-screen" style={{ "--sidebar-w": "236px" } as CSSProperties}>
       <Sidebar sections={side} user={s.user} />
       <TopBar title={pageTitle(pathname)} />
       {/* Kompyuterda toʻliq ekran: tepadagi Telegram tugmalari kontentni yopmasin (telefonda buni TopBar qiladi) */}
       <div className="md:pl-[var(--sidebar-w)] md:pt-[var(--safe-top)]">
-        <Main className={bare ? "w-full min-w-0" : "mx-auto w-full min-w-0 max-w-6xl px-4 pb-28 pt-4 sm:px-8 sm:pt-8 md:pb-12"}>
+        <Main className={bare ? "w-full min-w-0" : "mx-auto w-full min-w-0 max-w-6xl px-4 pb-[calc(var(--tabbar-h)+20px)] pt-4 sm:px-8 sm:pt-8 md:pb-12"}>
           <ErrorBoundary resetKey={pathname}>
             <Suspense fallback={<LogoLoader small className="py-24" />}>
               <Outlet key={permsKey} />
@@ -110,17 +111,11 @@ function TabBar({ tabs }: { tabs: PanelLink[] }) {
   const navigate = useNavigate();
   const active = tabs.find((t) => t.match.test(pathname))?.key ?? "";
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ds-line bg-ds-paper pb-[var(--safe-bottom)] md:hidden [&>nav]:border-t-0 [&>nav]:pb-1.5">
-      <BottomNav
-        items={tabs.map((t) => ({
-          key: t.key,
-          label: t.label,
-          icon: <t.Icon size={23} strokeWidth={t.key === active ? 2.2 : 1.8} aria-hidden="true" />,
-          badge: t.key === active ? 0 : t.badge,
-        }))}
-        active={active}
-        onChange={(key) => navigate(tabs.find((t) => t.key === key)?.to ?? R.today)}
-      />
-    </div>
+    <BottomDock
+      className="md:hidden"
+      items={tabs.map((t) => ({ key: t.key, label: t.label, icon: t.glyph ?? "home", badge: t.key === active ? 0 : t.badge }))}
+      active={active}
+      onChange={(key) => navigate(tabs.find((t) => t.key === key)?.to ?? R.today)}
+    />
   );
 }

@@ -16,7 +16,7 @@ import { useToast } from "../../lib/toast";
 import { moreGroups, type MoreFacts, type MoreItem } from "./more-items";
 
 /** Sahifa cheti: telefonda pastki menyu ustida tugaydi, kompyuterda kengroq (panel-02 dagi .main) */
-export const PANEL_PAGE = "mx-auto w-full max-w-6xl pb-[calc(var(--tabbar-h)+var(--safe-bottom)+20px)] md:gap-4 md:px-[30px] md:pb-10 md:pt-[26px]";
+export const PANEL_PAGE = "mx-auto w-full max-w-6xl pb-[calc(var(--tabbar-h)+20px)] md:gap-4 md:px-[30px] md:pb-10 md:pt-[26px]";
 
 const FIVE_MIN = 5 * 60_000;
 

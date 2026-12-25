@@ -1,6 +1,5 @@
-import { BottomNav, type NavItem } from "@onatili/ui";
+import { BottomDock, type NavItem, useKeyboardFlag } from "@onatili/ui";
 import { useQuery } from "@tanstack/react-query";
-import { BarChart3, BookOpen, Home, PenLine, User } from "lucide-react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { R } from "../lib/routes";
@@ -11,8 +10,6 @@ import { SafeTopBar } from "./AppLayout";
 type TabKey = "today" | "essays" | "results" | "practice" | "profile";
 
 const PATHS: Record<TabKey, string> = { today: R.today, essays: R.essays, results: R.results, practice: R.practice, profile: R.profile };
-
-const icon = (Icon: typeof Home, on: boolean) => <Icon size={23} strokeWidth={on ? 2.2 : 1.8} aria-hidden="true" />;
 
 /** Manzil qaysi tabga tegishli: `/natijalar/davomat` ham "Natijalar" */
 function activeTab(pathname: string): TabKey {
@@ -26,6 +23,7 @@ function activeTab(pathname: string): TabKey {
  */
 export function StudentShell() {
   const navigate = useNavigate();
+  useKeyboardFlag();
   const active = activeTab(useLocation().pathname);
   // "Bugun" sahifasi bilan bitta soʻrov (kalit bir xil)
   const today = useQuery({ queryKey: ["today"], queryFn: api.today });
@@ -35,32 +33,28 @@ export function StudentShell() {
   const showPractice = today.data?.hasLessons || active === "practice";
 
   const items: NavItem<TabKey>[] = [
-    { key: "today", label: "Bugun", icon: icon(Home, active === "today") },
-    { key: "essays", label: "Esse", icon: icon(PenLine, active === "essays"), badge: active === "essays" ? 0 : newEssay },
-    { key: "results", label: "Natijalar", icon: icon(BarChart3, active === "results") },
-    ...(showPractice ? [{ key: "practice" as const, label: "Mashq", icon: icon(BookOpen, active === "practice") }] : []),
-    { key: "profile", label: "Profil", icon: icon(User, active === "profile") },
+    { key: "today", label: "Bugun", icon: "home" },
+    { key: "essays", label: "Esse", icon: "pen", badge: active === "essays" ? 0 : newEssay },
+    { key: "results", label: "Natijalar", icon: "chart" },
+    ...(showPractice ? [{ key: "practice" as const, label: "Mashq", icon: "book" as const }] : []),
+    { key: "profile", label: "Profil", icon: "user" },
   ];
 
   return (
     <TabContext.Provider value={true}>
       <div className="flex min-h-full flex-col">
         <SafeTopBar />
-        <div className="flex-1 pb-[calc(theme(spacing.safe-bottom)+76px)] pt-safe-top">
+        <div className="flex-1 pb-[calc(var(--tabbar-h)+12px)] pt-safe-top">
           <Outlet />
         </div>
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-ds-line bg-ds-paper pb-[var(--tg-safe-area-inset-bottom,0px)]">
-          <div className="mx-auto max-w-xl [&>nav]:border-t-0">
-            <BottomNav
-              items={items}
-              active={active}
-              onChange={(key) => {
-                haptic();
-                navigate(PATHS[key]);
-              }}
-            />
-          </div>
-        </div>
+        <BottomDock
+          items={items}
+          active={active}
+          onChange={(key) => {
+            haptic();
+            navigate(PATHS[key]);
+          }}
+        />
       </div>
     </TabContext.Provider>
   );
