@@ -37,6 +37,7 @@ import { NotifyService, type Keyboard } from "../notify/notify.service";
 import { dupKeys, lastSeen, viewWhere } from "./inbox-archive";
 import { mergeDuplicate } from "./merge-duplicate";
 import { moveStudentWork } from "./merge-work";
+import { studentDebt } from "./student-debt";
 import { contactRows, contactsInclude, infoView } from "./student-info.service";
 import { esc } from "../notify/telegram";
 import { staffCardHtml } from "../notify/rich";
@@ -750,6 +751,7 @@ export class StudentsService {
     // Oldindan to'langan davrlar ham ko'rinadi: xato kiritilgani bo'lsa, ustoz shu yerdan qaytara oladi
     const futureMonths = offline.map((x) => x.month).filter((m) => m > month);
     const percents = attempts.map((a) => pct(a.score, a.maxScore));
+    const groupFeeUzs = isTeacher && sp.group ? effectiveFee(sp.group.monthlyFeeUzs, await defaultMonthlyFee(this.prisma)) : null;
     const row = this.toRow({ ...sp, parents: sp.parents.filter((p) => p.status !== "REJECTED") } as unknown as RosterProfile, isTeacher);
     return {
       ...row,
@@ -807,7 +809,8 @@ export class StudentsService {
                   })
               : [],
             ownFeeUzs: sp.feeUzs,
-            groupFeeUzs: sp.group ? effectiveFee(sp.group.monthlyFeeUzs, await defaultMonthlyFee(this.prisma)) : null,
+            groupFeeUzs,
+            debt: sp.group ? studentDebt(sp, sp.feeUzs ?? groupFeeUzs) : null,
             subscription: sub ? { planName: sub.plan.name, endsAt: sub.endsAt.toISOString() } : null,
             payments: payments.map((p) => ({
               id: p.id,

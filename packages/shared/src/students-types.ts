@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { AttendanceStatusName } from "./attendance-types";
 import type { PaymentStatusName } from "./billing-types";
 import type { OfflinePayState } from "./offline-status";
+import type { StudentDebt } from "./student-card";
 import { type ContactRelation, MAX_CONTACTS, studentContactInput } from "./student-contacts";
 
 // ===================== O'quvchilar (admin: hammasi bitta joyda) =====================
@@ -69,6 +70,8 @@ export interface StudentDetail extends RosterRow {
     groupFeeUzs: number | null;
     /** O'quvchining o'z narxi: null — guruhniki, 0 — bepul */
     ownFeeUzs: number | null;
+    /** To'lashi kerak bo'lgan pul (guruh o'quvchisi, muddati o'tgan bo'lsa) */
+    debt: StudentDebt | null;
     subscription: { planName: string; endsAt: string } | null;
     payments: { id: string; title: string; amountUzs: number; status: PaymentStatusName; createdAt: string }[];
   } | null;

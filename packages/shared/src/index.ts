@@ -14,6 +14,7 @@ export * from "./external-omr";
 export * from "./external-milliy";
 export * from "./external-key";
 export * from "./students-types";
+export * from "./student-card";
 export * from "./name-match";
 export * from "./rasch";
 export * from "./annotation-types";

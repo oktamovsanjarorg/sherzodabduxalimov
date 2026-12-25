@@ -35,11 +35,19 @@ export interface PlatformAdvice {
   advice: Advice[];
 }
 
+export interface StudentSkill {
+  label: string;
+  percent: number;
+  source: string;
+  /** Qayerdan chiqqan: qog'oz sinov bo'limi, ilovadagi testlar mavzusi, esse mezoni */
+  from: "sinov" | "app" | "essay";
+}
+
 export interface StudentAdvice {
   generatedAt: string;
   /** Kuchli va zaif tomonlar: bo'lim/mavzu/mezon bo'yicha foiz */
-  strengths: { label: string; percent: number; source: string }[];
-  weaknesses: { label: string; percent: number; source: string }[];
+  strengths: StudentSkill[];
+  weaknesses: StudentSkill[];
   advice: Advice[];
   /** Keyingi qadamlar: aniq dars/test */
   next: { label: string; to?: string }[];
@@ -47,3 +55,15 @@ export interface StudentAdvice {
 
 export const ADVICE_LEVEL_ORDER: Record<AdviceLevel, number> = { urgent: 0, important: 1, idea: 2 };
 export const sortAdvice = (a: Advice[]) => [...a].sort((x, y) => ADVICE_LEVEL_ORDER[x.level] - ADVICE_LEVEL_ORDER[y.level]);
+
+/** O'quvchi kartasidagi «AI xulosasi» */
+export interface StudentSummaryView {
+  /** Saqlangan oxirgi xulosa: ko'pi bilan 2 gap */
+  summary: { lines: string[]; createdAt: string } | null;
+  /** Xulosa chiqarishga natija yetarli */
+  enough: boolean;
+  /** Xulosadan keyin yangi natija kelgan */
+  outdated: boolean;
+}
+/** unchanged: yangi natija yo'q, AI chaqirilmadi, avvalgi xulosa qaytdi */
+export type StudentSummaryReply = StudentSummaryView & { unchanged: boolean };
