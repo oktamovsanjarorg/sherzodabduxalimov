@@ -76,7 +76,7 @@ export class TodayService {
     const fresh = results.find((r) => r.date >= since && (r.kind === "TEST" || r.source === "TEACHER"));
     if (fresh) return { kind: "NEW_RESULT", result: fresh };
     const last = sentToday[0];
-    return last ? { kind: "ESSAY_DONE", essayId: last.id, prompt: last.prompt } : { kind: "WRITE_ESSAY" };
+    return last ? { kind: "ESSAY_DONE", essayId: last.id, prompt: last.prompt, atTeacher: last.status === "SUBMITTED" } : { kind: "WRITE_ESSAY" };
   }
 
   private ownEssays(userId: string) {

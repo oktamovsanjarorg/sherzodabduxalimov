@@ -21,7 +21,7 @@ export async function signUpStudent(page: Page, firstName: string, path = "/"): 
 }
 
 /** Berilgan o'lchamdagi yangi sahifa (har biri alohida brauzer konteksti) */
-export async function sizedPage(browser: Browser, size: (typeof APP_SIZES)[number]): Promise<Page> {
+export async function sizedPage(browser: Browser, size: { width: number; height: number; deviceScaleFactor: number }): Promise<Page> {
   const context = await browser.newContext({
     viewport: { width: size.width, height: size.height },
     deviceScaleFactor: size.deviceScaleFactor,
