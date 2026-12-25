@@ -167,9 +167,19 @@ test("Natijalar: Sinovlar, Zaif boʻlimlar, Esselar, Ilovada shu tartibda", asyn
 
 test("Sozlash: hamma amal joyida, ism shu yerda tahrirlanadi", async ({ browser }) => {
   const page = await openCard(browser, 390, `/oquvchilar/${full}?tab=settings`);
+  // Guruhlar roʻyxati sahifadan keyin kelsa ham tanlov «Guruhsiz»ga tushib qolmaydi
+  await page.route("**/api/admin/groups", async (r) => {
+    const res = await r.fetch();
+    const groups = (await res.json()) as { id: string; name: string }[];
+    await new Promise((d) => setTimeout(d, 700));
+    await r.fulfill({ response: res, json: [...groups, { ...groups[0], id: "kech-kelgan", name: "Kech kelgan guruh" }] });
+  });
+  await page.reload();
   for (const h of ["Maʼlumotlar", "Guruh va boshlagan sana", "Ilovaga kirish", "Bloklash", "Oʻchirish"])
     await expect(page.getByRole("heading", { name: h, exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Ikkinchi Telegram hisobini qoʻshish" })).toBeVisible();
+  await expect(page.getByLabel("Guruh", { exact: true }).locator("option:checked")).toHaveText("Du-Chor-Ju 9:00");
+  await expect(page.getByLabel("Guruh", { exact: true }).locator("option", { hasText: "Kech kelgan" })).toBeAttached();
   await expect(page.getByLabel("Guruh", { exact: true }).locator("option:checked")).toHaveText("Du-Chor-Ju 9:00");
   await page.getByRole("button", { name: "Tahrirlash" }).click();
   await page.getByLabel("Maktab").fill("14-maktab, 10-sinf");
