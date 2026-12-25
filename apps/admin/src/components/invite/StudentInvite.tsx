@@ -31,7 +31,8 @@ export function AddedSheet({ added, onAgain, onClose }: { added: AddedStudent; o
 export function StudentQrButton({ name, place, url }: { name: string; place: string; url: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <>
+    // Alohida blok: atrofdagi oraliq (space-y) oynaga tushib, tepasida chiziq qoldirmasin
+    <div>
       <Button size="sm" variant="sec" className="min-h-ds-tap" onClick={() => setOpen(true)}>
         <QrCode size={18} aria-hidden="true" /> QR kodni koʻrsatish
       </Button>
@@ -40,6 +41,6 @@ export function StudentQrButton({ name, place, url }: { name: string; place: str
           <InvitePanel url={url} caption="Telefon kamerasi bilan ochadi" message={STUDENT_INVITE} />
         </PanelSheet>
       )}
-    </>
+    </div>
   );
 }

@@ -70,7 +70,7 @@ export function groupPhoneReply(j: JoinOutcome): Reply {
       text: `✅ Xush kelibsiz, <b>${esc(j.name)}</b>! Siz ${group} guruhidasiz.\n\nIlovani oching: darslar, testlar va natijalaringiz shu yerda.`,
       openApp: true,
     };
-  const wait = `Raqamingiz ustozning roʻyxatida topilmadi. Xavotir olmang: ustoz sizni koʻrib, ${group} guruhiga qoʻshadi.`;
+  const wait = `Raqamingiz ustozning roʻyxatida topilmadi. Xavotir olmang: ustoz soʻrovingizni koʻrib chiqib, sizni ${group} guruhiga qoʻshadi.`;
   if (!j.needsName) return { text: `✅ Rahmat, soʻrovingiz ustozga yuborildi.\n\n${wait}`, openApp: true };
   return { text: `${wait}\n\nUstoz sizni tanishi uchun <b>ism va familiyangizni</b> yozing, hujjatdagidek.\n\nMasalan: <i>Dilnura Allayarova</i>` };
 }
