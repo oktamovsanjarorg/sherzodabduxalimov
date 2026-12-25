@@ -1,25 +1,9 @@
-import { ATTENDANCE_LABELS, ESSAY_STATUS_LABELS, formatScore, type AttendanceStatusName, type EssayStatusName, type StudentDetail } from "@onatili/shared";
-import { Bot, ClipboardCheck, GraduationCap } from "lucide-react";
+import { ATTENDANCE_LABELS, type AttendanceStatusName, type StudentDetail } from "@onatili/shared";
 import { fmtDate, fmtDateTime } from "../../lib/format";
 import { Badge } from "../ui";
 import { Section } from "./shared";
 
-const date = fmtDate;
 const ATT_TONE: Record<AttendanceStatusName, "green" | "amber" | "red" | "blue"> = { PRESENT: "green", LATE: "amber", ABSENT: "red", EXCUSED: "blue" };
-
-/** Natijalar: offline (milliy) testlar va ilovadagi testlar/esselar */
-export function StudentResults({ s }: { s: StudentDetail }) {
-  return (
-    <div className="grid items-start gap-4 lg:grid-cols-2">
-      <Section title="Offline testlar" hint="Skaner orqali import qilingan mock natijalari">
-        <ExternalResults s={s} />
-      </Section>
-      <Section title="Ilovada" hint="Darslar, testlar va esselar">
-        <Stats s={s} />
-      </Section>
-    </div>
-  );
-}
 
 export function StudentAttendance({ s }: { s: StudentDetail }) {
   return (
@@ -31,7 +15,7 @@ export function StudentAttendance({ s }: { s: StudentDetail }) {
 
 export function StudentActivity({ s }: { s: StudentDetail }) {
   return (
-    <Section title="Faollik: bot va darslar">
+    <Section title="Ilovadagi faolligi">
       <Activity s={s} />
     </Section>
   );
@@ -64,42 +48,6 @@ function Attendance({ s }: { s: StudentDetail }) {
         ))}
       </div>
     </>
-  );
-}
-
-function ExternalResults({ s }: { s: StudentDetail }) {
-  const r = s.externalResults;
-  if (!r.length) return <p className="text-sm text-ink-4">Import qilingan natija yoʻq</p>;
-  // Eskidan yangiga: o'sish chizig'i
-  const trend = [...r].reverse();
-  return (
-    <div className="space-y-3">
-      <div className="flex h-16 items-end gap-1" title="Foiz, eskidan yangiga">
-        {trend.map((x) => (
-          <div
-            key={x.id}
-            className={`flex-1 rounded-t ${x.percent >= 60 ? "bg-brand" : "bg-amber-400"}`}
-            style={{ height: `${Math.max(4, x.percent)}%` }}
-            title={`${x.title}: ${x.percent}%`}
-          />
-        ))}
-      </div>
-      <ul className="divide-y divide-line">
-        {r.map((x) => (
-          <li key={x.id} className="flex items-center gap-3 py-2 text-sm">
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-semibold">{x.title}</p>
-              <p className="text-xs text-ink-3">
-                {x.takenAt ? date(x.takenAt) : ""} · {x.correct}/{x.questionCount} toʻgʻri · {x.rank}-oʻrin / {x.participants}
-              </p>
-            </div>
-            <span className="shrink-0 whitespace-nowrap">
-              <Badge tone={x.percent >= 80 ? "green" : x.percent >= 60 ? "blue" : x.percent >= 40 ? "amber" : "red"}>{formatScore(x.percent)}%</Badge>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }
 
@@ -140,75 +88,6 @@ function Activity({ s }: { s: StudentDetail }) {
         )}
       </div>
       <p className="text-[11px] text-ink-4">Vaqtlar 16.11.2026 dan boshlab yoziladi: undan oldingi kirishlar saqlanmagan.</p>
-    </div>
-  );
-}
-
-function Stats({ s }: { s: StudentDetail }) {
-  const st = s.stats;
-  return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-2 text-center">
-        <div className="rounded-lg bg-surface-2 py-2">
-          <p className="text-lg font-bold">{st.lessonsCompleted}</p>
-          <p className="text-[11px] text-ink-3">dars koʻrgan</p>
-        </div>
-        <div className="rounded-lg bg-surface-2 py-2">
-          <p className="text-lg font-bold">{st.testsTaken}</p>
-          <p className="text-[11px] text-ink-3">test ishlagan</p>
-        </div>
-        <div className="rounded-lg bg-surface-2 py-2">
-          <p className="text-lg font-bold">{st.averagePercent !== null ? `${st.averagePercent}%` : "—"}</p>
-          <p className="text-[11px] text-ink-3">oʻrtacha natija</p>
-        </div>
-      </div>
-      {st.recentAttempts.length > 0 && (
-        <div>
-          <p className="label">Oxirgi testlar</p>
-          <div className="divide-y divide-line">
-            {st.recentAttempts.map((a) => (
-              <div key={a.id} className="flex items-center gap-2 py-1.5 text-sm">
-                <span className="w-24 shrink-0 text-ink-3">{date(a.finishedAt)}</span>
-                <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate">
-                  {a.type === "MOCK" && <ClipboardCheck size={14} className="shrink-0 text-ink-4" aria-label="Mock" />}
-                  <span className="truncate">{a.title}</span>
-                </span>
-                <span className="shrink-0 whitespace-nowrap">
-                  <Badge tone={a.percent >= 80 ? "green" : a.percent >= 50 ? "brand" : "red"}>{a.percent}%</Badge>
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-      {st.essays.length > 0 && (
-        <div>
-          <p className="label">Esselar</p>
-          <div className="divide-y divide-line">
-            {st.essays.map((e) => (
-              <div key={e.id} className="flex items-center gap-2 py-1.5 text-sm">
-                <span className="w-24 shrink-0 text-ink-3">{date(e.createdAt)}</span>
-                <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate">
-                  {e.mode === "AI" ? (
-                    <Bot size={14} className="shrink-0 text-ink-4" aria-label="AI" />
-                  ) : (
-                    <GraduationCap size={14} className="shrink-0 text-ink-4" aria-label="Ustoz" />
-                  )}
-                  <span className="truncate">{e.prompt}</span>
-                </span>
-                <span className="shrink-0 whitespace-nowrap">
-                  {e.score !== null ? (
-                    <Badge tone="green">{formatScore(e.score)}/24</Badge>
-                  ) : (
-                    <Badge>{ESSAY_STATUS_LABELS[e.status as EssayStatusName] ?? e.status}</Badge>
-                  )}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-      {!st.testsTaken && !st.lessonsCompleted && !st.essays.length && <p className="text-sm text-ink-3">Hali ilovadan foydalanmagan.</p>}
     </div>
   );
 }

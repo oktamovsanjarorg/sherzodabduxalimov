@@ -3,11 +3,18 @@
  * xavf belgilari (davomat, faollik, pasayish) va keyingi aniq qadamlar (shu mavzudagi ko'rilmagan dars/test).
  */
 import { NotFoundException } from "@nestjs/common";
-import { MILLIY_LEVELS, formatScore, sectionScore, sortAdvice, type Advice, type ExternalSection, type StudentAdvice } from "@onatili/shared";
+import {
+  MILLIY_LEVELS,
+  formatScore,
+  sectionScore,
+  sortAdvice,
+  type Advice,
+  type ExternalSection,
+  type StudentAdvice,
+  type StudentSkill,
+} from "@onatili/shared";
 import type { PrismaService } from "../prisma/prisma.service";
 import { dateDaysAgo, daysAgo, essayFacts, pct, topicAccuracy, DAY } from "./facts";
-
-type Item = { label: string; percent: number; source: string };
 
 export async function studentAdvice(prisma: PrismaService, studentId: string): Promise<StudentAdvice> {
   const sp = await prisma.studentProfile.findUnique({
@@ -28,15 +35,15 @@ export async function studentAdvice(prisma: PrismaService, studentId: string): P
   const userId = sp.user.id;
   const advice: Advice[] = [];
   const add = (a: Omit<Advice, "count"> & { count?: number }) => advice.push({ count: 1, ...a });
-  const strengths: Item[] = [];
-  const weaknesses: Item[] = [];
-  const place = (i: Item) => (i.percent >= 75 ? strengths.push(i) : i.percent < 55 ? weaknesses.push(i) : null);
+  const strengths: StudentSkill[] = [];
+  const weaknesses: StudentSkill[] = [];
+  const place = (i: StudentSkill) => (i.percent >= 75 ? strengths.push(i) : i.percent < 55 ? weaknesses.push(i) : null);
 
   // ---- Offline (milliy) test: bo'limlar va keyingi darajagacha qancha ----
   const ext = sp.externalResults[0];
   if (ext) {
     for (const s of ext.test.sections as unknown as ExternalSection[])
-      place({ label: s.title ?? "Boʻlim", percent: Math.round(sectionScore(s, ext.answers).percent), source: ext.test.title });
+      place({ label: s.title ?? "Boʻlim", percent: Math.round(sectionScore(s, ext.answers).percent), source: ext.test.title, from: "sinov" });
     const score = ext.scaledScore ?? 0;
     const next = [...MILLIY_LEVELS].reverse().find((l) => l.min > score);
     if (next)
@@ -53,14 +60,14 @@ export async function studentAdvice(prisma: PrismaService, studentId: string): P
         key: "s:milliy-drop",
         level: "urgent",
         area: "learning",
-        title: `Mock natijasi tushdi: ${formatScore(prev)} → ${formatScore(score)}`,
-        why: "Oldingi offline testga nisbatan 3 balldan koʻp pasaygan. Sababini oʻquvchi bilan gaplashib aniqlang.",
+        title: `Sinov natijasi tushdi: ${formatScore(prev)} → ${formatScore(score)}`,
+        why: "Oldingi sinovga nisbatan 3 balldan koʻp pasaygan. Sababini oʻquvchi bilan gaplashib aniqlang.",
       });
   }
 
   // ---- Ilovadagi testlar: mavzular va pasayish ----
   const topics = await topicAccuracy(prisma, { userId, since: daysAgo(180) }, 4);
-  for (const t of topics) place({ label: t.title, percent: t.percent, source: "ilovadagi testlar" });
+  for (const t of topics) place({ label: t.title, percent: t.percent, source: "ilovadagi testlar", from: "app" });
   const attempts = await prisma.attempt.findMany({
     where: { userId, status: { in: ["SUBMITTED", "EXPIRED"] }, maxScore: { gt: 0 }, test: { gradingScale: { not: "MILLIY_SERTIFIKAT" } } },
     orderBy: { finishedAt: "desc" },
@@ -89,8 +96,10 @@ export async function studentAdvice(prisma: PrismaService, studentId: string): P
     select: { criteria: true, mistakes: true },
   });
   const ef = essayFacts(reviews);
-  for (const c of ef.criteria) place({ label: `Esse: ${c.label}`, percent: c.percent, source: `${reviews.length} ta esse` });
-  if (!reviews.length)
+  for (const c of ef.criteria) place({ label: `Esse: ${c.label}`, percent: c.percent, source: `${reviews.length} ta esse`, from: "essay" });
+  // Yozgan, lekin hali baholanmagan esse ham esse
+  const hasEssay = reviews.length > 0 || (await prisma.essay.count({ where: { userId, status: { notIn: ["DRAFT", "AWAITING_PAYMENT"] } } })) > 0;
+  if (!hasEssay)
     add({
       key: "s:no-essay",
       level: "idea",
