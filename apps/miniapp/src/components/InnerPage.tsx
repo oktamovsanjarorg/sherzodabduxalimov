@@ -35,7 +35,7 @@ export function InnerPage({
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   return (
     <FootSlot.Provider value={slot}>
-      <div className="flex min-h-full flex-col bg-ds-ground" data-testid={testId}>
+      <div className="flex min-h-full flex-col bg-ds-ground font-ds" data-testid={testId}>
         <SafeTopBar />
         <Page className="mx-auto w-full max-w-xl flex-1 !pt-[calc(theme(spacing.safe-top)+12px)]">
           {!isInTelegram && (

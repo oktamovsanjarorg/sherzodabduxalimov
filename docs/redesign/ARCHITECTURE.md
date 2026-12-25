@@ -107,7 +107,7 @@ Bu jadval redesign'ning asosi: ekranlar shu tartibda muhim.
 flowchart TB
   subgraph App[Mini App: o'quvchi]
     direction LR
-    A1[Bugun] --- A2[Esse] --- A3[Natijalar] --- A4[Darslar*] --- A5[Profil]
+    A1[Bugun] --- A2[Esse] --- A3[Natijalar] --- A4[Mashq*] --- A5[Profil]
   end
   subgraph Par[Mini App: ota-ona]
     direction LR
@@ -121,7 +121,7 @@ flowchart TB
   UI --> TOK[tokenlar: rang, shrift, o'lcham]
 ```
 
-\* "Darslar" tabi faqat nashr qilingan dars yoki test bo'lsa chiqadi.
+\* "Mashq" tabi (oldin "Darslar", 2026-12-25) faqat o'quvchiga ochiladigan dars yoki test bo'lsa chiqadi. Ichida: Darslar | Testlar; bo'sh bo'lim ko'rsatilmaydi (`apps/miniapp/src/pages/practice/sections.ts`).
 
 Qarorlar:
 

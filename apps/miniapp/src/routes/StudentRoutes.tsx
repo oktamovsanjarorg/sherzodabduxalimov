@@ -14,15 +14,13 @@ const EssayPage = page(() => import("../pages/essay/EssayPage"), "EssayPage");
 const EssaysPage = page(() => import("../pages/essay/EssaysPage"), "EssaysPage");
 const NewEssayPage = page(() => import("../pages/essay/NewEssayPage"), "NewEssayPage");
 const LessonPage = page(() => import("../pages/LessonPage"), "LessonPage");
-const LessonsPage = page(() => import("../pages/LessonsPage"), "LessonsPage");
-const MocksPage = page(() => import("../pages/MocksPage"), "MocksPage");
+const PracticePage = page(() => import("../pages/practice/PracticePage"), "PracticePage");
 const ChatPage = page(() => import("../pages/ChatPage"), "ChatPage");
 const ParentsPage = page(() => import("../pages/ParentsPage"), "ParentsPage");
 const AttendancePage = page(() => import("../pages/results/AttendancePage"), "AttendancePage");
 const ResultsPage = page(() => import("../pages/results/ResultsPage"), "ResultsPage");
 const ExternalResultPage = page(() => import("../pages/ExternalResultPage"), "ExternalResultPage");
 const SubscribePage = page(() => import("../pages/pay/SubscribePage"), "SubscribePage");
-const TopicTestsPage = page(() => import("../pages/TopicTestsPage"), "TopicTestsPage");
 
 /** Oʻquvchi ilovasi: pastki menyuli tablar, ichki sahifalar va eski manzillardan yoʻnaltirish */
 export function StudentRoutes({ fallback }: { fallback: ReactNode }) {
@@ -36,17 +34,15 @@ export function StudentRoutes({ fallback }: { fallback: ReactNode }) {
             <Route path={R.results} element={<ResultsPage />} />
             <Route path={R.attendance} element={<AttendancePage />} />
           </Route>
-          <Route path={R.lessons} element={<LessonsTab />} />
+          <Route path={`${R.practice}/*`} element={<PracticePage />} />
           <Route path={R.profile} element={<ProfilePage />} />
         </Route>
         {/* Pastki menyusiz ichki sahifalar */}
         <Route path={R.essayNew} element={<NewEssayPage />} />
         <Route path={R.essay(":id")} element={<EssayPage />} />
         <Route path={R.test(":id")} element={<ExternalResultPage />} />
-        <Route path="lesson/:id" element={<LessonPage />} />
+        <Route path={R.lesson(":id")} element={<LessonPage />} />
         <Route path="attempt/:id" element={<AttemptPage />} />
-        <Route path="mocks" element={<MocksPage />} />
-        <Route path="tests" element={<TopicTestsPage />} />
         <Route path="subscribe" element={<SubscribePage />} />
         <Route path="parents" element={<ParentsPage />} />
         <Route path="chat" element={<ChatPage />} />
@@ -58,13 +54,6 @@ export function StudentRoutes({ fallback }: { fallback: ReactNode }) {
     </Suspense>
   );
 }
-
-/** Darslar hali eski koʻrinishda: chetdan joy karkasda emas, shu yerda */
-const LessonsTab = () => (
-  <div className="px-4 pb-4 pt-4">
-    <LessonsPage />
-  </div>
-);
 
 /** "Natijalar" tabi: Testlar va Davomat (FLOWS.md). Ichidagi sahifalar: pages/results */
 function ResultsTab() {
