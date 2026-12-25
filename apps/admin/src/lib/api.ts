@@ -42,6 +42,7 @@ import type {
   EssayStatsPeriod,
   TeacherEssayReviewInput,
   OfflineLedger,
+  FinishedStudent,
   BillingCard,
   BillingSettingsInput,
   PaymentStatusName,
@@ -231,6 +232,9 @@ export const api = {
   unmarkOffline: (studentId: string, month: string) => request(`/admin/offline-payments/${studentId}/${month}`, json("DELETE")),
   setGroupFee: (groupId: string, monthlyFeeUzs: number | null) => request(`/admin/offline-payments/groups/${groupId}/fee`, json("PATCH", { monthlyFeeUzs })),
   setStudentFee: (studentId: string, feeUzs: number | null) => request(`/admin/offline-payments/students/${studentId}/fee`, json("PATCH", { feeUzs })),
+  finishedStudents: () => request<FinishedStudent[]>("/admin/offline-payments/finished"),
+  finishStudent: (id: string) => request<{ ok: true }>(`/admin/offline-payments/students/${id}/finish`, json("POST")),
+  restoreStudent: (id: string) => request<{ ok: true; groupName: string }>(`/admin/offline-payments/students/${id}/restore`, json("POST")),
   remindDebtors: (groupId: string, studentIds: string[]) =>
     request<{ students: number; messages: number }>("/admin/offline-payments/remind", json("POST", { groupId, studentIds })),
   grantSubscription: (d: { userId: string; planId: string; note: string | null }) =>

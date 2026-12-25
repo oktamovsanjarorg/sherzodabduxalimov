@@ -1,4 +1,4 @@
-import { currentMonth, shortDate, type OfflineLedgerRow } from "@onatili/shared";
+import { canRemind, currentMonth, shortDate, type OfflineLedgerRow } from "@onatili/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell } from "lucide-react";
 import { useState } from "react";
@@ -6,7 +6,7 @@ import { api, errMsg } from "../../lib/api";
 import { useToast } from "../../lib/toast";
 import { Modal, Spinner } from "../ui";
 
-/** Eslatmadan oldin: kimlarga borishi ko'rinadi, ustoz keraksizini olib tashlaydi. Faqat bugungi qarzdorlar */
+/** Eslatmadan oldin: kimlarga borishi ko'rinadi, ustoz keraksizini olib tashlaydi. Faqat bugungi qarzdorlar, vaʼda berganlarsiz */
 export function RemindDialog({ groupId, onClose }: { groupId: string; onClose: () => void }) {
   const month = currentMonth();
   const ledger = useQuery({ queryKey: ["offline-ledger", groupId, month], queryFn: () => api.offlineLedger(groupId, month) });
@@ -17,7 +17,7 @@ export function RemindDialog({ groupId, onClose }: { groupId: string; onClose: (
       ) : ledger.isError ? (
         <p className="text-sm font-semibold text-red-600">{errMsg(ledger.error)}</p>
       ) : (
-        <Picker groupId={groupId} rows={ledger.data.rows.filter((r) => r.state === "DEBTOR")} onClose={onClose} />
+        <Picker groupId={groupId} rows={ledger.data.rows.filter(canRemind)} onClose={onClose} />
       )}
     </Modal>
   );
@@ -47,7 +47,7 @@ function Picker({ groupId, rows, onClose }: { groupId: string; rows: OfflineLedg
     },
     onError: (e) => toast(errMsg(e), "error"),
   });
-  if (!rows.length) return <p className="text-sm text-ink-3">Bu guruhda hozir qarzdor yoʻq.</p>;
+  if (!rows.length) return <p className="text-sm text-ink-3">Eslatma yuboriladigan qarzdor yoʻq. Vaʼda berganlarga vaʼda kunigacha yuborilmaydi.</p>;
   return (
     <>
       <p className="mb-3 text-sm text-ink-3">

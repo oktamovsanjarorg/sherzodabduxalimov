@@ -21,6 +21,7 @@ import { esc } from "../notify/telegram";
 import { staffCardHtml } from "../notify/rich";
 import { StaffNoticeService } from "../notify/staff-notice.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { endedWithStudy, finishedSelect } from "./finished";
 import { GroupReceiptService } from "./group-receipt.service";
 import { OfflineBillingService } from "./offline.service";
 
@@ -428,7 +429,7 @@ export class BillingService {
   async subscriptions(): Promise<AdminSubscriptions> {
     const now = new Date();
     const include = {
-      user: { select: { id: true, firstName: true, lastName: true, username: true, phone: true } },
+      user: { select: { id: true, firstName: true, lastName: true, username: true, phone: true, student: { select: finishedSelect } } },
       plan: { select: { name: true } },
       payment: { select: { method: true } },
     } satisfies Prisma.SubscriptionInclude;
@@ -443,8 +444,8 @@ export class BillingService {
     ]);
     const activeUsers = new Set(active.map((s) => s.userId));
     const seen = new Set<string>();
-    // Uzaytirmaganlar: hozir faol obunasi yo'q, har o'quvchi bir marta
-    const lapsed = ended.filter((s) => !activeUsers.has(s.userId) && !seen.has(s.userId) && seen.add(s.userId));
+    // Uzaytirmaganlar: hozir faol obunasi yo'q, o'qishni tugatmagan, har o'quvchi bir marta
+    const lapsed = ended.filter((s) => !activeUsers.has(s.userId) && !endedWithStudy(s, s.user.student) && !seen.has(s.userId) && seen.add(s.userId));
     const map = (s: (typeof active)[number]): AdminSubscription => ({
       id: s.id,
       student: { id: s.user.id, name: fullName(s.user), username: s.user.username, phone: s.user.phone },
