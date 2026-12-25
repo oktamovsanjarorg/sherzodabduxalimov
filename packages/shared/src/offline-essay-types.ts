@@ -5,7 +5,7 @@ import type { EssayAgreement } from "./essay-agreement";
 import { essaySpecialSchema, rubricStepSchema } from "./gold-types";
 
 /**
- * Offline (qog'ozda o'tkazilgan) test essesi: ustoz varoqni suratga oladi, AI o'qib taxminiy baho beradi,
+ * Offline (qog'ozda o'tkazilgan) test essesi: ustoz varaqni suratga oladi, AI o'qib taxminiy baho beradi,
  * ustoz tasdiqlaganda ball natijaga yoziladi. AI o'zi hech qachon ball yozmaydi.
  */
 export const OFFLINE_ESSAY_MAX_PAGES = MAX_ESSAY_PAGES;
@@ -35,7 +35,7 @@ export type OfflineEssaySettingsInput = z.infer<typeof offlineEssaySettingsBody>
 
 /**
  * Ustoz bahosi: 12 band (yoki maxsus holat). Yakuniy ball serverda shu bandlardan hisoblanadi.
- * transcript: AI o'qigan matnni ustoz varoq bilan solishtirib tuzatgani; null — solishtirilmagan.
+ * transcript: AI o'qigan matnni ustoz varaq bilan solishtirib tuzatgani; null — solishtirilmagan.
  */
 export const offlineEssayConfirmBody = z
   .object({
@@ -50,7 +50,7 @@ export const offlineEssayConfirmBody = z
   .refine((r) => r.special !== null || ESSAY_RUBRIC.every((c) => r.scores[c.key] !== undefined), "Hamma 12 bandni baholang");
 export type OfflineEssayConfirmInput = z.infer<typeof offlineEssayConfirmBody>;
 
-/** AI'ga yuborish: tanlanganlar yoki (bo'sh bo'lsa) varog'i bor, hali tekshirilmaganlarning hammasi */
+/** AI'ga yuborish: tanlanganlar yoki (bo'sh bo'lsa) varag'i bor, hali tekshirilmaganlarning hammasi */
 export const offlineEssayCheckBody = z.object({ resultIds: z.array(z.string()).max(500).default([]) });
 
 export interface OfflineEssayTest {
@@ -139,7 +139,7 @@ export interface OfflineEssayTeacherReview {
 export interface OfflineEssayAgreement extends EssayAgreement {
   /** Bundan kam esse bo'lsa xulosa chiqarilmaydi */
   min: number;
-  /** AI o'qigan matnni ustoz varoq bilan solishtirgan esselar: errors — AI noto'g'ri o'qigan so'zlar */
+  /** AI o'qigan matnni ustoz varaq bilan solishtirgan esselar: errors — AI noto'g'ri o'qigan so'zlar */
   transcripts: { count: number; words: number; errors: number };
   /** Shulardan ustoz AI bahosini ko'rmasdan baholaganlari (AI keyin ishlagan): AI'ga qarab qolish ta'siri yo'q */
   blind: number;

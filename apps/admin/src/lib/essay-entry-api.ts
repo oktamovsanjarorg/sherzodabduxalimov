@@ -21,7 +21,7 @@ const jpeg = async (file: File): Promise<RequestInit> => ({
   headers: { "Content-Type": "image/jpeg" },
 });
 
-/** O'quvchining qog'ozdagi essesini offline testsiz kiritish: varoq rasmlari → AI yoki ustoz bahosi */
+/** O'quvchining qog'ozdagi essesini offline testsiz kiritish: varaq rasmlari → AI yoki ustoz bahosi */
 export const entryApi = {
   students: (q: string) => request<EssayEntryStudent[]>(`${base}/students?q=${encodeURIComponent(q)}`),
   create: (d: EssayEntryInput) => request<EssayEntryDraft>(base, json("POST", d)),
@@ -31,7 +31,7 @@ export const entryApi = {
   remove: (id: string) => request<{ ok: true; trashed: boolean }>(`${base}/${id}`, { method: "DELETE" }),
 };
 
-/** Guruh essesi: guruhga bitta mavzu, har o'quvchining varoqlari */
+/** Guruh essesi: guruhga bitta mavzu, har o'quvchining varaqlari */
 export const batchApi = {
   groups: () => request<EssayBatchGroup[]>(`${batches}/groups`),
   list: () => request<EssayBatchSummary[]>(batches),

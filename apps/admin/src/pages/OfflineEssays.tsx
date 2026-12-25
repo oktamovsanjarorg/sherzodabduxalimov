@@ -20,7 +20,7 @@ const TONE = { NONE: "gray", DRAFT: "blue", CHECKING: "amber", CHECKED: "brand",
 /** Esselar → Offline esse: qog'ozda o'tkazilgan testning yozma ishlari. AI taxminiy baho beradi, ballni ustoz tasdiqlaydi */
 export function OfflineEssays() {
   const tests = useQuery({ queryKey: ["offline-essay-tests"], queryFn: offlineApi.tests });
-  // Offline test sahifasidagi «Varoqlar va baholash» shu testni ochadi
+  // Offline test sahifasidagi «Varaqlar va baholash» shu testni ochadi
   const [params] = useSearchParams();
   const [picked, setPicked] = useState<string | null>(params.get("test"));
   if (tests.isPending) return <LogoLoader small className="py-24" />;
@@ -81,7 +81,7 @@ function TestEssays({ testId }: { testId: string }) {
       <EssaySettings key={`${d.essayPrompt}-${d.essayAi}`} d={d} onSaved={refresh} />
       <div className="card flex flex-wrap items-center gap-3 p-4">
         <p className="min-w-0 flex-1 text-sm text-ink-2">
-          {d.rows.length} oʻquvchi · varoqli {count((r) => r.pages > 0)}
+          {d.rows.length} oʻquvchi · varaqli {count((r) => r.pages > 0)}
           {d.essayAi && ` · AI baholagan ${count((r) => r.status === "CHECKED")}`} · tasdiqlangan {count((r) => r.essayScore != null)}
         </p>
         {d.essayAi && (
@@ -98,7 +98,7 @@ function TestEssays({ testId }: { testId: string }) {
       <p className="text-xs text-ink-3">
         Har oʻquvchining varagʻini suratga oling (koʻpi bilan {OFFLINE_ESSAY_MAX_PAGES} ta).{" "}
         {d.essayAi
-          ? "AI oʻzidan tekshirmaydi: varoqlarni yuklab boʻlgach «AIʼga yuborish»ni bosing yoki esseni ochib «AI tekshirsin»ni bosing. Ball faqat siz tasdiqlaganingizda natijaga yoziladi."
+          ? "AI oʻzidan tekshirmaydi: varaqlarni yuklab boʻlgach «AIʼga yuborish»ni bosing yoki esseni ochib «AI tekshirsin»ni bosing. Ball faqat siz tasdiqlaganingizda natijaga yoziladi."
           : "AI baholashi oʻchirilgan: esseni ochib, oʻzingiz baholang."}
       </p>
       <SearchBox value={find} onChange={setFind} placeholder="Oʻquvchi ismi" />
@@ -128,7 +128,7 @@ function Row({ r, onOpen, onChanged }: { r: OfflineEssayRow; onOpen: () => void;
         <span className="min-w-0 flex-1">
           <span className="block truncate font-bold">{r.student?.name ?? r.name}</span>
           <span className="block text-xs text-ink-3">
-            {r.pages ? `${r.pages} varoq` : "varoq yoʻq"}
+            {r.pages ? `${r.pages} varaq` : "varaq yoʻq"}
             {r.aiTotal != null && ` · AI: ${formatScore(r.aiTotal)}/24 (taxminiy)`}
             {r.error && ` · ${r.error}`}
           </span>

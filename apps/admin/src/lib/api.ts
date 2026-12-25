@@ -256,7 +256,7 @@ export const api = {
   },
   hwEssays: (status: "pending" | "reviewed") => request<AdminHwEssay[]>(`/admin/hw-essays?status=${status}`),
   reviewHwEssay: (id: string, d: TeacherEssayReviewInput) => request<{ totalScore: number }>(`/admin/hw-essays/${id}/review`, json("POST", d)),
-  /** Varoq rasmi (avtorizatsiya bilan blob) */
+  /** Varaq rasmi (avtorizatsiya bilan blob) */
   essayPage: async (id: string, n: number) => {
     const res = await fetch(`/api/essays/${id}/pages/${n}`, { headers: { Authorization: `Bearer ${loadSession()?.token}` } });
     if (!res.ok) throw new ApiError(res.status, "Rasmni yuklab boʻlmadi");

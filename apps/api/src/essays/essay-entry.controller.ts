@@ -5,7 +5,7 @@ import { CurrentUser, type JwtUser, Perm } from "../auth/decorators";
 import { EssayBatchService } from "./essay-batch.service";
 import { EssayEntryService } from "./essay-entry.service";
 
-/** Ustoz va yordamchi: o'quvchining qog'ozdagi essesini offline testsiz kiritish (varoq rasmlari) */
+/** Ustoz va yordamchi: o'quvchining qog'ozdagi essesini offline testsiz kiritish (varaq rasmlari) */
 @Perm("ESSAYS")
 @Controller("admin/essay-entry")
 export class AdminEssayEntryController {
@@ -37,7 +37,7 @@ export class AdminEssayEntryController {
   }
 }
 
-/** Guruh essesi: guruhga bitta mavzu, har o'quvchining varoqlari; AI faqat bosilganda */
+/** Guruh essesi: guruhga bitta mavzu, har o'quvchining varaqlari; AI faqat bosilganda */
 @Perm("ESSAYS")
 @Controller("admin/essay-batches")
 export class AdminEssayBatchController {

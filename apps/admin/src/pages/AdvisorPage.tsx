@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2 } from "lucide-react";
 import { AREA_ICON, AdviceItem, LEVEL, useAdvice, useReconcileAdvice } from "../components/Advisor";
 import { LogoLoader } from "@onatili/ui/loader";
-import { Page, PageHead } from "@onatili/ui";
+import { Note, Page, PageHead } from "@onatili/ui";
 import { PANEL_PAGE } from "./more/MorePage";
 import { api, errMsg } from "../lib/api";
 import { fmtDateTime } from "../lib/format";
@@ -21,7 +21,13 @@ export function AdvisorPage() {
   useReconcileAdvice(q.data?.advice, "platform");
   const adv = useAdvice(q.data?.advice ?? [], "platform");
   if (q.isPending) return <LogoLoader small className="py-24" />;
-  if (q.isError) return <p className="text-sm text-red-600">{errMsg(q.error)}</p>;
+  if (q.isError)
+    return (
+      <Page className={PANEL_PAGE}>
+        <PageHead title="Yordamchi" />
+        <Note tone="bad">{errMsg(q.error)}</Note>
+      </Page>
+    );
   const d = q.data;
   const isTeacher = can("PAYMENTS");
   const areas = AREAS.filter((a) => isTeacher || a !== "payments");
@@ -58,7 +64,7 @@ export function AdvisorPage() {
       {urgent.length > 0 && (
         <section>
           <SectionTitle dot={LEVEL.urgent.dot} title="Birinchi navbatda" n={urgent.length} />
-          <div className="grid gap-2 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
             {urgent.map((a) => (
               <AdviceItem key={a.key} a={a} onHide={() => adv.hide(a)} />
             ))}
@@ -69,7 +75,7 @@ export function AdvisorPage() {
       {busy.length > 0 && (
         <section>
           <SectionTitle title="Boʻlimlar boʻyicha" n={rest.length} />
-          <div className="grid items-start gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
             {busy.map((area) => (
               <AreaBlock key={area} area={area} items={byArea(area)} onHide={adv.hide} />
             ))}

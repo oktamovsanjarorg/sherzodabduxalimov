@@ -9,7 +9,7 @@ import { useToast } from "../lib/toast";
 import { PageButtons } from "../components/camera/PageButtons";
 
 /**
- * O'quvchining qog'ozdagi essesini offline testsiz kiritish: o'quvchi, mavzu, varoq rasmlari.
+ * O'quvchining qog'ozdagi essesini offline testsiz kiritish: o'quvchi, mavzu, varaq rasmlari.
  * Ustoz tanlaydi: «AI tekshirsin» yoki «O'zim baholayman». O'quvchiga ustoz baholagach ko'rinadi.
  */
 export function EssayEntryModal({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
@@ -28,7 +28,7 @@ export function EssayEntryModal({ onClose, onDone }: { onClose: () => void; onDo
       const e = await entryApi.create({ userId: student.userId, prompt: prompt.trim() });
       try {
         for (const [i, f] of files.entries()) {
-          setStep(`Varoq yuklanmoqda: ${i + 1}/${files.length}`);
+          setStep(`Varaq yuklanmoqda: ${i + 1}/${files.length}`);
           await entryApi.addPage(e.id, f);
         }
         if (ai) {
@@ -123,10 +123,10 @@ export function PhotoPick({ files, onChange }: { files: File[]; onChange: (f: Fi
       <div className="grid grid-cols-2 gap-2 empty:hidden sm:grid-cols-4">
         {urls.map((u, i) => (
           <div key={u} className="relative">
-            <img src={u} alt={`${i + 1}-varoq`} className="aspect-[3/4] w-full rounded-lg border border-line object-cover" />
+            <img src={u} alt={`${i + 1}-varaq`} className="aspect-[3/4] w-full rounded-lg border border-line object-cover" />
             <button
               className="btn-secondary absolute right-1 top-1 h-8 w-8 p-0 shadow"
-              aria-label="Varoqni olib tashlash"
+              aria-label="Varaqni olib tashlash"
               onClick={() => onChange(files.filter((_, j) => j !== i))}
             >
               <X size={14} />
@@ -137,10 +137,10 @@ export function PhotoPick({ files, onChange }: { files: File[]; onChange: (f: Fi
       <PageButtons
         max={MAX_ESSAY_PAGES - files.length}
         disabled={full}
-        label="Varoq qoʻshish"
+        label="Varaq qoʻshish"
         onFiles={(add) => onChange([...files, ...add].slice(0, MAX_ESSAY_PAGES))}
       />
-      <p className="text-xs text-ink-3">Koʻpi bilan {MAX_ESSAY_PAGES} ta varoq, tartib bilan.</p>
+      <p className="text-xs text-ink-3">Koʻpi bilan {MAX_ESSAY_PAGES} ta varaq, tartib bilan.</p>
     </div>
   );
 }

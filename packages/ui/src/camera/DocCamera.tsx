@@ -50,11 +50,11 @@ function Overlay({ ok, tilt }: { ok: boolean; tilt: Tilt | null }) {
   );
 }
 
-/** Olingan suratni ko'rib chiqish: tiniqmi, varoq to'liqmi */
+/** Olingan suratni ko'rib chiqish: tiniqmi, varaq to'liqmi */
 function Review({ shot, onRetake, onAccept }: { shot: Shot; onRetake: () => void; onAccept: () => void }) {
   return (
     <div className="absolute inset-0 z-10 flex flex-col bg-black">
-      <p className="px-4 pb-2 pt-[calc(var(--cam-top)+16px)] text-center text-sm font-semibold text-white">Matn tiniq va varoq toʻliq koʻrinyaptimi?</p>
+      <p className="px-4 pb-2 pt-[calc(var(--cam-top)+16px)] text-center text-sm font-semibold text-white">Matn tiniq va varaq toʻliq koʻrinyaptimi?</p>
       <img src={shot.url} alt="Olingan surat" className="min-h-0 flex-1 object-contain" />
       <div className="grid grid-cols-2 gap-3 p-4 pb-[calc(var(--cam-bottom)+16px)]">
         <button className="tap flex items-center justify-center gap-2 rounded-2xl bg-white/15 py-4 font-bold text-white" onClick={onRetake}>
@@ -84,7 +84,7 @@ export interface DocCameraProps {
 
 /**
  * Ilova ichidagi hujjat kamerasi: A4 ramka, yorug'lik va qiyalik maslahati, har suratni ko'rib chiqish.
- * Android'da galereyaga o'tib-qaytmasdan bir necha varoqni ketma-ket olish mumkin. Yopilganda qabul qilinganlar qaytadi.
+ * Android'da galereyaga o'tib-qaytmasdan bir necha varaqni ketma-ket olish mumkin. Yopilganda qabul qilinganlar qaytadi.
  */
 export function DocCamera({ max, onClose, safe, closeRef, onShoot, onAccept }: DocCameraProps) {
   const cam = useDocCamera();
@@ -100,7 +100,7 @@ export function DocCamera({ max, onClose, safe, closeRef, onShoot, onAccept }: D
     const blob = await cam.capture();
     setBusy(false);
     if (!blob) return;
-    const file = new File([blob], `varoq-${Date.now()}.jpg`, { type: "image/jpeg" });
+    const file = new File([blob], `varaq-${Date.now()}.jpg`, { type: "image/jpeg" });
     setPending({ file, url: URL.createObjectURL(blob) });
   };
   const accept = () => {
@@ -124,7 +124,7 @@ export function DocCamera({ max, onClose, safe, closeRef, onShoot, onAccept }: D
           <p
             className={`flex-1 rounded-full px-3 py-2 text-center text-xs font-semibold ${cam.advice === "ok" ? "bg-[#22c55e] text-black" : "bg-black/60 text-white"}`}
           >
-            {cam.advice === "ok" ? "Varoqni ramkaga toʻliq joylang va suratga oling" : CAPTURE_HINTS[cam.advice]}
+            {cam.advice === "ok" ? "Varaqni ramkaga toʻliq joylang va suratga oling" : CAPTURE_HINTS[cam.advice]}
           </p>
         )}
       </div>
