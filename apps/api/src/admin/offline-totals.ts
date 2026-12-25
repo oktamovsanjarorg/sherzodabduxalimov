@@ -24,7 +24,7 @@ const count = (rows: Row[], ...st: OfflinePayState[]) => rows.filter((r) => st.i
 const total = <T>(xs: T[], f: (x: T) => number) => xs.reduce((t, x) => t + f(x), 0);
 
 /** Offline guruhlar bo'yicha yig'indi: kim qaysi holatda, shu oy davrlari uchun kutilgan va to'langan summa, qarz */
-export function offlineTotals(groups: GroupFee[], rows: Row[], pays: Pay[], month: string): Omit<PaymentInsights["offline"], "receivedUzs"> {
+export function offlineTotals(groups: GroupFee[], rows: Row[], pays: Pay[], month: string): PaymentInsights["offline"] {
   const ofMonth = pays.filter((x) => x.month === month);
   const list = groups.map((g) => {
     const mine = rows.filter((s) => s.groupId === g.id);

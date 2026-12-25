@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { OfflinePayState } from "./offline-status";
+import type { OfflinePayState, PaymentPromise } from "./offline-status";
 import { YMD_RE } from "./period";
 import type { TodayPayment } from "./today-types";
 
@@ -189,6 +189,20 @@ export interface OfflineLedgerRow {
   /** Kelgan birinchi va oxirgi darsi (davomat bo'yicha) */
   firstLesson: string | null;
   lastLesson: string | null;
+  /** To'lashga va'da bergan kuni. Faqat joriy oyda va to'lanmagan bo'lsa */
+  promise: PaymentPromise | null;
+}
+
+/** O'qishni tugatgan o'quvchi: guruhdan chiqqan, qaytarish mumkin */
+export interface FinishedStudent {
+  studentId: string;
+  name: string;
+  username: string | null;
+  phone: string | null;
+  /** Oxirgi guruhi (o'chirilgan bo'lsa nomi null) */
+  groupId: string | null;
+  groupName: string | null;
+  finishedAt: string;
 }
 
 export interface OfflineLedger {
@@ -196,11 +210,8 @@ export interface OfflineLedger {
   group: { id: string; name: string; monthlyFeeUzs: number | null; ownFeeUzs: number | null; defaultFeeUzs: number | null };
   month: string;
   rows: OfflineLedgerRow[];
-  /**
-   * sumUzs: davri shu oyda boshlangan to'lovlar («shu oy uchun»); receivedUzs: shu oyda qo'lga tushgan pul (to'lov sanasi bo'yicha).
-   * waiting: yangi va muddati kelganlar (muhlat ichida)
-   */
-  totals: { students: number; paid: number; debtors: number; waiting: number; free: number; noStart: number; sumUzs: number; receivedUzs: number };
+  /** waiting: yangi va muddati kelganlar (muhlat ichida). Pul yig'indisi bu yerda emas: MonthIncome */
+  totals: { students: number; paid: number; debtors: number; waiting: number; free: number; noStart: number };
   /** Shu oy uchun qarzdorlarga oxirgi eslatma qachon yuborilgan */
   lastReminderAt: string | null;
 }
@@ -218,10 +229,12 @@ export const offlinePaymentInput = z
     paidOn: z.string().regex(YMD_RE, "Sana YYYY-MM-DD koʻrinishida boʻlishi kerak").optional(),
     amountUzs: z.coerce.number().int().min(0).max(100_000_000).optional(),
     note: z.string().trim().max(300).nullable().default(null),
+    /** Ustoz «Toʻgʻrimi?» savoliga «Ha» degan: juda kichik summa ham qabul qilinadi */
+    confirmed: z.boolean().optional(),
   })
   .refine((d) => d.month || d.periodStart, { message: "Oy yoki davr boshini yozing" })
-  // 1-999 so'm — deyarli doim xato (prod'da «1 so'm» yozuvlari bo'lgan): to'liq summa yoki 0 (chegirma)
-  .refine((d) => d.amountUzs === undefined || d.amountUzs === 0 || d.amountUzs >= 1000, {
+  // 1-999 so'm — deyarli doim xato (prod'da «1 so'm» yozuvlari bo'lgan): ustoz tasdiqlamasa qabul qilinmaydi
+  .refine((d) => d.confirmed || d.amountUzs === undefined || d.amountUzs === 0 || d.amountUzs >= 1000, {
     message: "Summa juda kichik: soʻmda toʻliq yozing (masalan, 500 000)",
   });
 

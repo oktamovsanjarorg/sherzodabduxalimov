@@ -41,7 +41,9 @@ import type {
   AdminEssayLogRow,
   EssayStatsPeriod,
   TeacherEssayReviewInput,
+  MonthIncome,
   OfflineLedger,
+  FinishedStudent,
   BillingCard,
   BillingSettingsInput,
   PaymentStatusName,
@@ -207,6 +209,9 @@ export const api = {
   },
   subscriptions: () => request<AdminSubscriptions>("/admin/subscriptions"),
   offlineLedger: (groupId: string, month: string) => request<OfflineLedger>(`/admin/offline-payments?groupId=${groupId}&month=${month}`),
+  /** Shu oy tushumi; groupId berilsa faqat shu guruhniki */
+  monthIncome: (month: string, groupId?: string) =>
+    request<MonthIncome>(`/admin/offline-payments/income?month=${month}${groupId ? `&groupId=${groupId}` : ""}`),
   markOffline: (d: {
     studentId: string;
     month?: string;
@@ -215,6 +220,7 @@ export const api = {
     paidOn?: string;
     amountUzs?: number;
     note?: string | null;
+    confirmed?: boolean;
   }) => request<{ ok: true; lateDays: number }>("/admin/offline-payments", json("PUT", d)),
   offlineNextPeriod: (studentId: string) =>
     request<{
@@ -231,6 +237,9 @@ export const api = {
   unmarkOffline: (studentId: string, month: string) => request(`/admin/offline-payments/${studentId}/${month}`, json("DELETE")),
   setGroupFee: (groupId: string, monthlyFeeUzs: number | null) => request(`/admin/offline-payments/groups/${groupId}/fee`, json("PATCH", { monthlyFeeUzs })),
   setStudentFee: (studentId: string, feeUzs: number | null) => request(`/admin/offline-payments/students/${studentId}/fee`, json("PATCH", { feeUzs })),
+  finishedStudents: () => request<FinishedStudent[]>("/admin/offline-payments/finished"),
+  finishStudent: (id: string) => request<{ ok: true }>(`/admin/offline-payments/students/${id}/finish`, json("POST")),
+  restoreStudent: (id: string) => request<{ ok: true; groupName: string }>(`/admin/offline-payments/students/${id}/restore`, json("POST")),
   remindDebtors: (groupId: string, studentIds: string[]) =>
     request<{ students: number; messages: number }>("/admin/offline-payments/remind", json("POST", { groupId, studentIds })),
   grantSubscription: (d: { userId: string; planId: string; note: string | null }) =>

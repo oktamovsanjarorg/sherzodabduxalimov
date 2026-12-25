@@ -21,4 +21,4 @@ export { Pane, Stat } from "./components/Pane";
 export { Flow, type FlowStep } from "./components/Flow";
 export { Check, Kbd, Switch } from "./components/Toggles";
 export { Blocker, Lock, StaleBar } from "./components/Blocker";
-export { DateField } from "./components/DateField";
+export { Calendar, DateField } from "./components/DateField";

@@ -13,17 +13,21 @@ import {
   paymentNotice,
   periodLabel,
   tashkentToday,
+  type MonthIncome,
   type MyOfflineBilling,
   type OfflineLedger,
   type OfflineLedgerRow,
   type OfflinePayState,
+  type PaymentPromise,
 } from "@onatili/shared";
 import { NotifyService } from "../notify/notify.service";
 import { esc } from "../notify/telegram";
 import { PrismaService } from "../prisma/prisma.service";
 import { TrashService } from "../trash/trash.service";
 import { dateCol, effective, pickPayment, referenceDate, ymdOf } from "./offline-period";
-import { payStateOf, receivedSum, studentFee } from "./offline-state";
+import { loadIncome } from "./month-income";
+import { payStateOf, studentFee } from "./offline-state";
+import { openPromises } from "./promises";
 
 const fullName = (u: { firstName: string; lastName: string | null }) => [u.firstName, u.lastName].filter(Boolean).join(" ");
 /** O'quvchining o'ziga ko'rinadigan to'lovlar tarixi: oxirgi shuncha davr */
@@ -35,12 +39,13 @@ const studentSelect = {
   id: true,
   startedOn: true,
   feeUzs: true,
-  user: { select: { firstName: true, lastName: true, username: true, phone: true, telegramId: true } },
+  user: { select: { firstName: true, lastName: true, username: true, phone: true, telegramId: true, isBlocked: true } },
   parents: { where: { status: "APPROVED" as const }, select: { parent: { select: { telegramId: true } } } },
 };
 
 const ledgerSelect = {
   ...studentSelect,
+  groupId: true,
   offlinePayments: { orderBy: { month: "desc" as const }, take: 24, include: { markedBy: { select: { firstName: true, lastName: true } } } },
 };
 type LedgerStudent = Prisma.StudentProfileGetPayload<{ select: typeof ledgerSelect }>;
@@ -73,16 +78,18 @@ export class OfflineBillingService {
     });
     const ref = referenceDate(month);
     const lessons = await this.lessonRange(students.map((s) => s.id));
+    // Va'da bugungi qarzga tegishli: o'tgan oy hisobotida ko'rsatilmaydi
+    const promises = month === currentMonth() ? await openPromises(this.prisma, students, tashkentToday()) : new Map<string, PaymentPromise>();
+    const studying = new Set(students.filter((s) => s.groupId === groupId && !s.user.isBlocked).map((s) => s.id));
     const rows = students
-      .map((s) => this.ledgerRow(s, month, ref, group.monthlyFeeUzs, lessons.get(s.id)))
+      .map((s) => this.ledgerRow(s, month, ref, group.monthlyFeeUzs, lessons.get(s.id), promises.get(s.id)))
+      // Guruhdan chiqqan, tugatgan yoki bloklangan o'quvchi faqat to'lagan oyining hisobotida qoladi, qarzdor bo'lib chiqmaydi
+      .filter((r) => r.paid || studying.has(r.studentId))
       // O'tgan oy hisobotida keyin boshlaganlar ko'rinmaydi
       .filter((r) => r.paid || month === currentMonth() || !r.startedOn || r.startedOn <= ref)
       // Qarzdorlar tepada, ichida eng uzoq muddati o'tgani birinchi
       .sort((a, b) => STATE_ORDER.indexOf(a.state) - STATE_ORDER.indexOf(b.state) || b.days - a.days || a.name.localeCompare(b.name));
     const count = (...st: OfflinePayState[]) => rows.filter((r) => st.includes(r.state)).length;
-    // «Shu oy uchun»: davri SHU OYDA boshlangan, shu guruhda olingan to'lovlar. 25.11–24.12 davri dekabrda ham
-    // «to'lagan» ko'rinadi, lekin summasi faqat noyabrga qo'shiladi (aks holda ikki oyda 2 marta: 500 ming → 1 mln)
-    const sumUzs = students.flatMap((s) => s.offlinePayments).reduce((t, x) => (x.month === month && x.groupId === groupId ? t + x.amountUzs : t), 0);
     const last = await this.prisma.auditLog.findFirst({ where: { action: "offline.remind", entityId: `${groupId}:${month}` }, orderBy: { createdAt: "desc" } });
     return {
       group,
@@ -95,14 +102,30 @@ export class OfflineBillingService {
         waiting: count("NEW", "DUE"),
         free: count("FREE"),
         noStart: count("NO_START"),
-        sumUzs,
-        receivedUzs: await receivedSum(this.prisma, month, groupId),
       },
       lastReminderAt: last?.createdAt.toISOString() ?? null,
     };
   }
 
-  private ledgerRow(s: LedgerStudent, month: string, ref: string, groupFee: number | null, lesson?: { first: string; last: string }): OfflineLedgerRow {
+  /**
+   * «Dekabr uchun»: shu oy tushumi (hamma guruh, online va esse) yoki bitta guruhniki. 25.11–24.12 davri dekabrda ham
+   * «to'lagan» ko'rinadi, lekin puli faqat noyabrga qo'shiladi (aks holda ikki oyda 2 marta: 500 ming → 1 mln)
+   */
+  async income(month: string, groupId?: string): Promise<MonthIncome> {
+    this.checkMonth(month);
+    const [income] = await loadIncome(this.prisma, [month], groupId);
+    if (!income) throw new NotFoundException("Oy topilmadi");
+    return income;
+  }
+
+  private ledgerRow(
+    s: LedgerStudent,
+    month: string,
+    ref: string,
+    groupFee: number | null,
+    lesson?: { first: string; last: string },
+    promise?: PaymentPromise,
+  ): OfflineLedgerRow {
     const p = pickPayment(s.offlinePayments, month);
     const e = p && effective(p);
     const fee = s.feeUzs ?? groupFee;
@@ -137,6 +160,7 @@ export class OfflineBillingService {
       ownFeeUzs: s.feeUzs,
       firstLesson: lesson?.first ?? null,
       lastLesson: lesson?.last ?? null,
+      promise: st.state === "PAID" || st.state === "FREE" ? null : (promise ?? null),
     };
   }
 

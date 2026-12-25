@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@onatili/db";
+import { endedWithStudy, finishedSelect } from "./finished";
 
 const DAY = 86_400_000;
 /** Toshkent vaqti bo'yicha "05.12" */
@@ -28,15 +29,18 @@ const TEXT: Record<number, (end: Date) => string> = {
 export async function runSubscriptionReminders(prisma: PrismaClient, send: SendFn, miniAppUrl: string | undefined, now = new Date()) {
   const subs = await prisma.subscription.findMany({
     where: { status: "ACTIVE", reminderStage: { lt: 3 }, endsAt: { gt: new Date(now.getTime() - 2 * DAY), lte: new Date(now.getTime() + 3 * DAY) } },
-    include: { user: { select: { telegramId: true, isBlocked: true, role: true, student: { select: { group: { select: { isActive: true } } } } } } },
+    include: {
+      user: { select: { telegramId: true, isBlocked: true, role: true, student: { select: { ...finishedSelect, group: { select: { isActive: true } } } } } },
+    },
   });
   let sent = 0;
   for (const s of subs) {
     const stage = reminderStageFor(s.endsAt, now);
     if (stage <= s.reminderStage) continue;
-    // Uzaytirilgan (keyingi obuna bor), offline guruhdagi yoki xodim: eslatma kerak emas
+    // Uzaytirilgan (keyingi obuna bor), offline guruhdagi, o'qishni tugatgan yoki xodim: eslatma kerak emas
     const renewed = await prisma.subscription.count({ where: { userId: s.userId, status: "ACTIVE", endsAt: { gt: s.endsAt } } });
-    const silent = renewed > 0 || s.user.telegramId === null || s.user.isBlocked || s.user.role !== "STUDENT" || s.user.student?.group?.isActive === true;
+    const left = s.user.student?.group?.isActive === true || endedWithStudy(s, s.user.student);
+    const silent = renewed > 0 || s.user.telegramId === null || s.user.isBlocked || s.user.role !== "STUDENT" || left;
     // Shartli yangilash: ikki jarayon bir vaqtda ishlasa ham xabar bir marta ketadi
     const { count } = await prisma.subscription.updateMany({
       where: { id: s.id, reminderStage: s.reminderStage },
