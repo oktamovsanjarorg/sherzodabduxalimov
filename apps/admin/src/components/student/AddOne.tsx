@@ -8,7 +8,7 @@ import { useRefreshStudents } from "../../lib/students";
 import { useToast } from "../../lib/toast";
 import { type AddedStudent, AddedSheet } from "../invite/StudentInvite";
 import { FOCUS, PanelSheet, Select } from "../PanelUi";
-import { GroupOptions } from "./GroupSelect";
+import { useGroupOptions } from "./GroupSelect";
 
 /** Bitta o'quvchi qo'shish: saqlangach taklif havolasi va QR kodi chiqadi, yana qo'shsa shu guruh tanlangan turadi */
 export function AddOne({ groupId, onClose }: { groupId: string; onClose: () => void }) {
@@ -58,6 +58,7 @@ function AddForm({ groupId, onAdded, onClose }: AddFormProps) {
     onError: (e) => toast(errMsg(e), "error"),
   });
   const set = (p: Partial<typeof d>) => setD({ ...d, ...p });
+  const groupOptions = useGroupOptions();
   const ready = d.firstName.trim().length >= 2;
   return (
     <PanelSheet title="Oʻquvchi qoʻshish" onClose={onClose}>
@@ -81,7 +82,7 @@ function AddForm({ groupId, onAdded, onClose }: AddFormProps) {
         </Field>
         <Field label="Guruh">
           <Select value={d.groupId} onChange={(e) => set({ groupId: e.target.value })}>
-            <GroupOptions />
+            {groupOptions}
           </Select>
         </Field>
         <Extra
