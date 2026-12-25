@@ -1,17 +1,20 @@
 import { CONTACT_RELATIONS, type ContactRelation, tashkentToday } from "@onatili/shared";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { UserPlus } from "lucide-react";
-import { useState } from "react";
+import { Button, cx, DateField, Field, Input } from "@onatili/ui";
+import { useMutation } from "@tanstack/react-query";
+import { ChevronDown } from "lucide-react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, errMsg } from "../../lib/api";
+import { R } from "../../lib/routes";
+import { useRefreshStudents } from "../../lib/students";
 import { useToast } from "../../lib/toast";
-import { Field, Modal } from "../ui";
-import { GroupSelect } from "./GroupSelect";
+import { FOCUS, PanelSheet, Select } from "../PanelUi";
+import { useGroupOptions } from "./GroupSelect";
 
-/** Bitta o'quvchi qo'shish: saqlangach kartasi ochiladi */
-export function AddOneModal({ groupId, onClose }: { groupId: string; onClose: () => void }) {
+/** Bitta o'quvchi qo'shish: saqlangach kartasi ochiladi. Faqat ism majburiy */
+export function AddOne({ groupId, onClose }: { groupId: string; onClose: () => void }) {
   const toast = useToast();
-  const qc = useQueryClient();
+  const refresh = useRefreshStudents();
   const navigate = useNavigate();
   const [d, setD] = useState({ firstName: "", lastName: "", phone: "", groupId, startedOn: tashkentToday() });
   const [parent, setParent] = useState({ relation: "Onasi" as ContactRelation, phone: "" });
@@ -27,70 +30,113 @@ export function AddOneModal({ groupId, onClose }: { groupId: string; onClose: ()
       }),
     onSuccess: (r) => {
       toast("Oʻquvchi qoʻshildi");
-      qc.invalidateQueries({ queryKey: ["roster"] });
-      qc.invalidateQueries({ queryKey: ["groups"] });
-      qc.invalidateQueries({ queryKey: ["users"] });
-      navigate(`/students/${r.studentId}`);
+      refresh();
+      navigate(R.student(r.studentId));
     },
     onError: (e) => toast(errMsg(e), "error"),
   });
+  const set = (p: Partial<typeof d>) => setD({ ...d, ...p });
+  const groupOptions = useGroupOptions();
+  const ready = d.firstName.trim().length >= 2;
   return (
-    <Modal
-      title="Oʻquvchi qoʻshish"
-      onClose={onClose}
-      footer={
-        <>
-          <button className="btn-secondary" onClick={onClose}>
-            Bekor qilish
-          </button>
-          <button className="btn-primary" disabled={d.firstName.trim().length < 2 || save.isPending} onClick={() => save.mutate()}>
-            <UserPlus size={16} /> Qoʻshish
-          </button>
-        </>
-      }
-    >
-      <div className="space-y-4">
+    <PanelSheet title="Oʻquvchi qoʻshish" onClose={onClose}>
+      <form
+        className="flex flex-col gap-3.5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (ready && !save.isPending) save.mutate();
+        }}
+      >
         <div className="grid grid-cols-2 gap-3">
           <Field label="Ism">
-            <input className="input" autoFocus value={d.firstName} onChange={(e) => setD({ ...d, firstName: e.target.value })} />
+            <Input autoFocus autoComplete="off" value={d.firstName} onChange={(e) => set({ firstName: e.target.value })} />
           </Field>
           <Field label="Familiya">
-            <input className="input" value={d.lastName} onChange={(e) => setD({ ...d, lastName: e.target.value })} />
+            <Input autoComplete="off" value={d.lastName} onChange={(e) => set({ lastName: e.target.value })} />
           </Field>
         </div>
-        <Field label="Telefon" hint="Oʻquvchi botda shu raqamni ulashsa, hisobi avtomatik bogʻlanadi">
-          <input className="input" inputMode="tel" placeholder="90 123 45 67" value={d.phone} onChange={(e) => setD({ ...d, phone: e.target.value })} />
-        </Field>
-        <Field label="Ota-ona raqami" hint="Ixtiyoriy, qoʻngʻiroq uchun. Keyin kartasida yana qoʻshsa boʻladi">
-          <div className="grid grid-cols-[7rem_1fr] gap-2">
-            <select
-              className="input px-2"
-              aria-label="Kimi"
-              value={parent.relation}
-              onChange={(e) => setParent({ ...parent, relation: e.target.value as ContactRelation })}
-            >
-              {CONTACT_RELATIONS.map((r) => (
-                <option key={r}>{r}</option>
-              ))}
-            </select>
-            <input
-              className="input"
-              type="tel"
-              inputMode="tel"
-              aria-label="Ota-ona telefoni"
-              placeholder="90 123 45 67"
-              value={parent.phone}
-              onChange={(e) => setParent({ ...parent, phone: e.target.value })}
-            />
-          </div>
+        <Field label="Telefon">
+          <Input type="tel" autoComplete="off" placeholder="90 123 45 67" value={d.phone} onChange={(e) => set({ phone: e.target.value })} />
         </Field>
         <Field label="Guruh">
-          <GroupSelect value={d.groupId} onChange={(v) => setD({ ...d, groupId: v })} />
+          <Select value={d.groupId} onChange={(e) => set({ groupId: e.target.value })}>
+            {groupOptions}
+          </Select>
         </Field>
-        <Field label="Oʻqishni boshlagan sana" hint="Birinchi toʻlov davri shu sanadan boshlanadi">
-          <input className="input" type="date" value={d.startedOn} onChange={(e) => setD({ ...d, startedOn: e.target.value })} />
-        </Field>
-      </div>
-    </Modal>
+        <Extra
+          startedOn={d.startedOn}
+          onStartedOn={(startedOn) => set({ startedOn })}
+          relation={parent.relation}
+          onRelation={(relation) => setParent({ ...parent, relation })}
+          phone={parent.phone}
+          onPhone={(phone) => setParent({ ...parent, phone })}
+        />
+        <Button type="submit" full disabled={!ready || save.isPending}>
+          Qoʻshish
+        </Button>
+      </form>
+    </PanelSheet>
+  );
+}
+
+interface ExtraProps {
+  startedOn: string;
+  onStartedOn: (ymd: string) => void;
+  relation: ContactRelation;
+  onRelation: (r: ContactRelation) => void;
+  phone: string;
+  onPhone: (phone: string) => void;
+}
+
+/** «Qoʻshimcha»: yopiq turadi, koʻpincha kerak emas */
+function Extra({ startedOn, onStartedOn, relation, onRelation, phone, onPhone }: ExtraProps) {
+  const [open, setOpen] = useState(false);
+  const date = useRef<HTMLDivElement>(null);
+  return (
+    <>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className={cx("flex min-h-ds-tap items-center gap-3 rounded-ds-ctl text-left", FOCUS)}
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block font-[650]">Qoʻshimcha</span>
+          <span className="block text-ds-sm text-ds-ink2">Ota-ona raqami, boshlagan sana{startedOn === tashkentToday() ? ": bugun" : ""}</span>
+        </span>
+        <ChevronDown size={20} aria-hidden="true" className={cx("mr-3 flex-none transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <>
+          <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-end gap-3">
+            <Field label="Ota-ona raqami">
+              <Select aria-label="Kimi" value={relation} onChange={(e) => onRelation(e.target.value as ContactRelation)}>
+                {CONTACT_RELATIONS.map((r) => (
+                  <option key={r}>{r}</option>
+                ))}
+              </Select>
+            </Field>
+            <Input
+              type="tel"
+              autoComplete="off"
+              aria-label="Ota-ona telefoni"
+              placeholder="90 123 45 67"
+              value={phone}
+              onChange={(e) => onPhone(e.target.value)}
+            />
+          </div>
+          {/* Taqvim oynaning pastiga ochiladi: koʻrinadigan joyga suriladi */}
+          <div
+            ref={date}
+            onClick={() =>
+              requestAnimationFrame(() => date.current?.querySelector('[role="dialog"]')?.scrollIntoView({ block: "nearest", behavior: "smooth" }))
+            }
+          >
+            <DateField label="Boshlagan sana" value={startedOn} onChange={onStartedOn} />
+          </div>
+          <p className="-mt-2 text-ds-sm text-ds-ink2">Birinchi toʻlov davri shu sanadan boshlanadi.</p>
+        </>
+      )}
+    </>
   );
 }

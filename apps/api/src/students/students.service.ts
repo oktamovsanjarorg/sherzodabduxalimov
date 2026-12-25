@@ -35,11 +35,14 @@ import { notFinished } from "../billing/finished";
 import { effective, paidNowWhere, pickPayment } from "../billing/offline-period";
 import { fillStartedOn, payStateOf, payStateSelect } from "../billing/offline-state";
 import { NotifyService, type Keyboard } from "../notify/notify.service";
-import { dupKeys, lastSeen, viewWhere } from "./inbox-archive";
+import { lastSeen, viewWhere } from "./inbox-archive";
 import { mergeDuplicate } from "./merge-duplicate";
+import { mergeFinder } from "./merge-targets";
 import { moveStudentWork } from "./merge-work";
 import { studentDebt } from "./student-debt";
 import { contactRows, contactsInclude, infoView } from "./student-info.service";
+import { paidSubscription, stateOf, stateSelect } from "./student-state";
+import { viewFilter } from "./student-views.service";
 import { esc } from "../notify/telegram";
 import { staffCardHtml } from "../notify/rich";
 import { StaffNoticeService } from "../notify/staff-notice.service";
@@ -64,7 +67,8 @@ const rosterInclude = (since: Date) =>
         botJoinedAt: true,
         isBlocked: true,
         blockedReason: true,
-        subscriptions: { where: { status: "ACTIVE", endsAt: { gt: new Date() } }, orderBy: { endsAt: "desc" }, take: 1, select: { endsAt: true } },
+        // Oxirgi obuna, tugagani ham: «Obunasi tugagan» o'quvchi online bo'lib qoladi
+        subscriptions: { where: paidSubscription, orderBy: { endsAt: "desc" }, take: 1, select: { endsAt: true } },
       },
     },
     group: { select: { id: true, name: true, isActive: true, monthlyFeeUzs: true } },
@@ -104,38 +108,32 @@ export class StudentsService {
 
   async roster(opts: { groupId?: string; q?: string }, isTeacher: boolean): Promise<RosterRow[]> {
     const search = userSearchWhere(opts.q, { contacts: true });
-    const where: Prisma.StudentProfileWhereInput = {
-      user: {
-        role: "STUDENT",
-        ...(search ?? {}),
-      },
-      ...(opts.groupId === "none" ? { groupId: null } : opts.groupId ? { groupId: opts.groupId } : {}),
-    };
+    const where: Prisma.StudentProfileWhereInput = { AND: [viewFilter(opts.groupId), { user: { role: "STUDENT", ...(search ?? {}) } }] };
     const rows = await this.prisma.studentProfile.findMany({
       where,
       include: rosterInclude(new Date(Date.now() - 30 * DAY)),
       orderBy: [{ user: { firstName: "asc" } }, { user: { lastName: "asc" } }],
-      take: 1000,
+      take: 3000,
     });
     return rows.map((r) => this.toRow(r, isTeacher));
   }
 
-  /** O'quvchilar → Hammasi: botga kirgan har bir kishi va qo'lda kiritilgan o'quvchilar (xodimlarsiz), eng yangisi birinchi */
-  async allUsers(q: string | undefined, isTeacher: boolean): Promise<AdminUserRow[]> {
+  /** Botga kirgan har bir kishi va qo'lda kiritilgan o'quvchilar (xodimlarsiz), eng yangisi birinchi. role: faqat shu turdagilar */
+  async allUsers(q: string | undefined, isTeacher: boolean, role?: AdminUserRow["role"]): Promise<AdminUserRow[]> {
     const search = userSearchWhere(q, { contacts: true });
     const rows = await this.prisma.user.findMany({
       where: {
-        role: { in: ["STUDENT", "PARENT"] },
+        role: { in: role ? [role] : ["STUDENT", "PARENT"] },
         ...(search ?? {}),
       },
       orderBy: { createdAt: "desc" },
-      take: 1000,
+      take: 3000,
       include: {
         student: {
           select: {
             id: true,
             accessMode: true,
-            acceptedAt: true,
+            ...stateSelect,
             feeUzs: true,
             group: { select: { id: true, name: true } },
             parents: { where: { status: "APPROVED" }, select: { id: true } },
@@ -147,9 +145,10 @@ export class StudentsService {
           take: 1,
           select: { id: true },
         },
+        _count: { select: { subscriptions: { where: paidSubscription } } },
         parentLinks: {
           where: { status: { in: ["PENDING", "APPROVED"] } },
-          select: { student: { select: { user: { select: { firstName: true, lastName: true } } } } },
+          select: { student: { select: { id: true, user: { select: { firstName: true, lastName: true } } } } },
         },
       },
     });
@@ -175,7 +174,9 @@ export class StudentsService {
         role: u.role as AdminUserRow["role"],
         telegramLinked: u.telegramId !== null,
         group: s?.group ?? null,
+        state: s && u.role === "STUDENT" ? stateOf(s, u.telegramId, u._count.subscriptions > 0) : null,
         children: u.parentLinks.map((l) => fullName(l.student.user)),
+        childIds: u.parentLinks.map((l) => l.student.id),
         full,
         waiting,
         paid: isTeacher ? paid : null,
@@ -187,6 +188,7 @@ export class StudentsService {
 
   private toRow(r: RosterProfile, isTeacher: boolean): RosterRow {
     const present = r.attendance.filter((a) => a.status === "PRESENT" || a.status === "LATE").length;
+    const subEndsAt = r.user.subscriptions[0]?.endsAt ?? null;
     return {
       studentId: r.id,
       userId: r.user.id,
@@ -194,6 +196,7 @@ export class StudentsService {
       username: r.user.username,
       phone: r.user.phone,
       group: r.group ? { id: r.group.id, name: r.group.name } : null,
+      state: stateOf(r, r.user.telegramId, subEndsAt !== null),
       telegramLinked: r.user.telegramId !== null,
       parents: {
         approved: r.parents.filter((p) => p.status === "APPROVED").length,
@@ -201,13 +204,13 @@ export class StudentsService {
         contacts: r._count.contacts,
       },
       // Obuna (to'lov) ma'lumoti faqat egaga
-      subscriptionEndsAt: isTeacher ? (r.user.subscriptions[0]?.endsAt.toISOString() ?? null) : null,
+      subscriptionEndsAt: isTeacher ? (subEndsAt?.toISOString() ?? null) : null,
       payState: isTeacher && r.group ? payStateOf(r, r.feeUzs).state : null,
       attendance30: { present, absent: r.attendance.filter((a) => a.status === "ABSENT").length, total: r.attendance.length },
       lastActiveAt: latest(r.user.lastBotAt, r.user.lastAppAt)?.toISOString() ?? null,
       startedOn: r.startedOn ? r.startedOn.toISOString().slice(0, 10) : null,
       accessMode: r.accessMode,
-      hasAccess: r.accessMode === "FREE" || (r.accessMode === "AUTO" && (r.user.subscriptions.length > 0 || !!r.group?.isActive)),
+      hasAccess: r.accessMode === "FREE" || (r.accessMode === "AUTO" && ((!!subEndsAt && subEndsAt > new Date()) || !!r.group?.isActive)),
       blocked: r.user.isBlocked,
     };
   }
@@ -366,18 +369,18 @@ export class StudentsService {
   }
 
   /** view: faol (30 kun) — navbat; eski; arxiv. total har doim navbatdagi (faol) son */
-  async newcomers(view: InboxView = "active"): Promise<NewcomersResult> {
+  async newcomers(view: InboxView = "active", money = false): Promise<NewcomersResult> {
     const [active, old, archive, rows] = await Promise.all([
       this.prisma.studentProfile.count({ where: viewWhere("active") }),
       this.prisma.studentProfile.count({ where: viewWhere("old") }),
       this.prisma.studentProfile.count({ where: viewWhere("archive") }),
-      this.newcomerRows(viewWhere(view)),
+      this.newcomerRows(viewWhere(view), money),
     ]);
     return { total: active, counts: { active, old, archive }, rows };
   }
 
   /** Ro'yxat 300 ta bilan cheklangan; haqiqiy son newcomers()'da */
-  private async newcomerRows(where: Prisma.StudentProfileWhereInput): Promise<NewcomerRow[]> {
+  private async newcomerRows(where: Prisma.StudentProfileWhereInput, money: boolean): Promise<NewcomerRow[]> {
     const rows = await this.prisma.studentProfile.findMany({
       where,
       orderBy: { createdAt: "desc" },
@@ -407,8 +410,7 @@ export class StudentsService {
         },
       },
     });
-    const matchesFor = await this.placeholderMatcher();
-    const dupsOf = await this.duplicateFinder();
+    const { matchesFor, dupsOf } = await mergeFinder(this.prisma, money);
     return rows.map((r) => ({
       studentId: r.id,
       userId: r.user.id,
@@ -425,21 +427,6 @@ export class StudentsService {
       nameConfirmed: r.user.nameLocked,
       matches: matchesFor(fullName(r.user)),
     }));
-  }
-
-  /** Botga kirgan boshqa o'quvchilar orasidan bir xil telefon yoki ismlilarni topadigan funksiya (takroriy hisob taklifi uchun) */
-  private async duplicateFinder() {
-    const all = await this.prisma.studentProfile.findMany({
-      where: { user: { role: "STUDENT", telegramId: { not: null }, isBlocked: false } },
-      select: { id: true, user: { select: { firstName: true, lastName: true, phone: true } } },
-    });
-    const byKey = new Map<string, { studentId: string; name: string }[]>();
-    for (const a of all) for (const k of dupKeys(a.user)) byKey.set(k, [...(byKey.get(k) ?? []), { studentId: a.id, name: fullName(a.user) }]);
-    return (id: string, u: { firstName: string; lastName: string | null; phone: string | null }) => {
-      const found = new Map<string, { studentId: string; name: string }>();
-      for (const k of dupKeys(u)) for (const o of byKey.get(k) ?? []) if (o.studentId !== id) found.set(o.studentId, o);
-      return [...found.values()].slice(0, 3);
-    };
   }
 
   /**
@@ -487,21 +474,6 @@ export class StudentsService {
     return [...byPlaceholder.values()].sort((a, b) => a.student.name.localeCompare(b.student.name)).map(({ score: _s, ...r }) => r);
   }
 
-  /** Ustoz kiritgan, Telegram'ga ulanmagan yozuvlardan ismi mos kelganlarini topadigan funksiya */
-  private async placeholderMatcher() {
-    const placeholders = await this.prisma.studentProfile.findMany({
-      where: { user: { role: "STUDENT", telegramId: null, isBlocked: false } },
-      select: { id: true, group: { select: { name: true } }, user: { select: { firstName: true, lastName: true } } },
-    });
-    return (name: string): NewcomerRow["matches"] =>
-      placeholders
-        .map((p) => ({ p, score: nameMatchScore(name, fullName(p.user)) }))
-        .filter((m) => m.score >= NAME_MATCH_THRESHOLD)
-        .sort((a, b) => b.score - a.score)
-        .slice(0, 3)
-        .map(({ p }) => ({ studentId: p.id, name: fullName(p.user), groupName: p.group?.name ?? null }));
-  }
-
   /** Ustoz hali ko'rib chiqmagan, bloklanmagan o'quvchi. Keyin ota-ona bo'lib chiqqan hisob guruhga qo'shilmasligi uchun rol ham tekshiriladi */
   async isAwaitingReview(studentId: string) {
     return (await this.prisma.studentProfile.count({ where: { id: studentId, acceptedAt: null, user: { isBlocked: false, role: "STUDENT" } } })) > 0;
@@ -518,8 +490,8 @@ export class StudentsService {
     });
     if (!sp) return null;
     const name = fullName(sp.user);
-    const [matchesFor, groups] = await Promise.all([
-      this.placeholderMatcher(),
+    const [{ matchesFor }, groups] = await Promise.all([
+      mergeFinder(this.prisma, false),
       this.prisma.group.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, take: 6, select: { id: true, name: true } }),
     ]);
     const matches = matchesFor(name);
@@ -553,7 +525,7 @@ export class StudentsService {
       ]),
       ...Array.from({ length: Math.ceil(groupButtons.length / 2) }, (_, i) => groupButtons.slice(i * 2, i * 2 + 2)),
       [
-        { text: "🌐 Online oʻquvchi", data: `st:o:${studentId}` },
+        { text: "👤 Guruhsiz qoldirish", data: `st:o:${studentId}` },
         { text: "🚫 Begona", data: `c|st:b:${studentId}`, style: "danger" },
       ],
     ];
@@ -637,7 +609,7 @@ export class StudentsService {
     return { ok: true, name: fullName(drop.user) };
   }
 
-  /** Ustoz ko'rib chiqdi: guruhga qo'shadi (groupId) yoki online o'quvchi sifatida qoldiradi (null) */
+  /** Ustoz ko'rib chiqdi: guruhga qo'shadi (groupId) yoki guruhsiz qoldiradi (null) */
   async accept(actorId: string, studentId: string, groupId: string | null) {
     if (groupId) {
       const g = await this.prisma.group.findUnique({ where: { id: groupId }, select: { isActive: true } });
@@ -651,7 +623,7 @@ export class StudentsService {
     if (groupId) await fillStartedOn(this.prisma, [studentId]);
     await this.prisma.auditLog.create({ data: { actorId, action: "student.accept", entity: "StudentProfile", entityId: studentId, meta: { groupId } } });
     const group = groupId ? (await this.prisma.group.findUnique({ where: { id: groupId }, select: { name: true } }))?.name : null;
-    await this.clearNotice(studentId, group ? `✅ ${group} guruhiga qoʻshildi` : "✅ Online oʻquvchi sifatida qoldi");
+    await this.clearNotice(studentId, group ? `✅ ${group} guruhiga qoʻshildi` : "✅ Guruhsiz qoldirildi");
     return { ok: true };
   }
 

@@ -1,7 +1,9 @@
 import { Injectable } from "@nestjs/common";
-import { ATTENDANCE_LABELS, daysBetween, periodLabel } from "@onatili/shared";
+import type { Prisma } from "@onatili/db";
+import { ATTENDANCE_LABELS, daysBetween, periodLabel, placeLabel } from "@onatili/shared";
 import { effective } from "../billing/offline-period";
 import { PrismaService } from "../prisma/prisma.service";
+import { paidSubscription, stateOf, stateSelect } from "../students/student-state";
 import { buildXlsx, type Sheet } from "./xlsx";
 
 const fullName = (u: { firstName: string; lastName: string | null } | null | undefined) => (u ? [u.firstName, u.lastName].filter(Boolean).join(" ") : "");
@@ -15,6 +17,15 @@ const PARENT_STATUS: Record<string, string> = { PENDING: "kutilmoqda", APPROVED:
 const PAY_STATUS: Record<string, string> = { PENDING: "kutilmoqda", APPROVED: "tasdiqlangan", REJECTED: "rad etilgan" };
 const ACCESS: Record<string, string> = { AUTO: "avtomatik", FREE: "bepul ochiq", CLOSED: "yopiq" };
 
+/** «Guruh» ustuni: guruh nomi, bo'lmasa holati (Online, Guruhsiz, Koʻrib chiqilmagan) */
+const placeSelect = {
+  ...stateSelect,
+  group: { select: { name: true } },
+  user: { select: { telegramId: true, subscriptions: { where: paidSubscription, take: 1, select: { id: true } } } },
+} satisfies Prisma.StudentProfileSelect;
+const place = (s: Prisma.StudentProfileGetPayload<{ select: typeof placeSelect }>) =>
+  placeLabel({ group: s.group, state: stateOf(s, s.user.telegramId, s.user.subscriptions.length > 0) });
+
 /** Admin paneldan yuklab olinadigan hamma asosiy ma'lumot: bitta Excel fayl, har bo'lim alohida varaqda */
 @Injectable()
 export class ExportService {
@@ -26,11 +37,20 @@ export class ExportService {
         where: { user: { role: "STUDENT" } },
         orderBy: [{ group: { name: "asc" } }, { user: { firstName: "asc" } }],
         select: {
+          ...placeSelect,
           createdAt: true,
-          acceptedAt: true,
           accessMode: true,
-          group: { select: { name: true } },
-          user: { select: { firstName: true, lastName: true, phone: true, username: true, telegramId: true, isBlocked: true, blockedReason: true } },
+          user: {
+            select: {
+              ...placeSelect.user.select,
+              firstName: true,
+              lastName: true,
+              phone: true,
+              username: true,
+              isBlocked: true,
+              blockedReason: true,
+            },
+          },
           parents: { select: { status: true, phone: true, relation: true, parent: { select: { firstName: true, lastName: true } } } },
           contacts: { orderBy: { order: "asc" }, select: { relation: true, name: true, phone: true } },
           _count: { select: { attendance: true } },
@@ -94,7 +114,7 @@ export class ExportService {
           reviewedAt: true,
           parent: { select: { firstName: true, lastName: true, username: true } },
           reviewedBy: { select: { firstName: true, lastName: true } },
-          student: { select: { group: { select: { name: true } }, user: { select: { firstName: true, lastName: true } } } },
+          student: { select: { ...placeSelect, user: { select: { ...placeSelect.user.select, firstName: true, lastName: true } } } },
         },
       }),
     ]);
@@ -118,7 +138,7 @@ export class ExportService {
         ],
         rows: students.map((s) => [
           fullName(s.user),
-          s.group?.name ?? "online",
+          place(s),
           s.user.phone,
           s.user.username ? `@${s.user.username}` : "",
           yesNo(s.user.telegramId !== null),
@@ -231,7 +251,7 @@ export class ExportService {
           l.phone,
           l.parent.username ? `@${l.parent.username}` : "",
           fullName(l.student.user),
-          l.student.group?.name ?? "online",
+          place(l.student),
           PARENT_STATUS[l.status],
           l.rejectReason,
           fullName(l.reviewedBy),

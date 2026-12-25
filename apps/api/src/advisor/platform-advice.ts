@@ -8,6 +8,7 @@ import { finishedSelect, isFinished } from "../billing/finished";
 import type { PrismaService } from "../prisma/prisma.service";
 import { dateDaysAgo, daysAgo, essayFacts, fullName, names, pct, topicAccuracy } from "./facts";
 import { manageAdvice } from "./manage-advice";
+import { stateWhere } from "../students/student-state";
 
 export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdvice> {
   const advice: Advice[] = [];
@@ -24,7 +25,7 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
       lastAppAt: true,
       botJoinedAt: true,
       student: {
-        select: { id: true, ...finishedSelect, group: { select: { isActive: true } }, parents: { where: { status: "APPROVED" }, select: { id: true } } },
+        select: { id: true, ...finishedSelect, parents: { where: { status: "APPROVED" }, select: { id: true } } },
       },
     },
   });
@@ -78,9 +79,11 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
       why: `Masalan: ${names(neverOpened.map(fullName))}. Koʻpincha «ilova qayerda» ekanini bilmaydi: darsda bir marta koʻrsatib qoʻyish yetarli.`,
       action: { label: "Oʻquvchilar", to: "/students" },
     });
+  // Faqat obunasi faol online o'quvchilar: guruhsiz, hali ko'rib chiqilmagan va obunasi tugaganlar bu yerda emas
+  const activeSub = { user: { subscriptions: { some: { status: "ACTIVE" as const, endsAt: { gt: new Date() } } } } };
+  const online = new Set((await prisma.studentProfile.findMany({ where: { AND: [stateWhere.ONLINE, activeSub] }, select: { id: true } })).map((s) => s.id));
   const idleOnline = students.filter(
-    (s) =>
-      !(s.student?.groupId && s.student.group?.isActive) && !isFinished(s.student) && s.createdAt < daysAgo(14) && (!s.lastAppAt || s.lastAppAt < daysAgo(14)),
+    (s) => !!s.student && online.has(s.student.id) && s.createdAt < daysAgo(14) && (!s.lastAppAt || s.lastAppAt < daysAgo(14)),
   );
   if (idleOnline.length)
     add({
@@ -91,7 +94,7 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
       short: { title: `Ilovaga kirmayapti: ${idleOnline.length} oʻquvchi`, sub: "Online oʻqiydi, 14 kundan beri jim" },
       title: `${idleOnline.length} online oʻquvchi 14 kundan beri ilovaga kirmagan`,
       why: `${names(idleOnline.map(fullName))}. Online oʻquvchi uchun ilova yagona dars joyi: uzoq jimlik ketib qolishdan oldingi belgi.`,
-      action: { label: "Online oʻquvchilar", to: "/students?group=none" },
+      action: { label: "Online oʻquvchilar", to: "/students?group=online" },
     });
 
   // ---- Davomat (oxirgi 30 kun) ----

@@ -1,9 +1,18 @@
-import { ANNOUNCE_ROLE_LABELS, type AdminUserRow, type AnnounceAudience, type AnnouncePreview, type AnnounceRole } from "@onatili/shared";
+import {
+  ANNOUNCE_MODE_LABELS,
+  ANNOUNCE_MODES,
+  ANNOUNCE_ROLE_LABELS,
+  type AdminUserRow,
+  type AnnounceAudience,
+  type AnnouncePreview,
+  type AnnounceRole,
+  placeLabel,
+} from "@onatili/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Briefcase, Check, GraduationCap, Plus, UsersRound, X, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../lib/api";
-import { SearchBox, Segmented, Toggle } from "../ui";
+import { SearchBox, Toggle } from "../ui";
 
 const ROLES: { key: AnnounceRole; Icon: LucideIcon; hint: string }[] = [
   { key: "STUDENT", Icon: GraduationCap, hint: "Botga ulangan oʻquvchilar" },
@@ -13,7 +22,7 @@ const ROLES: { key: AnnounceRole; Icon: LucideIcon; hint: string }[] = [
 
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
-/** Kimga yuboriladi: rollar, guruhlar, online/offline va qo'lda tanlangan odamlar */
+/** Kimga yuboriladi: rollar, guruhlar, holat (guruhda, online, guruhsiz) va qo'lda tanlangan odamlar */
 export function AudiencePicker({
   value,
   onChange,
@@ -37,7 +46,7 @@ export function AudiencePicker({
   });
   const filtered = value.roles.some((r) => r !== "ASSISTANT");
   const set = (p: Partial<AnnounceAudience>) => onChange({ ...value, ...p });
-  const mode = value.modes.length === 1 ? value.modes[0] : "ALL";
+  const mode = value.modes.length === 1 ? value.modes[0] : null;
   const active = (groups.data ?? []).filter((g) => g.isActive);
 
   return (
@@ -81,25 +90,28 @@ export function AudiencePicker({
               ))}
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Segmented
-              value={mode}
-              onChange={(m) => set({ modes: m === "ALL" ? [] : [m] })}
-              options={
-                [
-                  ["ALL", "Hammasi"],
-                  ["ONLINE", "Online"],
-                  ["OFFLINE", "Offline"],
-                ] as const
-              }
-            />
+          <div>
+            <p className="label">Qaysi oʻquvchilar</p>
+            <div className="flex flex-wrap gap-2">
+              <GroupChip on={!mode} onClick={() => set({ modes: [] })}>
+                Hammasi
+              </GroupChip>
+              {ANNOUNCE_MODES.map((m) => (
+                <GroupChip key={m} on={mode === m} onClick={() => set({ modes: [m], onlyAccepted: true })}>
+                  {ANNOUNCE_MODE_LABELS[m]}
+                </GroupChip>
+              ))}
+            </div>
           </div>
-          <Toggle
-            checked={!value.onlyAccepted}
-            onChange={(v) => set({ onlyAccepted: !v })}
-            label="Yangi kelganlarni ham qoʻshish"
-            hint="Botdan oʻzi kirgan, siz hali qabul qilmagan oʻquvchilar (va ularning ota-onalari)"
-          />
+          {/* Holat tanlansa yangilar baribir kirmaydi: ular guruhda ham, online ham, guruhsiz ham emas */}
+          {!mode && (
+            <Toggle
+              checked={!value.onlyAccepted}
+              onChange={(v) => set({ onlyAccepted: !v })}
+              label="Yangi kelganlarni ham qoʻshish"
+              hint="Botdan oʻzi kirgan, siz hali qabul qilmagan oʻquvchilar (va ularning ota-onalari)"
+            />
+          )}
         </div>
       )}
 
@@ -142,7 +154,7 @@ export function AudiencePicker({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{u.name}</span>
                       <span className="block truncate text-xs text-ink-3">
-                        {u.role === "PARENT" ? `Ota-ona · ${u.children.join(", ")}` : (u.group?.name ?? "Guruhsiz")}
+                        {u.role === "PARENT" ? `Ota-ona · ${u.children.join(", ")}` : placeLabel({ group: u.group, state: u.state ?? "NO_GROUP" })}
                         {!u.telegramLinked && " · botga kirmagan"}
                       </span>
                     </span>

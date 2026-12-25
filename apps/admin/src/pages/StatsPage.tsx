@@ -84,18 +84,24 @@ export function StatsPage() {
   );
 }
 
+/** 0 boʻlgani yozilmaydi: «347 guruhda · 84 guruhsiz · 12 koʻrib chiqilmagan · shu oyda +5» */
+function studentsHint(s: TeacherStats["students"]) {
+  const parts: [number, string][] = [
+    [s.offline, "guruhda"],
+    [s.online, "online"],
+    [s.noGroup, "guruhsiz"],
+    [s.unreviewed, "koʻrib chiqilmagan"],
+  ];
+  return [...parts.filter(([n]) => n > 0).map(([n, l]) => `${n} ${l}`), s.newThisMonth > 0 && `shu oyda +${s.newThisMonth}`].filter(Boolean).join(" · ");
+}
+
 function Body({ s }: { s: TeacherStats }) {
   const a = s.attendance;
   return (
     <div className="space-y-5">
       {/* Asosiy ko'rsatkichlar */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi
-          Icon={Users}
-          label="Oʻquvchilar"
-          value={String(s.students.total)}
-          hint={`${s.students.offline} offline · ${s.students.online} online${s.students.newThisMonth ? ` · +${s.students.newThisMonth} yangi` : ""}`}
-        />
+        <Kpi Icon={Users} label="Oʻquvchilar" value={String(s.students.total)} hint={studentsHint(s.students)} />
         <Kpi
           Icon={BookOpen}
           label="Faol oʻquvchilar"

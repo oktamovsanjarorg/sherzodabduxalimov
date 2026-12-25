@@ -4,9 +4,16 @@
 export interface TeacherStats {
   month: string; // "2026-11"
   students: {
+    /** Hammasi, ko'rib chiqilmagani ham */
     total: number;
-    online: number;
+    /** Guruhda */
     offline: number;
+    /** Guruhi yo'q, obunaga to'lagan (obunasi tugagani ham) */
+    online: number;
+    /** Ko'rib chiqilgan, guruhi ham obunasi ham yo'q */
+    noGroup: number;
+    /** Hali ko'rib chiqilmagan */
+    unreviewed: number;
     /** Shu oyda qo'shilganlar */
     newThisMonth: number;
     /** Shu oyda dars ko'rgan, test ishlagan yoki esse yuborganlar */

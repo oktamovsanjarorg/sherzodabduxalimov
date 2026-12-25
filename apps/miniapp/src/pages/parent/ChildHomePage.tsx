@@ -41,7 +41,7 @@ export function ChildHomePage() {
           <PendingChild name={current.name} />
         </>
       )}
-      {current?.status === "APPROVED" && <ChildToday key={current.id} id={current.id} name={current.name} groupName={current.groupName} />}
+      {current?.status === "APPROVED" && <ChildToday key={current.id} child={current} />}
     </Page>
   );
 }

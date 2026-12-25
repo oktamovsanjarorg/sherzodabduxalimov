@@ -1,6 +1,7 @@
 import type { Prisma, PrismaClient, Role } from "@onatili/db";
-import { ANNOUNCE_ROLE_LABELS, announceAudience, type AnnounceAudience, type AnnouncePreview } from "@onatili/shared";
+import { ANNOUNCE_MODE_LABELS, ANNOUNCE_ROLE_LABELS, announceAudience, type AnnounceAudience, type AnnounceMode, type AnnouncePreview } from "@onatili/shared";
 import { finishedWhere } from "../billing/finished";
+import { stateWhere } from "../students/student-state";
 
 export interface Target {
   userId: string;
@@ -18,6 +19,13 @@ export function readAudience(json: unknown): AnnounceAudience {
   return r.success ? r.data : { roles: [], groupIds: [], modes: [], onlyAccepted: true, userIds: [] };
 }
 
+/** Guruhda / online / guruhsiz: holat ro'yxatdagi bilan bir xil hisoblanadi. Ko'rib chiqilmagan yangilar hech biriga kirmaydi */
+const MODE_WHERE: Record<AnnounceMode, Prisma.StudentProfileWhereInput> = {
+  OFFLINE: stateWhere.GROUP,
+  ONLINE: stateWhere.ONLINE,
+  NO_GROUP: stateWhere.NO_GROUP,
+};
+
 /**
  * Auditoriyani aniq odamlar ro'yxatiga aylantiradi. Har bir odam bir marta (birinchi mos kelgan roli bilan).
  * Bloklangan foydalanuvchilar kirmaydi. Guruh/rejim filtri o'quvchilarga va ularning ota-onalariga ta'sir qiladi.
@@ -25,7 +33,7 @@ export function readAudience(json: unknown): AnnounceAudience {
 export async function resolveAudience(prisma: PrismaClient, a: AnnounceAudience): Promise<Target[]> {
   const student: Prisma.StudentProfileWhereInput = {
     ...(a.groupIds.length ? { groupId: { in: a.groupIds } } : {}),
-    ...(a.modes.length ? { mode: { in: a.modes } } : {}),
+    ...(a.modes.length ? { OR: a.modes.map((m) => MODE_WHERE[m]) } : {}),
     ...(a.onlyAccepted ? { acceptedAt: { not: null } } : {}),
     user: { isBlocked: false },
     // O'qishni tugatganlarga (va ota-onasiga) umumiy e'lon bormaydi; nomma-nom tanlansa boradi
@@ -65,7 +73,7 @@ export function previewOf(targets: Target[]): AnnouncePreview {
   return { reachable: reach.length, noTelegram: targets.length - reach.length, byRole, sample: reach.slice(0, 8).map((t) => t.name) };
 }
 
-/** Ro'yxatda ko'rsatish uchun qisqa tavsif: «O'quvchilar, Ota-onalar · 9-A guruh · online · +2 kishi» */
+/** Ro'yxatda ko'rsatish uchun qisqa tavsif: «O'quvchilar, Ota-onalar · 9-A guruh · guruhda · +2 kishi» */
 export function audienceLabel(a: AnnounceAudience, groupNames: Map<string, string>): string {
   const parts: string[] = [];
   if (a.roles.length) parts.push(a.roles.map((r) => ANNOUNCE_ROLE_LABELS[r]).join(", "));
@@ -74,7 +82,7 @@ export function audienceLabel(a: AnnounceAudience, groupNames: Map<string, strin
     const names = a.groupIds.map((id) => groupNames.get(id)).filter(Boolean);
     parts.push(names.length && names.length <= 2 ? names.join(", ") : `${a.groupIds.length} ta guruh`);
   }
-  if (filtered && a.modes.length === 1) parts.push(a.modes[0] === "ONLINE" ? "online" : "offline");
+  if (filtered && a.modes.length) parts.push(a.modes.map((m) => ANNOUNCE_MODE_LABELS[m].toLowerCase()).join(", "));
   if (a.userIds.length) parts.push(a.roles.length ? `+${a.userIds.length} kishi` : `${a.userIds.length} kishi`);
   return parts.join(" · ");
 }

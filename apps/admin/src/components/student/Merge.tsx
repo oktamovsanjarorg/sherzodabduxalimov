@@ -1,4 +1,4 @@
-import type { RosterRow, StudentDetail } from "@onatili/shared";
+import { placeLabel, type RosterRow, type StudentDetail } from "@onatili/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Merge as MergeIcon } from "lucide-react";
 import { useState } from "react";
@@ -40,7 +40,7 @@ export function StudentMerge({ s }: { s: StudentDetail }) {
             <span className="min-w-0 flex-1 break-words">
               <b>{r.name}</b>
               {r.username && <span className="text-ink-3"> @{r.username}</span>}
-              <span className="block text-xs text-ink-3">{r.group?.name ?? "Guruhsiz"}</span>
+              <span className="block text-xs text-ink-3">{placeLabel(r)}</span>
             </span>
             <button className="btn-secondary btn-sm" onClick={() => setPick(r)}>
               Tanlash

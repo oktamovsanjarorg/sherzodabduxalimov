@@ -30,6 +30,7 @@ import type {
   StudentUpdateInput,
   StudentInfoInput,
   StudentDetail,
+  StudentViewCounts,
   AdminHwEssay,
   AdminEssayStats,
   BackupList,
@@ -142,7 +143,10 @@ export const api = {
   viewAsSearch: (q: string) => request<ViewAsHit[]>(`/admin/view-as/search?${new URLSearchParams({ q })}`),
   viewAsOpen: (userId: string) => request<ViewAsResponse>("/admin/view-as", json("POST", { userId })),
   appUrl: () => request<{ url: string | null }>("/me/app-url"),
-  users: (q: string) => request<AdminUserRow[]>(`/admin/users?${new URLSearchParams(q ? { q } : {})}`),
+  users: (q: string, role?: AdminUserRow["role"]) =>
+    request<AdminUserRow[]>(`/admin/users?${new URLSearchParams({ ...(q ? { q } : {}), ...(role ? { role } : {}) })}`),
+  /** «Kimlar koʻrinsin?» roʻyxatidagi sonlar */
+  studentViews: () => request<StudentViewCounts>("/admin/students/views"),
   roster: (groupId: string, q: string) =>
     request<RosterRow[]>(`/admin/roster?${new URLSearchParams({ ...(groupId ? { groupId } : {}), ...(q ? { q } : {}) })}`),
   student: (id: string) => request<StudentDetail>(`/admin/students/${id}`),

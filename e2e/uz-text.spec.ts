@@ -83,8 +83,8 @@ test.describe("yozuv: oʻ, gʻ, ʼ", () => {
     test(`panel ${width}px: matn yangi yozuvda, ism o'zgarmagan, qidiruv ikkala yozuvda topadi`, async ({ browser }) => {
       const { ctx, page } = await adminPage(browser, owner, width);
       await page.goto(`${ADMIN}/students`);
-      const search = page.getByPlaceholder(/Ism, @username/);
-      await expect(search).toHaveAttribute("placeholder", "Ism, @username, oʻzining yoki ota-onasining telefoni");
+      const search = page.getByPlaceholder(/Oʻquvchi yoki ota-ona/);
+      await expect(search).toHaveAttribute("placeholder", "Oʻquvchi yoki ota-ona: ism, telefon");
       await expect(page.getByRole("heading", { name: "Oʻquvchilar" }).first()).toBeVisible();
 
       // Interfeys yangi yozuvda qidiradi: bazadagi eski yozuvli ism topiladi va AYNAN ko'rinadi

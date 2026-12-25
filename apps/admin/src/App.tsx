@@ -33,6 +33,7 @@ const FinancePage = page(() => import("./pages/FinancePage"), "FinancePage");
 const ExternalTestPage = page(() => import("./pages/ExternalTestPage"), "ExternalTestPage");
 const ExternalTestsPage = page(() => import("./pages/ExternalTestsPage"), "ExternalTestsPage");
 const StudentDetailPage = page(() => import("./pages/StudentDetailPage"), "StudentDetailPage");
+const ReviewPage = page(() => import("./pages/ReviewPage"), "ReviewPage");
 const StudentsPage = page(() => import("./pages/StudentsPage"), "StudentsPage");
 const TestEditorPage = page(() => import("./pages/TestEditorPage"), "TestEditorPage");
 const TestsPage = page(() => import("./pages/TestsPage"), "TestsPage");
@@ -72,6 +73,7 @@ export function App() {
         <Route path={R.gradingGroups} element={gated("ESSAYS", <GradingGroups />)} />
         <Route path={R.payments} element={gated("PAYMENTS", <PaymentsPage />)} />
         <Route path={R.students} element={gated("STUDENTS", <StudentsPage />)} />
+        <Route path={R.review} element={gated("STUDENTS", <ReviewPage />)} />
         <Route path={R.student(":id")} element={gated("STUDENTS", <StudentDetailPage />)} />
         <Route path={R.parents} element={gated("PARENTS", <ParentsPage />)} />
         <Route path={R.messages} element={gated("PARENTS", <MessagesPage />)} />

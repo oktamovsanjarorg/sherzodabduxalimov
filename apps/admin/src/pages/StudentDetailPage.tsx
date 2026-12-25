@@ -11,6 +11,7 @@ import { StudentOverview } from "../components/student/Overview";
 import { StudentParents } from "../components/student/Parents";
 import { StudentActivity, StudentAttendance } from "../components/student/Records";
 import { StudentResults } from "../components/student/Results";
+import { ReviewCard } from "../components/student/ReviewCard";
 import { StudentSettings } from "../components/student/Settings";
 import { type StudentTab, useStudentTab } from "../components/student/use-tab";
 import { api, errMsg } from "../lib/api";
@@ -44,6 +45,7 @@ function StudentCard({ s }: { s: StudentDetail }) {
         <ArrowLeft size={18} aria-hidden="true" /> {inner ? "Umumiy" : "Oʻquvchilar"}
       </button>
       <StudentHeader s={s} calls={tab === "overview"} />
+      {s.state === "NEW" && <ReviewCard s={s} />}
       <Segment label="Oʻquvchi boʻlimlari" options={options} value={inner ? "overview" : tab} onChange={open} className="lg:w-[480px]" />
       {tab === "overview" && <StudentOverview s={s} open={open} />}
       {tab === "results" && <StudentResults s={s} />}
