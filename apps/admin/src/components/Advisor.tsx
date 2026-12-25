@@ -73,17 +73,16 @@ export function useAdvice(items: Advice[], scope: string) {
   };
 }
 
-/** Oddiy ro'yxat (bosh sahifa, o'quvchi sahifasi) */
-export function AdviceList({ items, scope, limit }: { items: Advice[]; scope: string; limit?: number }) {
+/** Oddiy ro'yxat (o'quvchi sahifasi) */
+export function AdviceList({ items, scope }: { items: Advice[]; scope: string }) {
   const { shown, gone, hide, restoreAll } = useAdvice(items, scope);
   return (
     <div className="space-y-2">
-      {shown.slice(0, limit).map((a) => (
+      {shown.map((a) => (
         <AdviceItem key={a.key} a={a} onHide={() => hide(a)} />
       ))}
-      {shown.length === 0 && limit === undefined && <p className="card p-4 text-sm font-semibold text-emerald-700">Hozircha tavsiya yoʻq: hammasi joyida.</p>}
-      {limit !== undefined && shown.length > limit && <p className="text-xs text-ink-3">Yana {shown.length - limit} ta tavsiya bor</p>}
-      {gone.length > 0 && limit === undefined && (
+      {shown.length === 0 && <p className="card p-4 text-sm font-semibold text-emerald-700">Hozircha tavsiya yoʻq: hammasi joyida.</p>}
+      {gone.length > 0 && (
         <button className="tap text-xs font-semibold text-ink-3 hover:text-ink hover:underline" onClick={() => restoreAll(gone)}>
           Yashirilganlarni koʻrsatish ({gone.length})
         </button>

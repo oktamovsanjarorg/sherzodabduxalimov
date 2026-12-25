@@ -31,6 +31,7 @@ import { fullName } from "../common/full-name";
 import { userSearchWhere } from "../users/user-search";
 import { TrashService } from "../trash/trash.service";
 import { defaultMonthlyFee, effectiveFee } from "../billing/fee";
+import { notFinished } from "../billing/finished";
 import { effective, paidNowWhere, pickPayment } from "../billing/offline-period";
 import { fillStartedOn, payStateOf, payStateSelect } from "../billing/offline-state";
 import { NotifyService, type Keyboard } from "../notify/notify.service";
@@ -312,6 +313,7 @@ export class StudentsService {
                 groupId: d.groupId,
                 mode: d.groupId ? "OFFLINE" : "ONLINE",
                 acceptedAt: new Date(),
+                ...(d.groupId ? notFinished : {}),
                 ...(d.groupId && !sp.startedOn && !d.startedOn ? { startedOn: dateCol(tashkentToday()) } : {}),
               },
             }),
@@ -643,7 +645,7 @@ export class StudentsService {
     }
     const { count } = await this.prisma.studentProfile.updateMany({
       where: { id: studentId },
-      data: { acceptedAt: new Date(), archivedAt: null, ...(groupId ? { groupId, mode: "OFFLINE" as const } : {}) },
+      data: { acceptedAt: new Date(), archivedAt: null, ...(groupId ? { groupId, mode: "OFFLINE" as const, ...notFinished } : {}) },
     });
     if (!count) throw new NotFoundException("Oʻquvchi topilmadi");
     if (groupId) await fillStartedOn(this.prisma, [studentId]);
@@ -925,6 +927,7 @@ export class StudentsService {
           acceptedAt: rs.acceptedAt ?? ps.acceptedAt ?? new Date(), // ustoz o'zi kiritgan yozuv: ko'rib chiqilgan
           startedOn: ps.startedOn ?? rs.startedOn,
           feeUzs: ps.feeUzs ?? rs.feeUzs,
+          ...((ps.groupId ?? rs.groupId) ? notFinished : ps.finishedAt ? { finishedAt: ps.finishedAt, finishedGroupId: ps.finishedGroupId } : {}),
           ...(ps.accessMode !== "AUTO" ? { accessMode: ps.accessMode } : {}),
         },
       });
@@ -950,7 +953,7 @@ export class StudentsService {
       const app = this.env.MINIAPP_URL?.replace(/\/$/, "");
       await this.notify.sendWithButton(
         u?.telegramId ?? null,
-        `📝 <b>Ustozingiz ${graded} ta essengizni tekshirgan</b>\nBall, izohlar va varoqlaringizni ilovada koʻring.`,
+        `📝 <b>Ustozingiz ${graded} ta essengizni tekshirgan</b>\nBall, izohlar va varaqlaringizni ilovada koʻring.`,
         app ? { text: "Esselarim", webAppUrl: `${app}/essays` } : undefined,
       );
     }

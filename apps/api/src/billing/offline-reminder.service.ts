@@ -1,6 +1,6 @@
 import { ConflictException, Injectable } from "@nestjs/common";
 import type { Prisma } from "@onatili/db";
-import { currentMonth, formatCard, formatSum, monthLabel, shortDate, type OfflineLedgerRow } from "@onatili/shared";
+import { canRemind, currentMonth, formatCard, formatSum, monthLabel, shortDate, type OfflineLedgerRow } from "@onatili/shared";
 import { NotifyService } from "../notify/notify.service";
 import { esc } from "../notify/telegram";
 import { PrismaService } from "../prisma/prisma.service";
@@ -16,7 +16,7 @@ const debtorSelect = {
 };
 type Debtor = Prisma.StudentProfileGetPayload<{ select: typeof debtorSelect }>;
 
-/** Qarzdorlarga bot orqali eslatma: faqat bugungi holati «Qarzdor» bo'lganlarga (yangi, muhlatdagi va bepul o'quvchiga bormaydi) */
+/** Qarzdorlarga bot orqali eslatma: faqat bugungi holati «Qarzdor» bo'lganlarga (yangi, muhlatdagi, bepul va va'da bergan o'quvchiga bormaydi) */
 @Injectable()
 export class OfflineReminderService {
   constructor(
@@ -30,8 +30,9 @@ export class OfflineReminderService {
     const l = await this.offline.ledger(groupId, month);
     if (l.lastReminderAt && Date.now() - new Date(l.lastReminderAt).getTime() < REMIND_COOLDOWN_MS)
       throw new ConflictException("Bu guruhga eslatma yaqinda yuborilgan. Ertaga qayta yuborish mumkin.");
-    const rows = new Map(l.rows.filter((r) => r.state === "DEBTOR" && (!studentIds || studentIds.includes(r.studentId))).map((r) => [r.studentId, r]));
-    if (!rows.size) throw new ConflictException("Qarzdor yoʻq");
+    // Va'da bergan o'quvchiga va'da kunigacha eslatma bormaydi
+    const rows = new Map(l.rows.filter((r) => canRemind(r) && (!studentIds || studentIds.includes(r.studentId))).map((r) => [r.studentId, r]));
+    if (!rows.size) throw new ConflictException("Eslatma yuboriladigan qarzdor yoʻq");
     const debtors = await this.prisma.studentProfile.findMany({ where: { id: { in: [...rows.keys()] }, groupId }, select: debtorSelect });
     const card = await this.cardText();
     let messages = 0;

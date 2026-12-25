@@ -13,7 +13,7 @@ const draftOf = (e: AdminEssay): GradeDraft => ({
   textMarks: e.textMarks ?? [],
 });
 
-/** Ilovadagi sinov essesi: matn (varoq yoʻq). Milliy testda 12 band va matndagi belgilar, boshqasida oddiy ball */
+/** Ilovadagi sinov essesi: matn (varaq yoʻq). Milliy testda 12 band va matndagi belgilar, boshqasida oddiy ball */
 export function useMockItem(id: string, on: boolean): ItemState {
   const [attemptId = "", questionId = ""] = id.split(":");
   const q = useQuery({
@@ -35,7 +35,7 @@ export function useMockItem(id: string, on: boolean): ItemState {
     mode: e.milliy ? "rubric" : "points",
     max: e.milliy ? ESSAY_MAX_SCORE : e.maxPoints,
     pageCount: 0,
-    loadPage: () => Promise.reject(new Error("Varoq yoʻq")),
+    loadPage: () => Promise.reject(new Error("Varaq yoʻq")),
     marks: [],
     text: e.text,
     markableText: e.milliy,

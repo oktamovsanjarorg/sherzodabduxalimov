@@ -42,5 +42,24 @@ export function offlinePayState(s: PayStateInput, ref: string): { state: Offline
   return { state: s.coveredUntil ? "DUE" : "NEW", days };
 }
 
+/** Oxirgi va'da: qaysi kuni to'laydi. broken: kuni o'tgan, pul kelmagan */
+export interface PaymentPromise {
+  date: string;
+  broken: boolean;
+}
+
+type PromiseRow = { state: OfflinePayState; promise: PaymentPromise | null };
+/** To'lovlar ro'yxatidagi bo'lim. Va'dasi ochiq turgan o'quvchi qarzdorlar orasida emas, va'dasini buzgani esa qarzdor */
+export type LedgerBucket = "DEBTOR" | "PROMISED" | "WAITING" | "NO_START" | "PAID" | "FREE";
+
+export function ledgerBucket(r: PromiseRow): LedgerBucket {
+  if (r.state === "PAID" || r.state === "FREE") return r.state;
+  if (r.promise) return r.promise.broken ? "DEBTOR" : "PROMISED";
+  return r.state === "NEW" || r.state === "DUE" ? "WAITING" : r.state;
+}
+
+/** Bot eslatmasi kimga boradi: qarzdor, va'da qilgan kuni hali kelmaganlardan tashqari (muhlat ichidagiga ham bormaydi) */
+export const canRemind = (r: PromiseRow) => r.state === "DEBTOR" && (!r.promise || r.promise.broken);
+
 /** Qarz necha oylik: 31 kungacha 1 oy, keyin har oyga bittadan */
 export const debtMonths = (days: number) => Math.max(1, Math.ceil(days / 31));

@@ -30,6 +30,9 @@ function steps(user: Me): Step[] {
   return all.sort((a, b) => ORDER[a.state] - ORDER[b.state]);
 }
 
+/** Qadamlar tugagan: roʻyxat koʻrsatilmaydi (rejim hali cheklangan boʻlsa, faqat toʻlov qolgan) */
+export const stepsDone = (user: Me) => steps(user).every((s) => s.state === "done");
+
 function StepIcon({ state }: { state: Step["state"] }) {
   if (state === "done")
     return (
@@ -44,8 +47,8 @@ function StepIcon({ state }: { state: Step["state"] }) {
   );
 }
 
-/** Cheklangan rejim (yangi oʻquvchi): toʻliq ochish uchun qadamlar va guruhga yozilish taklifi */
-export function TrialSteps({ user }: { user: Me }) {
+/** Cheklangan rejim: toʻliq ochish uchun qadamlar (tugamagan boʻlsa) va guruhga yozilish taklifi (guruhsiz oʻquvchiga) */
+export function TrialSteps({ user, inGroup }: { user: Me; inGroup: boolean }) {
   const navigate = useNavigate();
   const go = (to: string) => () => {
     haptic();
@@ -55,46 +58,50 @@ export function TrialSteps({ user }: { user: Me }) {
   const done = list.filter((s) => s.state === "done").length;
   return (
     <>
-      <Card flush data-testid="today-steps">
-        <CardHead
-          title={`Toʻliq ochish uchun ${list.length} qadam`}
-          className="!mb-0 px-4 pb-1 pt-4"
-          right={
-            <span className="text-[14px] font-semibold text-ds-brand-ink">
-              {done} / {list.length}
+      {!stepsDone(user) && (
+        <Card flush data-testid="today-steps">
+          <CardHead
+            title={`Toʻliq ochish uchun ${list.length} qadam`}
+            className="!mb-0 px-4 pb-1 pt-4"
+            right={
+              <span className="flex-none whitespace-nowrap text-[14px] font-semibold text-ds-brand-ink">
+                {done} / {list.length}
+              </span>
+            }
+          />
+          <List>
+            {list.map((s) => (
+              <Row
+                key={s.key}
+                icon={<StepIcon state={s.state} />}
+                title={s.title}
+                sub={s.sub}
+                value={
+                  s.to ? (
+                    <Button size="sm" onClick={go(s.to)}>
+                      Ochish
+                    </Button>
+                  ) : undefined
+                }
+              />
+            ))}
+          </List>
+        </Card>
+      )}
+      {!inGroup && (
+        <Card data-testid="today-join" className="!p-0">
+          <button type="button" onClick={go("/chat")} className="flex w-full items-center gap-2.5 p-4 text-left">
+            <span className="grid size-[30px] flex-none place-items-center text-ds-brand-ink">
+              <MessageCircle size={22} aria-hidden="true" />
             </span>
-          }
-        />
-        <List>
-          {list.map((s) => (
-            <Row
-              key={s.key}
-              icon={<StepIcon state={s.state} />}
-              title={s.title}
-              sub={s.sub}
-              value={
-                s.to ? (
-                  <Button size="sm" onClick={go(s.to)}>
-                    Ochish
-                  </Button>
-                ) : undefined
-              }
-            />
-          ))}
-        </List>
-      </Card>
-      <Card data-testid="today-join" className="!p-0">
-        <button type="button" onClick={go("/chat")} className="flex w-full items-center gap-2.5 p-4 text-left">
-          <span className="grid size-[30px] flex-none place-items-center text-ds-brand-ink">
-            <MessageCircle size={22} aria-hidden="true" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-[650]">Guruhga yozilmoqchimisiz?</span>
-            <span className="block text-ds-sm text-ds-ink2">Ustozga yozing: dars vaqti va narxini aytadi</span>
-          </span>
-          <Chevron />
-        </button>
-      </Card>
+            <span className="min-w-0 flex-1">
+              <span className="block font-[650]">Guruhga yozilmoqchimisiz?</span>
+              <span className="block text-ds-sm text-ds-ink2">Ustozga yozing: dars vaqti va narxini aytadi</span>
+            </span>
+            <Chevron />
+          </button>
+        </Card>
+      )}
     </>
   );
 }

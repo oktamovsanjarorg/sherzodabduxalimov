@@ -74,11 +74,6 @@
       "count": 2
     }
   },
-  "apps/admin/src/pages/ExternalTestsPage.tsx": {
-    "max-lines": {
-      "count": 1
-    }
-  },
   "apps/admin/src/pages/LessonEditorPage.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
@@ -93,11 +88,6 @@
     },
     "max-lines": {
       "count": 1
-    }
-  },
-  "apps/admin/src/pages/PaymentsPage.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 2
     }
   },
   "apps/admin/src/pages/QuestionsPage.tsx": {
@@ -344,14 +334,6 @@
       "count": 1
     }
   },
-  "apps/miniapp/src/pages/AttemptPage.tsx": {
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "apps/miniapp/src/pages/ParentGatePage.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 4
@@ -359,14 +341,6 @@
   },
   "apps/miniapp/src/pages/ProfilePage.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    }
-  },
-  "apps/miniapp/src/pages/SubscribePage.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "max-lines": {
       "count": 1
     }
   },

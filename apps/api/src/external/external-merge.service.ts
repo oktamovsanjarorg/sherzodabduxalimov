@@ -4,7 +4,7 @@ import { TrashService } from "../trash/trash.service";
 import { ExternalRegradeService } from "./external-regrade.service";
 
 export interface MergeResult {
-  /** Ko'chirilgan esse (ball, varoq rasmlari, ovozli izoh) */
+  /** Ko'chirilgan esse (ball, varaq rasmlari, ovozli izoh) */
   moved: number;
   /** Ikkala testda ham esse bor: ko'chirilmadi, asosiy testdagisi qoldi */
   conflicts: number;
@@ -38,7 +38,7 @@ const hasEssay = (r: Row) => r.essayScore != null || !!r.essay || !!r.voice;
 
 /**
  * Bir test ikki marta yuklanib qolganda (fayl nomi boshqa bo'lgani uchun yangi test ochilgan): takror testdagi
- * essalar, varoq rasmlari, ovozli izohlar va qo'lda bog'lashlar asosiy testga ko'chadi, takror test korzinkaga tushadi.
+ * essalar, varaq rasmlari, ovozli izohlar va qo'lda bog'lashlar asosiy testga ko'chadi, takror test korzinkaga tushadi.
  * Javoblar va test bali asosiy testdagidek qoladi; umumiy ball kiritilgan esse bilan qayta hisoblanadi. Xabar yuborilmaydi.
  */
 @Injectable()

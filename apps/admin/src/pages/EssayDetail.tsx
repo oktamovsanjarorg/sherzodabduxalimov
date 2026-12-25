@@ -30,7 +30,7 @@ export function EssayDetailModal({ id, onClose }: { id: string; onClose: () => v
   const entered = !!e?.enteredBy;
   const canGrade = (e?.mode === "AI" && e.status === "AI_CHECKED") || (entered && !!e?.pages && e.status !== "AI_CHECKING");
   const canAi = entered && (e?.status === "DRAFT" || e?.status === "AI_FAILED" || (e?.status === "REVIEWED" && !ai));
-  // Kiritilgan esse: varoqni o'chirish/qo'shish mumkin (baholangan bo'lsa ham), AI tekshirayotgan paytdan tashqari
+  // Kiritilgan esse: varaqni o'chirish/qo'shish mumkin (baholangan bo'lsa ham), AI tekshirayotgan paytdan tashqari
   const editable = entered && e?.status !== "AI_CHECKING";
   const footer = e && (
     <>
@@ -61,7 +61,7 @@ export function EssayDetailModal({ id, onClose }: { id: string; onClose: () => v
             </p>
             {Array.from({ length: e.pages }, (_, n) => (
               <div key={n}>
-                <p className="mb-1 text-xs font-bold text-ink-4">{n + 1}-varoq</p>
+                <p className="mb-1 text-xs font-bold text-ink-4">{n + 1}-varaq</p>
                 <PageImage id={e.id} n={n} />
                 {editable && (e.pages > 1 || (!ai && !teacher)) && <RemovePage id={e.id} n={n} graded={!!(ai || teacher)} />}
               </div>
@@ -105,7 +105,7 @@ function EntryCheck({ id, retry }: { id: string; retry: boolean }) {
   );
 }
 
-/** Siz kiritgan esse: noto'g'ri varoq, boshqa o'quvchiga kiritilgan va h.k. Baholangani korzinkaga tushadi */
+/** Siz kiritgan esse: noto'g'ri varaq, boshqa o'quvchiga kiritilgan va h.k. Baholangani korzinkaga tushadi */
 function DeleteEntry({ id, graded, onDone }: { id: string; graded: boolean; onDone: () => void }) {
   const toast = useToast();
   const qc = useQueryClient();
@@ -126,7 +126,7 @@ function DeleteEntry({ id, graded, onDone }: { id: string; graded: boolean; onDo
   );
 }
 
-/** Varoqlar o'zgardi: rasmlar, esse va guruh ro'yxati yangilanadi */
+/** Varaqlar o'zgardi: rasmlar, esse va guruh ro'yxati yangilanadi */
 function usePagesChanged(id: string) {
   const qc = useQueryClient();
   return () => {
@@ -143,20 +143,20 @@ function RemovePage({ id, n, graded }: { id: string; n: number; graded: boolean 
     onSuccess: changed,
     onError: (e) => toast(errMsg(e), "error"),
   });
-  const label = graded ? `${n + 1}-varoq oʻchirilsinmi? Baho oʻzgarmaydi: kerak boʻlsa qayta baholang` : `${n + 1}-varoq oʻchirilsinmi?`;
+  const label = graded ? `${n + 1}-varaq oʻchirilsinmi? Baho oʻzgarmaydi: kerak boʻlsa qayta baholang` : `${n + 1}-varaq oʻchirilsinmi?`;
   return (
     <ConfirmButton className="btn-ghost btn-sm mt-1 text-red-600" label={label} onConfirm={() => m.mutate()}>
-      {m.isPending ? <Spinner /> : <Trash2 size={14} />} {n + 1}-varoqni oʻchirish
+      {m.isPending ? <Spinner /> : <Trash2 size={14} />} {n + 1}-varaqni oʻchirish
     </ConfirmButton>
   );
 }
 
-/** To'g'ri varoqni qo'shish (adashib olingani o'rniga) */
+/** To'g'ri varaqni qo'shish (adashib olingani o'rniga) */
 function AddPage({ id }: { id: string }) {
   const toast = useToast();
   const changed = usePagesChanged(id);
   const m = useMutation({ mutationFn: (f: File) => entryApi.addPage(id, f), onSuccess: changed, onError: (e) => toast(errMsg(e), "error") });
-  return <PageButtons max={1} busy={m.isPending} label="Varoq qoʻshish" onFiles={(files) => files[0] && m.mutate(files[0])} />;
+  return <PageButtons max={1} busy={m.isPending} label="Varaq qoʻshish" onFiles={(files) => files[0] && m.mutate(files[0])} />;
 }
 
 function PageImage({ id, n }: { id: string; n: number }) {
@@ -173,7 +173,7 @@ function PageImage({ id, n }: { id: string; n: number }) {
         <ImageOff size={16} /> Rasm yuklanmadi
       </div>
     );
-  return <img src={img.data} alt={`${n + 1}-varoq`} className="w-full rounded-xl" />;
+  return <img src={img.data} alt={`${n + 1}-varaq`} className="w-full rounded-xl" />;
 }
 
 function ReviewBlock({ r }: { r: EssayReviewView }) {

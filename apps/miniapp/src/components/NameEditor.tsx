@@ -1,24 +1,32 @@
 import { studentNameInput } from "@onatili/shared";
-import { useMutation } from "@tanstack/react-query";
+import { Button, Field, Input, Row } from "@onatili/ui";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { UserRound } from "lucide-react";
 import { useState } from "react";
 import { api } from "../lib/api";
-import { hapticResult } from "../lib/telegram";
+import { haptic, hapticResult } from "../lib/telegram";
 import { useAuth } from "../store/auth";
 
-const field = "h-11 w-full rounded-xl border-2 border-hint/15 bg-surface px-3 text-[16px] outline-none focus:border-brand";
+/** Klaviatura chiqib boʻlgach (~300 ms) maydon ekran oʻrtasiga keladi: iPhoneʼda pastki menyu ostida qolib ketardi */
+const keepVisible = (e: React.FocusEvent<HTMLElement>) => {
+  const field = e.target;
+  if (field instanceof HTMLInputElement) setTimeout(() => field.scrollIntoView({ block: "center" }), 300);
+};
 
-/** Sozlamalardagi «Ism» qatori: o'quvchi ism-familiyasini o'zi tuzatadi, ustozga xabar boradi */
+/** Profildagi «Ism-familiya» qatori: oʻquvchi ismini oʻzi tuzatadi (joyida ochiladi), ustozga xabar boradi */
 export function NameEditor() {
   const { user, token, setSession } = useAuth();
+  const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const isStudent = user?.role === "STUDENT";
   const save = useMutation({
     mutationFn: api.renameMe,
-    onSuccess: (me) => {
+    onSuccess: async (me) => {
+      // Fondagi /me soʻrovi eski ismni qaytarib qoʻymasin
+      await qc.cancelQueries({ queryKey: ["me"] });
+      qc.setQueryData(["me"], me);
       if (token) setSession(token, me);
       hapticResult("success");
       setOpen(false);
@@ -26,6 +34,7 @@ export function NameEditor() {
     onError: (e: Error) => setError(e.message),
   });
   const start = () => {
+    haptic();
     setFirstName(user?.firstName ?? "");
     setLastName(user?.lastName ?? "");
     setError(null);
@@ -39,52 +48,38 @@ export function NameEditor() {
     save.mutate(parsed.data);
   };
   const name = [user?.firstName, user?.lastName].filter(Boolean).join(" ");
+  // Xodim ismini bu yerda oʻzgartirmaydi (server ham ruxsat bermaydi)
+  const isStudent = user?.role === "STUDENT";
 
   if (!open)
     return (
-      <div className="flex items-center gap-3 py-3">
-        <UserRound size={18} className="text-brand" />
-        <span className="min-w-0 flex-1">
-          <span className="block text-xs text-hint">Ism-familiya</span>
-          <span className="block truncate text-sm font-semibold">{name}</span>
-        </span>
-        {isStudent && (
-          <button className="btn-ghost h-9 w-auto px-3 text-xs" onClick={start}>
-            Oʻzgartirish
-          </button>
-        )}
-      </div>
+      <Row
+        icon={<UserRound size={22} aria-hidden="true" />}
+        title="Ism-familiya"
+        sub={<span className="break-words">{name}</span>}
+        chevron={isStudent}
+        onClick={isStudent ? start : undefined}
+      />
     );
   return (
-    <form className="space-y-2 py-3" onSubmit={submit}>
-      <p className="text-xs text-hint">Hujjatdagidek toʻliq yozing. Oʻzgarganini ustoz koʻradi.</p>
-      <input
-        className={field}
-        value={firstName}
-        onChange={(e) => setFirstName(e.target.value)}
-        maxLength={60}
-        autoComplete="given-name"
-        placeholder="Ism"
-        aria-label="Ism"
-      />
-      <input
-        className={field}
-        value={lastName}
-        onChange={(e) => setLastName(e.target.value)}
-        maxLength={60}
-        autoComplete="family-name"
-        placeholder="Familiya"
-        aria-label="Familiya"
-      />
-      {error && <p className="text-sm font-semibold text-danger">{error}</p>}
-      <div className="flex gap-2">
-        <button type="button" className="btn-ghost flex-1" onClick={() => setOpen(false)}>
-          Bekor qilish
-        </button>
-        <button className="btn-primary flex-1" disabled={save.isPending}>
-          Saqlash
-        </button>
-      </div>
-    </form>
+    <li>
+      <form className="flex flex-col gap-3 p-4" onSubmit={submit} onFocus={keepVisible}>
+        <p className="text-ds-sm text-ds-ink2">Hujjatdagidek toʻliq yozing. Oʻzgarganini ustoz koʻradi.</p>
+        <Field label="Ism">
+          <Input value={firstName} onChange={(e) => setFirstName(e.target.value)} maxLength={60} autoComplete="given-name" />
+        </Field>
+        <Field label="Familiya" error={error}>
+          <Input value={lastName} onChange={(e) => setLastName(e.target.value)} maxLength={60} autoComplete="family-name" />
+        </Field>
+        <div className="grid grid-cols-2 gap-2">
+          <Button variant="sec" className="!px-2" onClick={() => setOpen(false)}>
+            Bekor qilish
+          </Button>
+          <Button type="submit" className="!px-2" disabled={save.isPending}>
+            Saqlash
+          </Button>
+        </div>
+      </form>
+    </li>
   );
 }

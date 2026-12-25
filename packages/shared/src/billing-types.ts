@@ -1,6 +1,7 @@
 import { z } from "zod";
-import type { OfflinePayState } from "./offline-status";
+import type { OfflinePayState, PaymentPromise } from "./offline-status";
 import { YMD_RE } from "./period";
+import type { TodayPayment } from "./today-types";
 
 // ===================== To'lov va obuna =====================
 
@@ -32,6 +33,8 @@ export interface MyPayment {
   status: PaymentStatusName;
   reviewNote: string | null;
   createdAt: string;
+  /** Guruh oylik toʻlovi cheki. Eski serverda yoʻq */
+  isGroupFee?: boolean;
 }
 
 export interface BillingView {
@@ -40,6 +43,8 @@ export interface BillingView {
   card: BillingCard | null;
   subscription: { planName: string; endsAt: string } | null;
   pending: MyPayment | null;
+  /** Obuna uchun oxirgi chek rad etilgan (yoki toʻlov bekor qilingan) boʻlsa. Eski serverda yoʻq */
+  rejected?: MyPayment | null;
   history: MyPayment[];
   /** Offline guruh a'zosi bo'lsa: obuna kerak emas, oylik to'lov holati */
   offline: MyOfflineBilling | null;
@@ -184,6 +189,20 @@ export interface OfflineLedgerRow {
   /** Kelgan birinchi va oxirgi darsi (davomat bo'yicha) */
   firstLesson: string | null;
   lastLesson: string | null;
+  /** To'lashga va'da bergan kuni. Faqat joriy oyda va to'lanmagan bo'lsa */
+  promise: PaymentPromise | null;
+}
+
+/** O'qishni tugatgan o'quvchi: guruhdan chiqqan, qaytarish mumkin */
+export interface FinishedStudent {
+  studentId: string;
+  name: string;
+  username: string | null;
+  phone: string | null;
+  /** Oxirgi guruhi (o'chirilgan bo'lsa nomi null) */
+  groupId: string | null;
+  groupName: string | null;
+  finishedAt: string;
 }
 
 export interface OfflineLedger {
@@ -244,4 +263,18 @@ export interface MyOfflineBilling {
   months: { month: string; paid: boolean; amountUzs: number | null }[];
   /** Yuborilgan, hali tekshirilmagan chek (F-02) */
   pending: MyPayment | null;
+  /** Oxirgi chek rad etilgan va undan keyin to'lov belgilanmagan bo'lsa */
+  rejected?: MyPayment | null;
+  /** To'lov muddati: "Bugun"dagi bilan bir xil hisob */
+  payment?: TodayPayment;
+  /** To'langan davrlar, eng yangisi birinchi */
+  history?: PaidPeriod[];
+}
+
+/** To'langan davr. Sanalar YYYY-MM-DD, end ham davr ichida */
+export interface PaidPeriod {
+  start: string;
+  end: string;
+  amountUzs: number;
+  paidOn: string;
 }

@@ -6,12 +6,13 @@ import {
   tashkentToday,
   type EssayConfig,
   type EssayModeName,
+  type EssayModeOptions,
   type EssayTopic,
 } from "@onatili/shared";
-import { Bands, Card, Field, List, Note, Row, Textarea, cx } from "@onatili/ui";
+import { Card, Field, List, Note, Row, Textarea, cx } from "@onatili/ui";
+import type { ReactNode } from "react";
 import { PhotoPicker, type PickedPhoto } from "../../components/PhotoPicker";
-import { MIN_WORDS, modeOptions } from "./useNewEssay";
-import { emptyBands } from "./trend";
+import { MIN_WORDS } from "./useNewEssay";
 
 /** 1-qadam: mavzu. Ustoz bergan mavzu bir bosishda tanlanadi */
 export function TopicStep({ prompt, onChange, topics }: { prompt: string; onChange: (v: string) => void; topics: EssayTopic[] }) {
@@ -82,7 +83,7 @@ export function SheetsStep(p: {
   );
 }
 
-function ModeCard(p: { on: boolean; off: string | null; title: string; price: string; text: string; bands?: boolean; onPick: () => void }) {
+function ModeCard(p: { on: boolean; off: string | null; title: string; price: string; free?: boolean; onPick: () => void; children: ReactNode }) {
   return (
     <button
       type="button"
@@ -95,45 +96,47 @@ function ModeCard(p: { on: boolean; off: string | null; title: string; price: st
         p.on ? "border-ds-brand" : "border-transparent",
       )}
     >
-      {p.bands && <Bands bands={emptyBands()} ai size="mini" className="mb-1" />}
-      <span className="flex items-baseline justify-between gap-2">
+      <span className="flex w-full items-baseline justify-between gap-2">
         <span className="text-ds-h2 font-[650]">{p.title}</span>
-        <span className={cx("font-[650]", p.title === "AI" && "text-ds-brand-ink")}>{p.price}</span>
+        <span className={cx("shrink-0 font-[650]", p.free && "text-ds-brand-ink")}>{p.price}</span>
       </span>
-      <span className="text-ds-sm text-ds-ink2">{p.off ?? p.text}</span>
+      <span className="flex flex-col gap-0.5 text-ds-sm text-ds-ink2">{p.off ?? p.children}</span>
     </button>
   );
 }
 
-/** 3-qadam: kim tekshiradi. AI taxmin beradi (qalamda), ustoz baho qoʻyadi (siyohda) */
-export function ModeStep({ cfg, typed, mode, onPick }: { cfg: EssayConfig; typed: boolean; mode: EssayModeName | null; onPick: (m: EssayModeName) => void }) {
-  const o = modeOptions(cfg, typed);
+const TEACHER_GIVES = ["Aniq baho", "Xatolaringiz varaqda belgilanadi", "Ovozli izoh"];
+
+/** 3-qadam: kim tekshiradi. Ustoz (pullik) birinchi; u hali yoqilmagan boʻlsa AI birinchi */
+export function ModeStep(p: { cfg: EssayConfig; opt: EssayModeOptions; mode: EssayModeName | null; onPick: (m: EssayModeName) => void }) {
+  const { cfg, opt } = p;
   const price = cfg.teacherPriceUzs ? formatMoney(cfg.teacherPriceUzs) : cfg.staffPreview ? "Sinov (toʻlovsiz)" : "Tez orada";
+  const teacher = (
+    <ModeCard key="t" on={p.mode === "TEACHER"} off={opt.teacherOff} title="Ustoz tekshiradi" price={price} onPick={() => p.onPick("TEACHER")}>
+      {TEACHER_GIVES.map((t) => (
+        <span key={t} className="font-semibold text-ds-ink">
+          {t}
+        </span>
+      ))}
+      <span>1–2 kunda tayyor</span>
+      {opt.teacherNeedsPhoto && <span className="mt-1 font-semibold text-ds-brand-ink">Qoʻlyozma varaq rasmi kerak</span>}
+    </ModeCard>
+  );
+  const ai = (
+    <ModeCard key="a" on={p.mode === "AI"} off={opt.aiOff} title="AI tekshiradi" price="Bepul" free onPick={() => p.onPick("AI")}>
+      <span>
+        Taxminiy ball, 1 daqiqada. <span className="whitespace-nowrap">Bugun yana {opt.left} ta.</span>
+      </span>
+    </ModeCard>
+  );
   return (
     <>
       <div role="radiogroup" aria-label="Kim tekshirsin" className="flex flex-col gap-2.5">
-        <ModeCard
-          on={mode === "AI"}
-          off={o.aiOff}
-          title="AI"
-          price="Bepul"
-          bands
-          text={`1 daqiqada taxminiy ball, xatolar va maslahat. Bugun yana ${o.left} ta.`}
-          onPick={() => onPick("AI")}
-        />
-        <ModeCard
-          on={mode === "TEACHER"}
-          off={o.teacherOff}
-          title="Ustoz"
-          price={price}
-          text="Aniq baho, varaqda belgilar va ovozli izoh. 1–2 kun."
-          onPick={() => onPick("TEACHER")}
-        />
+        {opt.teacherOff ? [ai, teacher] : [teacher, ai]}
       </div>
-      {o.aiOff && o.teacherOff && (
+      {opt.aiOff && opt.teacherOff && (
         <Note tone="warn">Hozir esseni shu yerdan yuborib boʻlmaydi. Esseni ustozga darsda topshiring: yoqilgach shu yerda yuborish mumkin boʻladi.</Note>
       )}
-      <p className="px-1 text-ds-sm text-ds-ink2">Guruhda yozilgan esseni ustoz darsda oʻzi baholaydi: uni bu yerdan yuborish shart emas.</p>
     </>
   );
 }

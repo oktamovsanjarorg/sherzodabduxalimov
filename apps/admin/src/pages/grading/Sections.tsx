@@ -12,12 +12,12 @@ const Back = () => (
   </Link>
 );
 
-/** Qogʻoz sinov yozma ishlari: varoq yuklash va AIʼga yuborish. Ishning oʻzi baholash ekranida ochiladi */
+/** Qogʻoz sinov yozma ishlari: varaq yuklash va AIʼga yuborish. Ishning oʻzi baholash ekranida ochiladi */
 export function GradingTests() {
   return (
     <Page className={PANEL_PAGE}>
       <Back />
-      <PageHead title="Sinov yozma ishlari" sub="Varoqni suratga oling, kerak boʻlsa AIʼga yuboring. Ball faqat siz tasdiqlaganingizda natijaga yoziladi." />
+      <PageHead title="Sinov yozma ishlari" sub="Varaqni suratga oling, kerak boʻlsa AIʼga yuboring. Ball faqat siz tasdiqlaganingizda natijaga yoziladi." />
       <div className="rounded-ds-card bg-ds-paper p-3 md:p-4">
         <OfflineEssays />
       </div>
@@ -25,12 +25,12 @@ export function GradingTests() {
   );
 }
 
-/** Guruh essesi: guruhga bitta mavzu, har oʻquvchining varogʻini suratga olish */
+/** Guruh essesi: guruhga bitta mavzu, har oʻquvchining varagʻini suratga olish */
 export function GradingGroups() {
   return (
     <Page className={PANEL_PAGE}>
       <Back />
-      <PageHead title="Guruh essesi" sub="Mavzuni bir marta yozing, keyin har oʻquvchining varogʻini suratga oling." />
+      <PageHead title="Guruh essesi" sub="Mavzuni bir marta yozing, keyin har oʻquvchining varagʻini suratga oling." />
       <div className="rounded-ds-card bg-ds-paper p-3 md:p-4">
         <GroupEssays />
       </div>

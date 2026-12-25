@@ -28,10 +28,10 @@ export function RaschCard({ t }: { t: ExternalTestDetail }) {
   const items = sort === "q" ? r.items : [...r.items].sort((a, b) => b.b - a.b);
   const maxAbs = Math.max(1, ...r.items.map((i) => Math.abs(i.b)));
   return (
-    <section className="card overflow-hidden">
+    <section className="overflow-hidden rounded-ds-card bg-ds-paper">
       <div className="flex flex-wrap items-start gap-3 px-4 pt-4 sm:px-5">
         <div className="w-full min-w-0 sm:w-auto sm:flex-1">
-          <h2 className="font-bold">Rasch tahlili</h2>
+          <h2 className="text-ds-h2 font-[650]">Rasch tahlili</h2>
           <p className="mt-1 max-w-3xl text-xs text-ink-3">
             {r.calibrated
               ? `Savollar qiyinligi shu ${r.n} ta natijadan hisoblandi: kam yechilgan savol qiyin (qiyinlik musbat) va ballga koʻproq taʼsir qiladi (ogʻirlik 1 dan katta).`
