@@ -55,7 +55,6 @@ export class StatsController {
       },
     });
     const byUser = new Map(students.map((s) => [s.id, s]));
-    const inActiveGroup = students.filter((s) => s.student?.groupId && s.student.group?.isActive);
     const { finished, ...byState } = await this.studentStates(to);
 
     const [lessonsDone, attempts, essays, att, groups, reviews, waitingHw, waitingMock] = await Promise.all([
