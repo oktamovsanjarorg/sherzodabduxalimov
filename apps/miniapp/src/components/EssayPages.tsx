@@ -11,7 +11,7 @@ const usePage = (id: string, n: number) => useQuery({ queryKey: ["essay-page", i
 const useOriginal = (id: string, n: number, on: boolean) =>
   useQuery({ queryKey: ["essay-page-full", id, n], queryFn: () => api.essayPage(id, n, true), staleTime: Infinity, gcTime: 60_000, enabled: on });
 
-/** Xatolari belgilangan varoq: bosilsa to'liq ekranda kattalashtirib ko'rish */
+/** Xatolari belgilangan varaq: bosilsa to'liq ekranda kattalashtirib ko'rish */
 export function AnnotatedPage({ id, n, a }: { id: string; n: number; a: PageAnnotations }) {
   const img = usePage(id, n);
   const [ratio, setRatio] = useState(1.4);
@@ -22,7 +22,7 @@ export function AnnotatedPage({ id, n, a }: { id: string; n: number; a: PageAnno
     <div className="relative w-full">
       <img
         src={src}
-        alt={`${n + 1}-varoq`}
+        alt={`${n + 1}-varaq`}
         className="block w-full"
         onLoad={(ev) => setRatio(ev.currentTarget.naturalHeight / ev.currentTarget.naturalWidth || 1.4)}
       />
@@ -31,12 +31,12 @@ export function AnnotatedPage({ id, n, a }: { id: string; n: number; a: PageAnno
   );
   return (
     <>
-      <button onClick={() => setFull(true)} className="block w-full overflow-hidden rounded-xl bg-section text-left">
+      <button onClick={() => setFull(true)} className="block w-full overflow-hidden rounded-xl bg-ds-soft text-left">
         {sheet(img.data)}
-        <span className="block px-3 py-1.5 text-xs text-hint">{n + 1}-varoq · kattalashtirish uchun bosing</span>
+        <span className="block px-3 py-1.5 text-ds-xs text-ds-ink2">{n + 1}-varaq · kattalashtirish uchun bosing</span>
       </button>
       {full && (
-        <PageViewer title={`${n + 1}-varoq`} onClose={() => setFull(false)}>
+        <PageViewer title={`${n + 1}-varaq`} onClose={() => setFull(false)}>
           {sheet(orig.data ?? img.data)}
         </PageViewer>
       )}
@@ -44,14 +44,14 @@ export function AnnotatedPage({ id, n, a }: { id: string; n: number; a: PageAnno
   );
 }
 
-/** Kichik varoq rasmi: bosilsa to'liq ekranda. onRemove — qoralamada o'chirish tugmasi */
+/** Kichik varaq rasmi: bosilsa to'liq ekranda. onRemove — qoralamada o'chirish tugmasi */
 export function PageThumb({ id, n, onRemove }: { id: string; n: number; onRemove?: () => void }) {
   const img = usePage(id, n);
   const [full, setFull] = useState(false);
   const orig = useOriginal(id, n, full);
-  const alt = `${n + 1}-varoq`;
+  const alt = `${n + 1}-varaq`;
   return (
-    <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-section">
+    <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-ds-soft">
       {img.data ? (
         <button type="button" onClick={() => setFull(true)} className="block h-full w-full" aria-label={`${alt}: kattalashtirish`}>
           <img src={img.data} alt={alt} className="h-full w-full object-contain" />

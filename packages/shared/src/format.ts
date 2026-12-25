@@ -50,3 +50,11 @@ export function formatPhone(raw: string, short = false): string {
   if (short) return `…${nine.slice(5, 7)} ${nine.slice(7)}`;
   return `+998 ${nine.slice(0, 2)} ${nine.slice(2, 5)} ${nine.slice(5, 7)} ${nine.slice(7)}`;
 }
+
+/** +998911231234 -> "+998 91 ••• 12 34": raqamning o'rtasi ekranda ko'rinmaydi */
+export function maskPhone(phone: string): string {
+  const d = phone.replace(/\D/g, "");
+  if (d.length < 4) return phone;
+  const tail = `••• ${d.slice(-4, -2)} ${d.slice(-2)}`;
+  return d.length === 12 && d.startsWith("998") ? `+998 ${d.slice(3, 5)} ${tail}` : tail;
+}

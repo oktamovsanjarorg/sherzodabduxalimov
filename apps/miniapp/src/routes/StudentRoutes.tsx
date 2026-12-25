@@ -18,10 +18,9 @@ const PracticePage = page(() => import("../pages/practice/PracticePage"), "Pract
 const ChatPage = page(() => import("../pages/ChatPage"), "ChatPage");
 const ParentsPage = page(() => import("../pages/ParentsPage"), "ParentsPage");
 const AttendancePage = page(() => import("../pages/results/AttendancePage"), "AttendancePage");
-const SettingsPage = page(() => import("../pages/SettingsPage"), "SettingsPage");
 const ResultsPage = page(() => import("../pages/results/ResultsPage"), "ResultsPage");
 const ExternalResultPage = page(() => import("../pages/ExternalResultPage"), "ExternalResultPage");
-const SubscribePage = page(() => import("../pages/SubscribePage"), "SubscribePage");
+const SubscribePage = page(() => import("../pages/pay/SubscribePage"), "SubscribePage");
 
 /** Oʻquvchi ilovasi: pastki menyuli tablar, ichki sahifalar va eski manzillardan yoʻnaltirish */
 export function StudentRoutes({ fallback }: { fallback: ReactNode }) {
@@ -36,7 +35,7 @@ export function StudentRoutes({ fallback }: { fallback: ReactNode }) {
             <Route path={R.attendance} element={<AttendancePage />} />
           </Route>
           <Route path={`${R.practice}/*`} element={<PracticePage />} />
-          <Route path={R.profile} element={<OldTab />} />
+          <Route path={R.profile} element={<ProfilePage />} />
         </Route>
         {/* Pastki menyusiz ichki sahifalar */}
         <Route path={R.essayNew} element={<NewEssayPage />} />
@@ -46,7 +45,6 @@ export function StudentRoutes({ fallback }: { fallback: ReactNode }) {
         <Route path="attempt/:id" element={<AttemptPage />} />
         <Route path="subscribe" element={<SubscribePage />} />
         <Route path="parents" element={<ParentsPage />} />
-        <Route path="settings" element={<SettingsPage />} />
         <Route path="chat" element={<ChatPage />} />
         {LEGACY.map(([from, to]) => (
           <Route key={from} path={from} element={<LegacyRedirect to={to} />} />
@@ -54,15 +52,6 @@ export function StudentRoutes({ fallback }: { fallback: ReactNode }) {
         <Route path="*" element={<Navigate to={R.today} replace />} />
       </Routes>
     </Suspense>
-  );
-}
-
-/** Eski koʻrinishdagi tab sahifasi (Profil): chetdan joy karkasda emas, shu yerda */
-function OldTab() {
-  return (
-    <div className="px-4 pb-4 pt-4">
-      <ProfilePage />
-    </div>
   );
 }
 

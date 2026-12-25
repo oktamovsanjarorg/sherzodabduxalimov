@@ -25,7 +25,7 @@ export const Chevron = () => (
 export interface RowProps {
   title: ReactNode;
   sub?: ReactNode;
-  /** Chapdagi belgi, avatar yoki daraja (30px dan keng boʻlsa, joy shunga qarab kengayadi) */
+  /** Chapdagi belgi, avatar yoki daraja (30px dan katta boʻlsa, joy shunga qarab kengayadi). Darajali qatorda chiziq chetdan boshlanadi */
   icon?: ReactNode;
   /** Oʻngdagi qiymat: son, belgi yoki tugma */
   value?: ReactNode;
@@ -55,7 +55,7 @@ export function Row({ title, sub, icon, value, chevron, selected, href, onClick 
     <li
       className={cx(
         "relative before:absolute before:right-0 before:top-0 before:h-px before:bg-ds-line first:before:hidden",
-        icon ? "before:left-[58px]" : "before:left-4",
+        icon ? "before:left-[58px] has-[[data-grade]]:before:left-4" : "before:left-4",
         selected && "bg-ds-soft",
       )}
     >

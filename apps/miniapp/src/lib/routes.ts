@@ -34,6 +34,7 @@ export const LEGACY: readonly (readonly [from: string, to: string])[] = [
   ["tests", "/mashq/testlar"],
   ["mocks", "/mashq/testlar"],
   ["profile", "/profil"],
+  ["settings", "/profil"],
 ];
 
 /** Ota-ona ilovasining manzillari (R-07). Tablar: Farzandim, Ustozga yozish, Profil */

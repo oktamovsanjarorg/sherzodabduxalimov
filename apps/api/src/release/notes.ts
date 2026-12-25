@@ -11,15 +11,6 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
-    id: "2026-12-25-mashq",
-    title: "Oʻquvchi ilovasida «Darslar» oʻrniga «Mashq»",
-    items: [
-      "Pastki menyudagi <b>Mashq</b> ichida ikki boʻlim bor: <b>Darslar</b> va <b>Testlar</b>. Oʻquvchi darsni koʻrmasdan ham testlarni ishlay oladi.",
-      "<b>Testlar</b>da milliy sinov (mock) tepada, keyin mavzu testlari va matn ustidagi testlar. Mavzu testi oʻz darslari ostida ham turadi.",
-      "Dars yoki test yopiq boʻlsa, oʻquvchiga nega yopiqligi va nima qilish kerakligi yoziladi. Kontentni avvalgidek panelning <b>Darslar va testlar</b> boʻlimida qoʻshasiz, «Nashr» qilinmagani oʻquvchiga koʻrinmaydi.",
-    ],
-  },
-  {
     id: "2026-12-21-sinov-ikki-qism",
     title: "Sinov: test natijasini yozma ishni kutmasdan yuborasiz",
     items: [
@@ -297,6 +288,15 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       "Hamma yozishmalar admin panelda: <b>Xabarlar</b> boʻlimi. Javob kutayotganlar tepada va «Bugun» sahifasida koʻrinadi; javob shart boʻlmasa — «Javob shart emas».",
       "Ota-onalar ilovasi yangilandi: farzandining 30 kunlik davomati, dars bahosi, offline test natijalari, siz baholagan esselar (izohingiz bilan) va toʻlov holati. Ilovaning oʻzidan ham sizga yozishi mumkin.",
       "Eslatma: bu yangilanishdan oldin botga yozilgan xabarlar saqlanmagan — ularni tiklab boʻlmaydi.",
+    ],
+  },
+  {
+    id: "2026-12-07-offline-essay-voice",
+    title: "Offline esselarga ovozli izoh",
+    items: [
+      "Offline test essesini baholaganda endi ovozli izoh ham yozish mumkin: <b>Offline testlar → Esselar</b>, esse oynasida «Ovoz yozish» yoki «Fayl yuklash».",
+      "Natija hali eʼlon qilinmagan boʻlsa ovoz oʻquvchiga bormaydi. «Xabar yuborish» bosilganda Telegramʼda ovozli xabar boʻlib boradi va ilovadagi natija sahifasida ham eshitiladi.",
+      "Baholangan essega keyin ham bahoni oʻzgartirmasdan faqat ovoz yuborsa boʻladi.",
     ],
   },
 ];
