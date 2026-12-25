@@ -6,6 +6,7 @@ import { ENV, type Env } from "../config/env";
 import { signMediaToken } from "../media/media-token";
 import { PrismaService } from "../prisma/prisma.service";
 import { milliySelect, milliyOf } from "../tests/milliy";
+import { listedLessons, listedTests } from "./visible";
 
 type TestRow = {
   id: string;
@@ -49,10 +50,12 @@ export class ContentService {
   /** Testlar ro'yxatiga foydalanuvchining eng yaxshi natijasi va tugallanmagan urinishini qo'shadi */
   async buildTestSummaries(userId: string, tests: TestRow[], paidOpen: boolean): Promise<TestSummary[]> {
     if (tests.length === 0) return [];
-    const attempts = await this.prisma.attempt.findMany({
-      where: { userId, testId: { in: tests.map((t) => t.id) } },
-      select: { id: true, testId: true, status: true, score: true, maxScore: true },
-    });
+    const testId = { in: tests.map((t) => t.id) };
+    const [attempts, onPassage] = await Promise.all([
+      this.prisma.attempt.findMany({ where: { userId, testId }, select: { id: true, testId: true, status: true, score: true, maxScore: true } }),
+      this.prisma.testQuestion.groupBy({ by: ["testId"], where: { testId, question: { passageId: { not: null } } }, _count: { _all: true } }),
+    ]);
+    const passageCount = new Map(onPassage.map((p) => [p.testId, p._count._all]));
     return tests.map((t) => {
       const mine = attempts.filter((a) => a.testId === t.id);
       const finished = mine.filter((a) => a.status !== "IN_PROGRESS" && a.maxScore);
@@ -67,8 +70,21 @@ export class ContentService {
         timeLimitSec: t.timeLimitSec,
         bestPercent: best,
         inProgressAttemptId: mine.find((a) => a.status === "IN_PROGRESS")?.id ?? null,
+        withPassage: (passageCount.get(t.id) ?? 0) * 2 >= Math.max(t._count.questions, 1),
       };
     });
+  }
+
+  /** Qaysi darslar qachon ochilgan va qaysilari tugatilgan */
+  private async lessonMarks(userId: string, lessonIds: string[]) {
+    const rows = await this.prisma.lessonProgress.findMany({
+      where: { userId, lessonId: { in: lessonIds } },
+      select: { lessonId: true, completedAt: true, updatedAt: true },
+    });
+    return {
+      opened: new Map(rows.map((p) => [p.lessonId, p.updatedAt.toISOString()])),
+      done: new Set(rows.flatMap((p) => (p.completedAt ? [p.lessonId] : []))),
+    };
   }
 
   async listCourses(user: JwtUser): Promise<CourseView[]> {
@@ -85,21 +101,24 @@ export class ContentService {
               orderBy: { order: "asc" },
               select: { id: true, title: true, durationSec: true, isFree: true },
             },
-            tests: { where: { isPublished: true, type: "TOPIC" }, select: testSelect },
+            tests: { where: { ...listedTests, type: "TOPIC" }, orderBy: { createdAt: "asc" }, select: testSelect },
           },
         },
       },
     });
 
-    const lessonIds = courses.flatMap((c) => c.topics.flatMap((t) => t.lessons.map((l) => l.id)));
-    const done = new Set(
-      (
-        await this.prisma.lessonProgress.findMany({
-          where: { userId: user.sub, lessonId: { in: lessonIds }, completedAt: { not: null } },
-          select: { lessonId: true },
-        })
-      ).map((p) => p.lessonId),
-    );
+    const [{ opened, done }, summaries] = await Promise.all([
+      this.lessonMarks(
+        user.sub,
+        courses.flatMap((c) => c.topics.flatMap((t) => t.lessons.map((l) => l.id))),
+      ),
+      this.buildTestSummaries(
+        user.sub,
+        courses.flatMap((c) => c.topics.flatMap((t) => t.tests)),
+        paidOpen,
+      ),
+    ]);
+    const testById = new Map(summaries.map((t) => [t.id, t]));
 
     const result: CourseView[] = [];
     for (const c of courses) {
@@ -112,8 +131,9 @@ export class ContentService {
             ...l,
             locked: !l.isFree && !paidOpen,
             completed: done.has(l.id),
+            openedAt: opened.get(l.id) ?? null,
           })),
-          tests: await this.buildTestSummaries(user.sub, t.tests, paidOpen),
+          tests: t.tests.flatMap((x) => testById.get(x.id) ?? []),
         });
       }
       const all = c.topics.flatMap((t) => t.lessons);
@@ -131,13 +151,13 @@ export class ContentService {
 
   async getLesson(user: JwtUser, id: string): Promise<LessonDetail> {
     const lesson = await this.prisma.lesson.findFirst({
-      where: { id, isPublished: true, topic: { course: { isPublished: true } } },
+      where: { id, ...listedLessons },
       include: {
         video: { select: { id: true, status: true } },
         topic: {
           include: {
             lessons: { where: { isPublished: true }, orderBy: { order: "asc" }, select: { id: true } },
-            tests: { where: { isPublished: true, type: "TOPIC" }, select: testSelect },
+            tests: { where: { ...listedTests, type: "TOPIC" }, orderBy: { createdAt: "asc" }, select: testSelect },
           },
         },
       },
@@ -176,7 +196,7 @@ export class ContentService {
   }
 
   async completeLesson(user: JwtUser, id: string) {
-    const lesson = await this.prisma.lesson.findFirst({ where: { id, isPublished: true, topic: { course: { isPublished: true } } }, select: { isFree: true } });
+    const lesson = await this.prisma.lesson.findFirst({ where: { id, ...listedLessons }, select: { isFree: true } });
     if (!lesson) throw new NotFoundException("Dars topilmadi");
     this.access.assertAccess(lesson.isFree, await this.access.canAccessPaid(user));
     await this.prisma.lessonProgress.upsert({
@@ -242,7 +262,7 @@ export class ContentService {
         select: { score: true, maxScore: true },
       }),
       this.prisma.lessonProgress.findFirst({
-        where: { userId: user.sub, lesson: { isPublished: true } },
+        where: { userId: user.sub, lesson: listedLessons },
         orderBy: { updatedAt: "desc" },
         include: { lesson: { include: { topic: true } } },
       }),

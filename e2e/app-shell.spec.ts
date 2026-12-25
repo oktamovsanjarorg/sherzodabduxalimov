@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { APP_SIZES, overflowX, shot, signUpStudent, sizedPage } from "./app";
 import { openAsTelegram } from "./telegram";
 
-// R-04a: o'quvchi ilovasining karkasi. Yangi tablar (Bugun, Esse, Natijalar, Profil), "Darslar" faqat kontent bo'lsa,
+// R-04a: o'quvchi ilovasining karkasi. Yangi tablar (Bugun, Esse, Natijalar, Profil), "Mashq" faqat kontent bo'lsa,
 // va eski manzillar (bot yuborgan tugmalar) yangi ekranga yo'naltiriladi.
 
 const nav = (page: Page) => page.getByRole("navigation", { name: "Asosiy menyu" });
@@ -17,7 +17,7 @@ async function withLessons(page: Page, hasLessons = true) {
   });
 }
 
-test("pastki menyu: Bugun, Esse, Natijalar, Profil; Darslar kontent chiqquncha yashirin", async ({ page }) => {
+test("pastki menyu: Bugun, Esse, Natijalar, Profil; Mashq kontent chiqquncha yashirin", async ({ page }) => {
   await withLessons(page, false);
   await signUpStudent(page, "Karkas");
   await expect(nav(page).getByRole("button")).toHaveText(["Bugun", "Esse", "Natijalar", "Profil"]);
@@ -39,19 +39,20 @@ test("pastki menyu: Bugun, Esse, Natijalar, Profil; Darslar kontent chiqquncha y
 
   await tab(page, "Profil").click();
   await expect.poll(() => path(page)).toBe("/profil");
-  await expect(page.getByText("Sozlamalar")).toBeVisible();
+  await expect(page.getByTestId("student-profile")).toBeVisible();
 
   await tab(page, "Bugun").click();
   await expect.poll(() => path(page)).toBe("/");
 });
 
-test("nashr qilingan dars yoki test bo'lsa, Darslar tabi chiqadi", async ({ page }) => {
+test("nashr qilingan dars yoki test bo'lsa, Mashq tabi chiqadi", async ({ page }) => {
   await withLessons(page);
   await signUpStudent(page, "Darsli");
-  await expect(nav(page).getByRole("button")).toHaveText(["Bugun", "Esse", "Natijalar", "Darslar", "Profil"]);
-  await tab(page, "Darslar").click();
-  await expect.poll(() => path(page)).toBe("/darslar");
-  await expect(page.getByRole("heading", { name: "Videodarslar" })).toBeVisible();
+  await expect(nav(page).getByRole("button")).toHaveText(["Bugun", "Esse", "Natijalar", "Mashq", "Profil"]);
+  await tab(page, "Mashq").click();
+  // Ichidagi boʻlimlar: practice.spec.ts
+  await expect.poll(() => path(page)).toMatch(/^\/mashq/);
+  await expect(page.getByRole("heading", { name: "Mashq", exact: true })).toBeVisible();
 });
 
 test("eski manzillar yangi ekranga yo'naltiriladi: parametr va so'rov qatori saqlanadi", async ({ page }) => {
@@ -65,8 +66,8 @@ test("eski manzillar yangi ekranga yo'naltiriladi: parametr va so'rov qatori saq
     ["/external/clxoldtest1?tab=essay", "/sinov/clxoldtest1?tab=essay"],
     ["/stats", "/natijalar"],
     ["/my-attendance", "/natijalar/davomat"],
-    ["/lessons", "/darslar"],
     ["/profile", "/profil"],
+    ["/settings", "/profil"],
     ["/yoq-manzil", "/"],
   ];
   const where = () => new URL(page.url()).pathname + new URL(page.url()).search;
@@ -106,7 +107,7 @@ for (const size of APP_SIZES) {
     for (const [name, file] of [
       ["Esse", "esse"],
       ["Natijalar", "natijalar"],
-      ["Darslar", "darslar"],
+      ["Mashq", "mashq"],
       ["Profil", "profil"],
       ["Bugun", "bugun"],
     ] as const) {
