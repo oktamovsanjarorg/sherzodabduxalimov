@@ -1,9 +1,10 @@
-import { attendanceLine, debtText, formatDay, formatScore, formatWhen, parentLine, type StudentDetail, tashkentToday } from "@onatili/shared";
+import { attendanceLine, debtText, formatDay, formatScore, formatWhen, parentLine, placeLabel, type StudentDetail, tashkentToday } from "@onatili/shared";
 import { Card, Grade, List, Note, Row, Tag } from "@onatili/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { api, errMsg } from "../../lib/api";
 import { useToast } from "../../lib/toast";
+import { StudentQrButton } from "../invite/StudentInvite";
 import { AiSummary } from "./AiSummary";
 import { CopyField } from "./shared";
 import type { StudentTab } from "./use-tab";
@@ -144,7 +145,10 @@ function ConnectCard({ s }: { s: StudentDetail }) {
       </p>
       <div className="mt-2">
         {s.inviteUrl ? (
-          <CopyField value={s.inviteUrl} />
+          <div className="space-y-2">
+            <CopyField value={s.inviteUrl} />
+            <StudentQrButton name={s.name} place={placeLabel(s)} url={s.inviteUrl} />
+          </div>
         ) : (
           <button type="button" className="btn-secondary btn-sm" disabled={reset.isPending} onClick={() => reset.mutate()}>
             Shaxsiy havola yaratish

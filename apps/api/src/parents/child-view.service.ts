@@ -18,6 +18,7 @@ import { ExternalStudentService } from "../external/external-student.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { userSearchWhere } from "../users/user-search";
 import { childEssays, pendingTests } from "./child-essays";
+import { childPlaceOf, childPlaceSelect } from "./child-place";
 import { markKey, markOnlyDays } from "./mark-only";
 
 const DAY = 86_400_000;
@@ -50,7 +51,7 @@ export class ChildViewService {
     return {
       id: studentId,
       name: fullName(sp.user),
-      groupName: sp.group?.name ?? null,
+      ...childPlaceOf(sp),
       schedule: sp.group?.schedule ?? null,
       ...base,
       lesson,
@@ -65,11 +66,11 @@ export class ChildViewService {
     if (!where) return [];
     const rows = await this.prisma.studentProfile.findMany({
       where: { user: { role: "STUDENT", isBlocked: false, AND: [where] } },
-      select: { id: true, user: { select: { firstName: true, lastName: true } }, group: { select: { name: true } } },
+      select: { id: true, ...childPlaceSelect },
       orderBy: { user: { firstName: "asc" } },
       take: 20,
     });
-    return rows.map((r) => ({ id: r.id, name: fullName(r.user), status: "APPROVED", groupName: r.group?.name ?? null }));
+    return rows.map((r) => ({ id: r.id, name: fullName(r.user), status: "APPROVED", ...childPlaceOf(r) }));
   }
 
   private async assertParent(parentId: string, studentId: string) {
@@ -82,10 +83,10 @@ export class ChildViewService {
     const sp = await this.prisma.studentProfile.findUnique({
       where: { id: studentId },
       select: {
+        ...childPlaceSelect,
         userId: true,
         startedOn: true,
         feeUzs: true,
-        user: { select: { firstName: true, lastName: true } },
         group: { select: { name: true, schedule: true, monthlyFeeUzs: true } },
       },
     });

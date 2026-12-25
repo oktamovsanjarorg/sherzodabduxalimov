@@ -1,191 +1,153 @@
-import type { RosterRow } from "@onatili/shared";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { ChevronRight, Download, GraduationCap, ListPlus, Search, Settings2, UserPlus } from "lucide-react";
-import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import { PayStateBadge } from "../components/payments/PayStateBadge";
-import { AllUsers } from "../components/AllUsers";
+import { studentViewSections } from "@onatili/shared";
+import { Card, EmptyState, ErrorState, PageHead, Skeleton } from "@onatili/ui";
+import { useQuery } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { GroupManager } from "../components/GroupManager";
-import { Inbox } from "../components/Inbox";
-import { AddOneModal } from "../components/student/AddOne";
+import { GroupInviteDialog } from "../components/invite/GroupInvite";
+import { AddOne } from "../components/student/AddOne";
 import { ListModal, type ListKind } from "../components/student/ListModal";
-import { Badge, Empty, PageHeader, Spinner, Avatar } from "../components/ui";
+import { PanelSearch } from "../components/PanelUi";
+import { StudentActions } from "../components/students/Actions";
+import { ParentSheet } from "../components/students/ParentSheet";
+import { PeopleRows, PeopleTable } from "../components/students/PeopleList";
+import { nothingToReview, ReviewBlock, useReviewCounts } from "../components/students/ReviewBlock";
+import { ViewButton, ViewList } from "../components/students/Views";
 import { api, errMsg } from "../lib/api";
-import { downloadFile, downloadedMsg } from "../lib/download";
-import { fmtDate, fmtShortDateTime, fmtYmd } from "../lib/format";
-import { can, isOwner } from "../lib/session";
-import { useToast } from "../lib/toast";
+import { useIsWide } from "../lib/media";
+import { R } from "../lib/routes";
+import { type Person, usePeople, useStudentViews } from "../lib/students";
 
-/** O'quvchilar: guruhni tanlaysiz, ro'yxat chiqadi, o'quvchini bossangiz hammasi bitta joyda */
+const NOT_GROUPS = ["all", "online", "none", "parents", "bot"];
+
+/** Oʻquvchilar: kimlar koʻrinishini tanlaysiz, roʻyxatdan bosilganda oʻquvchi sahifasi ochiladi */
 export function StudentsPage() {
   const [params, setParams] = useSearchParams();
-  const groupId = params.get("group") ?? "";
-  const [q, setQ] = useState("");
-  // Bosh sahifadagi «O'quvchi qo'shish» (?add=1) oynani darhol ochadi
-  // «Ota-onalar» sahifasidan (?add=phones) ota-ona raqamlari ro'yxati
-  const add = params.get("add");
-  const [adding, setAdding] = useState<"one" | "bulk" | null>(add === "phones" ? "bulk" : add ? "one" : null);
-  const listKind: ListKind = add === "phones" ? "phones" : "students";
-  const [managing, setManaging] = useState(params.get("groups") === "1");
-  const groups = useQuery({ queryKey: ["groups"], queryFn: api.groups });
-  const roster = useQuery({
-    queryKey: ["roster", groupId, q.trim()],
-    queryFn: () => api.roster(groupId, q.trim()),
-    placeholderData: (p) => p,
-    enabled: !!groupId,
-  });
-  const money = can("PAYMENTS");
-  const active = groups.data?.filter((g) => g.isActive) ?? [];
-  const setGroup = (g: string) => setParams(g ? { group: g } : {}, { replace: true });
-  const toast = useToast();
-  const exporting = useMutation({
-    mutationFn: () => downloadFile("export-all", "onatili.xlsx"),
-    onSuccess: (r) => toast(downloadedMsg(r)),
-    onError: (e) => toast(errMsg(e), "error"),
-  });
+  const wide = useIsWide();
+  const views = useStudentViews();
+  const review = useReviewCounts();
+  const wanted = params.get("group") || "all";
+  // Oʻchirilgan guruhning eski havolasi: hamma oʻquvchi koʻrinadi
+  const known = !views.data || studentViewSections(views.data).some((s) => s.some((v) => v.id === wanted));
+  const view = known ? wanted : "all";
+  const setView = (v: string) => setParams(v === "all" ? {} : { group: v }, { replace: true });
+  const [parent, setParent] = useState<Person | null>(null);
+  const dialogs = useDialogs(NOT_GROUPS.includes(view) ? "" : view);
+  const later = nothingToReview(review) ? review.later : 0;
 
   return (
-    <>
-      <PageHeader
-        title="Oʻquvchilar"
-        subtitle="Oʻquvchilar, guruhlar va ota-onalar shu yerda. Oʻquvchini oʻzingiz kiritsangiz ham boʻladi: keyin u botda telefonini ulashsa, hisobi avtomatik bogʻlanadi."
-        actions={
-          <>
-            {isOwner() && (
-              <button
-                className="btn-secondary"
-                disabled={exporting.isPending}
-                onClick={() => exporting.mutate()}
-                title="Oʻquvchilar, davomat, toʻlovlar, ota-onalar va guruhlar: bitta Excel faylda"
-              >
-                <Download size={16} /> {exporting.isPending ? "Tayyorlanmoqda…" : "Excelʼga yuklash"}
-              </button>
+    <div className="flex flex-col gap-3 font-ds text-ds-base text-ds-ink [font-variant-numeric:tabular-nums]">
+      <PageHead title="Oʻquvchilar" right={<StudentActions wide={wide} later={later} {...dialogs.actions} />} />
+      <ReviewBlock counts={review} />
+      <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[236px_minmax(0,1fr)] xl:grid-cols-[264px_minmax(0,1fr)] lg:items-start">
+        {wide && (
+          <div className="flex flex-col gap-2">
+            {views.data ? (
+              <Card className="!p-1.5">
+                <ViewList counts={views.data} value={view} onChange={setView} />
+              </Card>
+            ) : (
+              <Skeleton className="h-80" />
             )}
-            <button className="btn-secondary" onClick={() => setManaging(true)}>
-              <Settings2 size={16} /> Guruhlar
-            </button>
-            <button className="btn-secondary" onClick={() => setAdding("bulk")}>
-              <ListPlus size={16} /> Roʻyxat bilan
-            </button>
-            <button className="btn-primary" onClick={() => setAdding("one")}>
-              <UserPlus size={16} /> Oʻquvchi qoʻshish
-            </button>
-          </>
-        }
-      />
-
-      <Inbox groups={groups.data ?? []} />
-
-      <div className="no-scrollbar hscroll mb-3 flex gap-2 overflow-x-auto pb-1">
-        <Chip on={!groupId} onClick={() => setGroup("")}>
-          Hammasi
-        </Chip>
-        {active.map((g) => (
-          <Chip key={g.id} on={groupId === g.id} onClick={() => setGroup(g.id)}>
-            {g.name} <span className="font-medium">{g.studentCount}</span>
-          </Chip>
-        ))}
-        <Chip on={groupId === "none"} onClick={() => setGroup("none")}>
-          Online (guruhsiz)
-        </Chip>
-      </div>
-
-      <div className="relative mb-3 max-w-md">
-        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-4" />
-        <input className="input pl-9" placeholder="Ism, @username, oʻzining yoki ota-onasining telefoni" value={q} onChange={(e) => setQ(e.target.value)} />
-      </div>
-
-      {!groupId && <AllUsers q={q.trim()} groups={groups.data ?? []} />}
-      {!!groupId && roster.isPending && <Spinner className="text-ink-4" />}
-      {!!groupId && roster.data?.length === 0 && (
-        <Empty
-          Icon={GraduationCap}
-          title={q ? "Topilmadi" : "Bu yerda hali oʻquvchi yoʻq"}
-          hint={q ? undefined : "«Oʻquvchi qoʻshish» yoki «Roʻyxat bilan» tugmasi orqali kiriting."}
-        />
-      )}
-      {!!groupId && !!roster.data?.length && (
-        <>
-          <p className="mb-2 text-xs text-ink-3">{roster.data.length} ta oʻquvchi</p>
-          <div className="card divide-y divide-line">
-            {roster.data.map((r) => (
-              <Row key={r.studentId} r={r} money={money} showGroup={groupId === "none"} />
-            ))}
+            {later > 0 && (
+              <Link to={R.reviewTab("old")} className="px-3 py-2 text-[14px] font-semibold text-ds-brand-ink">
+                Eski soʻrovlar va arxiv ({later})
+              </Link>
+            )}
           </div>
-        </>
-      )}
-
-      {managing && (
-        <GroupManager
-          groups={groups.data ?? []}
-          onClose={() => {
-            setManaging(false);
-            if (params.get("groups")) setParams(groupId ? { group: groupId } : {}, { replace: true });
-          }}
+        )}
+        <People
+          key={view}
+          view={view}
+          wide={wide}
+          onParent={setParent}
+          picker={views.data ? <ViewButton counts={views.data} value={view} onChange={setView} /> : <Skeleton className="h-[52px]" />}
         />
-      )}
-      {adding === "one" && <AddOneModal groupId={groupId === "none" ? "" : groupId} onClose={() => setAdding(null)} />}
-      {adding === "bulk" && <ListModal kind={listKind} groupId={groupId === "none" ? "" : groupId} onClose={() => setAdding(null)} />}
-    </>
+      </div>
+      {dialogs.node}
+      {parent?.parent && <ParentSheet u={parent.parent} onClose={() => setParent(null)} />}
+    </div>
   );
 }
 
-function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+/** Qidiruv va roʻyxat */
+function People({ view, wide, picker, onParent }: { view: string; wide: boolean; picker: ReactNode; onParent: (p: Person) => void }) {
+  const [text, setText] = useState("");
+  const q = text.trim();
+  const { people, isPending, error, refetch } = usePeople(view, q);
+  const search = <PanelSearch label="Oʻquvchi yoki ota-ona: ism, telefon" value={text} onChange={(e) => setText(e.target.value)} />;
+  const listKey = `${view}|${q}`;
+  const body = error ? (
+    <ErrorState text={errMsg(error)} onRetry={refetch} />
+  ) : isPending ? (
+    <div aria-busy="true" className="flex flex-col gap-2">
+      {Array.from({ length: 6 }, (_, i) => (
+        <Skeleton key={i} className="h-14" />
+      ))}
+    </div>
+  ) : people.length === 0 ? (
+    <Nobody q={q} wide={wide} />
+  ) : wide ? (
+    <PeopleTable people={people} listKey={listKey} onParent={onParent} />
+  ) : (
+    <PeopleRows people={people} listKey={listKey} onParent={onParent} />
+  );
+  if (!wide)
+    return (
+      <>
+        {search}
+        {/* Qidiruv hammadan izlaydi: tanlov bu paytda ishlamaydi */}
+        {!q && picker}
+        {body}
+      </>
+    );
   return (
-    <button
-      onClick={onClick}
-      className={`h-9 shrink-0 whitespace-nowrap rounded-full px-4 text-sm font-bold ${on ? "bg-brand text-white" : "bg-surface-3 text-ink-2 hover:bg-surface-4"}`}
-    >
-      {children}
-    </button>
+    <Card flush>
+      <div className="p-3">{search}</div>
+      {error || isPending ? <div className="px-3 pb-3">{body}</div> : body}
+    </Card>
   );
 }
 
-function Row({ r, money, showGroup }: { r: RosterRow; money: boolean; showGroup: boolean }) {
-  const navigate = useNavigate();
-  const soon = r.subscriptionEndsAt && new Date(r.subscriptionEndsAt).getTime() < Date.now() + 5 * 86_400_000;
-  return (
-    <button
-      onClick={() => navigate(`/students/${r.studentId}`)}
-      className="flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3 text-left transition-colors hover:bg-surface-2 active:bg-surface-3"
-    >
-      <Avatar name={r.name} />
-      <div className="min-w-0 flex-1 sm:basis-0">
-        <p className="truncate font-semibold">{r.name}</p>
-        <p className="truncate text-xs text-ink-3">
-          {[r.phone, r.username && `@${r.username}`, showGroup && (r.group?.name ?? "online")].filter(Boolean).join(" · ") || "maʼlumot yoʻq"}
-        </p>
-        {(r.lastActiveAt || r.startedOn) && (
-          <p className="truncate text-[11px] text-ink-4">
-            {[r.startedOn && `boshlagan ${fmtYmd(r.startedOn)}`, r.lastActiveAt && `oxirgi kirgan ${fmtShortDateTime(r.lastActiveAt)}`]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-        )}
-      </div>
-      <div className="flex basis-full flex-wrap items-center gap-1 pl-[52px] sm:basis-auto sm:pl-0">
-        {r.blocked && <Badge tone="red">bloklangan</Badge>}
-        {r.accessMode === "FREE" && <Badge tone="blue">bepul ochiq</Badge>}
-        {r.accessMode === "CLOSED" && <Badge tone="red">kirish yopiq</Badge>}
-        {!r.telegramLinked && <Badge tone="amber">botga kirmagan</Badge>}
-        {r.parents.approved ? (
-          <Badge tone="green">ota-ona ✓</Badge>
-        ) : r.parents.pending ? (
-          <Badge tone="blue">ota-ona kutilmoqda</Badge>
-        ) : r.parents.contacts ? (
-          <Badge>ota-ona raqami bor</Badge>
-        ) : (
-          <Badge>ota-ona yoʻq</Badge>
-        )}
-        {money && r.payState && <PayStateBadge state={r.payState} />}
-        {r.subscriptionEndsAt && <Badge tone={soon ? "amber" : "green"}>obuna {fmtDate(r.subscriptionEndsAt)} gacha</Badge>}
-        {r.attendance30.total > 0 && (
-          <Badge tone={r.attendance30.absent > r.attendance30.total / 3 ? "red" : "gray"}>
-            davomat {r.attendance30.present}/{r.attendance30.total}
-          </Badge>
-        )}
-      </div>
-      <ChevronRight size={18} className="hidden text-ink-4 sm:block" />
-    </button>
+function Nobody({ q, wide }: { q: string; wide: boolean }) {
+  const empty = q ? (
+    <EmptyState title="Topilmadi" text={`«${q}» boʻyicha oʻquvchi ham, ota-ona ham yoʻq.`} />
+  ) : (
+    <EmptyState title="Bu yerda hali hech kim yoʻq" text={`Oʻquvchini «${wide ? "Oʻquvchi qoʻshish" : "+"}» tugmasi bilan kiriting yoki guruhga qoʻshing.`} />
   );
+  return wide ? empty : <Card>{empty}</Card>;
+}
+
+/** Oynalar. Havola bilan ham ochiladi: ?add=1 (bitta oʻquvchi), ?add=phones (ota-ona raqamlari), ?groups=1 */
+function useDialogs(groupId: string) {
+  const [params, setParams] = useSearchParams();
+  const add = params.get("add");
+  const group = params.get("group");
+  const [open, setOpen] = useState<"add" | "list" | "groups" | "invite" | null>(
+    params.get("groups") === "1" ? "groups" : add === "phones" ? "list" : add ? "add" : null,
+  );
+  const [kind, setKind] = useState<ListKind>(add === "phones" ? "phones" : "students");
+  const groups = useQuery({ queryKey: ["groups"], queryFn: api.groups, enabled: open === "groups" });
+  const close = () => {
+    setOpen(null);
+    setKind("students");
+    // Sahifa yangilansa oyna qayta ochilib qolmasin
+    if (add || params.get("groups")) setParams(group ? { group } : {}, { replace: true });
+  };
+  return {
+    actions: {
+      onAdd: () => setOpen("add"),
+      onList: () => setOpen("list"),
+      onGroups: () => setOpen("groups"),
+      onInvite: () => setOpen("invite"),
+    },
+    node: (
+      <>
+        {open === "groups" && groups.data && <GroupManager groups={groups.data} onClose={close} />}
+        {open === "add" && <AddOne groupId={groupId} onClose={close} />}
+        {open === "invite" && <GroupInviteDialog groupId={groupId} onClose={close} />}
+        {open === "list" && <ListModal kind={kind} groupId={groupId} onClose={close} />}
+      </>
+    ),
+  };
 }

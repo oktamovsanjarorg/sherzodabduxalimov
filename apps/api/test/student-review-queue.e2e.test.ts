@@ -1,5 +1,6 @@
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { PrismaClient } from "@onatili/db";
+import type { NewcomerRow } from "@onatili/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { archiveStale } from "../src/students/inbox-archive";
 import { OWNER, createApp, login, parentTgId } from "./helpers";
@@ -24,7 +25,7 @@ describe("Ko'rib chiqish navbati: faol / eski / arxiv (e2e)", () => {
     (await req("GET", `/admin/students/new?view=${v}`)).json() as {
       total: number;
       counts: Record<string, number>;
-      rows: { studentId: string; duplicateOf: unknown[] }[];
+      rows: NewcomerRow[];
     };
   const ago = (days: number) => new Date(Date.now() - days * DAY);
 
@@ -65,7 +66,24 @@ describe("Ko'rib chiqish navbati: faol / eski / arxiv (e2e)", () => {
 
   it("takroriy ism belgilanadi", async () => {
     const a = await view("active");
-    expect((a.rows.find((r) => r.studentId === ids.dupA) ?? { duplicateOf: [] }).duplicateOf).toHaveLength(1);
+    expect(a.rows.find((r) => r.studentId === ids.dupA)?.duplicateOf).toMatchObject([{ studentId: ids.dupB, groupName: null, reasons: ["NAME"] }]);
+  });
+
+  it("birlashtirish taklifi: sababi, guruhi va nimasi borligi haqiqiy yoziladi", async () => {
+    const g = await prisma.group.create({ data: { name: `${TAG} ro'yxat` } });
+    const placeholder = async (firstName: string, lastName: string) =>
+      (await req("POST", "/admin/students", { firstName, lastName, groupId: g.id })).json().studentId;
+    const same = await placeholder("Takror", "Familiya");
+    const similar = await placeholder("Takrorbek", "Familiya");
+    await prisma.attendance.create({ data: { studentId: same, groupId: g.id, date: new Date("2026-12-01T00:00:00Z"), status: "PRESENT" } });
+    await prisma.user.updateMany({ where: { student: { id: { in: [ids.dupA, ids.dupB].flatMap((x) => x ?? []) } } }, data: { phone: "+998901239900" } });
+    const row = (await view("active")).rows.find((r) => r.studentId === ids.dupA);
+    expect(row?.matches).toMatchObject([
+      { studentId: same, reasons: ["NAME"], groupName: `${TAG} ro'yxat`, hasAttendance: true, hasPayments: false },
+      { studentId: similar, reasons: ["SIMILAR_NAME"], hasAttendance: false },
+    ]);
+    expect(row?.duplicateOf[0]?.reasons).toEqual(["PHONE", "NAME"]);
+    await prisma.user.deleteMany({ where: { student: { id: { in: [same, similar] } } } });
   });
 
   it("90 kundan ko'p faolsiz va hech narsa qilmagan o'quvchi arxivga o'tadi, boshqalar joyida qoladi", async () => {

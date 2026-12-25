@@ -39,6 +39,7 @@ export class StudentReviewBulkService {
     switch (input.action) {
       case "group":
         return (await this.students.accept(actorId, id, input.groupId ?? null)).ok;
+      case "none":
       case "online":
         return (await this.students.accept(actorId, id, null)).ok;
       case "archive":

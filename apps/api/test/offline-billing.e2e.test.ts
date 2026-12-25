@@ -100,16 +100,16 @@ describe("Offline guruh: kirish va oylik to'lov; online obuna eslatmalari (e2e)"
     await req("PATCH", `/admin/groups/${groupId}`, { isActive: true });
   });
 
-  it("guruh havolasi olib tashlangan: botdan o'zi qo'shilib, pullik kontentga kira olmaydi", async () => {
-    const join = await app.inject({
-      method: "POST",
-      url: "/api/internal/join-group",
-      headers: { "x-internal-key": internalKey(BOT_TOKEN) },
-      payload: { code: "abcdefgh", from: { id: TG.joiner, first_name: "Yangi" } },
-    });
-    expect(join.statusCode).toBe(404);
-    expect((await req("POST", `/admin/groups/${groupId}/invite`)).statusCode).toBe(404);
-    expect((await req("GET", "/admin/groups")).json().find((g: { id: string }) => g.id === groupId).inviteUrl).toBeUndefined();
+  it("guruh havolasi: raqami ro'yxatda bo'lmagan odam guruhga tushmaydi va pullik kontentga kira olmaydi", async () => {
+    const code = (await req("POST", `/admin/groups/${groupId}/invite`)).json().inviteUrl.split("start=g_")[1];
+    const internal = (path: string, payload: object) =>
+      app.inject({ method: "POST", url: `/api/internal/${path}`, headers: { "x-internal-key": internalKey(BOT_TOKEN) }, payload });
+    const from = { id: TG.joiner, first_name: "Yangi" };
+    expect((await internal("join-group", { code, from })).json().status).toBe("ask_phone");
+    const shared = await internal("user-phone", { from, contact: { phone_number: "998901259999", user_id: TG.joiner } });
+    expect(shared.json()).toMatchObject({ status: "saved", join: { status: "review" } });
+    const joiner = await login(app, TG.joiner, "Yangi", undefined, { withParent: false, accepted: false, paid: false });
+    expect((await req("GET", `/lessons/${lessonId}`, undefined, joiner.headers)).statusCode).toBe(403);
   });
 
   it("to'lov davri o'quvchining o'z sanasidan: kechikish, kesishish va kelajak sanasi", async () => {

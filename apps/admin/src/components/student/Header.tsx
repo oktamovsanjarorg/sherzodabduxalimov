@@ -1,4 +1,4 @@
-import { formatPhone, studentCalls, type StudentCall, type StudentDetail } from "@onatili/shared";
+import { formatPhone, placeLabel, studentCalls, type StudentCall, type StudentDetail } from "@onatili/shared";
 import { Button, Tag } from "@onatili/ui";
 import { Phone, Plus } from "lucide-react";
 import { EditButton } from "./Info";
@@ -12,7 +12,7 @@ const letters = (name: string) =>
     .join("");
 
 /** Ism ostidagi qator: guruhi, maktabi va sinfi */
-const placeOf = (s: StudentDetail) => [s.group ? s.group.name : "Online (guruhsiz)", s.info.school].filter(Boolean).join(", ");
+const placeOf = (s: StudentDetail) => [placeLabel(s), s.info.school].filter(Boolean).join(", ");
 
 /** Faqat odatdagidan boshqacha holatlar. Hammasi joyida boʻlsa, belgi yoʻq */
 function statusTags(s: StudentDetail): { tone: "bad" | "warn" | "ok" | "mute"; label: string }[] {

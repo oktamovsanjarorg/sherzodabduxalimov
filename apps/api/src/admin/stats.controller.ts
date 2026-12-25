@@ -1,4 +1,5 @@
 import { BadRequestException, Controller, Get, Query } from "@nestjs/common";
+import type { Prisma } from "@onatili/db";
 import { MILLIY_LEVELS, type TeacherStats } from "@onatili/shared";
 import { CurrentUser, type JwtUser, Perm, can } from "../auth/decorators";
 import { PrismaService } from "../prisma/prisma.service";
@@ -6,6 +7,7 @@ import { defaultMonthlyFee } from "../billing/fee";
 import { referenceDate } from "../billing/offline-period";
 import { loadIncome } from "../billing/month-income";
 import { payStateOf, payStateSelect, studyingWhere } from "../billing/offline-state";
+import { stateWhere } from "../students/student-state";
 import { milliyOf, milliySelect } from "../tests/milliy";
 
 const TZ = 5 * 3600_000; // Toshkent
@@ -53,7 +55,7 @@ export class StatsController {
       },
     });
     const byUser = new Map(students.map((s) => [s.id, s]));
-    const offline = students.filter((s) => s.student?.groupId && s.student.group?.isActive);
+    const { finished, ...byState } = await this.studentStates(to);
 
     const [lessonsDone, attempts, essays, att, groups, reviews, waitingHw, waitingMock] = await Promise.all([
       p.lessonProgress.findMany({ where: { completedAt: { gte: from, lt: to }, user: { role: "STUDENT" } }, select: { userId: true } }),
@@ -143,10 +145,10 @@ export class StatsController {
       if (absent >= 2) reasons.push(`Bu oy ${absent} marta darsga kelmadi`);
       const avg = userAvg(s.id);
       if (avg !== null && avg < 50 && (perUser.get(s.id)?.length ?? 0) >= 2) reasons.push(`Test natijasi past: oʻrtacha ${avg}%`);
-      const isOnline = !(s.student?.groupId && s.student.group?.isActive);
+      const noLessons = !(s.student?.groupId && s.student.group?.isActive);
       const seen = lastSeen.get(s.id) ?? s.createdAt;
       const idle = Math.floor((now.getTime() - seen.getTime()) / DAY);
-      if (isOnline && idle >= 14 && now.getTime() - s.createdAt.getTime() >= 14 * DAY) reasons.push(`${idle} kundan beri ilovada hech narsa qilmagan`);
+      if (noLessons && idle >= 14 && now.getTime() - s.createdAt.getTime() >= 14 * DAY) reasons.push(`${idle} kundan beri ilovada hech narsa qilmagan`);
       if (reasons.length) attention.push({ userId: s.id, studentId: s.student?.id ?? null, name: name(s), group: s.student?.group?.name ?? null, reasons });
     }
     attention.sort((a, b) => b.reasons.length - a.reasons.length || a.name.localeCompare(b.name));
@@ -168,9 +170,8 @@ export class StatsController {
     return {
       month,
       students: {
-        total: students.length,
-        offline: offline.length,
-        online: students.length - offline.length,
+        total: students.length - finished,
+        ...byState,
         newThisMonth: students.filter((s) => s.createdAt >= from).length,
         active: [...active].filter((id) => byUser.has(id)).length,
       },
@@ -201,6 +202,20 @@ export class StatsController {
       weeks: await this.weeks(now),
       income: can(u, "PAYMENTS") ? await this.income(month) : null,
     };
+  }
+
+  /** Holat bo'yicha sonlar: O'quvchilar sahifasidagi tanlov bilan bir xil qoida (student-state.ts) */
+  private async studentStates(to: Date) {
+    const count = (where: Prisma.StudentProfileWhereInput) =>
+      this.prisma.studentProfile.count({ where: { AND: [where, { user: { role: "STUDENT", createdAt: { lt: to } } }] } });
+    const [offline, online, noGroup, unreviewed, finished] = await Promise.all([
+      count(stateWhere.GROUP),
+      count(stateWhere.ONLINE),
+      count(stateWhere.NO_GROUP),
+      count(stateWhere.NEW),
+      count(stateWhere.FINISHED),
+    ]);
+    return { offline, online, noGroup, unreviewed, finished };
   }
 
   /** Har bir o'quvchining ilovadagi oxirgi faolligi (dars, test, esse) */

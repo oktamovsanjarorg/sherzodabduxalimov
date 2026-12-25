@@ -21,6 +21,7 @@ import { UsersService } from "../users/users.service";
 import { StudentContactsService } from "./student-contacts.service";
 import { StudentInfoService } from "./student-info.service";
 import { StudentReviewBulkService } from "./student-review-bulk.service";
+import { StudentViewsService } from "./student-views.service";
 import { StudentsService } from "./students.service";
 
 /** Ustoz va yordamchi: o'quvchilar ro'yxati va kartasi. To'lov ma'lumotlari faqat egaga */
@@ -31,6 +32,7 @@ export class StudentsController {
     private readonly svc: StudentsService,
     private readonly info: StudentInfoService,
     private readonly bulkReview: StudentReviewBulkService,
+    private readonly views: StudentViewsService,
   ) {}
 
   @Perm("STUDENTS", "EXTERNAL")
@@ -39,9 +41,14 @@ export class StudentsController {
     return this.svc.roster({ groupId, q }, can(u, "PAYMENTS"));
   }
 
-  /** O'quvchilar → Hammasi: botga kirgan hamma, umumiy holati bilan */
-  @Get("users") users(@CurrentUser() u: JwtUser, @Query("q") q?: string) {
-    return this.svc.allUsers(q, can(u, "PAYMENTS"));
+  /** O'quvchi va ota-onalar, umumiy holati bilan (ro'yxatdagi ota-onalar, e'lon yuborishdagi qidiruv) */
+  @Get("users") users(@CurrentUser() u: JwtUser, @Query("q") q?: string, @Query("role") role?: string) {
+    return this.svc.allUsers(q, can(u, "PAYMENTS"), role === "PARENT" || role === "STUDENT" ? role : undefined);
+  }
+
+  /** «Kimlar ko'rinsin?»: har bir tanlovdagi son */
+  @Get("students/views") viewCounts() {
+    return this.views.counts();
   }
 
   /** Bitta o'quvchi ikki marta (botdagi + qo'lda kiritilgan). Birlashtirish faqat egada */
@@ -52,16 +59,16 @@ export class StudentsController {
   }
 
   /** Botdan o'zi kirgan, hali ko'rib chiqilmagan o'quvchilar */
-  @Get("students/new") newcomers(@Query("view") view?: string) {
-    return this.svc.newcomers(view === "old" || view === "archive" ? view : "active");
+  @Get("students/new") newcomers(@CurrentUser() u: JwtUser, @Query("view") view?: string) {
+    return this.svc.newcomers(view === "old" || view === "archive" ? view : "active", can(u, "PAYMENTS"));
   }
 
-  /** Navbatdagi ko'p o'quvchi bilan bir amal: guruhga, online, arxivga, qaytarish, rad etish */
+  /** Navbatdagi ko'p o'quvchi bilan bir amal: guruhga, guruhsiz, arxivga, qaytarish, rad etish */
   @Post("students/review-bulk") @HttpCode(200) reviewBulk(@CurrentUser() u: JwtUser, @Body() b: unknown) {
     return this.bulkReview.run(u.sub, parse(studentReviewBulkInput, b), can(u, "STUDENT_ACCESS"));
   }
 
-  /** "Mening o'quvchim": guruhga qo'shish (yoki online qoldirish) */
+  /** "Mening o'quvchim": guruhga qo'shish (yoki guruhsiz qoldirish) */
   @Post("students/:id/accept") @HttpCode(200) accept(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() b: unknown) {
     const d = parse(z.object({ groupId: z.string().min(1).nullable().optional() }), b ?? {});
     return this.svc.accept(u.sub, id, d.groupId ?? null);
@@ -171,7 +178,12 @@ export class StudentNameController {
   }
 }
 
-const botFrom = z.object({ id: z.number().int().positive(), username: z.string().nullish(), first_name: z.string().min(1), last_name: z.string().nullish() });
+export const botFrom = z.object({
+  id: z.number().int().positive(),
+  username: z.string().nullish(),
+  first_name: z.string().min(1),
+  last_name: z.string().nullish(),
+});
 
 /** Bot (ichki): o'quvchi shaxsiy havolani bosdi yoki ism-familiyasini botda yozdi */
 @Controller("internal")

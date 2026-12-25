@@ -67,7 +67,7 @@ export function ParentsPage() {
 
 function Person({ label, name, username, phone }: { label: string; name: string; username: string | null; phone: string | null }) {
   return (
-    <div className="min-w-0 flex-1">
+    <div className="min-w-0 flex-1 basis-[132px]">
       <p className="text-[12px] font-semibold text-ink-4">{label}</p>
       <p className="break-words font-bold sm:truncate">{name}</p>
       <p className="truncate text-xs text-ink-3">{username ? `@${username}` : "username yoʻq"}</p>

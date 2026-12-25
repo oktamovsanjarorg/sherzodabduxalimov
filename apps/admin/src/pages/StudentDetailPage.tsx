@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { useParams } from "react-router-dom";
 import { LoadFailed } from "../components/LoadFailed";
 import { StudentBilling } from "../components/student/Billing";
+import { ReviewCard } from "../components/student/ReviewCard";
 import { StudentHeader } from "../components/student/Header";
 import { StudentOverview } from "../components/student/Overview";
 import { StudentParents } from "../components/student/Parents";
@@ -44,6 +45,7 @@ function StudentCard({ s }: { s: StudentDetail }) {
         <ArrowLeft size={18} aria-hidden="true" /> {inner ? "Umumiy" : "Oʻquvchilar"}
       </button>
       <StudentHeader s={s} calls={tab === "overview"} />
+      {s.state === "NEW" && <ReviewCard s={s} />}
       <Segment label="Oʻquvchi boʻlimlari" options={options} value={inner ? "overview" : tab} onChange={open} className="lg:w-[480px]" />
       {tab === "overview" && <StudentOverview s={s} open={open} />}
       {tab === "results" && <StudentResults s={s} />}
