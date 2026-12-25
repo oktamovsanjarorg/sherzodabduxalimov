@@ -9,7 +9,7 @@ import { R } from "../../lib/routes";
 import { useRefreshStudents } from "../../lib/students";
 import { useToast } from "../../lib/toast";
 import { FOCUS, PanelSheet, Select } from "../PanelUi";
-import { GroupOptions } from "./GroupSelect";
+import { useGroupOptions } from "./GroupSelect";
 
 /** Bitta o'quvchi qo'shish: saqlangach kartasi ochiladi. Faqat ism majburiy */
 export function AddOne({ groupId, onClose }: { groupId: string; onClose: () => void }) {
@@ -36,6 +36,7 @@ export function AddOne({ groupId, onClose }: { groupId: string; onClose: () => v
     onError: (e) => toast(errMsg(e), "error"),
   });
   const set = (p: Partial<typeof d>) => setD({ ...d, ...p });
+  const groupOptions = useGroupOptions();
   const ready = d.firstName.trim().length >= 2;
   return (
     <PanelSheet title="Oʻquvchi qoʻshish" onClose={onClose}>
@@ -59,7 +60,7 @@ export function AddOne({ groupId, onClose }: { groupId: string; onClose: () => v
         </Field>
         <Field label="Guruh">
           <Select value={d.groupId} onChange={(e) => set({ groupId: e.target.value })}>
-            <GroupOptions />
+            {groupOptions}
           </Select>
         </Field>
         <Extra
