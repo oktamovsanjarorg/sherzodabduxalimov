@@ -15,6 +15,11 @@ export const R = {
   gradingGroups: "/baholash/guruh",
   payments: "/tolovlar",
   students: "/oquvchilar",
+  /** Roʻyxatdagi tanlov: guruh id'si, online, none, parents, bot */
+  studentsOf: (view: string) => `/oquvchilar?group=${encodeURIComponent(view)}`,
+  /** Yangi kirganlar va ota-ona soʻrovlari; `?tab=` boʻlimi */
+  review: "/oquvchilar/korib-chiqish",
+  reviewTab: (tab: "new" | "parents" | "old" | "archive" | "dups") => `/oquvchilar/korib-chiqish${tab === "new" ? "" : `?tab=${tab}`}`,
   student: (id: string) => `/oquvchilar/${id}`,
   parents: "/ota-onalar",
   messages: "/xabarlar",

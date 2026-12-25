@@ -96,6 +96,7 @@ test("ustoz baholamagan: AI taxmini faqat matnda; online o'quvchida dars bloki y
     id: "child-sardor",
     name: "Sardor Allayarov",
     groupName: null,
+    online: true,
     schedule: null,
     lesson: { when: "none", date: null, tone: "neutral", text: "Hali dars belgilanmagan", note: null, monthText: null },
     attendance: { month: { came: 0, total: 0, late: 0, absent: 0, avgGrade: null }, records: [] },

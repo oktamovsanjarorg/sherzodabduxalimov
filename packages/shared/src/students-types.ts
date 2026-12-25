@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { AttendanceStatusName } from "./attendance-types";
 import type { PaymentStatusName } from "./billing-types";
 import type { OfflinePayState } from "./offline-status";
+import type { StudentState } from "./student-state";
 import { type ContactRelation, MAX_CONTACTS, studentContactInput } from "./student-contacts";
 
 // ===================== O'quvchilar (admin: hammasi bitta joyda) =====================
@@ -13,11 +14,13 @@ export interface RosterRow {
   username: string | null;
   phone: string | null;
   group: { id: string; name: string } | null;
+  /** Guruhda, online, guruhsiz yoki hali ko'rib chiqilmagan (student-state.ts) */
+  state: StudentState;
   /** Botga kirganmi (Telegram hisobi bog'langan) */
   telegramLinked: boolean;
   /** contacts: ustoz qo'lda kiritgan raqamlar soni (botga ulanish emas) */
   parents: { approved: number; pending: number; contacts: number };
-  /** Online obuna tugash sanasi */
+  /** Oxirgi obunasi tugaydigan (yoki tugagan) payt. Faqat egaga */
   subscriptionEndsAt: string | null;
   /** Offline to'lov holati bugun (faqat egaga; guruhsizlarda null) */
   payState: OfflinePayState | null;
@@ -225,13 +228,29 @@ export interface NewcomersResult {
   rows: NewcomerRow[];
 }
 
-/** Ommaviy amal: guruhga qo'shish, online qoldirish, arxivga olish, arxivdan qaytarish, rad etish (bloklash) */
+/** Ommaviy amal: guruhga qo'shish, guruhsiz qoldirish, arxivga olish, arxivdan qaytarish, rad etish (bloklash) */
 export const studentReviewBulkInput = z.object({
   ids: z.array(z.string().min(1)).min(1).max(200),
-  action: z.enum(["group", "online", "archive", "restore", "reject"]),
+  // "online": eski ochiq qolgan panel "none" o'rniga shuni yuboradi
+  action: z.enum(["group", "none", "archive", "restore", "reject", "online"]),
   groupId: z.string().min(1).nullish(),
 });
 export type StudentReviewBulkInput = z.infer<typeof studentReviewBulkInput>;
+
+/** Nega mos deb topildi: ustozga aynan shu yoziladi */
+export type MergeReason = "PHONE" | "NAME" | "SIMILAR_NAME";
+export const MERGE_REASON_LABELS: Record<MergeReason, string> = { PHONE: "Telefoni bir xil", NAME: "Ismi bir xil", SIMILAR_NAME: "Ismi oʻxshash" };
+
+/** Yangi kirgan o'quvchi qo'shilishi mumkin bo'lgan yozuv */
+export interface MergeTarget {
+  studentId: string;
+  name: string;
+  groupName: string | null;
+  reasons: MergeReason[];
+  hasAttendance: boolean;
+  /** To'lov yozuvi bormi: faqat to'lovlarni ko'ra oladiganga, boshqaga false */
+  hasPayments: boolean;
+}
 
 /** Botdan o'zi kirgan, ustoz hali ko'rib chiqmagan o'quvchi */
 export interface NewcomerRow {
@@ -246,16 +265,16 @@ export interface NewcomerRow {
   lastSeenAt: string;
   /** Arxivga olingan payt (arxiv bo'limida) */
   archivedAt: string | null;
-  /** Bir xil telefon yoki ismli boshqa ko'rib chiqilmagan o'quvchilar (takroriy bo'lishi mumkin) */
-  duplicateOf: { studentId: string; name: string }[];
+  /** Botga kirgan boshqa hisoblar: telefoni yoki ismi bir xil (ikkinchi Telegram hisobi bo'lishi mumkin). Birlashtirish: mergeStudent */
+  duplicateOf: MergeTarget[];
   /** Ota-ona ulash so'rovi bor-yo'qligi */
   parentStatus: "NONE" | "PENDING" | "APPROVED";
   /** Ilovada nimadir qilganmi (dars, test, esse) */
   activity: { lessons: number; tests: number; essays: number };
   /** Ism-familiyasini o'zi yozganmi. Yo'q bo'lsa, name Telegram'dagi ism */
   nameConfirmed: boolean;
-  /** Ustoz kiritgan, Telegram'ga ulanmagan o'quvchilardan ismi mos kelganlar */
-  matches: { studentId: string; name: string; groupName: string | null }[];
+  /** Ustoz kiritgan, Telegram'ga ulanmagan o'quvchilardan ismi mos kelganlar. Birlashtirish: linkStudent */
+  matches: MergeTarget[];
 }
 
 /**
@@ -267,7 +286,7 @@ export interface DuplicateRow {
   placeholder: { id: string; name: string; groupName: string | null; attendance: number };
 }
 
-/** O'quvchilar → Hammasi: botga kirgan har bir kishi va qo'lda kiritilgan o'quvchilar (xodimlarsiz) */
+/** Botga kirgan har bir kishi va qo'lda kiritilgan o'quvchilar (xodimlarsiz) */
 export interface AdminUserRow {
   userId: string;
   studentId: string | null;
@@ -277,8 +296,12 @@ export interface AdminUserRow {
   role: "STUDENT" | "PARENT";
   telegramLinked: boolean;
   group: { id: string; name: string } | null;
+  /** O'quvchining holati (student-state.ts); ota-onada null */
+  state: StudentState | null;
   /** Ota-ona uchun: ulangan farzandlari */
   children: string[];
+  /** children bilan bir xil tartibda: farzandining o'quvchi id'si */
+  childIds: string[];
   /** O'quvchi to'liq foydalana oladimi */
   full: boolean;
   /** To'liq ochilishi uchun nima kutilmoqda. PAYMENT faqat egaga ko'rinadi */

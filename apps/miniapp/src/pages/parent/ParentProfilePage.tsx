@@ -1,4 +1,4 @@
-import type { ChildView } from "@onatili/shared";
+import { childPlace, type ChildView } from "@onatili/shared";
 import { Avatar, Card, CardHead, ErrorState, List, Page, Row, Skeleton } from "@onatili/ui";
 import { Bell, Phone } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -17,7 +17,7 @@ export function maskPhone(phone: string): string {
   return d.length === 12 && d.startsWith("998") ? `+998 ${d.slice(3, 5)} ${tail}` : tail;
 }
 
-const childSub = (c: ChildView) => (c.status === "PENDING" ? "Ustoz tasdigʻi kutilmoqda" : c.groupName ? `${c.groupName} guruhi` : "Online oʻquvchi");
+const childSub = (c: ChildView) => (c.status === "PENDING" ? "Ustoz tasdigʻi kutilmoqda" : childPlace(c));
 
 /** Ota-ona profili (maket ilova-15): farzandlari, xabarlar qayerga kelishi va telefon */
 export function ParentProfilePage() {

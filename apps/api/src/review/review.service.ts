@@ -123,7 +123,7 @@ export class ReviewService {
     }
     if (op === "o") {
       await this.students.accept(actorId, id, null);
-      return "✅ Online oʻquvchi sifatida qoldi";
+      return "✅ Guruhsiz qoldirildi";
     }
     if (op === "l" && arg) {
       const { name } = await this.students.linkToPlaceholder(actorId, id, arg);

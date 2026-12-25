@@ -538,7 +538,7 @@ describe("O'quvchilar: botsiz kiritish, ro'yxat, karta, hisobni bog'lash (e2e)",
       expect(ask.keyboard[0][0].style).toBe("danger");
 
       const done = await tap(`q${n}|st:o:${id}`);
-      expect(done.toast).toBe("✅ Online oʻquvchi sifatida qoldi");
+      expect(done.toast).toBe("✅ Guruhsiz qoldirildi");
       expect(done.queue.rich).not.toContain("Navbat Sinovov");
       expect((await prisma.studentProfile.findUniqueOrThrow({ where: { id } })).acceptedAt).not.toBeNull();
       expect((await jobs()).some((j) => j.deleteMessageId === 777 && j.chatId === String(TG.owner))).toBe(true);
@@ -552,9 +552,9 @@ describe("O'quvchilar: botsiz kiritish, ro'yxat, karta, hisobni bog'lash (e2e)",
       const old = new Date(Date.now() - 50 * 3600_000);
       await prisma.studentProfile.update({ where: { id: sp.id }, data: { acceptedAt: null } });
       await prisma.staffNotice.create({ data: { kind: "st", refId: sp.id, chatId: BigInt(TG.owner), messageId: 778, createdAt: old } });
-      expect((await tap(`st:o:${sp.id}`)).result).toBe("✅ Online oʻquvchi sifatida qoldi");
+      expect((await tap(`st:o:${sp.id}`)).result).toBe("✅ Guruhsiz qoldirildi");
       const edit = (await jobs()).find((j) => j.editMessageId === 778);
-      expect(edit?.extra?.rich).toBe("<p>🆕 Yangi oʻquvchi: <b>Navbat Sinovov</b></p><p><b>✅ Online oʻquvchi sifatida qoldi</b></p>");
+      expect(edit?.extra?.rich).toBe("<p>🆕 Yangi oʻquvchi: <b>Navbat Sinovov</b></p><p><b>✅ Guruhsiz qoldirildi</b></p>");
     });
   });
 });

@@ -1,6 +1,6 @@
 import { LoadFailed } from "../components/LoadFailed";
 import { R } from "../lib/routes";
-import { MILLIY_LEVELS, type ExternalTestDetail, formatScore, sinovProgress } from "@onatili/shared";
+import { MILLIY_LEVELS, type ExternalTestDetail, formatScore, placeLabel, sinovProgress } from "@onatili/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Download, FileSpreadsheet, FileText, Link2, PenLine, Trash2, Trophy, Upload } from "lucide-react";
 import { useState } from "react";
@@ -131,7 +131,8 @@ function Ranking() {
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{r.name}</p>
                 <p className="text-xs text-ink-3">
-                  {r.groupName ?? "online"} · {r.tests} ta test · eng yaxshisi {formatScore(r.best)}% · oxirgisi {formatScore(r.last)}%
+                  {r.groupName ? `${r.groupName} · ` : ""}
+                  {r.tests} ta test · eng yaxshisi {formatScore(r.best)}% · oxirgisi {formatScore(r.last)}%
                 </p>
               </div>
               <Badge tone={tone(r.avgPercent)}>{formatScore(r.avgPercent)}%</Badge>
@@ -463,7 +464,7 @@ function LinkModal({ testId, row, onClose, onDone }: { testId: string; row: Exte
               onClick={() => save.mutate({ studentId: s.studentId })}
             >
               <span className="min-w-0 flex-1 truncate font-semibold">{s.name}</span>
-              <span className="text-xs text-ink-3">{s.group?.name ?? "online"}</span>
+              <span className="text-xs text-ink-3">{placeLabel(s)}</span>
             </button>
           </li>
         ))}

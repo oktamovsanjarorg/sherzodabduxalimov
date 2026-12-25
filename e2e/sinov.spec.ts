@@ -117,7 +117,7 @@ test("1440: 4 qadam, ismlarni 1/2/3 tugmalari bilan bog'lash, begona, test qismi
 
   await page.getByRole("button", { name: "Ismlarni bogʻlash" }).click();
   await expect(page.getByTestId("sheet-name")).toHaveText("Qodirov Islombek");
-  await expect(page.getByRole("button", { name: /^Islombek Qodirov Online/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Islombek Qodirov Guruhsiz/ })).toBeVisible();
   await shot(page, "sinov", "link-1440");
   // 1: eng mos o'quvchiga bog'lash, keyingi ism o'zi ochiladi
   await page.keyboard.press("1");
