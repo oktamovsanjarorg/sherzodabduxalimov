@@ -134,6 +134,11 @@ export class AdminOfflineBillingController {
     return this.svc.ledger(groupId, month || currentMonth());
   }
 
+  /** Shu oy tushumi: hamma joydagi bilan bir xil hisob. groupId berilsa faqat shu guruhniki */
+  @Get("income") income(@Query("month") month?: string, @Query("groupId") groupId?: string) {
+    return this.svc.income(month || currentMonth(), groupId || undefined);
+  }
+
   /** To'lov oynasi: o'quvchining oxirgi davri va keyingi davr boshlanishi */
   @Get("student/:studentId") nextPeriod(@Param("studentId") studentId: string) {
     return this.svc.nextPeriod(studentId);

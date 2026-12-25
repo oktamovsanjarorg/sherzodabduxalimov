@@ -2,12 +2,12 @@ import { Inject, Injectable, NotFoundException, type OnModuleInit } from "@nestj
 import type { ExpenseInput, ExpenseRow, FinanceMonth, FinanceSettings, FinanceSummary } from "@onatili/shared";
 import { setAiUsageSink } from "../ai/usage";
 import { ENV, type Env } from "../config/env";
+import { loadIncome } from "../billing/month-income";
 import { PrismaService } from "../prisma/prisma.service";
 import { aiFinance, rowCost, usageRows } from "./ai-finance";
 import { loadFinanceSettings, pricesOf, saveFinanceSettings, usdRate } from "./finance-settings";
 
 const TZ = 5 * 3600_000;
-const monthOf = (d: Date) => new Date(d.getTime() + TZ).toISOString().slice(0, 7);
 export const shiftMonth = (m: string, k: number) => {
   const [y, mo] = m.split("-").map(Number);
   return new Date(Date.UTC(y, mo - 1 + k, 1)).toISOString().slice(0, 7);
@@ -34,11 +34,8 @@ export class FinanceService implements OnModuleInit {
     const months = Array.from({ length: 6 }, (_, i) => shiftMonth(month, i - 5));
     const s = await loadFinanceSettings(this.prisma);
     // Kirim: faqat esse tekshiruvi uchun to'lovlar (oylik to'lovlar «To'lovlar» bo'limida nazorat qilinadi)
-    const [pays, exps, { rate, source }, usage] = await Promise.all([
-      this.prisma.payment.findMany({
-        where: { status: "APPROVED", essayId: { not: null }, createdAt: { gte: monthStart(months[0]), lt: monthStart(shiftMonth(month, 1)) } },
-        select: { amountUzs: true, createdAt: true },
-      }),
+    const [incomes, exps, { rate, source }, usage] = await Promise.all([
+      loadIncome(this.prisma, months),
       this.prisma.expense.findMany({
         where: { date: { gte: dateOf(months[0]), lt: dateOf(shiftMonth(month, 1)) } },
         select: { date: true, amount: true, currency: true, category: true },
@@ -47,14 +44,14 @@ export class FinanceService implements OnModuleInit {
       usageRows(this.prisma, monthStart(month)),
     ]);
     const uzs = (amount: number, currency: string) => (currency === "USD" ? (rate ? amount * rate : 0) : amount);
-    const rows: FinanceMonth[] = months.map((m) => {
+    const rows: FinanceMonth[] = months.map((m, i) => {
       const byCategory: FinanceMonth["byCategory"] = {};
       for (const e of exps.filter((x) => x.date.toISOString().slice(0, 7) === m)) {
         byCategory[e.category] = (byCategory[e.category] ?? 0) + Math.round(uzs(e.amount, e.currency));
       }
       return {
         month: m,
-        essays: pays.filter((x) => monthOf(x.createdAt) === m).reduce((t, x) => t + x.amountUzs, 0),
+        essays: incomes[i].essaysUzs,
         expenses: Object.values(byCategory).reduce((t, v) => t + (v ?? 0), 0),
         byCategory,
       };

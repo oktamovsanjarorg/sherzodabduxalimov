@@ -1,4 +1,4 @@
-import { formatScore, formatSum, monthLabel, type TeacherStats } from "@onatili/shared";
+import { formatScore, formatSum, monthLabel, otherMonthsLine, type TeacherStats } from "@onatili/shared";
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -256,7 +256,7 @@ function Body({ s }: { s: TeacherStats }) {
       </Card>
 
       {s.income && (
-        <Card title="Daromad" hint="Oxirgi 6 oy: offline guruhlar oylik toʻlovi, online obunalar va esse tekshiruvi. Faqat sizga koʻrinadi" Icon={Wallet}>
+        <Card title="Daromad" hint="Oxirgi 6 oy. Oylik toʻlov qaysi oy uchun boʻlsa, oʻsha oyga qoʻshiladi. Faqat sizga koʻrinadi" Icon={Wallet}>
           <Columns
             series={[
               { name: "Offline (oylik)", color: S1 },
@@ -267,7 +267,8 @@ function Body({ s }: { s: TeacherStats }) {
               key: m.month,
               label: shortMonth(m.month),
               title: monthLabel(m.month),
-              values: [m.offline, m.online, m.essays],
+              values: [m.groupsUzs, m.onlineUzs, m.essaysUzs],
+              note: otherMonthsLine(m),
             }))}
             format={(n) => `${formatSum(n)} soʻm`}
             total
@@ -390,7 +391,8 @@ function Columns({
   total = false,
 }: {
   series: { name: string; color: string }[];
-  data: { key: string; label: string; title: string; values: number[] }[];
+  /** note: tanlangan ustun qiymatlari ostidagi izoh */
+  data: { key: string; label: string; title: string; values: number[]; note?: string | null }[];
   format: (n: number) => string;
   total?: boolean;
 }) {
@@ -415,6 +417,7 @@ function Columns({
             Jami: <b className="text-ink">{format(sums[sel] ?? 0)}</b>
           </span>
         )}
+        {cur?.note && <span className="basis-full text-xs text-ink-3">{cur.note}</span>}
       </div>
       <div className="flex h-44 items-end gap-2 border-b border-line sm:gap-4" onMouseLeave={() => setHover(null)}>
         {data.map((d, i) => (

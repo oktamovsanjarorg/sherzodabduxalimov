@@ -25,6 +25,7 @@ export * from "./advisor-types";
 export * from "./dismiss";
 export * from "./period";
 export * from "./format";
+export * from "./month-income";
 export * from "./offline-status";
 export * from "./ledger-status";
 export * from "./pay-status";
