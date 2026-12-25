@@ -5,6 +5,7 @@ import { parse } from "../admin/zod";
 import { CurrentUser, Public, type JwtUser, Perm, Roles } from "../auth/decorators";
 import { InternalGuard } from "../staff/internal.guard";
 import { ChildViewService } from "./child-view.service";
+import { GroupInviteService } from "../students/group-invite.service";
 import { ParentsService } from "./parents.service";
 
 const from = z.object({ id: z.number().int().positive(), username: z.string().nullish(), first_name: z.string().min(1), last_name: z.string().nullish() });
@@ -15,6 +16,7 @@ export class ParentsController {
   constructor(
     private readonly parents: ParentsService,
     private readonly childView: ChildViewService,
+    private readonly groupInvites: GroupInviteService,
   ) {}
 
   // ---- bot (ichki) ----
@@ -46,14 +48,14 @@ export class ParentsController {
     return this.parents.setPending(d.from, d.code);
   }
 
-  /** Bot: ota-ona raqamni tugma o'rniga matn qilib yozdi. Havola kutilyaptimi (o'chirmaydi) */
+  /** Bot: raqam tugma o'rniga matn qilib yozildi. Ota-ona yoki guruh havolasidan keyin raqam kutilyaptimi (o'chirmaydi) */
   @Public()
   @UseGuards(InternalGuard)
   @Post("internal/parent-pending/peek")
   @HttpCode(200)
   async peekPending(@Body() b: unknown) {
     const d = parse(z.object({ telegramId: z.number().int().positive() }), b);
-    return { pending: await this.parents.hasPending(d.telegramId) };
+    return { pending: (await this.parents.hasPending(d.telegramId)) || (await this.groupInvites.awaitsPhone(d.telegramId)) };
   }
 
   /** Kontakt keldi: kutilayotgan ota-ona kodi bo'lsa, qaytaradi va o'chiradi */

@@ -5,18 +5,37 @@ import { api, errMsg } from "../../lib/api";
 import { R } from "../../lib/routes";
 import { FOCUS, PanelSheet } from "../PanelUi";
 
+interface GroupSheetProps {
+  who: string;
+  /** Shu guruhning havolasidan kelgan: tayyor tugma boʻlib birinchi turadi */
+  invited?: { id: string; name: string } | null;
+  onPick: (groupId: string) => void;
+  onClose: () => void;
+}
+
 /** «Qaysi guruhga?»: guruh bosilishi bilan qoʻshiladi */
-export function GroupSheet({ who, onPick, onClose }: { who: string; onPick: (groupId: string) => void; onClose: () => void }) {
+export function GroupSheet({ who, invited, onPick, onClose }: GroupSheetProps) {
   const navigate = useNavigate();
   const groups = useQuery({ queryKey: ["groups"], queryFn: api.groups });
   const active = groups.data?.filter((g) => g.isActive) ?? [];
+  const first = active.find((g) => g.id === invited?.id);
+  const rest = active.filter((g) => g !== first);
   return (
     <PanelSheet title="Qaysi guruhga?" onClose={onClose}>
       <p className="text-ds-ink2">{who}</p>
       {groups.isPending && <Skeleton className="h-40" />}
       {groups.isError && <ErrorState text={errMsg(groups.error)} onRetry={() => void groups.refetch()} />}
+      {first && (
+        <>
+          <Button full className="flex-none !whitespace-normal py-2 leading-tight" onClick={() => onPick(first.id)}>
+            {first.name} guruhiga qoʻshish
+          </Button>
+          <p className="-mt-1 text-center text-ds-sm text-ds-ink2">Shu guruhning havolasidan kelgan</p>
+          {rest.length > 0 && <h3 className="mt-1 font-[650]">Boshqa guruh</h3>}
+        </>
+      )}
       <ul>
-        {active.map((g) => (
+        {rest.map((g) => (
           <li key={g.id} className="border-t border-ds-line">
             <button type="button" onClick={() => onPick(g.id)} className={cx("flex min-h-[54px] w-full items-center gap-3 py-2 text-left", FOCUS)}>
               <span className="min-w-0 flex-1 break-words font-[550]">{g.name}</span>

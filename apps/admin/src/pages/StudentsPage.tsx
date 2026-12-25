@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { GroupManager } from "../components/GroupManager";
+import { GroupInviteDialog } from "../components/invite/GroupInvite";
 import { AddOne } from "../components/student/AddOne";
 import { ListModal, type ListKind } from "../components/student/ListModal";
 import { PanelSearch } from "../components/PanelUi";
@@ -36,10 +37,7 @@ export function StudentsPage() {
 
   return (
     <div className="flex flex-col gap-3 font-ds text-ds-base text-ds-ink [font-variant-numeric:tabular-nums]">
-      <PageHead
-        title="Oʻquvchilar"
-        right={<StudentActions wide={wide} later={later} onAdd={dialogs.openAdd} onList={dialogs.openList} onGroups={dialogs.openGroups} />}
-      />
+      <PageHead title="Oʻquvchilar" right={<StudentActions wide={wide} later={later} {...dialogs.actions} />} />
       <ReviewBlock counts={review} />
       <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[236px_minmax(0,1fr)] xl:grid-cols-[264px_minmax(0,1fr)] lg:items-start">
         {wide && (
@@ -125,7 +123,9 @@ function useDialogs(groupId: string) {
   const [params, setParams] = useSearchParams();
   const add = params.get("add");
   const group = params.get("group");
-  const [open, setOpen] = useState<"add" | "list" | "groups" | null>(params.get("groups") === "1" ? "groups" : add === "phones" ? "list" : add ? "add" : null);
+  const [open, setOpen] = useState<"add" | "list" | "groups" | "invite" | null>(
+    params.get("groups") === "1" ? "groups" : add === "phones" ? "list" : add ? "add" : null,
+  );
   const [kind, setKind] = useState<ListKind>(add === "phones" ? "phones" : "students");
   const groups = useQuery({ queryKey: ["groups"], queryFn: api.groups, enabled: open === "groups" });
   const close = () => {
@@ -135,13 +135,17 @@ function useDialogs(groupId: string) {
     if (add || params.get("groups")) setParams(group ? { group } : {}, { replace: true });
   };
   return {
-    openAdd: () => setOpen("add"),
-    openList: () => setOpen("list"),
-    openGroups: () => setOpen("groups"),
+    actions: {
+      onAdd: () => setOpen("add"),
+      onList: () => setOpen("list"),
+      onGroups: () => setOpen("groups"),
+      onInvite: () => setOpen("invite"),
+    },
     node: (
       <>
         {open === "groups" && groups.data && <GroupManager groups={groups.data} onClose={close} />}
         {open === "add" && <AddOne groupId={groupId} onClose={close} />}
+        {open === "invite" && <GroupInviteDialog groupId={groupId} onClose={close} />}
         {open === "list" && <ListModal kind={kind} groupId={groupId} onClose={close} />}
       </>
     ),

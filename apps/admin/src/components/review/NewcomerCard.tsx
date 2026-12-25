@@ -32,6 +32,9 @@ export function NewcomerCard({ s, selected, onSelect }: { s: NewcomerRow; select
           <span className="min-w-0 flex-1">
             <span className="block break-words font-[650] leading-[1.3]">{s.name}</span>
             <span className="block text-ds-sm text-ds-ink2">{newcomerLine(s)}</span>
+            {s.invitedGroup && (
+              <span className="block break-words text-ds-sm font-semibold text-ds-brand-ink">«{s.invitedGroup.name}» guruhi havolasidan kelgan</span>
+            )}
             {contact && <span className="block break-words text-ds-sm text-ds-ink2">{contact}</span>}
           </span>
         </Link>
@@ -94,7 +97,7 @@ function Dialogs({ s, dialog, targets, act, open, close }: DialogsProps) {
   const who = { id: s.studentId, name: s.name, about: `Botga ${enteredAt(s.createdAt).toLowerCase()} kirgan` };
   switch (dialog) {
     case "group":
-      return <GroupSheet who={s.name} onClose={close} onPick={(g) => (close(), act.accept.mutate(g))} />;
+      return <GroupSheet who={s.name} invited={s.invitedGroup} onClose={close} onPick={(g) => (close(), act.accept.mutate(g))} />;
     case "merge":
       return <MergeSheet who={who} targets={targets} onClose={close} />;
     case "search":

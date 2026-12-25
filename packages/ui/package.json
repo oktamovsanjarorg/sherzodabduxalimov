@@ -10,6 +10,7 @@
     "./image": "./src/image.ts",
     "./kit": "./src/kit/index.ts",
     "./loader": "./src/LogoLoader.tsx",
+    "./qr": "./src/qr.tsx",
     "./tailwind-preset": "./src/tailwind-preset.ts"
   },
   "scripts": {
@@ -23,6 +24,7 @@
   "devDependencies": {
     "@onatili/shared": "workspace:*",
     "@types/react": "18.3.31",
+    "jsqr": "1.4.0",
     "lucide-react": "0.456.0",
     "react": "18.3.1",
     "tailwindcss": "3.4.19",
@@ -31,5 +33,8 @@
   },
   "sideEffects": [
     "*.css"
-  ]
+  ],
+  "dependencies": {
+    "qrcode-generator": "2.0.4"
+  }
 }

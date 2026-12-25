@@ -38,6 +38,7 @@ import { NotifyService, type Keyboard } from "../notify/notify.service";
 import { lastSeen, viewWhere } from "./inbox-archive";
 import { mergeDuplicate } from "./merge-duplicate";
 import { mergeFinder } from "./merge-targets";
+import { mergedPlace, reviewGroups } from "./group-place";
 import { moveStudentWork } from "./merge-work";
 import { studentDebt } from "./student-debt";
 import { contactRows, contactsInclude, infoView } from "./student-info.service";
@@ -237,6 +238,7 @@ export class StudentsService {
     await this.mustGroup(d.groupId);
     const phone = normUzPhone(d.phone);
     await this.assertPhoneFree(phone);
+    const inviteCode = code();
     const u = await this.prisma.user.create({
       data: {
         telegramId: null,
@@ -248,7 +250,7 @@ export class StudentsService {
         student: {
           create: {
             parentLinkCode: randomBytes(4).toString("hex").toUpperCase(),
-            inviteCode: code(),
+            inviteCode,
             groupId: d.groupId,
             mode: d.groupId ? "OFFLINE" : "ONLINE",
             acceptedAt: new Date(),
@@ -260,7 +262,7 @@ export class StudentsService {
       include: { student: true },
     });
     await this.prisma.auditLog.create({ data: { actorId, action: "student.create", entity: "StudentProfile", entityId: u.student!.id } });
-    return { studentId: u.student!.id };
+    return { studentId: u.student!.id, inviteUrl: this.inviteUrl(inviteCode) };
   }
 
   /** Har qatorda bitta o'quvchi. Telefoni bor-yo'qligi yoki takrorlanishi bo'yicha hisobot qaytaradi */
@@ -390,6 +392,7 @@ export class StudentsService {
         createdAt: true,
         archivedAt: true,
         parents: { select: { status: true } },
+        invitedGroup: { select: { id: true, name: true } },
         user: {
           select: {
             id: true,
@@ -423,6 +426,7 @@ export class StudentsService {
       archivedAt: r.archivedAt?.toISOString() ?? null,
       duplicateOf: dupsOf(r.id, r.user),
       parentStatus: r.parents.some((p) => p.status === "APPROVED") ? "APPROVED" : r.parents.some((p) => p.status === "PENDING") ? "PENDING" : "NONE",
+      invitedGroup: r.invitedGroup,
       activity: { lessons: r.user._count.lessonProgress, tests: r.user._count.attempts, essays: r.user._count.essays },
       nameConfirmed: r.user.nameLocked,
       matches: matchesFor(fullName(r.user)),
@@ -485,21 +489,21 @@ export class StudentsService {
       where: { id: studentId },
       select: {
         user: { select: { firstName: true, lastName: true, username: true, phone: true } },
+        invitedGroup: { select: { id: true, name: true, isActive: true } },
         parents: { where: { status: { in: ["PENDING", "APPROVED"] } }, select: { status: true, parent: { select: { firstName: true, lastName: true } } } },
       },
     });
     if (!sp) return null;
     const name = fullName(sp.user);
-    const [{ matchesFor }, groups] = await Promise.all([
-      mergeFinder(this.prisma, false),
-      this.prisma.group.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, take: 6, select: { id: true, name: true } }),
-    ]);
+    const invited = sp.invitedGroup;
+    const [{ matchesFor }, groups] = await Promise.all([mergeFinder(this.prisma, false), reviewGroups(this.prisma, invited)]);
     const matches = matchesFor(name);
     const parents = sp.parents.map((p) => `${fullName(p.parent)} (${p.status === "APPROVED" ? "tasdiqlangan" : "kutilmoqda"})`).join(", ");
     const text = [
       `🆕 <b>Yangi oʻquvchi: ${esc(name)}</b>`,
       sp.user.username && `Telegram: @${esc(sp.user.username)}`,
       sp.user.phone && `Telefon: ${esc(sp.user.phone)}`,
+      invited && `Qaysi havoladan: «${esc(invited.name)}» guruhi`,
       `Ota-ona: ${parents ? esc(parents) : "ulanmagan"}`,
       matches.length ? "\nRoʻyxatingizda shunga oʻxshash ism bor. Oʻsha odam boʻlsa, «Bogʻlash»ni bosing." : "\nRoʻyxatingizda bunday ism topilmadi.",
     ]
@@ -511,6 +515,7 @@ export class StudentsService {
       rows: [
         ["Telegram", sp.user.username && `@${esc(sp.user.username)}`],
         ["Telefon", sp.user.phone && esc(sp.user.phone)],
+        ["Qaysi havoladan", invited && `«${esc(invited.name)}» guruhi`],
         ["Ota-ona", parents ? esc(parents) : "ulanmagan"],
       ],
       notes: [
@@ -617,7 +622,7 @@ export class StudentsService {
     }
     const { count } = await this.prisma.studentProfile.updateMany({
       where: { id: studentId },
-      data: { acceptedAt: new Date(), archivedAt: null, ...(groupId ? { groupId, mode: "OFFLINE" as const, ...notFinished } : {}) },
+      data: { acceptedAt: new Date(), archivedAt: null, invitedGroupId: null, ...(groupId ? { groupId, mode: "OFFLINE" as const, ...notFinished } : {}) },
     });
     if (!count) throw new NotFoundException("Oʻquvchi topilmadi");
     if (groupId) await fillStartedOn(this.prisma, [studentId]);
@@ -680,6 +685,7 @@ export class StudentsService {
         ...rosterInclude(new Date(Date.now() - 30 * DAY)),
         parents: { orderBy: { createdAt: "asc" }, include: { parent: { select: { firstName: true, lastName: true } } } },
         contacts: contactsInclude,
+        invitedGroup: { select: { id: true, name: true } },
       },
     });
     if (!sp || !sp.user) throw new NotFoundException("Oʻquvchi topilmadi");
@@ -731,6 +737,7 @@ export class StudentsService {
       ...row,
       createdAt: sp.createdAt.toISOString(),
       blockedReason: sp.user.blockedReason,
+      invitedGroup: sp.acceptedAt ? null : sp.invitedGroup,
       info: infoView(sp),
       externalResults: await this.externalStudent.forStudent(studentId, 20),
       activity: {
@@ -849,12 +856,16 @@ export class StudentsService {
   async claimByPhone(userId: string, phone: string) {
     const key = phoneKey(phone);
     if (key.length < 9) return false;
-    const placeholder = await this.prisma.user.findFirst({ where: { telegramId: null, role: "STUDENT", phone: { endsWith: key }, id: { not: userId } } });
-    if (!placeholder) return false;
+    const rows = await this.prisma.user.findMany({ where: { role: "STUDENT", phone: { endsWith: key }, id: { not: userId } } });
+    // Raqam to'liq mos (davlat kodi bilan) va bitta o'quvchiniki bo'lsin (Telegram'ga ulangani ham sanaladi): aks holda ustoz hal qiladi
+    const [placeholder, second] = rows.filter((r) => normUzPhone(r.phone) === normUzPhone(phone));
+    if (!placeholder || second || placeholder.telegramId !== null) return false;
     const me = await this.prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
     if (me?.role !== "STUDENT") return false;
     // via: "phone" — ilova keyin "Bu sizmisiz?" deb so'raydi (claim-check.ts): raqam boshqa odamniki bo'lishi mumkin
     await this.mergeInto(placeholder.id, userId, userId, "phone");
+    const sp = await this.prisma.studentProfile.findUnique({ where: { userId }, select: { id: true } });
+    if (sp) await this.clearNotice(sp.id, "🔗 Telefon raqami boʻyicha roʻyxatdagi yozuvga ulandi", fullName(placeholder));
     await this.staff.alertOwners(`🔗 Siz kiritgan <b>${esc(fullName(placeholder))}</b> botga ulandi (telefon raqami orqali)`);
     return true;
   }
@@ -891,15 +902,14 @@ export class StudentsService {
       await tx.payment.updateMany({ where: { userId: ph.id }, data: { userId: real.id } });
 
       // Ustoz qo'ygan kirish rejimi (ochiq/yopiq) va blok ham ko'chadi
+      const place = await mergedPlace(tx, ps, rs);
       await tx.studentProfile.update({
         where: { id: rs.id },
         data: {
-          groupId: ps.groupId ?? rs.groupId,
-          mode: (ps.groupId ?? rs.groupId) ? "OFFLINE" : "ONLINE",
+          ...place,
           acceptedAt: rs.acceptedAt ?? ps.acceptedAt ?? new Date(), // ustoz o'zi kiritgan yozuv: ko'rib chiqilgan
-          startedOn: ps.startedOn ?? rs.startedOn,
           feeUzs: ps.feeUzs ?? rs.feeUzs,
-          ...((ps.groupId ?? rs.groupId) ? notFinished : ps.finishedAt ? { finishedAt: ps.finishedAt, finishedGroupId: ps.finishedGroupId } : {}),
+          ...(place.groupId ? notFinished : ps.finishedAt ? { finishedAt: ps.finishedAt, finishedGroupId: ps.finishedGroupId } : {}),
           ...(ps.accessMode !== "AUTO" ? { accessMode: ps.accessMode } : {}),
         },
       });

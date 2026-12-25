@@ -178,7 +178,12 @@ export class StudentNameController {
   }
 }
 
-const botFrom = z.object({ id: z.number().int().positive(), username: z.string().nullish(), first_name: z.string().min(1), last_name: z.string().nullish() });
+export const botFrom = z.object({
+  id: z.number().int().positive(),
+  username: z.string().nullish(),
+  first_name: z.string().min(1),
+  last_name: z.string().nullish(),
+});
 
 /** Bot (ichki): o'quvchi shaxsiy havolani bosdi yoki ism-familiyasini botda yozdi */
 @Controller("internal")
