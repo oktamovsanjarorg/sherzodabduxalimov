@@ -10,8 +10,7 @@ function merge(list: OfflineLedger[]) {
   const rows: LedgerItem[] = list
     .flatMap((l) => l.rows.map((r) => ({ ...r, groupName: l.group.name, groupFeeUzs: l.group.monthlyFeeUzs, bucket: ledgerBucket(r) })))
     .sort(byUrgency);
-  const sum = (k: "receivedUzs" | "sumUzs") => list.reduce((t, l) => t + l.totals[k], 0);
-  return { rows, receivedUzs: sum("receivedUzs"), sumUzs: sum("sumUzs") };
+  return { rows };
 }
 
 /** Bitta yoki hamma faol guruhning oylik to'lovlari bitta ro'yxatda; tugatganlar alohida (ular guruhda emas) */
@@ -41,7 +40,18 @@ export function useLedger(groupId: string, month: string) {
 export function useLedgerRefresh() {
   const qc = useQueryClient();
   return useCallback(() => {
-    for (const key of ["offline-ledger", "finished-students", "payment-insights", "admin-today", "groups", "roster", "attendance", "student"])
+    for (const key of [
+      "offline-ledger",
+      "month-income",
+      "stats",
+      "finished-students",
+      "payment-insights",
+      "admin-today",
+      "groups",
+      "roster",
+      "attendance",
+      "student",
+    ])
       void qc.invalidateQueries({ queryKey: [key] });
   }, [qc]);
 }

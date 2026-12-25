@@ -1,12 +1,13 @@
-import { canRemind, currentMonth, formatMoney, monthLabel } from "@onatili/shared";
-import { Card, Chips, cx, Note, Search, Skeleton } from "@onatili/ui";
+import { canRemind, currentMonth } from "@onatili/shared";
+import { Card, Chips, Note, Search, Skeleton } from "@onatili/ui";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { FeeDialog } from "../components/payments/FeeDialog";
 import { GroupTools } from "../components/payments/GroupTools";
 import { FinishedRow, LedgerHead, LedgerRow } from "../components/payments/LedgerRow";
+import { LedgerTotals } from "../components/payments/LedgerTotals";
 import { NotPaidSheet } from "../components/payments/NotPaidSheet";
-import { PendingReceipts, usePendingReceipts } from "../components/payments/PendingReceipts";
+import { PendingReceipts } from "../components/payments/PendingReceipts";
 import { ALL_GROUPS, useLedger, useLedgerRefresh, type LedgerItem } from "../components/payments/useLedger";
 import { PayDialog } from "../components/PayDialog";
 import { errMsg } from "../lib/api";
@@ -66,7 +67,14 @@ export function OfflineLedgerView({ month, receiptsOpen }: { month: string; rece
     );
   return (
     <>
-      <Totals ledger={l.ledger} month={month} debtors={count("DEBTOR")} open={showReceipts} onReceipts={() => setShowReceipts((v) => !v)} />
+      <LedgerTotals
+        groupId={groupId}
+        month={month}
+        ready={!!l.ledger}
+        debtors={count("DEBTOR")}
+        open={showReceipts}
+        onReceipts={() => setShowReceipts((v) => !v)}
+      />
       {receipts}
       <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
         <Chips
@@ -171,52 +179,6 @@ function GroupSelect({ value, onChange, groups }: { value: string; onChange: (id
           </option>
         ))}
       </select>
-    </div>
-  );
-}
-
-/** Oyda tushgan pul; kompyuterda yonida qarzdorlar va kutayotgan cheklar soni (bosilsa cheklar ochiladi) */
-function Totals(p: { ledger: Ledger["ledger"]; month: string; debtors: number; open: boolean; onReceipts: () => void }) {
-  const waiting = usePendingReceipts().data?.length ?? 0;
-  const name = monthLabel(p.month)
-    .split(" ")[0]
-    ?.replace(/^./, (c) => c.toUpperCase());
-  const num = "font-ds-serif text-[24px] font-semibold leading-tight";
-  if (!p.ledger) return <Skeleton className="h-[62px] w-full" />;
-  const { receivedUzs, sumUzs } = p.ledger;
-  return (
-    <div className="grid gap-3 lg:grid-cols-3 lg:gap-4">
-      <Card className="!py-3.5">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 lg:flex-col">
-          <span className="text-ds-sm text-ds-ink2">{name}da tushdi</span>
-          <span className={cx("whitespace-nowrap", num)}>{formatMoney(receivedUzs)}</span>
-        </div>
-        {/* Ikkalasi bir xil boʻlsa bittasi yetadi: farqi oldindan yoki boshqa oy uchun toʻlanganda chiqadi */}
-        {sumUzs !== receivedUzs && (
-          <p className="mt-1 text-ds-sm text-ds-ink2">
-            {name} uchun toʻlangani: {formatMoney(sumUzs)}
-          </p>
-        )}
-      </Card>
-      <Card className="hidden !py-3.5 lg:block">
-        <p className="text-ds-sm text-ds-ink2">Qarzdorlar</p>
-        <p className={cx(num, p.debtors > 0 && "text-ds-pen")}>{p.debtors} ta</p>
-      </Card>
-      <Card flush className="hidden lg:block">
-        <button
-          type="button"
-          disabled={!waiting}
-          aria-expanded={p.open}
-          onClick={p.onReceipts}
-          className="flex size-full items-center justify-between px-4 py-3.5 text-left"
-        >
-          <span>
-            <span className="block text-ds-sm text-ds-ink2">Chek kutmoqda</span>
-            <span className={cx("block", num)}>{waiting} ta</span>
-          </span>
-          {waiting > 0 && <ChevronDown size={20} aria-hidden="true" className={cx("text-ds-brand-ink transition-transform", p.open && "rotate-180")} />}
-        </button>
-      </Card>
     </div>
   );
 }

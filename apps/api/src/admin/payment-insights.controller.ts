@@ -12,7 +12,16 @@ import {
   Query,
   ServiceUnavailableException,
 } from "@nestjs/common";
-import { FOLLOW_UP_LABELS, formatSum, monthBounds, monthLabel, type DebtorRow, type FollowUpKindName, type PaymentInsights } from "@onatili/shared";
+import {
+  FOLLOW_UP_LABELS,
+  formatSum,
+  monthLabel,
+  type DebtorRow,
+  type FollowUpKindName,
+  leftLine,
+  otherMonthsLine,
+  type PaymentInsights,
+} from "@onatili/shared";
 import { z } from "zod";
 import { deepseekText } from "../ai/deepseek";
 import { openaiText } from "../ai/openai";
@@ -22,7 +31,8 @@ import { PrismaService } from "../prisma/prisma.service";
 import { defaultMonthlyFee, effectiveFee } from "../billing/fee";
 import { endedWithStudy, finishedSelect } from "../billing/finished";
 import { referenceDate } from "../billing/offline-period";
-import { payStateOf, payStateSelect, receivedSum, studentFee } from "../billing/offline-state";
+import { loadIncome } from "../billing/month-income";
+import { payStateOf, payStateSelect, studentFee, studyingWhere } from "../billing/offline-state";
 import { debtOf, offlineTotals } from "./offline-totals";
 import { parse } from "./zod";
 
@@ -90,13 +100,16 @@ export class PaymentInsightsController {
       offline: d.offline,
       online: d.online,
       jami: d.total,
+      guruhda_yoqlar_puli: leftLine(d.income) ?? "yoʻq",
+      boshqa_oylar_puli: otherMonthsLine(d.income) ?? "yoʻq",
       prognoz: d.forecast,
       oxirgi_oylar: d.history,
       qarzdorlar: debtors,
     };
     const system = `Siz oʻquv markazi ustoziga moliyaviy yordamchisiz. Faqat berilgan raqamlarga tayaning, oʻylab topmang.
+jami.collectedUzs — shu oy UCHUN toʻlangan pul. boshqa_oylar_puli shu oyda olingan, lekin boshqa oylarniki: uni jamiga qoʻshmang, aytsangiz alohida ayting.
 Javob oʻzbek tilida (lotin), qisqa va aniq, oddiy soʻzlar bilan. Tuzilishi:
-1. **Umumiy holat** — 2–3 gap: kutilgan va tushgan summa, foiz, oyning nechanchi kuni ekanini hisobga olib baho bering.
+1. **Umumiy holat** — 2–3 gap: kutilgan va shu oy uchun toʻlangan summa, foiz, oyning nechanchi kuni ekanini hisobga olib baho bering.
 2. **Prognoz** — oy oxirigacha taxminan qancha tushadi va nimaga asoslanib.
 3. **Birinchi navbatda bogʻlanish kerak** — 3–6 ta oʻquvchi (id bilan, masalan S3), har biriga bir qator: nima uchun (necha oy qarz, darsga kelyaptimi, ota-ona bilan gaplashilganmi) va nima qilish (ota-onaga qoʻngʻiroq, eslatma, vaʼda muddatini soʻrash).
 4. **Tavsiya** — 2–3 ta amaliy maslahat (masalan, toʻlov kunini belgilash, ota-onalarga oy boshida eslatma).
@@ -152,7 +165,7 @@ Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
     // ---------- offline ----------
     const groups = await p.group.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true, monthlyFeeUzs: true } });
     const offStudents = await p.studentProfile.findMany({
-      where: { groupId: { in: groups.map((g) => g.id) }, user: { role: "STUDENT", isBlocked: false, createdAt: { lt: to } } },
+      where: studyingWhere(month),
       select: {
         id: true,
         groupId: true,
@@ -182,14 +195,17 @@ Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
     const groupFee = new Map(groups.map((g) => [g.id, g.monthlyFeeUzs]));
     const ref = referenceDate(month);
     // Har o'quvchining holati va narxi: To'lovlar, Statistika va Yordamchi bilan bir xil qoida (payStateOf)
-    const offRows = offStudents
-      .map((s) => {
-        const feeUzs = studentFee(s.feeUzs, groupFee.get(s.groupId ?? ""), defaultFee);
-        return { ...s, fee: feeUzs, pay: payStateOf(s, feeUzs, ref) };
-      })
-      // Shu oydan keyin boshlaganlar bu oyda hisobga kirmaydi
-      .filter((s) => !s.pay.startedOn || s.pay.startedOn <= monthBounds(month).end);
-    const off = { ...offlineTotals(groups, offRows, offPays, month), receivedUzs: await receivedSum(p, month) };
+    const offRows = offStudents.map((s) => {
+      const feeUzs = studentFee(s.feeUzs, groupFee.get(s.groupId ?? ""), defaultFee);
+      return { ...s, fee: feeUzs, pay: payStateOf(s, feeUzs, ref) };
+    });
+    const off = offlineTotals(groups, offRows, offPays, month);
+    // Pul yig'indisi (guruh + obuna + esse): To'lovlar va Statistika bilan bir xil hisob. Oxirgi 3 oy tarix uchun
+    const incomes = await loadIncome(
+      p,
+      [3, 2, 1, 0].map((k) => shiftMonth(month, -k)),
+    );
+    const income = incomes[3];
 
     // ---------- online ----------
     const offUserIds = new Set(offStudents.map((s) => s.user.id));
@@ -232,11 +248,7 @@ Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
     const lastPerUser = new Map<string, (typeof dueSubs)[number]>();
     for (const s of dueSubs) if (!lastPerUser.has(s.userId) || lastPerUser.get(s.userId)!.endsAt < s.endsAt) lastPerUser.set(s.userId, s);
     const due = [...lastPerUser.values()];
-    const [onlinePaid, essayPaid, pending] = await Promise.all([
-      p.payment.aggregate({ where: { status: "APPROVED", planId: { not: null }, createdAt: { gte: from, lt: to } }, _sum: { amountUzs: true } }),
-      p.payment.aggregate({ where: { status: "APPROVED", essayId: { not: null }, createdAt: { gte: from, lt: to } }, _sum: { amountUzs: true }, _count: true }),
-      p.payment.findMany({ where: { status: "PENDING", planId: { not: null } }, select: { userId: true, amountUzs: true } }),
-    ]);
+    const pending = await p.payment.findMany({ where: { status: "PENDING", planId: { not: null } }, select: { userId: true, amountUzs: true } });
     const pendingUsers = new Set(pending.map((x) => x.userId));
     const lapsed = due.filter((s) => !renewedUsers.has(s.userId) && s.endsAt < now);
     const online = {
@@ -244,7 +256,7 @@ Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
       renewed: due.filter((s) => renewedUsers.has(s.userId)).length,
       lapsed: lapsed.length,
       expectedUzs: due.reduce((s, x) => s + x.plan.priceUzs, 0),
-      collectedUzs: onlinePaid._sum.amountUzs ?? 0,
+      collectedUzs: income.onlineUzs,
       pendingReceipts: pending.length,
       pendingUzs: pending.reduce((s, x) => s + x.amountUzs, 0),
     };
@@ -307,25 +319,25 @@ Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
 
     // ---------- jami, tarix, prognoz ----------
     const expectedUzs = off.expectedUzs + online.expectedUzs;
-    const essays = { count: essayPaid._count, collectedUzs: essayPaid._sum.amountUzs ?? 0 };
+    const essays = { count: income.essaysCount, collectedUzs: income.essaysUzs };
     // Rejadagi tushum (offline oylik + online obuna) va jami (esse bilan)
     const plannedCollectedUzs = off.collectedUzs + online.collectedUzs;
-    // «Tushdi» — shu oyda qo'lga tushgan pul (to'lov sanasi bo'yicha); foiz esa shu oy davrlari bo'yicha
-    const collectedUzs = off.receivedUzs + online.collectedUzs + essays.collectedUzs;
+    // Shu oy uchun to'langan pul; boshqa oylar uchun olingani qo'shilmaydi (income.otherMonths)
+    const collectedUzs = income.totalUzs;
     const history = [3, 2, 1].map((k) => {
       const m = shiftMonth(month, -k);
       const exp = offRows.filter((s) => (s.pay.startedOn?.slice(0, 7) ?? monthOf(s.createdAt)) <= m).reduce((sum, s) => sum + (s.fee ?? 0), 0);
       const got = offPays.filter((x) => x.month === m).reduce((sum, x) => sum + x.amountUzs, 0);
-      return { month: m, expectedUzs: exp, collectedUzs: got };
+      return { month: m, expectedUzs: exp, collectedUzs: incomes[3 - k].groupsUzs, left: incomes[3 - k].left, got };
     });
     const withData = history.filter((h) => h.expectedUzs > 0);
-    const rate = withData.length ? Math.min(1, withData.reduce((s, h) => s + h.collectedUzs, 0) / withData.reduce((s, h) => s + h.expectedUzs, 0)) : null;
+    const rate = withData.length ? Math.min(1, withData.reduce((s, h) => s + h.got, 0) / withData.reduce((s, h) => s + h.expectedUzs, 0)) : null;
     const offlineLeft = Math.max(0, off.expectedUzs - off.collectedUzs);
     const usedRate = rate ?? 0.8;
     const endOfMonthUzs = isCurrent ? Math.round(collectedUzs + online.pendingUzs + offlineLeft * usedRate) : collectedUzs;
     const basis = isCurrent
-      ? `Hozir tushgan ${formatSum(collectedUzs)} soʻm + kutilayotgan cheklar ${formatSum(online.pendingUzs)} soʻm + offline qarzning ${Math.round(usedRate * 100)}% i (${rate === null ? "taxminiy ulush: oldingi oylar maʼlumoti yoʻq" : "oxirgi 3 oyda shuncha undirilgan"})`
-      : "Oʻtgan oy: haqiqatda tushgan summa";
+      ? `Shu oy uchun toʻlangan ${formatSum(collectedUzs)} soʻm + kutilayotgan cheklar ${formatSum(online.pendingUzs)} soʻm + offline qarzning ${Math.round(usedRate * 100)}% i (${rate === null ? "taxminiy ulush: oldingi oylar maʼlumoti yoʻq" : "oxirgi 3 oyda shuncha undirilgan"})`
+      : "Oʻtgan oy: shu oy uchun toʻlangan summa";
     const basisFull = off.feeMissing ? `${basis}. Diqqat: ${off.feeMissing} oʻquvchining guruhida oylik summa kiritilmagan — ular hisobga olinmadi` : basis;
     const nextFrom = to;
     const nextTo = monthStart(shiftMonth(month, 2));
@@ -344,6 +356,7 @@ Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
       offline: off,
       online,
       essays,
+      income,
       total: {
         expectedUzs,
         collectedUzs,
@@ -352,7 +365,7 @@ Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
         complete: off.feeMissing === 0,
       },
       forecast: { endOfMonthUzs, basis: basisFull, nextMonthExpectedUzs },
-      history,
+      history: history.map(({ got: _got, ...h }) => h),
       debtors,
     };
   }
