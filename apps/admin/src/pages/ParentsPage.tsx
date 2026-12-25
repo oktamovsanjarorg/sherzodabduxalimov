@@ -32,7 +32,7 @@ export function ParentsPage() {
 
   return (
     <Page className={PANEL_PAGE}>
-      <PageHead title="Ota-onalar" sub={waiting ? `${waiting} ta soʻrov kutmoqda` : waiting === 0 ? "Kutayotgan soʻrov yoʻq" : undefined} />
+      <PageHead title="Ota-onalar" sub={waiting ? `${waiting} ta soʻrov kutmoqda` : undefined} />
       <Chips
         label="Soʻrov holati"
         className="flex-none max-[359px]:gap-1 max-[359px]:[&>button]:gap-1 max-[359px]:[&>button]:px-2 max-[359px]:[&>button]:text-[13px]"
