@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MyOfflineBilling, PaidPeriod } from "./billing-types";
 import type { OfflinePayState } from "./offline-status";
-import { paidThrough, payStatusText } from "./pay-status";
+import { paidThrough, payStatusText, reasonText, rejectedText } from "./pay-status";
 import { paymentNotice } from "./today-types";
 
 const TODAY = "2026-12-25";
@@ -50,5 +50,25 @@ describe("payStatusText", () => {
     expect(payStatusText(view("NEW", null))).toMatchObject({ tone: "none", title: "Toʻlov hali kiritilmagan" });
     expect(payStatusText(view("NO_START", null))?.tone).toBe("none");
     expect(payStatusText({ monthlyFeeUzs: 350_000 })).toBeNull();
+  });
+});
+
+describe("rejectedText", () => {
+  it("sababi tepada, tasdiqlangan matn bilan", () => {
+    expect(rejectedText("Rasm xira")).toEqual({ title: "Chekingiz qabul qilinmadi: rasm xira.", sub: "Tiniqroq rasm bilan qayta yuboring." });
+    expect(rejectedText(null)).toEqual({ title: "Chekingiz qabul qilinmadi.", sub: "Tiniqroq rasm bilan qayta yuboring." });
+  });
+
+  it("sabab rasmda emas yoki toʻlov bekor qilingan: boshqa yoʻl koʻrsatiladi", () => {
+    expect(rejectedText("Summa toʻliq emas.")).toEqual({ title: "Chekingiz qabul qilinmadi: summa toʻliq emas.", sub: "Tekshirib, chekni qayta yuboring." });
+    expect(rejectedText("Bekor qilindi: Pul qaytarildi")).toEqual({
+      title: "Toʻlovingiz bekor qilindi: pul qaytarildi.",
+      sub: "Savolingiz boʻlsa, ustozga yozing.",
+    });
+  });
+
+  it("qisqartma va boʻsh sabab", () => {
+    expect(reasonText("PDF ochilmadi")).toBe("PDF ochilmadi");
+    expect(reasonText(" . ")).toBeNull();
   });
 });

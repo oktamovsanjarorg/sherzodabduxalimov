@@ -35,12 +35,18 @@ const view = (offline: MyOfflineBilling | null, over: Partial<BillingView> = {})
   offline,
   ...over,
 });
+const PLAN = { id: "m1", name: "Oylik obuna", priceUzs: 150_000, durationDays: 30, description: null };
+const REJECTED = receipt({ planName: "Oylik obuna", amountUzs: 150_000, isGroupFee: false, status: "REJECTED", reviewNote: "Rasm xira" });
+/** 10-rasm: guruhsiz oʻquvchi, cheki rad etilgan, bitta tarif */
+const ONLINE_BAD = view(null, { plans: [PLAN], rejected: REJECTED, history: [REJECTED] });
+/** Ikki tarif, faol obuna */
 const ONLINE = view(null, {
+  subscription: { planName: "Oylik obuna", endsAt: "2026-12-30T10:00:00.000Z" },
   plans: [
     { id: "m1", name: "Oylik obuna", priceUzs: 99_000, durationDays: 30, description: null },
     { id: "m3", name: "Uch oylik obuna", priceUzs: 249_000, durationDays: 90, description: "Har oyi 83 000 soʻmdan" },
   ],
-  history: [receipt({ id: "h1", planName: "Oylik obuna", isGroupFee: false, status: "REJECTED", reviewNote: "Chek oʻqilmayapti" })],
+  history: [receipt({ id: "h1", planName: "Oylik obuna", amountUzs: 99_000, isGroupFee: false, status: "APPROVED" })],
 });
 
 /** Holatni `state.view` orqali almashtirsa boʻladi (yuborish va bekor qilishdan keyingi javob) */
@@ -114,7 +120,7 @@ test("guruh, qolgan holatlar: toʻlangan, rad etilgan, karta yoʻq, bepul, yangi
   await expect(sendInput(page)).toBeAttached();
 
   await show(view({ ...LATE, rejected: receipt({ status: "REJECTED", reviewNote: "Summa koʻrinmayapti" }) }));
-  await expect(page.getByTestId("pay-rejected")).toContainText("Sabab: Summa koʻrinmayapti");
+  await expect(page.getByTestId("pay-rejected")).toContainText("Chekingiz qabul qilinmadi: summa koʻrinmayapti.");
   await expect(sendInput(page)).toBeAttached();
 
   await show(view(LATE, { card: null }));
@@ -132,23 +138,26 @@ test("guruh, qolgan holatlar: toʻlangan, rad etilgan, karta yoʻq, bepul, yangi
   await expect(sendInput(page)).toBeAttached();
 });
 
-test("guruhsiz oʻquvchi: tarif, karta, chek — qadamlar oʻzgarmagan", async ({ page }) => {
-  const s = await openPay(page, ONLINE);
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText([
-    "1. Tarifni tanlang",
-    "2. Kartaga pul oʻtkazing",
-    "3. Chek rasmini yuklang",
-    "Toʻlovlar tarixi",
-  ]);
-  await expect(page.getByTestId("pay-checked")).toContainText("Chek oʻqilmayapti");
+test("guruhsiz, cheki rad etilgan: sababi tepada; rasm avval koʻrsatiladi, keyin yuboriladi", async ({ page }) => {
+  const s = await openPay(page, ONLINE_BAD);
+  await expect(page.getByText("Oylik obuna, 30 kunga 150 000 soʻm")).toBeVisible();
+  const bad = page.getByTestId("pay-rejected");
+  await expect(bad.getByText("Chekingiz qabul qilinmadi: rasm xira.", { exact: true })).toBeVisible();
+  await expect(bad.getByText("Tiniqroq rasm bilan qayta yuboring.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Tarif", "Kartaga 150 000 soʻm oʻtkazing", "Izoh", "Toʻlovlar tarixi"]);
+  await expect(page.getByText("Barcha videodarslar")).toHaveCount(0);
+  await expect(page.getByTestId("pay-checked")).toContainText("24-dekabr, rasm xira");
+  await expect(page.getByTestId("pay-checked")).toContainText("Rad etilgan");
+
+  await sendInput(page).setInputFiles(await png(page));
+  await expect(page.getByTestId("pay-preview").getByRole("img", { name: "Chek" })).toBeInViewport();
+  expect(s.sent).toEqual([]); // rasm tanlashning oʻzi yubormaydi
+  await page.getByLabel("Boshqa rasm tanlash").setInputFiles(await png(page));
   const send = page.getByRole("button", { name: "Chekni yuborish" });
-  await expect(send).toBeDisabled();
-  await page.getByRole("radio", { name: /Uch oylik/ }).click();
-  await expect(page.getByTestId("pay-card")).toContainText("249 000 soʻm");
-  await page.locator('input[type="file"]').setInputFiles(await png(page));
-  await expect(page.getByRole("img", { name: "Chek" })).toBeVisible();
+  await expect(send).toBeInViewport({ ratio: 1 });
+  await shot(page, "pay", `${test.info().project.name}-tanlangan`);
   // Klaviatura ochiq (ekran past): yozilayotgan maydon tugma ostida qolmaydi
-  const note = page.getByLabel("Izoh (ixtiyoriy)");
+  const note = page.getByLabel("Izoh");
   await page.setViewportSize({ width: 390, height: 430 });
   await note.focus();
   const gap = async () => {
@@ -158,7 +167,51 @@ test("guruhsiz oʻquvchi: tarif, karta, chek — qadamlar oʻzgarmagan", async (
   await expect.poll(gap).toBeGreaterThan(0);
   await note.fill("Onam");
   await send.click();
-  await expect.poll(() => s.sent).toEqual(["?planId=m3&note=Onam"]);
+  await expect.poll(() => s.sent).toEqual(["?planId=m1&note=Onam"]);
+});
+
+test("guruhsiz, ikki tarif va faol obuna: tanlangan tarif summasi kartada va yuborishda", async ({ page }) => {
+  const s = await openPay(page, ONLINE);
+  await expect(status(page)).toContainText("Obunangiz faol");
+  await expect(status(page)).toContainText("30-dekabrgacha");
+  await page.getByRole("radio", { name: /Uch oylik/ }).click();
+  await expect(page.getByTestId("pay-card")).toContainText("Kartaga 249 000 soʻm oʻtkazing");
+  await sendInput(page).setInputFiles(await png(page));
+  await page.getByRole("button", { name: "Chekni yuborish" }).click();
+  await expect.poll(() => s.sent).toEqual(["?planId=m3"]);
+});
+
+/** Ustoz kirishni yopgan: /me va kirish javobida accessMode almashtiriladi */
+async function closeAccess(page: Page) {
+  const patch = (user: object) => ({ ...user, accessMode: "CLOSED" });
+  await page.route("**/api/me", async (r) => {
+    const res = await r.fetch();
+    return r.fulfill({ response: res, json: patch((await res.json()) as object) });
+  });
+  await page.route("**/api/auth/telegram", async (r) => {
+    const res = await r.fetch();
+    const json = (await res.json()) as { user: object };
+    return r.fulfill({ response: res, json: { ...json, user: patch(json.user) } });
+  });
+}
+
+test("ustoz kirishini yopgan: faqat sabab va «Ustozga yozish»", async ({ page }) => {
+  await closeAccess(page);
+  await openPay(page, ONLINE_BAD);
+  await expect(page.getByTestId("pay-closed")).toContainText("Ustoz kirishingizni vaqtincha yopgan");
+  for (const id of ["pay-card", "pay-rejected", "pay-checked", "pay-status"]) await expect(page.getByTestId(id)).toHaveCount(0);
+  await expect(sendInput(page)).toHaveCount(0);
+  for (const [width, scheme] of [
+    [320, "dark"],
+    [390, "light"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.evaluate((x) => (document.documentElement.dataset.scheme = x), scheme);
+    expect(await overflowX(page)).toBeLessThanOrEqual(0);
+    await shot(page, "pay", `${test.info().project.name}-yopilgan-${width}-${scheme}`);
+  }
+  await page.getByRole("button", { name: "Ustozga yozish" }).click();
+  await expect.poll(() => new URL(page.url()).pathname).toBe("/chat");
 });
 
 /** Yuborish tugmasi ekranda; 360 va undan keng telefonda «Nusxalash» karta raqami yonida */
@@ -180,6 +233,7 @@ const SCREENS: Record<string, BillingView> = {
   kartasiz: view(LATE, { card: null }),
   bepul: view(group("FREE", null, { monthlyFeeUzs: 0, history: [] })),
   online: ONLINE,
+  onlinerad: ONLINE_BAD,
 };
 
 for (const [name, v] of Object.entries(SCREENS))
@@ -191,7 +245,7 @@ for (const [name, v] of Object.entries(SCREENS))
       for (const width of [320, 360, 375, 390, 412, 430]) {
         await page.setViewportSize({ width, height: 844 });
         expect(await overflowX(page), `${name} ${width}`).toBeLessThanOrEqual(0);
-        if (name === "kechikkan") await lateFits(page, width);
+        if (name === "kechikkan" || name === "onlinerad") await lateFits(page, width);
         if (width === 320 || width === 390) await shot(page, "pay", `${test.info().project.name}-${name}-${width}-${scheme}`);
       }
     }

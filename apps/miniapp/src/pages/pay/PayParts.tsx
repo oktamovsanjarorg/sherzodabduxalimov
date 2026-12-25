@@ -1,5 +1,5 @@
-import { formatCard, formatSum, type BillingCard, type MyPayment, type PayStatusText, tashkentToday } from "@onatili/shared";
-import { Button, Card, CardHead, List, Note, Row } from "@onatili/ui";
+import { formatCard, formatSum, type BillingCard, type MyPayment, type PayStatusText, reasonText, tashkentToday } from "@onatili/shared";
+import { Button, Card, CardHead, List, Note, Row, Tag } from "@onatili/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Clock } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -108,9 +108,13 @@ export function PendingReceipt({ p, children }: { p: MyPayment; children: ReactN
   );
 }
 
-/** Tekshirilgan cheklar: obuna va esse toʻlovlari */
-export function CheckedPayments({ title, items }: { title: string; items: MyPayment[] }) {
+/** Tekshirilgan cheklar: obuna va esse toʻlovlari. `mainName`: yagona tarif nomi, rad etilgan qatorda takrorlanmaydi */
+export function CheckedPayments({ title, items, mainName }: { title: string; items: MyPayment[]; mainName?: string }) {
   if (!items.length) return null;
+  const line = (p: MyPayment) => {
+    const bad = p.status === "REJECTED";
+    return [dayMonth(ymdOfIso(p.createdAt)), !(bad && p.planName === mainName) && p.planName, bad && reasonText(p.reviewNote)].filter(Boolean).join(", ");
+  };
   return (
     <Card flush data-testid="pay-checked">
       <CardHead title={title} className="!mb-0 px-4 pb-1 pt-4" />
@@ -118,17 +122,9 @@ export function CheckedPayments({ title, items }: { title: string; items: MyPaym
         {items.map((p) => (
           <Row
             key={p.id}
-            title={p.planName}
-            sub={
-              p.status === "APPROVED" ? (
-                `${dayMonth(ymdOfIso(p.createdAt))}, tasdiqlangan`
-              ) : (
-                <>
-                  {dayMonth(ymdOfIso(p.createdAt))}, <span className="text-ds-pen">qabul qilinmadi{p.reviewNote ? `: ${p.reviewNote}` : ""}</span>
-                </>
-              )
-            }
-            value={`${formatSum(p.amountUzs)} soʻm`}
+            title={`${formatSum(p.amountUzs)} soʻm`}
+            sub={line(p)}
+            value={p.status === "REJECTED" ? <Tag tone="bad">Rad etilgan</Tag> : <Tag>Tasdiqlangan</Tag>}
           />
         ))}
       </List>

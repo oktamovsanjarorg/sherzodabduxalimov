@@ -43,6 +43,8 @@ export interface BillingView {
   card: BillingCard | null;
   subscription: { planName: string; endsAt: string } | null;
   pending: MyPayment | null;
+  /** Obuna uchun oxirgi chek rad etilgan (yoki toʻlov bekor qilingan) boʻlsa. Eski serverda yoʻq */
+  rejected?: MyPayment | null;
   history: MyPayment[];
   /** Offline guruh a'zosi bo'lsa: obuna kerak emas, oylik to'lov holati */
   offline: MyOfflineBilling | null;

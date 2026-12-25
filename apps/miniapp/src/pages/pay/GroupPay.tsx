@@ -1,14 +1,14 @@
-import { formatMoney, formatSum, payStatusText, type BillingView, type MyOfflineBilling, type PaidPeriod } from "@onatili/shared";
-import { Button, Card, CardHead, cx, List, Note, Row } from "@onatili/ui";
+import { formatMoney, formatSum, payStatusText, rejectedText, type BillingView, type MyOfflineBilling, type PaidPeriod } from "@onatili/shared";
+import { Button, Card, CardHead, List, Note, Row } from "@onatili/ui";
 import { compressImage } from "@onatili/ui/image";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Upload } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { PageFoot } from "../../components/InnerPage";
 import { api } from "../../lib/api";
 import { dayMonth } from "../../lib/dates";
 import { hapticResult } from "../../lib/telegram";
 import { CheckedPayments, PayNote, PayStatus, PendingReceipt, sendError, TransferCard } from "./PayParts";
+import { ReceiptButton } from "./ReceiptButton";
 
 /** «Du-Chor-Ju 9:00 guruhi, oyiga 350 000 soʻm» */
 export function groupLine(o: MyOfflineBilling) {
@@ -29,28 +29,7 @@ function SendReceipt() {
   return (
     <PageFoot>
       {send.isError && <Note tone="bad">{sendError(send.error)}</Note>}
-      {/* label + sr-only input: Telegram webviewʼlarida dasturiy .click() fayl oynasini ochmasligi mumkin */}
-      <label
-        className={cx(
-          "relative flex min-h-ds-btn w-full cursor-pointer items-center justify-center gap-2 rounded-ds-ctl bg-ds-brand px-[18px] text-ds-base font-semibold text-white active:opacity-80",
-          "focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ds-brand-ink",
-          send.isPending && "pointer-events-none opacity-60",
-        )}
-      >
-        {send.isPending ? <Loader2 size={20} className="animate-spin" aria-hidden="true" /> : <Upload size={20} aria-hidden="true" />}
-        {send.isPending ? "Yuborilmoqda…" : "Chek rasmini yuborish"}
-        <input
-          type="file"
-          accept="image/*"
-          className="sr-only"
-          disabled={send.isPending}
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            e.target.value = "";
-            if (f) send.mutate(f);
-          }}
-        />
-      </label>
+      <ReceiptButton onPick={(f) => send.mutate(f)} busy={send.isPending} />
     </PageFoot>
   );
 }
@@ -106,14 +85,7 @@ export function GroupPay({ o, b }: { o: MyOfflineBilling; b: BillingView }) {
     <>
       {status && !(o.pending && owes) && <PayStatus status={status} />}
       {o.pending && <PendingReceipt p={o.pending}>Tasdiqlangach botda xabar keladi.</PendingReceipt>}
-      {showCard && o.rejected && (
-        <PayNote
-          tone="bad"
-          title="Chekingiz qabul qilinmadi"
-          sub={o.rejected.reviewNote ? `Sabab: ${o.rejected.reviewNote}` : "Tiniq rasm bilan qayta yuboring"}
-          data-testid="pay-rejected"
-        />
-      )}
+      {showCard && o.rejected && <PayNote tone="bad" {...rejectedText(o.rejected.reviewNote)} data-testid="pay-rejected" />}
       {showCard &&
         (b.card ? (
           <TransferCard title="Kartaga oʻtkazish" card={b.card}>

@@ -1,23 +1,15 @@
-import { STAFF_ROLES, type BillingView } from "@onatili/shared";
-import { Card, ErrorState, Note, PageHead, Skeleton } from "@onatili/ui";
+import { STAFF_ROLES, formatMoney, rejectedText, type BillingView } from "@onatili/shared";
+import { Button, Card, ErrorState, PageHead, Skeleton } from "@onatili/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check } from "lucide-react";
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { InnerPage } from "../../components/InnerPage";
+import { InnerPage, PageFoot } from "../../components/InnerPage";
 import { api } from "../../lib/api";
 import { dayMonth, ymdOfIso } from "../../lib/dates";
 import { useAuth } from "../../store/auth";
 import { GroupPay, groupLine } from "./GroupPay";
-import { CheckedPayments, PayStatus, PendingReceipt } from "./PayParts";
+import { CheckedPayments, PayNote, PayStatus, PendingReceipt } from "./PayParts";
 import { PlanPay } from "./PlanPay";
-
-const perks = [
-  "Barcha videodarslar va konspektlar",
-  "Mavzulashtirilgan testlar",
-  "Milliy sertifikat formatidagi mock imtihonlar",
-  "Natijalar tahlili va statistika",
-];
 
 /** Toʻlov (maket ilova-11): guruh oʻquvchisida oylik toʻlov, guruhsiz oʻquvchida tarif tanlash */
 export function SubscribePage() {
@@ -30,9 +22,11 @@ export function SubscribePage() {
   });
   useSyncSubscription(billing.data);
   const b = billing.data;
+  // Guruh oʻquvchisining oylik toʻlovi kirishga bogʻliq emas: unda toʻlov qismi qoladi
+  const closed = useAuth((s) => s.user?.accessMode === "CLOSED") && !b?.offline;
   return (
     <InnerPage back={() => navigate(-1)} testId="pay">
-      <PageHead title="Toʻlov" sub={b?.offline ? groupLine(b.offline) : undefined} />
+      <PageHead title="Toʻlov" sub={b && headLine(b, closed)} />
       {billing.isPending && (
         <Card aria-busy="true" aria-label="Yuklanmoqda">
           <Skeleton className="w-2/3" />
@@ -41,9 +35,16 @@ export function SubscribePage() {
       )}
       {billing.isError && !b && <ErrorState text="Internetni tekshirib, qayta urinib koʻring." onRetry={() => void billing.refetch()} />}
       {b && <AccessNote />}
-      {b && (b.offline ? <GroupPay o={b.offline} b={b} /> : <OnlinePay b={b} />)}
+      {b && (b.offline ? <GroupPay o={b.offline} b={b} /> : closed ? <AskTeacher /> : <OnlinePay b={b} />)}
     </InnerPage>
   );
+}
+
+/** Sahifa nomi ostida: guruh va oylik narx yoki yagona tarif */
+function headLine(b: BillingView, closed: boolean) {
+  if (b.offline) return groupLine(b.offline);
+  const [plan, ...more] = b.plans;
+  return plan && !more.length && !closed ? `${plan.name}, ${plan.durationDays} kunga ${formatMoney(plan.priceUzs)}` : undefined;
 }
 
 /** Ustoz kirishni qoʻlda ochgan yoki yopgan boʻlsa */
@@ -51,36 +52,42 @@ function AccessNote() {
   const mode = useAuth((s) => s.user?.accessMode ?? "AUTO");
   if (mode === "FREE")
     return <Card className="text-ds-sm font-semibold text-ds-brand-ink">Ustoz siz uchun barcha darslar va testlarni bepul ochib bergan.</Card>;
-  if (mode === "CLOSED") return <Note tone="bad">Ustoz kirishingizni vaqtincha yopgan. Savol boʻlsa, ustozga murojaat qiling.</Note>;
+  if (mode === "CLOSED")
+    return <PayNote tone="bad" title="Ustoz kirishingizni vaqtincha yopgan" sub="Savolingiz boʻlsa, ustozga yozing." data-testid="pay-closed" />;
   return null;
+}
+
+/** Kirishi yopilgan guruhsiz oʻquvchi: toʻlov emas, faqat ustozga yozish */
+function AskTeacher() {
+  const navigate = useNavigate();
+  return (
+    <PageFoot>
+      <Button full onClick={() => navigate("/chat")}>
+        Ustozga yozish
+      </Button>
+    </PageFoot>
+  );
 }
 
 function OnlinePay({ b }: { b: BillingView }) {
   const isStaff = useAuth((s) => (s.user ? STAFF_ROLES.includes(s.user.role) : false));
-  const auto = useAuth((s) => (s.user?.accessMode ?? "AUTO") === "AUTO");
+  const free = useAuth((s) => s.user?.accessMode === "FREE");
+  const canPay = !free && !isStaff;
   return (
     <>
-      {b.subscription ? (
+      {canPay && !b.pending && b.rejected && <PayNote tone="bad" {...rejectedText(b.rejected.reviewNote)} data-testid="pay-rejected" />}
+      {b.subscription && (
         <PayStatus status={{ tone: "ok", title: "Obunangiz faol", sub: `${b.subscription.planName}, ${dayMonth(ymdOfIso(b.subscription.endsAt))}gacha` }} />
-      ) : (
-        <Card>
-          <ul className="flex flex-col gap-2">
-            {perks.map((p) => (
-              <li key={p} className="flex items-start gap-2.5 font-[550]">
-                <Check size={18} strokeWidth={2.5} className="mt-0.5 flex-none text-ds-brand-ink" aria-hidden="true" /> {p}
-              </li>
-            ))}
-          </ul>
-        </Card>
       )}
-      {!auto ? null : isStaff ? (
+      {isStaff && !free && (
         <Card className="text-ds-sm text-ds-ink2">Siz xodimsiz: barcha kontent obunasiz ochiq. Toʻlov formasi oʻquvchilarga koʻrinadi.</Card>
-      ) : b.pending ? (
-        <PendingReceipt p={b.pending}>Tasdiqlangach obuna ochiladi, botda xabar keladi.</PendingReceipt>
-      ) : (
-        <PlanPay b={b} />
       )}
-      <CheckedPayments title="Toʻlovlar tarixi" items={b.history.filter((h) => h.status !== "PENDING")} />
+      {canPay && (b.pending ? <PendingReceipt p={b.pending}>Tasdiqlangach obuna ochiladi, botda xabar keladi.</PendingReceipt> : <PlanPay b={b} />)}
+      <CheckedPayments
+        title="Toʻlovlar tarixi"
+        items={b.history.filter((h) => h.status !== "PENDING")}
+        mainName={b.plans.length === 1 ? b.plans[0]?.name : undefined}
+      />
     </>
   );
 }

@@ -36,3 +36,26 @@ export function payStatusText(o: Pick<MyOfflineBilling, "monthlyFeeUzs" | "payme
   }
   return { tone: "none", title: "Toʻlov hali kiritilmagan", sub: "Toʻlaganingizni ustoz belgilagach, shu yerda chiqadi" };
 }
+
+/** «Rasm xira.» -> «rasm xira»: gap ichida turadi. Qisqartma (AI, PDF) oʻzgarmaydi */
+export function reasonText(note: string | null): string | null {
+  const t = note?.trim().replace(/[.\s]+$/, "");
+  if (!t) return null;
+  return /^\p{Lu}(?!\p{Lu})/u.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t;
+}
+
+const REVOKED = /^Bekor qilindi:?\s*/i;
+const BLURRY = /xira|tiniq|rasm|koʻrin|ko['‘’ʼ`]rin|oʻqil|o['‘’ʼ`]qil/i;
+
+/** Chek rad etilgani (yoki tasdiqlangan toʻlov bekor qilingani) va endi nima qilish kerakligi */
+export function rejectedText(note: string | null): { title: string; sub: string } {
+  const revoked = !!note && REVOKED.test(note);
+  const why = reasonText(revoked ? note.replace(REVOKED, "") : note);
+  const tail = why ? `: ${why}.` : ".";
+  if (revoked) return { title: `Toʻlovingiz bekor qilindi${tail}`, sub: "Savolingiz boʻlsa, ustozga yozing." };
+  // Sabab rasmda boʻlmasa (masalan, summa kam), «tiniqroq rasm» deyish chalgʻitadi
+  return {
+    title: `Chekingiz qabul qilinmadi${tail}`,
+    sub: !why || BLURRY.test(why) ? "Tiniqroq rasm bilan qayta yuboring." : "Tekshirib, chekni qayta yuboring.",
+  };
+}
