@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { OfflinePayState } from "./offline-status";
 import { YMD_RE } from "./period";
+import type { TodayPayment } from "./today-types";
 
 // ===================== To'lov va obuna =====================
 
@@ -32,6 +33,8 @@ export interface MyPayment {
   status: PaymentStatusName;
   reviewNote: string | null;
   createdAt: string;
+  /** Guruh oylik toʻlovi cheki. Eski serverda yoʻq */
+  isGroupFee?: boolean;
 }
 
 export interface BillingView {
@@ -244,4 +247,18 @@ export interface MyOfflineBilling {
   months: { month: string; paid: boolean; amountUzs: number | null }[];
   /** Yuborilgan, hali tekshirilmagan chek (F-02) */
   pending: MyPayment | null;
+  /** Oxirgi chek rad etilgan va undan keyin to'lov belgilanmagan bo'lsa */
+  rejected?: MyPayment | null;
+  /** To'lov muddati: "Bugun"dagi bilan bir xil hisob */
+  payment?: TodayPayment;
+  /** To'langan davrlar, eng yangisi birinchi */
+  history?: PaidPeriod[];
+}
+
+/** To'langan davr. Sanalar YYYY-MM-DD, end ham davr ichida */
+export interface PaidPeriod {
+  start: string;
+  end: string;
+  amountUzs: number;
+  paidOn: string;
 }

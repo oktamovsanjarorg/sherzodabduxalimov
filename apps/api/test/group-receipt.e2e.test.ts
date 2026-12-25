@@ -1,5 +1,6 @@
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { PrismaClient } from "@onatili/db";
+import { defaultPeriodEnd, tashkentToday } from "@onatili/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { OWNER, createApp, login, parentTgId } from "./helpers";
 
@@ -67,13 +68,29 @@ describe("F-02 guruh o'quvchisi chek yuboradi, xodim tasdiqlaydi; T-11 ikki mart
     expect(rows).toHaveLength(1);
     expect(rows[0].amountUzs).toBe(300000);
     const view = (await req("GET", "/billing", undefined, S)).json();
-    expect(view.offline.pending).toBeNull();
+    expect(view.offline).toMatchObject({ pending: null, rejected: null });
+    // «Toʻlov» sahifasi: qachongacha toʻlangani va davr sanalari (qaysi kundan qaysi kungacha)
+    const today = tashkentToday();
+    const end = defaultPeriodEnd(today);
+    expect(view.offline.payment).toMatchObject({ state: "PAID", feeUzs: 300000, coveredUntil: end, overdueDays: null });
+    expect(view.offline.history).toEqual([{ start: today, end, amountUzs: 300000, paidOn: today }]);
   });
 
   it("tasdiqlangan chek bekor qilinsa, 'to'ladi' belgisi ham o'chadi", async () => {
     const pay = await prisma.payment.findFirstOrThrow({ where: { user: { telegramId: BigInt(TG.student) }, status: "APPROVED" } });
     expect((await req("POST", `/admin/payments/${pay.id}/revoke`, { reason: "Xato tasdiqlangan" })).statusCode).toBe(200);
     expect(await prisma.offlinePayment.count({ where: { studentId: profileId } })).toBe(0);
+    const { offline } = (await req("GET", "/billing", undefined, S)).json();
+    expect(offline).toMatchObject({ history: [], rejected: { status: "REJECTED", isGroupFee: true, reviewNote: "Bekor qilindi: Xato tasdiqlangan" } });
+  });
+
+  it("yangi chek yuborilsa rad etilgani ko'rinmaydi; u ham rad etilsa sababi yangilanadi", async () => {
+    expect((await send()).statusCode).toBe(201);
+    let { offline } = (await req("GET", "/billing", undefined, S)).json();
+    expect(offline).toMatchObject({ pending: { status: "PENDING" }, rejected: null });
+    expect((await req("POST", `/admin/payments/${offline.pending.id}/reject`, { reason: "Summa koʻrinmayapti" })).statusCode).toBe(200);
+    ({ offline } = (await req("GET", "/billing", undefined, S)).json());
+    expect(offline).toMatchObject({ pending: null, rejected: { reviewNote: "Summa koʻrinmayapti" } });
   });
 
   it("T-11: xodim 'To'ladi'ni ikki marta bossa ham bitta yozuv, ikkinchi so'rov xato bermaydi", async () => {
@@ -81,5 +98,9 @@ describe("F-02 guruh o'quvchisi chek yuboradi, xodim tasdiqlaydi; T-11 ikki mart
     const [a, b] = await Promise.all([req("PUT", "/admin/offline-payments", body), req("PUT", "/admin/offline-payments", body)]);
     expect([a.statusCode, b.statusCode]).toEqual([200, 200]);
     expect(await prisma.offlinePayment.count({ where: { studentId: profileId } })).toBe(1);
+    // Naqd toʻladi: avvalgi rad etilgan chek endi eslatilmaydi
+    const { offline } = (await req("GET", "/billing", undefined, S)).json();
+    expect(offline.rejected).toBeNull();
+    expect(offline.history).toEqual([{ start: "2026-12-01", end: "2026-12-31", amountUzs: 300000, paidOn: "2026-12-05" }]);
   });
 });
