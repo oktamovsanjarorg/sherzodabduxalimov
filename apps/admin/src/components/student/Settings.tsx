@@ -7,7 +7,7 @@ import { api, errMsg } from "../../lib/api";
 import { can } from "../../lib/session";
 import { useToast } from "../../lib/toast";
 import { Field } from "../ui";
-import { GroupOptions } from "./GroupSelect";
+import { useGroupOptions } from "./GroupSelect";
 import { StudentInfoCard } from "./Info";
 import { StudentMerge } from "./Merge";
 import { Section } from "./shared";
@@ -41,6 +41,7 @@ function useRefresh(s: StudentDetail) {
 function Basics({ s }: { s: StudentDetail }) {
   const toast = useToast();
   const refresh = useRefresh(s);
+  const groupOptions = useGroupOptions({ keep: s.group });
   const save = useMutation({
     mutationFn: (d: { groupId?: string | null; startedOn?: string | null }) => api.updateStudent(s.studentId, d),
     onSuccess: (_r, d) => {
@@ -54,7 +55,7 @@ function Basics({ s }: { s: StudentDetail }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Guruh">
           <select className="input" value={s.group?.id ?? ""} disabled={save.isPending} onChange={(e) => save.mutate({ groupId: e.target.value || null })}>
-            <GroupOptions keep={s.group} />
+            {groupOptions}
           </select>
         </Field>
         <Field
