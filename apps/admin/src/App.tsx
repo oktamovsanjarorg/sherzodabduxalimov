@@ -30,7 +30,7 @@ const ViewAsPage = page(() => import("./pages/ViewAsPage"), "ViewAsPage");
 const StaffPage = page(() => import("./pages/StaffPage"), "StaffPage");
 const BackupsPage = page(() => import("./pages/BackupsPage"), "BackupsPage");
 const FinancePage = page(() => import("./pages/FinancePage"), "FinancePage");
-const ExternalTestPage = page(() => import("./pages/ExternalTestsPage"), "ExternalTestPage");
+const ExternalTestPage = page(() => import("./pages/ExternalTestPage"), "ExternalTestPage");
 const ExternalTestsPage = page(() => import("./pages/ExternalTestsPage"), "ExternalTestsPage");
 const StudentDetailPage = page(() => import("./pages/StudentDetailPage"), "StudentDetailPage");
 const StudentsPage = page(() => import("./pages/StudentsPage"), "StudentsPage");

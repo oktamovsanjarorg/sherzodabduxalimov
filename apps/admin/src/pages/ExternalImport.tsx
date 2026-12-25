@@ -36,8 +36,7 @@ function TargetSelect({ value, onChange }: { value: string; onChange: (v: string
   );
 }
 
-/** Offline test natijalarini import qilish: skaner eksporti yoki matritsa, CSV yoki Excel (.xlsx) */
-
+/** Sinov natijasini yuklash: skaner eksporti yoki matritsa, CSV yoki Excel (.xlsx) */
 export function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: (id: string) => void }) {
   const toast = useToast();
   const qc = useQueryClient();
@@ -55,7 +54,7 @@ export function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: 
   const save = useMutation({
     mutationFn: (f: Picked) => api.externalCsvImport({ ...f, title: title || null, targetId: targetId || undefined }),
     onSuccess: (r) => {
-      toast(`Import qilindi: ${r.matched} ta oʻquvchi topildi. Natijani yubormaguningizcha oʻquvchilar koʻrmaydi`);
+      toast(`Natija yuklandi: ${r.matched} ta oʻquvchi topildi. Natijani yubormaguningizcha oʻquvchilar koʻrmaydi`);
       qc.invalidateQueries({ queryKey: ["external"] });
       onClose();
       onDone(r.id);
@@ -66,7 +65,7 @@ export function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: 
   return (
     <Modal
       wide
-      title="Test natijalarini import qilish"
+      title="Sinov natijasini yuklash"
       onClose={onClose}
       footer={
         <>
@@ -75,7 +74,7 @@ export function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: 
           </button>
           {preview ? (
             <button className="btn-primary" disabled={save.isPending} onClick={() => file && save.mutate(file)}>
-              {preview.test.target ? "Yangilash" : "Import qilish"} ({preview.rows.length})
+              {preview.test.target ? "Yangilash" : "Yuklash"} ({preview.rows.length})
             </button>
           ) : (
             <button className="btn-primary" disabled={check.isPending || !file} onClick={() => file && check.mutate(file)}>
