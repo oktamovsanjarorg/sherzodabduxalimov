@@ -1,6 +1,7 @@
 import type { AttendanceStatusName } from "./attendance-types";
 import { ESSAY_RUBRIC, type EssayCriterionKey } from "./essay-types";
 import type { OfflinePayState } from "./offline-status";
+import { formatSum } from "./billing-types";
 import { daysBetween } from "./period";
 import { parseSchedule } from "./stats-types";
 
@@ -109,7 +110,13 @@ export type TodayMain =
   | { kind: "ESSAY_CHECKING"; essayId: string; prompt: string }
   | { kind: "NEW_RESULT"; result: TodayResult }
   | { kind: "WRITE_ESSAY" }
-  | { kind: "ESSAY_DONE"; essayId: string; prompt: string };
+  | {
+      kind: "ESSAY_DONE";
+      essayId: string;
+      prompt: string;
+      /** Ustoz navbatida, hali tekshirilmagan. Eski serverda yo'q: ilova oldingi matnni ko'rsatadi */
+      atTeacher?: boolean;
+    };
 
 /** none: ko'rsatilmaydi; soon: muddatga 3 kun yoki kam qoldi; due: muddati keldi (muhlat ichida); overdue: kechikkan */
 export type PaymentNoticeLevel = "none" | "soon" | "due" | "overdue";
@@ -138,6 +145,25 @@ export function paymentNotice(
   // Hech to'lamagan (NEW, NO_START) va bepul o'quvchida «kechikdi» deyilmaydi: ustoz to'lovni hali kiritmagan bo'lishi mumkin
   if (p.state !== "DUE" && p.state !== "DEBTOR") return { level: "none", daysLeft: null, overdueDays: null };
   return { level: p.state === "DEBTOR" ? "overdue" : "due", daysLeft: null, overdueDays: left !== null ? -left : null };
+}
+
+const MONTHS_LOC = ["Yanvarda", "Fevralda", "Martda", "Aprelda", "Mayda", "Iyunda", "Iyulda", "Avgustda", "Sentabrda", "Oktabrda", "Noyabrda", "Dekabrda"];
+/** 2026-12-10 -> «10-dekabrda» */
+const onDay = (ymd: string) => `${Number(ymd.slice(8, 10))}-${(MONTHS_LOC[Number(ymd.slice(5, 7)) - 1] ?? "").toLowerCase()}`;
+
+/** "Bugun"dagi to'lov eslatmasi: qancha (title) va qachongacha (sub). level "none" bo'lsa null */
+export function paymentText(p: Pick<TodayPayment, "level" | "feeUzs" | "coveredUntil" | "daysLeft">): { title: string; sub: string } | null {
+  if (p.level === "none") return null;
+  const title = p.feeUzs ? `${formatSum(p.feeUzs)} soʻm toʻlashingiz kerak` : "Oylik toʻlovni toʻlashingiz kerak";
+  const day = p.coveredUntil ? onDay(p.coveredUntil) : null;
+  if (p.level !== "soon") {
+    if (day) return { title, sub: `Toʻlov muddati ${day} tugagan` };
+    return { title, sub: p.level === "overdue" ? "Toʻlov muddati oʻtib ketgan" : "Toʻlov muddati keldi" };
+  }
+  if (p.daysLeft === 0) return { title, sub: "Toʻlov muddati bugun tugaydi" };
+  if (p.daysLeft === 1) return { title, sub: "Toʻlov muddati ertaga tugaydi" };
+  const left = p.daysLeft ? `, ${p.daysLeft} kun qoldi` : "";
+  return { title, sub: day ? `Toʻlov muddati ${day} tugaydi${left}` : `Toʻlov muddati yaqinlashdi${left}` };
 }
 
 /** O'quvchi ilovasi "Bugun" sahifasi: bitta javob (GET /me/today) */
@@ -186,7 +212,6 @@ interface LessonRecord {
   note: string | null;
 }
 
-const MONTHS_LOC = ["Yanvarda", "Fevralda", "Martda", "Aprelda", "Mayda", "Iyunda", "Iyulda", "Avgustda", "Sentabrda", "Oktabrda", "Noyabrda", "Dekabrda"];
 const hhmm = (min: number) => `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}`;
 
 function statusText(r: LessonRecord): Pick<ChildLessonLine, "tone" | "text"> {
