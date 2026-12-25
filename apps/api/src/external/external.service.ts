@@ -151,7 +151,7 @@ export class ExternalService {
     return { ok: true };
   }
 
-  /** Korzinkaga: natijalar, esse baholari va varoq rasmlari 30 kun saqlanadi, ega tiklay oladi */
+  /** Korzinkaga: natijalar, esse baholari va varaq rasmlari 30 kun saqlanadi, ega tiklay oladi */
   async remove(actorId: string, id: string) {
     const t = await this.prisma.externalTest.findUnique({ where: { id }, select: { title: true, code: true } });
     if (!t) throw new NotFoundException("Test topilmadi");

@@ -66,7 +66,7 @@ export function EssaySettings({ d, onSaved }: { d: OfflineEssayTestDetail; onSav
         label="AI ham baholasin"
         hint={
           d.aiEnabled
-            ? "Varoqlarni yuklab «AIʼga yuborish»ni bosganingizda AI taxminiy baho beradi. Natijaga faqat siz qoʻygan ball yoziladi."
+            ? "Varaqlarni yuklab «AIʼga yuborish»ni bosganingizda AI taxminiy baho beradi. Natijaga faqat siz qoʻygan ball yoziladi."
             : "AI tekshiruvi serverda hozircha oʻchirilgan: yoqsangiz ham AI baholamaydi."
         }
       />
@@ -106,12 +106,12 @@ export function TestEssayCard({ testId, bare }: { testId: string; bare?: boolean
             <PenLine size={16} /> Esse
           </h2>
           <Link to={`${R.gradingTests}?test=${testId}`} className="btn-secondary btn-sm">
-            Varoqlar va baholash <ChevronRight size={14} />
+            Varaqlar va baholash <ChevronRight size={14} />
           </Link>
         </div>
       )}
       <p className="text-sm text-ink-2">
-        {d.rows.length} oʻquvchi · varoqli {count((r) => r.pages > 0)}
+        {d.rows.length} oʻquvchi · varaqli {count((r) => r.pages > 0)}
         {d.essayAi && ` · AI baholagan ${count((r) => r.status === "CHECKED")}`} · siz baholagan {count((r) => r.essayScore != null)}
       </p>
       <EssaySettings key={`${d.essayPrompt}-${d.essayAi}`} d={d} onSaved={refresh} />

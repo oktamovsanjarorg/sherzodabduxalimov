@@ -12,7 +12,7 @@ const STUCK_MS = 20 * 60_000;
 
 /**
  * Offline test essesini AI'ga yuborish: ustoz tanlovi («AI ham baholasin») va qo'lda yuborish.
- * AI faqat ustoz «AI'ga yuborish»ni bosganda ishlaydi (varoq yuklash yoki mavzu saqlash o'zi yubormaydi).
+ * AI faqat ustoz «AI'ga yuborish»ni bosganda ishlaydi (varaq yuklash yoki mavzu saqlash o'zi yubormaydi).
  * AI bahosi taxminiy: natijaga faqat ustoz bahosi yoziladi.
  */
 @Injectable()
@@ -42,7 +42,7 @@ export class OfflineEssayAiService implements OnModuleDestroy {
   }
 
   /**
-   * Qo'lda yuborish. resultIds bo'sh: varog'i bor, hali tekshirilmagan (yoki xato bergan) hammasi.
+   * Qo'lda yuborish. resultIds bo'sh: varag'i bor, hali tekshirilmagan (yoki xato bergan) hammasi.
    * Tanlanganlar berilsa, avval tekshirilgani ham qayta tekshiriladi.
    */
   async check(actorId: string, testId: string, resultIds: string[]) {

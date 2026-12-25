@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { debtMonths, offlinePayState } from "./offline-status";
+import { canRemind, debtMonths, ledgerBucket, offlinePayState, type OfflinePayState } from "./offline-status";
 
 const s = (p: Partial<Parameters<typeof offlinePayState>[0]> = {}) => ({ coveredUntil: null, startedOn: null, feeUzs: 500_000, ...p });
 
@@ -31,5 +31,23 @@ describe("offline to'lov holati", () => {
 
   it("qarz oylari", () => {
     expect([6, 31, 32, 62, 63].map(debtMonths)).toEqual([1, 1, 2, 2, 3]);
+  });
+
+  it("ro'yxat bo'limi: ochiq va'da alohida, buzilgani qarzdorlarda", () => {
+    const at = (state: OfflinePayState, broken?: boolean) => ({ state, promise: broken === undefined ? null : { date: "2026-12-24", broken } });
+    expect(ledgerBucket(at("DEBTOR"))).toBe("DEBTOR");
+    expect(ledgerBucket(at("DEBTOR", false))).toBe("PROMISED");
+    expect(ledgerBucket(at("DUE", false))).toBe("PROMISED");
+    expect(ledgerBucket(at("DUE", true))).toBe("DEBTOR");
+    expect([at("DUE"), at("NEW"), at("NO_START"), at("PAID"), at("FREE")].map(ledgerBucket)).toEqual(["WAITING", "WAITING", "NO_START", "PAID", "FREE"]);
+  });
+
+  it("eslatma: va'dasi ochiq va muhlat ichidagi o'quvchiga bormaydi", () => {
+    const open = { date: "2026-12-28", broken: false };
+    const late = { date: "2026-12-20", broken: true };
+    expect(canRemind({ state: "DEBTOR", promise: null })).toBe(true);
+    expect(canRemind({ state: "DEBTOR", promise: open })).toBe(false);
+    expect(canRemind({ state: "DEBTOR", promise: late })).toBe(true);
+    expect(canRemind({ state: "DUE", promise: late })).toBe(false);
   });
 });

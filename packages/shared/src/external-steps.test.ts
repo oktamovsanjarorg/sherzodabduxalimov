@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { aiCostLabel, sinovProgress } from "./external-steps";
+import { aiCostLabel, sinovDay, sinovProgress, sinovTodo } from "./external-steps";
 import type { ExternalTestDetail } from "./external-types";
+import { formatWhen } from "./format";
 
 const row = (o: Partial<ExternalTestDetail["rows"][number]> = {}) =>
   ({ id: "r", student: { id: "s", name: "A" }, outsider: false, essayScore: 10, ...o }) as ExternalTestDetail["rows"][number];
@@ -20,7 +21,10 @@ describe("sinovProgress", () => {
   it("begona va bogʻlangan ism topilmagan hisoblanmaydi", () => {
     const p = sinovProgress(test([row(), row({ student: null }), row({ student: null, outsider: true })]));
     expect(p.unlinked).toBe(1);
-    expect(p.steps[1]).toMatchObject({ state: "todo", hint: "1 ta ism topilmadi" });
+    expect(p.steps[1]).toMatchObject({ state: "todo", title: "1 ta ism topilmadi", hint: "Bogʻlansa, natija unga ham boradi" });
+    const two = sinovProgress(test([row({ student: null }), row({ student: null })]));
+    expect(two.steps[1]).toMatchObject({ title: "2 ta ism topilmadi", hint: "Bogʻlansa, natija ularga ham boradi" });
+    expect(sinovProgress(test([row()])).steps[1]).toMatchObject({ state: "done", title: "Ismlar", hint: "Hammasi bogʻlangan" });
     expect(p.current).toBe(2);
   });
   it("yozma ish baholanmaganlar soni; begona sanalmaydi", () => {
@@ -38,13 +42,33 @@ describe("sinovProgress", () => {
   it("yuborish: test qismi va umumiy natija alohida sanaladi", () => {
     const step = (o: Partial<ExternalTestDetail>) => sinovProgress(test([row()], o)).steps[3];
     const at = "2026-12-20";
-    expect(step({})).toMatchObject({ state: "todo", hint: "Hali yuborilmagan" });
+    expect(step({})).toMatchObject({ state: "todo", title: "Natijani yuborish", hint: "Hali yuborilmagan" });
     expect(step({ publishedAt: at })).toMatchObject({ state: "todo", hint: "Test yuborilgan, umumiy natija qoldi" });
     expect(step({ publishedAt: at, rasch: null }).state).toBe("done");
     expect(step({ publishedAt: at, essayPublishedAt: at }).state).toBe("done");
+    // Yuborilgan vaqti qadamning oʻzida koʻrinadi (Toshkent vaqti)
+    const sent = "2025-12-16T15:44:00.000Z";
+    expect(step({ publishedAt: sent, rasch: null })).toMatchObject({ title: "Natija yuborildi", hint: formatWhen(Date.parse(sent)) });
+    expect(step({ publishedAt: sent, essayPublishedAt: sent }).hint).toContain("Umumiy natija: ");
     // Keyin bog'langan o'quvchi yoki faqat ota-ona kutayotgan bo'lsa ham tugamagan
     expect(step({ publishedAt: at, essayPublishedAt: at, audience: { students: 3, parents: 1 } }).state).toBe("todo");
     expect(step({ publishedAt: at, essayPublishedAt: at, essayAudience: { students: 0, parents: 1 } }).state).toBe("todo");
+  });
+});
+
+describe("sinovTodo", () => {
+  const t = { participants: 24, matched: 23, outsiders: 0, publishedAt: "2026-12-23T10:00:00.000Z" };
+  it("faqat bajarilmagan ish chiqadi; begona sanalmaydi", () => {
+    expect(sinovTodo(t)).toEqual(["1 ta ism bogʻlanmagan"]);
+    expect(sinovTodo({ ...t, outsiders: 1 })).toEqual([]);
+    expect(sinovTodo({ ...t, publishedAt: null })).toEqual(["1 ta ism bogʻlanmagan", "Yuborilmagan"]);
+  });
+});
+
+describe("sinovDay", () => {
+  it("Toshkent kuni boʻyicha; sanasi yoʻq boʻlsa null", () => {
+    expect(sinovDay("2025-12-21T20:00:00.000Z")).toContain("22-dekabr");
+    expect(sinovDay(null)).toBeNull();
   });
 });
 

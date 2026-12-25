@@ -23,7 +23,7 @@ const toDraft = (r: EssayReviewView): GradeDraft => ({
   points: "",
 });
 
-/** Erkin esse va guruh essesi (ikkalasi ham Essay): varoq, AI taklifi, ustoz bahosi */
+/** Erkin esse va guruh essesi (ikkalasi ham Essay): varaq, AI taklifi, ustoz bahosi */
 export function useEssayItem(id: string, on: boolean): ItemState {
   const qc = useQueryClient();
   const q = useQuery({

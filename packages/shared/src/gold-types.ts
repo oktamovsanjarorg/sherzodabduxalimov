@@ -4,7 +4,7 @@ import { ESSAY_RUBRIC, ESSAY_SPECIAL, RUBRIC_STEPS, type EssaySpecialKey } from 
 
 /**
  * Esse AI'ni o'lchash uchun sinov to'plami (docs/ESSAY_AI_EVAL.md).
- * Har bir esse: varoq rasmlari, aynan ko'chirilgan matn (xatolari belgilangan) va kamida ikki ustozning
+ * Har bir esse: varaq rasmlari, aynan ko'chirilgan matn (xatolari belgilangan) va kamida ikki ustozning
  * bir-birini ko'rmasdan qo'ygan bahosi.
  */
 export const GOLD_TARGET = 50;

@@ -26,7 +26,7 @@ Qoidalar 2026-11-23 da kiritildi. O'sha kundagi buzilishlar (asosan `!` non-null
 pnpm exec eslint . --prune-suppressions
 ```
 
-Bo'lish navbati (katta va xavfli birinchi): `students.service.ts` → `StudentDetailPage.tsx` → `PaymentsPage.tsx` → `billing.service.ts` → `admin-content.service.ts` → `EssayPage.tsx`, `AttemptPage.tsx` → qolganlari. Avval test, keyin bo'lish; bitta PR <= 400 qator.
+Bo'lish navbati (katta va xavfli birinchi): `students.service.ts` → `StudentDetailPage.tsx` → `PaymentsPage.tsx` → `billing.service.ts` → `admin-content.service.ts` → `EssayPage.tsx` → qolganlari. Avval test, keyin bo'lish; bitta PR <= 400 qator.
 
 ## Bog'liqliklar
 

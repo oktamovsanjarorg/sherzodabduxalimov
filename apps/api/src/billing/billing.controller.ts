@@ -15,6 +15,7 @@ import type { FastifyReply } from "fastify";
 import { CurrentUser, Roles, type JwtUser, Perm } from "../auth/decorators";
 import { parse } from "../admin/zod";
 import { BillingService } from "./billing.service";
+import { StudentFinishService } from "./finish.service";
 import { OfflineBillingService } from "./offline.service";
 import { OfflineReminderService } from "./offline-reminder.service";
 
@@ -126,6 +127,7 @@ export class AdminOfflineBillingController {
   constructor(
     private readonly svc: OfflineBillingService,
     private readonly reminder: OfflineReminderService,
+    private readonly finisher: StudentFinishService,
   ) {}
 
   @Get() ledger(@Query("groupId") groupId = "", @Query("month") month?: string) {
@@ -152,6 +154,19 @@ export class AdminOfflineBillingController {
   /** O'quvchining o'z narxi: bepul (0), chegirma yoki guruhniki (null) */
   @Patch("students/:id/fee") studentFee(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() b: unknown) {
     return this.svc.setStudentFee(u.sub, id, parse(studentFeeInput, b).feeUzs);
+  }
+
+  /** O'qishni tugatganlar: guruhdan chiqqan, qaytarish mumkin */
+  @Get("finished") finished() {
+    return this.finisher.list();
+  }
+
+  @Post("students/:id/finish") @HttpCode(200) finish(@CurrentUser() u: JwtUser, @Param("id") id: string) {
+    return this.finisher.finish(u.sub, id);
+  }
+
+  @Post("students/:id/restore") @HttpCode(200) restore(@CurrentUser() u: JwtUser, @Param("id") id: string) {
+    return this.finisher.restore(u.sub, id);
   }
 
   @Post("remind") @HttpCode(200) remind(@CurrentUser() u: JwtUser, @Body() b: unknown) {

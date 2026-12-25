@@ -39,7 +39,7 @@ flowchart LR
 | Bosh sahifa: "Birinchi darsni ochish", 4 tugmadan 3 tasi bo'sh, `0 dars, 0 test` | "Bugun": bitta asosiy ish (esse yoki yangi natija), oxirgi dars, oxirgi natijalar |
 | Esse pastki menyuda yo'q, bosh sahifada 4-tugma                                  | "Esse" alohida tab; ro'yxatda har essening 12 bandi ko'rinadi                     |
 | Sinov natijasi Profil → Statistika ichida; davomat Profil → Davomatim            | "Natijalar" tabi: Testlar va Davomat; yangisi "Bugun"da ham chiqadi               |
-| "Darslar" tabi bo'sh                                                             | Tab faqat nashr qilingan dars bo'lsa chiqadi (`ilova-10`)                         |
+| "Mashq" tabi bo'sh                                                               | Tab faqat nashr qilingan dars bo'lsa chiqadi (`ilova-10`)                         |
 | O'sish ko'rinmaydi: har natija alohida sahifa                                    | Umumiy ball chizig'i va sertifikat chegarasi (46); eng zaif bo'lim va band        |
 
 ### Esse

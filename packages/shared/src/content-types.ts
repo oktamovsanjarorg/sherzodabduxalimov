@@ -9,6 +9,8 @@ export interface LessonSummary {
   isFree: boolean;
   locked: boolean; // obuna kerak
   completed: boolean;
+  /** Oxirgi marta ochilgan payti (ISO); hali ochilmagan bo'lsa null */
+  openedAt: string | null;
 }
 
 export interface TestSummary {
@@ -21,6 +23,8 @@ export interface TestSummary {
   timeLimitSec: number | null;
   bestPercent: number | null; // eng yaxshi natija, %
   inProgressAttemptId: string | null;
+  /** Savollarining kamida yarmi umumiy matnga (o'qish matni, g'azal) tayanadi */
+  withPassage: boolean;
   /** Nashr qilinmagan: faqat ustoz/yordamchiga ko'rinadi (sinab ko'rish uchun) */
   isDraft?: boolean;
 }

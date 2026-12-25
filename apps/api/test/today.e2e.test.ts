@@ -97,7 +97,11 @@ describe("R-03: o'quvchi «Bugun», esse bandlari, mavzular, ota-onaga dars gapi
     });
     t = await todayView();
     // AI taxmini «yangi natija» emas: asosiy ish — bugungi esse
-    expect(t.main).toEqual({ kind: "ESSAY_DONE", essayId: e.id, prompt: e.prompt });
+    expect(t.main).toEqual({ kind: "ESSAY_DONE", essayId: e.id, prompt: e.prompt, atTeacher: false });
+    // Ustozga yuborilgan esse: natija hali yo'q, ilova «Natijani ochish» demaydi
+    await prisma.essay.update({ where: { id: e.id }, data: { status: "SUBMITTED" } });
+    expect((await todayView()).main).toMatchObject({ kind: "ESSAY_DONE", essayId: e.id, atTeacher: true });
+    await prisma.essay.update({ where: { id: e.id }, data: { status: "AI_CHECKED" } });
     expect(t.results[0]).toMatchObject({ kind: "ESSAY", id: e.id, source: "AI", score: 17.5, max: 24, groupEssay: false });
     let row = (await get<MyEssaySummary[]>("/essays"))[0]!;
     expect(row).toMatchObject({ source: "AI", score: { total: 17.5, max: 24 } });

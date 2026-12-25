@@ -10,12 +10,14 @@ import {
   monthLabel,
   monthOfYmd,
   MONTH_RE,
+  paymentNotice,
   periodLabel,
   tashkentToday,
   type MyOfflineBilling,
   type OfflineLedger,
   type OfflineLedgerRow,
   type OfflinePayState,
+  type PaymentPromise,
 } from "@onatili/shared";
 import { NotifyService } from "../notify/notify.service";
 import { esc } from "../notify/telegram";
@@ -23,8 +25,12 @@ import { PrismaService } from "../prisma/prisma.service";
 import { TrashService } from "../trash/trash.service";
 import { dateCol, effective, pickPayment, referenceDate, ymdOf } from "./offline-period";
 import { payStateOf, receivedSum, studentFee } from "./offline-state";
+import { finishedSelect, isFinished } from "./finished";
+import { openPromises } from "./promises";
 
 const fullName = (u: { firstName: string; lastName: string | null }) => [u.firstName, u.lastName].filter(Boolean).join(" ");
+/** O'quvchining o'ziga ko'rinadigan to'lovlar tarixi: oxirgi shuncha davr */
+const MY_HISTORY = 12;
 /** Ro'yxat tartibi: ish talab qiladiganlar tepada */
 const STATE_ORDER: OfflinePayState[] = ["DEBTOR", "NO_START", "DUE", "NEW", "PAID", "FREE"];
 
@@ -38,6 +44,7 @@ const studentSelect = {
 
 const ledgerSelect = {
   ...studentSelect,
+  ...finishedSelect,
   offlinePayments: { orderBy: { month: "desc" as const }, take: 24, include: { markedBy: { select: { firstName: true, lastName: true } } } },
 };
 type LedgerStudent = Prisma.StudentProfileGetPayload<{ select: typeof ledgerSelect }>;
@@ -70,8 +77,13 @@ export class OfflineBillingService {
     });
     const ref = referenceDate(month);
     const lessons = await this.lessonRange(students.map((s) => s.id));
+    // Va'da bugungi qarzga tegishli: o'tgan oy hisobotida ko'rsatilmaydi
+    const promises = month === currentMonth() ? await openPromises(this.prisma, students, tashkentToday()) : new Map<string, PaymentPromise>();
+    const finished = new Set(students.filter(isFinished).map((s) => s.id));
     const rows = students
-      .map((s) => this.ledgerRow(s, month, ref, group.monthlyFeeUzs, lessons.get(s.id)))
+      .map((s) => this.ledgerRow(s, month, ref, group.monthlyFeeUzs, lessons.get(s.id), promises.get(s.id)))
+      // Tugatgan o'quvchi faqat to'lagan oyining hisobotida qoladi, qarzdor bo'lib chiqmaydi
+      .filter((r) => r.paid || !finished.has(r.studentId))
       // O'tgan oy hisobotida keyin boshlaganlar ko'rinmaydi
       .filter((r) => r.paid || month === currentMonth() || !r.startedOn || r.startedOn <= ref)
       // Qarzdorlar tepada, ichida eng uzoq muddati o'tgani birinchi
@@ -99,7 +111,14 @@ export class OfflineBillingService {
     };
   }
 
-  private ledgerRow(s: LedgerStudent, month: string, ref: string, groupFee: number | null, lesson?: { first: string; last: string }): OfflineLedgerRow {
+  private ledgerRow(
+    s: LedgerStudent,
+    month: string,
+    ref: string,
+    groupFee: number | null,
+    lesson?: { first: string; last: string },
+    promise?: PaymentPromise,
+  ): OfflineLedgerRow {
     const p = pickPayment(s.offlinePayments, month);
     const e = p && effective(p);
     const fee = s.feeUzs ?? groupFee;
@@ -134,6 +153,7 @@ export class OfflineBillingService {
       ownFeeUzs: s.feeUzs,
       firstLesson: lesson?.first ?? null,
       lastLesson: lesson?.last ?? null,
+      promise: st.state === "PAID" || st.state === "FREE" ? null : (promise ?? null),
     };
   }
 
@@ -272,7 +292,7 @@ export class OfflineBillingService {
     return { ok: true };
   }
 
-  /** O'quvchining o'zi uchun: oxirgi 3 oy */
+  /** O'quvchining o'zi uchun: to'lov muddati, to'langan davrlar va oxirgi 3 oy */
   async mine(userId: string): Promise<MyOfflineBilling | null> {
     const s = await this.prisma.studentProfile.findUnique({
       where: { userId },
@@ -290,14 +310,22 @@ export class OfflineBillingService {
     });
     const paid = await this.prisma.offlinePayment.findMany({ where: { studentId: s.id }, orderBy: { month: "desc" }, take: 24 });
     const shown = months.filter((m) => m >= firstMonth || paid.some((p) => p.month === m));
+    const today = tashkentToday();
+    const fee = studentFee(s.feeUzs, s.group.monthlyFeeUzs, await defaultMonthlyFee(this.prisma));
+    const st = payStateOf({ startedOn: s.startedOn, feeUzs: s.feeUzs, offlinePayments: paid }, fee, today);
     return {
       groupName: s.group.name,
-      monthlyFeeUzs: studentFee(s.feeUzs, s.group.monthlyFeeUzs, await defaultMonthlyFee(this.prisma)),
+      monthlyFeeUzs: fee,
       months: shown.map((m) => {
         const p = pickPayment(paid, m);
         return { month: m, paid: !!p, amountUzs: p?.amountUzs ?? null };
       }),
       pending: null,
+      payment: { state: st.state, feeUzs: fee, coveredUntil: st.coveredUntil, ...paymentNotice(st, today) },
+      history: paid
+        .map((p) => ({ ...effective(p), amountUzs: p.amountUzs }))
+        .sort((a, b) => b.end.localeCompare(a.end))
+        .slice(0, MY_HISTORY),
     };
   }
 }

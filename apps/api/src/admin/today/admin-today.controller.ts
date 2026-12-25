@@ -1,8 +1,9 @@
 import { Controller, Get } from "@nestjs/common";
-import { tashkentToday, type AdminToday, type GradingQueue } from "@onatili/shared";
+import { canRemind, tashkentToday, type AdminToday, type GradingQueue } from "@onatili/shared";
 import { CurrentUser, Perm, Roles, type JwtUser, can } from "../../auth/decorators";
 import { defaultMonthlyFee } from "../../billing/fee";
 import { payStateOf, payStateSelect, studentFee } from "../../billing/offline-state";
+import { openPromises } from "../../billing/promises";
 import { PrismaService } from "../../prisma/prisma.service";
 import { attendanceTodo } from "../attendance-todo";
 import { gradingQueue, gradingWaiting } from "./grading-queue";
@@ -49,18 +50,19 @@ export class AdminTodayController {
     return gradingQueue(this.prisma);
   }
 
-  /** Qarzdorlar: To'lovlar va Tahlil sahifalari bilan bir xil qoida (payStateOf, faol guruh, bloklanmagan o'quvchi) */
+  /** Kechikkan to'lovlar: To'lovlar sahifasidagi «Qarzdor» bilan bir xil. Va'da bergan o'quvchi va'da kunigacha sanalmaydi */
   private async overduePayments() {
     const [students, defaultFee] = await Promise.all([
       this.prisma.studentProfile.findMany({
         where: { group: { isActive: true }, user: { role: "STUDENT", isBlocked: false } },
-        select: { ...payStateSelect, group: { select: { monthlyFeeUzs: true } } },
+        select: { id: true, ...payStateSelect, group: { select: { monthlyFeeUzs: true } } },
       }),
       defaultMonthlyFee(this.prisma),
     ]);
+    const promises = await openPromises(this.prisma, students, tashkentToday());
     const days = students
-      .map((s) => payStateOf(s, studentFee(s.feeUzs, s.group?.monthlyFeeUzs, defaultFee)))
-      .flatMap((p) => (p.state === "DEBTOR" ? [p.days] : []));
+      .map((s) => ({ ...payStateOf(s, studentFee(s.feeUzs, s.group?.monthlyFeeUzs, defaultFee)), promise: promises.get(s.id) ?? null }))
+      .flatMap((p) => (canRemind(p) ? [p.days] : []));
     return { count: days.length, maxDays: Math.max(0, ...days) };
   }
 

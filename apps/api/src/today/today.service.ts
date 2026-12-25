@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { ESSAY_MAX_SCORE, paymentNotice, tashkentToday, type MyToday, type TodayMain, type TodayPayment, type TodayResult } from "@onatili/shared";
+import { listedLessons, listedTests } from "../content/visible";
 import { defaultMonthlyFee } from "../billing/fee";
 import { ymdOf } from "../billing/offline-period";
 import { payStateOf, payStateSelect, studentFee } from "../billing/offline-state";
@@ -43,8 +44,9 @@ export class TodayService {
       sp ? this.testResults(sp.id) : [],
       this.lastLesson(sp?.attendance[0]),
       sp?.group?.isActive ? this.payment(sp, sp.group.monthlyFeeUzs, date) : null,
-      this.prisma.lesson.count({ where: { isPublished: true, topic: { course: { isPublished: true } } } }),
-      this.prisma.test.count({ where: { isPublished: true } }),
+      this.prisma.lesson.count({ where: listedLessons }),
+      // Yashirin kursdagi yoki savolsiz test sanalmaydi: "Mashq" boʻsh ochilmasin
+      this.prisma.test.count({ where: listedTests }),
     ]);
     const dayStart = new Date(`${date}T00:00:00+05:00`);
     // O'zi bugun yuborganlari (qoralama va ustoz kiritgani emas)
@@ -76,7 +78,7 @@ export class TodayService {
     const fresh = results.find((r) => r.date >= since && (r.kind === "TEST" || r.source === "TEACHER"));
     if (fresh) return { kind: "NEW_RESULT", result: fresh };
     const last = sentToday[0];
-    return last ? { kind: "ESSAY_DONE", essayId: last.id, prompt: last.prompt } : { kind: "WRITE_ESSAY" };
+    return last ? { kind: "ESSAY_DONE", essayId: last.id, prompt: last.prompt, atTeacher: last.status === "SUBMITTED" } : { kind: "WRITE_ESSAY" };
   }
 
   private ownEssays(userId: string) {
