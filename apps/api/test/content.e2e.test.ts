@@ -1,6 +1,7 @@
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { PrismaClient } from "@onatili/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { listedTests } from "../src/content/visible";
 import { createApp, login } from "./helpers";
 
 const prisma = new PrismaClient();
@@ -10,9 +11,10 @@ const TG_B = 900000102;
 
 async function cleanup() {
   await prisma.user.deleteMany({ where: { telegramId: { in: [BigInt(TG_A), BigInt(TG_B)] } } });
-  await prisma.course.deleteMany({ where: { id: `${P}-course` } });
+  await prisma.course.deleteMany({ where: { id: { startsWith: P } } });
   await prisma.question.deleteMany({ where: { id: { startsWith: P } } });
   await prisma.test.deleteMany({ where: { id: { startsWith: P } } });
+  await prisma.passage.deleteMany({ where: { id: { startsWith: P } } });
   await prisma.plan.deleteMany({ where: { id: `${P}-plan` } });
 }
 
@@ -132,6 +134,51 @@ describe("Kontent va testlar (e2e)", () => {
     const stats = (await inject({ method: "GET", url: "/api/me/stats", headers: A.headers })).json();
     expect(stats.lessonsCompleted).toBe(1);
     expect(stats.lastLesson.id).toBe(`${P}-free`);
+  });
+
+  it("ochilgan dars «Mashq» tepasida davom etishi uchun belgilanadi, ochilmagani yo'q", async () => {
+    const courses = (await inject({ method: "GET", url: "/api/courses", headers: A.headers })).json();
+    const [free, paid] = courses.find((c: { id: string }) => c.id === `${P}-course`).topics[0].lessons;
+    expect(Date.now() - Date.parse(free.openedAt)).toBeLessThan(60_000);
+    expect(paid.openedAt).toBeNull();
+  });
+
+  it("matnga tayangan test belgilanadi; yashirin, savolsiz va yashirin kursdagi test hech qayerda chiqmaydi", async () => {
+    const test = (id: string, topicId: string, over: { isPublished?: boolean; type?: "MOCK"; questions?: string[] } = {}) =>
+      prisma.test.create({
+        data: {
+          id: `${P}-${id}`,
+          type: over.type ?? "TOPIC",
+          title: id,
+          topicId,
+          isFree: true,
+          isPublished: over.isPublished ?? true,
+          questions: { create: (over.questions ?? [`${P}-q1`]).map((questionId, order) => ({ questionId, order })) },
+        },
+      });
+    await prisma.passage.create({ data: { id: `${P}-passage`, title: "Gʻazal", body: "Matn", questions: { create: { id: `${P}-q3`, text: "3-savol" } } } });
+    await prisma.course.create({ data: { id: `${P}-hidden`, title: "Yashirin", topics: { create: { id: `${P}-hidden-topic`, title: "Yashirin mavzu" } } } });
+    await test("matn", `${P}-topic`, { questions: [`${P}-q1`, `${P}-q3`] });
+    await test("bosh", `${P}-topic`, { questions: [] });
+    await test("yashirin", `${P}-topic`, { isPublished: false });
+    await test("yashirin-kurs", `${P}-hidden-topic`);
+    await test("yashirin-mock", `${P}-topic`, { type: "MOCK", isPublished: false });
+    await test("bosh-mock", `${P}-topic`, { type: "MOCK", questions: [] });
+
+    const courses = (await inject({ method: "GET", url: "/api/courses", headers: A.headers })).json();
+    expect(courses.map((c: { id: string }) => c.id)).not.toContain(`${P}-hidden`);
+    const topic = courses.find((c: { id: string }) => c.id === `${P}-course`).topics[0];
+    expect(topic.tests.map((t: { id: string; withPassage: boolean }) => [t.id, t.withPassage])).toEqual([
+      [`${P}-test`, false],
+      [`${P}-matn`, true],
+    ]);
+    const mocks = (await inject({ method: "GET", url: "/api/mocks", headers: A.headers })).json();
+    expect(mocks.map((m: { id: string }) => m.id).filter((id: string) => id.startsWith(P))).toEqual([`${P}-paidtest`]);
+    // "Mashq" tabi shu shart bilan chiqadi (GET /me/today, hasLessons)
+    const listed = await prisma.test.findMany({ where: { AND: [listedTests, { id: { startsWith: P } }] }, orderBy: { id: "asc" }, select: { id: true } });
+    expect(listed.map((t) => t.id)).toEqual([`${P}-matn`, `${P}-paidtest`, `${P}-test`]);
+    for (const id of ["yashirin", "yashirin-kurs", "yashirin-mock"])
+      expect((await inject({ method: "POST", url: `/api/tests/${P}-${id}/attempts`, headers: A.headers })).statusCode).toBe(404);
   });
 
   it("test oqimi: javoblar sizib chiqmaydi, baholash to'g'ri, davom ettirish ishlaydi", async () => {

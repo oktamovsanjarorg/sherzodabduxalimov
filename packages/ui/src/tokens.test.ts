@@ -19,6 +19,8 @@ const PAIRS: Pair[] = [
   ["brand-ink", "soft", TEXT, "ikkinchi tugma, yashil belgi"],
   [WHITE, "brand", TEXT, "asosiy tugma"],
   [WHITE, "deep", TEXT, "hero blok"],
+  ["ink", "mine", TEXT, "oʻz xabari"],
+  ["ink2", "mine", TEXT, "oʻz xabari vaqti"],
   ["on-deep", "deep", TEXT, "hero ichidagi ikkinchi matn"],
   ["pen", "paper", TEXT, "xato yozuvi"],
   ["pen", "pen-soft", TEXT, "qizil belgi"],

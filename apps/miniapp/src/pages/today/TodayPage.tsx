@@ -1,12 +1,11 @@
-import { formatSum, type MyToday } from "@onatili/shared";
-import { Card, ErrorState, Note, Page, PageHead, Skeleton } from "@onatili/ui";
+import type { MyToday } from "@onatili/shared";
+import { Card, ErrorState, Page, PageHead, Skeleton } from "@onatili/ui";
 import { useQuery } from "@tanstack/react-query";
-import { AppLink } from "../../components/AppLink";
 import { api } from "../../lib/api";
-import { dayMonth } from "../../lib/dates";
 import { useMeSync } from "../../lib/useMeSync";
 import { useAuth } from "../../store/auth";
 import { LessonCard } from "./LessonCard";
+import { PaymentNote } from "./PaymentNote";
 import { ResultsCard } from "./ResultsCard";
 import { TodayHero } from "./TodayHero";
 import { TrialSteps } from "./TrialSteps";
@@ -17,25 +16,8 @@ function restResults(t: MyToday) {
   return t.results.filter((r) => !(main && r.kind === main.kind && r.id === main.id));
 }
 
-/** Toʻlov: faqat muddat yaqinlashsa (3 kun) yoki oʻtgan boʻlsa. Kechikkani qizil */
-function PaymentNote({ payment }: { payment: NonNullable<MyToday["payment"]> }) {
-  if (payment.level === "none") return null;
-  const sum = payment.feeUzs ? `: ${formatSum(payment.feeUzs)} soʻm` : "";
-  const text =
-    payment.level === "soon" && payment.coveredUntil
-      ? `Toʻlov ${dayMonth(payment.coveredUntil)}gacha${sum}.`
-      : payment.level === "overdue" && payment.overdueDays
-        ? `Toʻlov ${payment.overdueDays} kun kechikdi${sum}.`
-        : `Toʻlov muddati keldi${sum}.`;
-  return (
-    <Note tone={payment.level === "overdue" ? "bad" : "warn"} data-testid="today-payment" data-level={payment.level}>
-      {text} <AppLink to="/subscribe">Qanday toʻlash</AppLink>
-    </Note>
-  );
-}
-
 /**
- * Oʻquvchi bosh sahifasi (maket ilova-02): bitta asosiy ish, oxirgi dars, oxirgi natijalar, toʻlov muddati.
+ * Oʻquvchi bosh sahifasi (maket ilova-02): toʻlov eslatmasi (boʻlsa), bitta asosiy ish, oxirgi dars, oxirgi natijalar.
  * Hammasi bitta javobdan (GET /me/today); oxirgi koʻrilgan holat keshdan darhol chiqadi.
  */
 export function TodayPage() {
@@ -61,15 +43,14 @@ export function TodayPage() {
       {t && (
         <div className="grid items-start gap-3 lg:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-3">
+            {t.payment && <PaymentNote payment={t.payment} />}
             <TodayHero today={t} user={user} />
-            {limited && <TrialSteps user={user} />}
+            {limited && <TrialSteps user={user} inGroup={!!t.group} />}
           </div>
           <div className="flex min-w-0 flex-col gap-3">
             {t.lastLesson && <LessonCard lesson={t.lastLesson} today={t.date} />}
             {(results.length > 0 || t.group) && <ResultsCard results={results} today={t.date} />}
           </div>
-          {/* Maketdagidek oxirida; kompyuterda chap ustun ostida */}
-          {t.payment && <PaymentNote payment={t.payment} />}
         </div>
       )}
     </Page>
