@@ -11,9 +11,10 @@ export const R = {
   attendance: "/natijalar/davomat",
   /** Qogʻoz sinov natijasi */
   test: (id: string) => `/sinov/${id}`,
-  /** "Mashq" tabi: Darslar; boʻlimlar roʻyxati pages/practice/PracticePage.tsx da */
+  /** "Mashq" tabi: Darslar; boʻlimlar roʻyxati pages/practice/sections.ts da */
   practice: "/mashq",
   practiceTests: "/mashq/testlar",
+  practiceGames: "/mashq/oyinlar",
   lesson: (id: string) => `/lesson/${id}`,
   profile: "/profil",
 } as const;
