@@ -11,24 +11,6 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
-    id: "2026-12-25-taklif-qr",
-    title: "Oʻquvchini QR kod yoki havola bilan taklif qilasiz",
-    items: [
-      "<b>Oʻquvchi qoʻshilgach</b> uning shaxsiy havolasi va QR kodi chiqadi: telefon kamerasi bilan ochadi yoki «Yuborish»ni bosasiz. Keyin ham oʻquvchi sahifasida turadi.",
-      "<b>Guruhga taklif</b>: «Oʻquvchilar» sahifasida «⋯» ichida (kompyuterda tepada). Butun guruhga bitta havola va QR. Istalgan payt almashtirasiz yoki oʻchirasiz, eskisi ishlamay qoladi.",
-      "Telefoni roʻyxatingizda bor oʻquvchi guruhga <b>oʻzi qoʻshiladi</b>, tasdiqlash shart emas. Raqami yoʻq boʻlsa, «Koʻrib chiqish»da qaysi guruh havolasidan kelgani yozilgan holda sizni kutadi.",
-    ],
-  },
-  {
-    id: "2026-12-25-oquvchilar",
-    title: "Oʻquvchilar boʻlimi yangilandi",
-    items: [
-      "<b>Oʻquvchilar</b>: guruhni yonga surib izlash shart emas. Telefonda «Barcha oʻquvchilar» qatorini bosing va kimlar koʻrinishini tanlang, kompyuterda bu roʻyxat doim chapda turadi. Qidiruv oʻquvchini ham, ota-onani ham topadi.",
-      "Yangi kirganlar va ota-ona soʻrovlari alohida <b>Koʻrib chiqish</b> sahifasida: «Oʻquvchilar» tepasidagi «yangi» yoki «ota-ona» katagini bosing. Arxiv, bloklash va oʻchirish «⋯» ichida.",
-      "<b>Online</b> va <b>Guruhsiz</b> endi ikki xil: online oʻquvchi obunaga pul toʻlagan, guruhsiz esa hali guruhga ham qoʻyilmagan, obunasi ham yoʻq. Buni tizim oʻzi aniqlaydi. Eʼlon yuborishda ham alohida tanlanadi.",
-    ],
-  },
-  {
     id: "2026-12-21-sinov-ikki-qism",
     title: "Sinov: test natijasini yozma ishni kutmasdan yuborasiz",
     items: [
@@ -296,6 +278,25 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       "<b>Xabarlar</b> boʻlimida endi har bir ota-ona va oʻquvchi bilan botning butun yozishmasi koʻrinadi: bot yuborgan davomat, natija, eʼlonlar (🤖 belgisi bilan), odam bosgan /start, raqam ulashish va hokazo.",
       "<b>Yangi xabar</b> tugmasi: istalgan ota-ona yoki oʻquvchini (ism, telefon yoki farzand ismi boʻyicha) topib, botdan yozing.",
       "Ota-onalar ilovasida endi eʼlon qilinmagan test ham «Tekshirilmoqda» boʻlib, AI tekshirgan esselar esa «AI taxmini · ustoz hali koʻrmagan» yorligʻi bilan koʻrinadi. Test natijalari siz <b>Offline testlar</b>da «Xabar yuborish»ni bosgandan keyin ochiladi.",
+    ],
+  },
+  {
+    id: "2026-12-09-parent-chat",
+    title: "Ota-onalar xabari endi yoʻqolmaydi + yangi ota-ona paneli",
+    items: [
+      "Ota-ona (yoki oʻquvchi) botga nima yozsa — matn, rasm, ovozli xabar, fayl — sizga shu botda karta boʻlib keladi. Javob berish: kartani bosib ushlab, <b>«Ответить / Reply»</b> qilib yozing (ovozli javob ham boʻladi). Javob ota-onaga bot orqali boradi.",
+      "Hamma yozishmalar admin panelda: <b>Xabarlar</b> boʻlimi. Javob kutayotganlar tepada va «Bugun» sahifasida koʻrinadi; javob shart boʻlmasa — «Javob shart emas».",
+      "Ota-onalar ilovasi yangilandi: farzandining 30 kunlik davomati, dars bahosi, offline test natijalari, siz baholagan esselar (izohingiz bilan) va toʻlov holati. Ilovaning oʻzidan ham sizga yozishi mumkin.",
+      "Eslatma: bu yangilanishdan oldin botga yozilgan xabarlar saqlanmagan — ularni tiklab boʻlmaydi.",
+    ],
+  },
+  {
+    id: "2026-12-07-offline-essay-voice",
+    title: "Offline esselarga ovozli izoh",
+    items: [
+      "Offline test essesini baholaganda endi ovozli izoh ham yozish mumkin: <b>Offline testlar → Esselar</b>, esse oynasida «Ovoz yozish» yoki «Fayl yuklash».",
+      "Natija hali eʼlon qilinmagan boʻlsa ovoz oʻquvchiga bormaydi. «Xabar yuborish» bosilganda Telegramʼda ovozli xabar boʻlib boradi va ilovadagi natija sahifasida ham eshitiladi.",
+      "Baholangan essega keyin ham bahoni oʻzgartirmasdan faqat ovoz yuborsa boʻladi.",
     ],
   },
 ];

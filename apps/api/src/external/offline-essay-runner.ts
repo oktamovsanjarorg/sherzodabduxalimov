@@ -55,7 +55,7 @@ export function teacherReviewView(e: {
  */
 export async function gradeOfflineEssayJob(prisma: PrismaClient, id: string, deps: { grade: GradeFn; read?: ReadFn; locate?: LocateFn }) {
   const e = await prisma.externalEssay.findUnique({ where: { id } });
-  if (!e || e.status !== "CHECKING" || !e.prompt) return null; // o'chirilgan, varoq o'zgargan yoki allaqachon tekshirilgan
+  if (!e || e.status !== "CHECKING" || !e.prompt) return null; // o'chirilgan, varaq o'zgargan yoki allaqachon tekshirilgan
   const done = await assessEssay(
     { prompt: e.prompt, text: e.text, imageUrls: e.imageUrls },
     { ...deps, onRead: (text) => prisma.externalEssay.updateMany({ where: { id, status: "CHECKING" }, data: { text } }) },
@@ -64,7 +64,7 @@ export async function gradeOfflineEssayJob(prisma: PrismaClient, id: string, dep
     await prisma.externalEssay.updateMany({ where: { id, status: "CHECKING" }, data: { status: "FAILED", error: NO_ESSAY_ERROR } });
     return null;
   }
-  // Holat CHECKING bo'lsagina yoziladi: shu orada varoq o'zgargan bo'lsa (DRAFT), eski natija yozilmaydi
+  // Holat CHECKING bo'lsagina yoziladi: shu orada varaq o'zgargan bo'lsa (DRAFT), eski natija yozilmaydi
   const { count } = await prisma.externalEssay.updateMany({
     where: { id, status: "CHECKING" },
     data: { status: "CHECKED", error: null, aiError: null, ai: done.result as unknown as Prisma.InputJsonValue },

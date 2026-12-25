@@ -2,7 +2,7 @@ import { PrismaClient } from "@onatili/db";
 import { signInitData } from "@onatili/shared/server";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { E2E_OWNER } from "../playwright.config";
-import { shot } from "./app";
+import { overflowX, shot } from "./app";
 import { newTgId } from "./telegram";
 
 // R-11: sinov. 4 qadam, ismlarni birma-bir bog'lash (1/2/3 tugmalari), «ro'yxatda yo'q (begona)», e'lon tugmasi (390 va 1440).
@@ -12,6 +12,7 @@ const API = "http://127.0.0.1:4100/api";
 const ADMIN = "http://127.0.0.1:5181/admin";
 const prisma = new PrismaClient();
 const CODE = "E2ESINOV";
+const LIST_CODE = "E2ESINOVLIST";
 const TAG = "E2Esinov";
 let testId = "";
 
@@ -41,7 +42,7 @@ async function student(firstName: string, lastName: string, telegram = false) {
 }
 
 async function cleanup() {
-  await prisma.externalTest.deleteMany({ where: { code: CODE } });
+  await prisma.externalTest.deleteMany({ where: { code: { in: [CODE, LIST_CODE] } } });
   await prisma.user.deleteMany({ where: { student: { note: TAG } } });
   // «Yangi o'quvchi qilib qo'shish» yaratgan (guruhsiz, izohsiz) yozuv
   await prisma.user.deleteMany({ where: { firstName: "Botir", lastName: "Zokirov", telegramId: null } });
@@ -115,7 +116,10 @@ test("1440: 4 qadam, ismlarni 1/2/3 tugmalari bilan bog'lash, begona, test qismi
   await page.getByRole("switch").click();
   await shot(page, "sinov", "page-1440");
 
-  await page.getByRole("button", { name: "Ismlarni bogʻlash" }).click();
+  // Topilmagan ismlar soni bitta joyda: 2-qadamda, «Bogʻlash» tugmasi yonida
+  await expect(page.getByText("ta ism topilmadi")).toHaveCount(1);
+  await expect(page.getByText(/ta ism (platformadan topilmadi|bogʻlanmagan)/)).toHaveCount(0);
+  await steps.getByRole("button", { name: "Bogʻlash" }).click();
   await expect(page.getByTestId("sheet-name")).toHaveText("Qodirov Islombek");
   await expect(page.getByRole("button", { name: /^Islombek Qodirov Guruhsiz/ })).toBeVisible();
   await shot(page, "sinov", "link-1440");
@@ -161,7 +165,10 @@ test("1440: 4 qadam, ismlarni 1/2/3 tugmalari bilan bog'lash, begona, test qismi
   await shot(page, "sinov", "publish-1440");
   // Keyin umumiy natija
   await page.getByRole("button", { name: "Umumiy natijani yuborish" }).click();
-  await expect(essayPart).toContainText("Yuborilgan:", { timeout: 15_000 });
+  // Hammaga yuborildi: karta yoʻqoladi, vaqti 4-qadamda qoladi
+  await expect(steps).toContainText("Natija yuborildi", { timeout: 15_000 });
+  await expect(steps).toContainText("Umumiy natija: Bugun");
+  await expect(essayPart).toHaveCount(0);
   expect((await state()).essayPublishedAt).not.toBeNull();
 });
 
@@ -177,7 +184,7 @@ test("390: qadamlar va bog'lash telefonda sig'adi, tugmalar 40 px dan kichik ema
   await expect(page.getByRole("list", { name: "Sinov qadamlari" })).toBeVisible({ timeout: 30_000 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
   await shot(page, "sinov", "page-390");
-  await page.getByRole("button", { name: "Ismlarni bogʻlash" }).first().click();
+  await page.getByRole("list", { name: "Sinov qadamlari" }).getByRole("button", { name: "Bogʻlash" }).click();
   await expect(page.getByTestId("sheet-name")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
   const small = await page
@@ -187,3 +194,60 @@ test("390: qadamlar va bog'lash telefonda sig'adi, tugmalar 40 px dan kichik ema
   expect(small).toBe(0);
   await shot(page, "sinov", "link-390");
 });
+
+// Panel 3 va 4: roʻyxat qatori va bitta sinov (yozma ishsiz, hammaga yuborilgan) tasdiqlangan koʻrinishda
+for (const width of [320, 390, 1440]) {
+  test(`${width}: roʻyxatda sana, oʻquvchi soni va bajarilmagan ish; sinov sahifasi sigʻadi`, async ({ browser }) => {
+    const title = `Roʻyxat sinovi ${width}`;
+    const t = await prisma.externalTest.create({
+      data: { source: "CSV", code: LIST_CODE, title, questionCount: 45, takenAt: new Date("2025-12-15"), publishedAt: new Date("2025-12-16T15:44:00Z") },
+    });
+    await prisma.externalResult.createMany({ data: [{ ...row(t.id, "Topilmagan Ism", null, 12), grade: null }] });
+    const page = await newPage(browser, width, width === 320 ? 640 : 900);
+    await signIn(page);
+    await page.goto(`${ADMIN}/sinovlar`);
+    const item = page.getByRole("link", { name: title });
+    await expect(item).toContainText("15-dekabr, 2025, 1 oʻquvchi, oʻrtacha 66,7%", { timeout: 30_000 });
+    await expect(item).toContainText("1 ta ism bogʻlanmagan");
+    await expect(item).not.toContainText("Yuborilmagan");
+    await expect(page.locator("main")).not.toContainText(/CSV|matrix|import|kod /i);
+    // Qidiruv: nom, eski va yangi koʻrinishdagi sana
+    const search = page.getByRole("searchbox");
+    for (const q of [title, "15.12.2025", "15-dekabr"]) {
+      await search.fill(q);
+      await expect(item).toBeVisible();
+    }
+    await page.getByRole("button", { name: "Tozalash" }).click();
+    await expect(search).toHaveValue("");
+    expect(await overflowX(page)).toBe(0);
+    await shot(page, "sinov", `list-${width}`);
+    await page.getByRole("button", { name: "Sinov natijasini yuklash" }).click();
+    await expect(page.getByRole("dialog", { name: "Sinov natijasini yuklash" })).toBeVisible();
+    await page.getByRole("button", { name: "Bekor qilish" }).click();
+
+    await item.click();
+    const steps = page.getByRole("list", { name: "Sinov qadamlari" });
+    await expect(steps).toContainText("1 ta ism topilmadi");
+    await expect(steps).toContainText("Natija yuborildi");
+    await expect(page.getByRole("region", { name: "Natijani yuborish" })).toHaveCount(0);
+    expect(await overflowX(page)).toBe(0);
+    // Telefonda qadamlar qatorma-qator, kompyuterda yonma-yon
+    const tops = await steps.getByRole("listitem").evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
+    expect(tops).toBe(width === 1440 ? 1 : 4);
+    // «Sertifikatsiz» chiziq ustiga chiqmaydi
+    const gap = await page
+      .getByText("Sertifikatsiz", { exact: true })
+      .evaluate((e) => (e.nextElementSibling?.getBoundingClientRect().left ?? 0) - e.getBoundingClientRect().left - e.scrollWidth);
+    expect(gap).toBeGreaterThan(4);
+    // Oʻchirish avval soʻraydi, «Yoʻq» hech narsani oʻzgartirmaydi
+    await page.getByRole("button", { name: "Oʻchirish" }).click();
+    await expect(page.getByText("30 kun ichida tiklash mumkin")).toBeVisible();
+    expect(await overflowX(page)).toBe(0);
+    await shot(page, "sinov", `delete-${width}`);
+    await page.getByRole("button", { name: "Yoʻq", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Oʻchirish" })).toBeVisible();
+    expect(await prisma.externalTest.count({ where: { id: t.id } })).toBe(1);
+    await prisma.externalTest.delete({ where: { id: t.id } });
+    await page.context().close();
+  });
+}

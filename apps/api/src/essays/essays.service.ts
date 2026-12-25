@@ -227,7 +227,7 @@ export class EssaysService implements OnModuleDestroy {
       if (!d.text) await this.assertFewDrafts(userId);
       if (policy.trial) await this.useEssayTrial(userId);
       if (!d.text) {
-        // Qo'lyozma: avval varoq rasmlari yuklanadi, keyin "finish"
+        // Qo'lyozma: avval varaq rasmlari yuklanadi, keyin "finish"
         const e = await this.prisma.essay.create({ data: { userId, mode: "AI", prompt: d.prompt, status: "DRAFT" } });
         return this.detail(userId, e.id);
       }
@@ -250,7 +250,7 @@ export class EssaysService implements OnModuleDestroy {
     if (!ext) throw new BadRequestException("Faqat rasm (JPG, PNG, WEBP) qabul qilinadi");
     const e = await this.own(userId, id);
     if (e.status !== "DRAFT" || (e.mode === "AI" && e.text)) throw new ConflictException("Bu essega rasm qoʻshib boʻlmaydi");
-    if (e.imageUrls.length >= MAX_ESSAY_PAGES) throw new ConflictException(`Koʻpi bilan ${MAX_ESSAY_PAGES} ta varoq`);
+    if (e.imageUrls.length >= MAX_ESSAY_PAGES) throw new ConflictException(`Koʻpi bilan ${MAX_ESSAY_PAGES} ta varaq`);
     const rel = `essays/${id}/${Date.now()}.${ext}`;
     await mkdir(dirname(this.abs(rel)), { recursive: true });
     await writeFile(this.abs(rel), body);
@@ -264,7 +264,7 @@ export class EssaysService implements OnModuleDestroy {
     const e = await this.own(userId, id);
     if (e.status !== "DRAFT") throw new ConflictException("Yuborilgan essedan rasm oʻchirib boʻlmaydi");
     const rel = e.imageUrls[n];
-    if (!rel) throw new NotFoundException("Varoq topilmadi");
+    if (!rel) throw new NotFoundException("Varaq topilmadi");
     // Shartli yangilash: shu orada boshqa rasm qo'shilgan bo'lsa, u yo'qolib ketmasin
     const { count } = await this.prisma.essay.updateMany({
       where: { id, status: "DRAFT", imageUrls: { equals: e.imageUrls } },
@@ -279,7 +279,7 @@ export class EssaysService implements OnModuleDestroy {
   async finish(userId: string, id: string): Promise<MyEssayDetail> {
     const e = await this.own(userId, id);
     if (e.status !== "DRAFT") throw new ConflictException("Esse allaqachon yuborilgan");
-    if (!e.imageUrls.length) throw new BadRequestException("Kamida bitta varoq rasmini yuklang");
+    if (!e.imageUrls.length) throw new BadRequestException("Kamida bitta varaq rasmini yuklang");
     if (e.mode === "AI") {
       if (!this.aiPhotoEnabled) throw new ConflictException("AI hozircha qoʻlyozmani oʻqiy olmaydi");
       await this.assertAiLimit(userId, (await this.aiPolicy(userId)).limit);
@@ -382,7 +382,7 @@ export class EssaysService implements OnModuleDestroy {
     };
   }
 
-  /** Varoq rasmi: egasi yoki xodim */
+  /** Varaq rasmi: egasi yoki xodim */
   async page(user: { sub: string; role: RoleName }, id: string, n: number, full = false): Promise<{ mime: string; data: Buffer }> {
     const staff = STAFF_ROLES.includes(user.role);
     // O'quvchi: faqat o'ziga ko'rinadigan esse (ustoz kiritgani — baholangandan keyin)
@@ -391,7 +391,7 @@ export class EssaysService implements OnModuleDestroy {
     if (e.userId !== user.sub && !staff) throw new ForbiddenException("Ruxsat yoʻq");
     const rel = e.imageUrls[n];
     const p = rel ? await readPage(this.abs(rel), full) : null;
-    if (!p) throw new NotFoundException("Varoq topilmadi");
+    if (!p) throw new NotFoundException("Varaq topilmadi");
     return { mime: p.webp ? MIME.webp : MIME[sniffImage(p.data) ?? "jpg"], data: p.data };
   }
 
@@ -407,7 +407,7 @@ export class EssaysService implements OnModuleDestroy {
     return rows.map(toAdminEssay);
   }
 
-  /** Istalgan esse (AI yoki ustoz) to'liq: matn, varoqlar, AI va ustoz baholari */
+  /** Istalgan esse (AI yoki ustoz) to'liq: matn, varaqlar, AI va ustoz baholari */
   async adminDetail(id: string): Promise<AdminHwEssay> {
     const e = await this.prisma.essay.findUnique({ where: { id }, include: adminInclude });
     // Ustoz kiritgan qoralama ham ochiladi: uni ustoz AI'siz baholashi mumkin
@@ -425,7 +425,7 @@ export class EssaysService implements OnModuleDestroy {
     const aiMode = e.mode === "AI";
     // Ustoz kiritgan esse: AI'siz ham baholanadi (AI tekshirayotgan payt bundan mustasno)
     const entered = !!e.enteredById;
-    if (entered && !e.imageUrls.length) throw new ConflictException("Avval varoq rasmini yuklang");
+    if (entered && !e.imageUrls.length) throw new ConflictException("Avval varaq rasmini yuklang");
     if (entered && e.status === "AI_CHECKING") throw new ConflictException("AI tekshirmoqda: tugagach baholang");
     if (aiMode && !entered && e.status !== "AI_CHECKED") throw new ConflictException("AI hali baholamagan: AI tekshiruvi tugagach baholang");
     if (!aiMode && e.status !== "SUBMITTED" && e.status !== "REVIEWED") throw new ConflictException("Esse hali toʻlanmagan");
@@ -468,11 +468,11 @@ export class EssaysService implements OnModuleDestroy {
     return { totalScore: total };
   }
 
-  /** Ustozning belgilari: varoqlar soni va matn uzunligidan oshmasligi tekshiriladi */
+  /** Ustozning belgilari: varaqlar soni va matn uzunligidan oshmasligi tekshiriladi */
   async saveAnnotations(actorId: string, id: string, d: EssayAnnotations) {
     const e = await this.prisma.essay.findUnique({ where: { id }, select: { mode: true, imageUrls: true, text: true } });
     if (!e) throw new NotFoundException("Esse topilmadi");
-    if (d.pages.length > e.imageUrls.length) throw new BadRequestException("Varoqlar soni mos emas");
+    if (d.pages.length > e.imageUrls.length) throw new BadRequestException("Varaqlar soni mos emas");
     const len = e.text?.length ?? 0;
     if (d.text.some((m) => m.end > len || m.start >= m.end)) throw new BadRequestException("Matndagi belgi chegarasi notoʻgʻri");
     await this.prisma.essay.update({ where: { id }, data: { annotations: d } });

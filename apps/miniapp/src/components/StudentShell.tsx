@@ -8,9 +8,9 @@ import { TabContext } from "../lib/tab";
 import { haptic } from "../lib/telegram";
 import { SafeTopBar } from "./AppLayout";
 
-type TabKey = "today" | "essays" | "results" | "lessons" | "profile";
+type TabKey = "today" | "essays" | "results" | "practice" | "profile";
 
-const PATHS: Record<TabKey, string> = { today: R.today, essays: R.essays, results: R.results, lessons: R.lessons, profile: R.profile };
+const PATHS: Record<TabKey, string> = { today: R.today, essays: R.essays, results: R.results, practice: R.practice, profile: R.profile };
 
 const icon = (Icon: typeof Home, on: boolean) => <Icon size={23} strokeWidth={on ? 2.2 : 1.8} aria-hidden="true" />;
 
@@ -22,7 +22,7 @@ function activeTab(pathname: string): TabKey {
 
 /**
  * Oʻquvchi ilovasining karkasi: sahifa va pastki menyu (Bugun, Esse, Natijalar, Profil).
- * "Darslar" faqat nashr qilingan dars yoki test boʻlsa chiqadi (GET /me/today, hasLessons): boʻsh tab koʻrsatilmaydi.
+ * "Mashq" faqat nashr qilingan dars yoki test boʻlsa chiqadi (GET /me/today, hasLessons): boʻsh tab koʻrsatilmaydi.
  */
 export function StudentShell() {
   const navigate = useNavigate();
@@ -32,13 +32,13 @@ export function StudentShell() {
   const main = today.data?.main;
   // Ustoz bahosi kelgan: "Esse" tabida belgi. AI taxmini yangi natija emas (API shunday qaytaradi)
   const newEssay = main?.kind === "NEW_RESULT" && main.result.kind === "ESSAY" ? 1 : 0;
-  const showLessons = today.data?.hasLessons || active === "lessons";
+  const showPractice = today.data?.hasLessons || active === "practice";
 
   const items: NavItem<TabKey>[] = [
     { key: "today", label: "Bugun", icon: icon(Home, active === "today") },
     { key: "essays", label: "Esse", icon: icon(PenLine, active === "essays"), badge: active === "essays" ? 0 : newEssay },
     { key: "results", label: "Natijalar", icon: icon(BarChart3, active === "results") },
-    ...(showLessons ? [{ key: "lessons" as const, label: "Darslar", icon: icon(BookOpen, active === "lessons") }] : []),
+    ...(showPractice ? [{ key: "practice" as const, label: "Mashq", icon: icon(BookOpen, active === "practice") }] : []),
     { key: "profile", label: "Profil", icon: icon(User, active === "profile") },
   ];
 

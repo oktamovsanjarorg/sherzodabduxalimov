@@ -25,6 +25,9 @@ const TG = {
   foreign: 900025013,
   parentFirst: 900025014,
   waiting: 900025015,
+  sibling: 900025016,
+  siblingLinked: 900025017,
+  finished: 900025018,
 };
 const queue = new Queue<NotifyJob>(NOTIFY_QUEUE, { prefix: "onatili-e2e", connection: redisConnection(process.env.REDIS_URL!) });
 const ownerMessages = async (part: string) =>
@@ -206,6 +209,27 @@ describe("guruh havolasi (g_): telefoni ro'yxatda bor o'quvchi tasdiqsiz tushadi
     await add("Chet", "90 125 00 08", groupId);
     await open(TG.foreign);
     expect(await share(TG.foreign, "+77901250008")).toMatchObject({ status: "saved", join: { status: "review" } });
+  });
+
+  it("raqam Telegram'ga ulangan boshqa o'quvchida ham bor: avto tasdiqlanmaydi", async () => {
+    await add("Uka", "90 125 00 10", groupId);
+    await prisma.user.create({
+      data: { telegramId: BigInt(TG.siblingLinked), firstName: `${TAG}Aka`, phone: "+998901250010", student: { create: { parentLinkCode: "E2ETAK03" } } },
+    });
+    await open(TG.sibling);
+    expect(await share(TG.sibling, "998901250010")).toMatchObject({ status: "saved", join: { status: "review" } });
+    expect((await profile(TG.sibling))?.groupId).toBeNull();
+  });
+
+  it("o'qishni tugatgan o'quvchi havola bilan guruhga o'zi qaytmaydi: ustozga xabar boradi", async () => {
+    const { studentId } = await add("Tugatgan", "90 125 00 11", null);
+    await prisma.studentProfile.update({ where: { id: studentId }, data: { finishedAt: new Date(), finishedGroupId: groupId } });
+    await open(TG.finished);
+    expect(await share(TG.finished, "998901250011")).toMatchObject({ status: "merged", join: { status: "review" } });
+    const sp = await profile(TG.finished);
+    expect(sp).toMatchObject({ groupId: null, finishedGroupId: groupId, invitedGroupId: null });
+    expect(sp?.finishedAt).not.toBeNull();
+    expect(await ownerMessages(`${TAG}Tugatgan Karimov</b> «`)).toHaveLength(1);
   });
 
   it("raqam ulashguncha havola o'chirilsa: guruhsiz yozuv guruhga tushmaydi", async () => {

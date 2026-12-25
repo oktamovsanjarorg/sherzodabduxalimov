@@ -21,6 +21,7 @@ import { esc } from "../notify/telegram";
 import { staffCardHtml } from "../notify/rich";
 import { StaffNoticeService } from "../notify/staff-notice.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { endedWithStudy, finishedSelect } from "./finished";
 import { GroupReceiptService } from "./group-receipt.service";
 import { OfflineBillingService } from "./offline.service";
 
@@ -138,16 +139,31 @@ export class BillingService {
       status: p.status,
       reviewNote: p.reviewNote,
       createdAt: p.createdAt.toISOString(),
+      isGroupFee: p.isGroupFee,
     }));
+    const lastGroup = payments.findIndex((p) => p.isGroupFee);
+    const lastPlan = payments.findIndex((p) => p.planId);
+    const isRejected = offline && (await this.stillRejected(userId, payments[lastGroup]));
     return {
       plans: plans.map((p) => ({ id: p.id, name: p.name, priceUzs: p.priceUzs, durationDays: p.durationDays, description: p.description })),
       card,
       subscription: sub ? { planName: sub.plan.name, endsAt: sub.endsAt.toISOString() } : null,
       // Obuna sahifasida faqat obuna to'lovi kutilayotgani ko'rsatiladi (esse to'lovi esse sahifasida)
       pending: mine.find((p, i) => p.status === "PENDING" && payments[i].planId) ?? null,
+      rejected: payments[lastPlan]?.status === "REJECTED" ? mine[lastPlan] : null,
       history: mine,
-      offline: offline && { ...offline, pending: mine.find((p, i) => p.status === "PENDING" && payments[i].isGroupFee) ?? null },
+      offline: offline && {
+        ...offline,
+        pending: mine.find((p, i) => p.status === "PENDING" && payments[i].isGroupFee) ?? null,
+        rejected: isRejected ? mine[lastGroup] : null,
+      },
     };
+  }
+
+  /** Oxirgi guruh cheki rad etilgan va undan keyin to'lov belgilanmagan (masalan, naqd to'lamagan) */
+  private async stillRejected(userId: string, p: { status: PaymentStatusName; updatedAt: Date } | undefined) {
+    if (p?.status !== "REJECTED") return false;
+    return !(await this.prisma.offlinePayment.count({ where: { student: { userId }, createdAt: { gt: p.updatedAt } } }));
   }
 
   async submit(userId: string, target: { planId?: string; essayId?: string; group?: boolean }, payerNote: string | null, body: unknown): Promise<MyPayment> {
@@ -413,7 +429,7 @@ export class BillingService {
   async subscriptions(): Promise<AdminSubscriptions> {
     const now = new Date();
     const include = {
-      user: { select: { id: true, firstName: true, lastName: true, username: true, phone: true } },
+      user: { select: { id: true, firstName: true, lastName: true, username: true, phone: true, student: { select: finishedSelect } } },
       plan: { select: { name: true } },
       payment: { select: { method: true } },
     } satisfies Prisma.SubscriptionInclude;
@@ -428,8 +444,8 @@ export class BillingService {
     ]);
     const activeUsers = new Set(active.map((s) => s.userId));
     const seen = new Set<string>();
-    // Uzaytirmaganlar: hozir faol obunasi yo'q, har o'quvchi bir marta
-    const lapsed = ended.filter((s) => !activeUsers.has(s.userId) && !seen.has(s.userId) && seen.add(s.userId));
+    // Uzaytirmaganlar: hozir faol obunasi yo'q, o'qishni tugatmagan, har o'quvchi bir marta
+    const lapsed = ended.filter((s) => !activeUsers.has(s.userId) && !endedWithStudy(s, s.user.student) && !seen.has(s.userId) && seen.add(s.userId));
     const map = (s: (typeof active)[number]): AdminSubscription => ({
       id: s.id,
       student: { id: s.user.id, name: fullName(s.user), username: s.user.username, phone: s.user.phone },

@@ -6,8 +6,16 @@ import { R } from "../../lib/routes";
 
 const GROUP_LABEL: Record<GradingItem["group"], string> = { TEST: "Sinov", GROUP_ESSAY: "Guruh", SENT: "Ustozga yuborilgan", MOCK: "Ilovadan" };
 
+/** Telefondagi ikkinchi qator: mavzuning oʻzi; sinov, guruh va ilovadagi ishda manba nomi va turi */
+const ABOUT: Record<GradingItem["group"], (where: string) => string> = {
+  TEST: (w) => `${w}, yozma ish`,
+  GROUP_ESSAY: (w) => `${w}, guruh essesi`,
+  SENT: (w) => w,
+  MOCK: (w) => `${w}, ilovadan`,
+};
+
 /** «3 kun kutmoqda»: eng eski ish qancha kutganini bilish uchun */
-export function waited(iso: string, now = Date.now()): string {
+function waited(iso: string, now = Date.now()): string {
   const min = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60_000));
   if (min < 60) return "hozirgina tushdi";
   return min < 1440 ? `${Math.round(min / 60)} soat kutmoqda` : `${Math.round(min / 1440)} kun kutmoqda`;
@@ -32,7 +40,7 @@ function Head() {
 
 function AiCell({ it }: { it: GradingItem }) {
   if (it.aiFailed) return <Tag tone="warn">AI oʻqiy olmadi</Tag>;
-  if (it.ai === null) return <span className="text-ds-sm text-ds-faint">yoʻq</span>;
+  if (it.ai === null) return null;
   return <Tag tone="ai">{formatScore(it.ai)}/24</Tag>;
 }
 
@@ -53,9 +61,7 @@ export function QueueList({ items, holders, loading }: { items: GradingItem[] | 
               >
                 <span className="min-w-0">
                   <span className="block truncate font-[550]">{it.name}</span>
-                  <span className="block truncate text-ds-sm text-ds-ink2 lg:hidden">
-                    {GROUP_LABEL[it.group]} · {it.where} · {waited(it.since)}
-                  </span>
+                  <span className="block truncate text-ds-sm text-ds-ink2 lg:hidden">{ABOUT[it.group](it.where)}</span>
                 </span>
                 <span className="hidden min-w-0 lg:block">
                   <span className="block truncate text-ds-sm">{it.where}</span>
@@ -70,7 +76,7 @@ export function QueueList({ items, holders, loading }: { items: GradingItem[] | 
                     <Chevron />
                   </span>
                 </span>
-                <span className="hidden lg:block">{by ? <Lock who={by} /> : <span className="text-ds-sm text-ds-faint">boʻsh</span>}</span>
+                <span className="hidden lg:block">{by && <Lock who={by} />}</span>
               </Link>
               {by && (
                 <p className="px-4 pb-2 text-ds-xs text-ds-ink2 lg:hidden">

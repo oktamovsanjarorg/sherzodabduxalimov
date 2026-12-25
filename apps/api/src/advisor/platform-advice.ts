@@ -4,6 +4,7 @@
  */
 import { formatScore, sectionScore, sortAdvice, type Advice, type ExternalRasch, type ExternalSection, type PlatformAdvice } from "@onatili/shared";
 import { Prisma } from "@onatili/db";
+import { finishedSelect, isFinished } from "../billing/finished";
 import type { PrismaService } from "../prisma/prisma.service";
 import { dateDaysAgo, daysAgo, essayFacts, fullName, names, pct, topicAccuracy } from "./facts";
 import { manageAdvice } from "./manage-advice";
@@ -23,7 +24,9 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
       createdAt: true,
       lastAppAt: true,
       botJoinedAt: true,
-      student: { select: { id: true, parents: { where: { status: "APPROVED" }, select: { id: true } } } },
+      student: {
+        select: { id: true, ...finishedSelect, parents: { where: { status: "APPROVED" }, select: { id: true } } },
+      },
     },
   });
   const total = students.length;
@@ -42,6 +45,7 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
       level: "urgent",
       area: "content",
       count: 1,
+      short: { title: "Ilovada ochiq dars yoʻq", sub: "Oʻquvchi ilovada boʻsh sahifa koʻradi" },
       title: "Oʻquvchilar ilovada birorta ham dars koʻra olmaydi",
       why: `Nashr qilingan dars 0 ta${lessonsDraft ? `, qoralamada ${lessonsDraft} ta` : ""}${coursesPub ? "" : ", nashr qilingan kurs ham yoʻq"}. ${total} oʻquvchi ilovani ochsa boʻsh sahifa koʻradi.`,
       action: { label: "Darslarni nashr qilish", to: "/content" },
@@ -52,6 +56,7 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
       level: "urgent",
       area: "content",
       count: 1,
+      short: { title: "Ilovada ochiq test yoʻq", sub: "Oʻquvchi oʻzini sinab koʻra olmaydi" },
       title: "Ilovada ishlash mumkin boʻlgan test yoʻq",
       why: `Nashr qilingan test 0 ta${testsDraft ? `, qoralamada ${testsDraft} ta` : ""}. Oʻquvchi oʻzini sinab koʻra olmaydi, natijalar statistikasi ham yigʻilmaydi.`,
       action: { label: "Testlar", to: "/tests" },
@@ -69,6 +74,7 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
       level: "important",
       area: "activity",
       count: neverOpened.length,
+      short: { title: `Ilovani ochmagan: ${neverOpened.length} oʻquvchi`, sub: "Botga kirgan, ilova qayerdaligini koʻrsating" },
       title: `${neverOpened.length} oʻquvchi botga kirgan, lekin ilovani bir marta ham ochmagan`,
       why: `Masalan: ${names(neverOpened.map(fullName))}. Koʻpincha «ilova qayerda» ekanini bilmaydi: darsda bir marta koʻrsatib qoʻyish yetarli.`,
       action: { label: "Oʻquvchilar", to: "/students" },
@@ -85,6 +91,7 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
       level: "important",
       area: "activity",
       count: idleOnline.length,
+      short: { title: `Ilovaga kirmayapti: ${idleOnline.length} oʻquvchi`, sub: "Online oʻqiydi, 14 kundan beri jim" },
       title: `${idleOnline.length} online oʻquvchi 14 kundan beri ilovaga kirmagan`,
       why: `${names(idleOnline.map(fullName))}. Online oʻquvchi uchun ilova yagona dars joyi: uzoq jimlik ketib qolishdan oldingi belgi.`,
       action: { label: "Online oʻquvchilar", to: "/students?group=online" },
@@ -97,13 +104,15 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
       status: true,
       groupId: true,
       group: { select: { name: true } },
-      student: { select: { id: true, user: { select: { firstName: true, lastName: true } } } },
+      student: { select: { id: true, ...finishedSelect, user: { select: { firstName: true, lastName: true } } } },
     },
   });
   const came = att.filter((a) => a.status === "PRESENT" || a.status === "LATE").length;
   if (att.length) pulse.push({ label: "Davomat (30 kun)", value: `${pct(came, att.length)}%` });
   const absent = new Map<string, { name: string; n: number }>();
-  for (const a of att) if (a.status === "ABSENT") absent.set(a.student.id, { name: fullName(a.student.user), n: (absent.get(a.student.id)?.n ?? 0) + 1 });
+  for (const a of att)
+    if (a.status === "ABSENT" && !isFinished(a.student))
+      absent.set(a.student.id, { name: fullName(a.student.user), n: (absent.get(a.student.id)?.n ?? 0) + 1 });
   const chronic = [...absent.values()].filter((x) => x.n >= 3).sort((a, b) => b.n - a.n);
   if (chronic.length)
     add({
@@ -111,6 +120,7 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
       level: "urgent",
       area: "attendance",
       count: chronic.length,
+      short: { title: `Koʻp dars qoldirgan: ${chronic.length} oʻquvchi`, sub: "30 kunda 3 va undan koʻp marta kelmagan" },
       title: `${chronic.length} oʻquvchi oxirgi 30 kunda 3 va undan koʻp dars qoldirgan`,
       why:
         names(
@@ -133,6 +143,7 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
         level: "important",
         area: "attendance",
         count: 1,
+        short: { title: `${g.name}: davomat ${pct(g.ok, g.n)}%`, sub: "Oxirgi 30 kunda 80% dan past" },
         title: `${g.name}: davomat ${pct(g.ok, g.n)}%`,
         why: `Oxirgi 30 kunda ${g.n} belgidan ${g.n - g.ok} tasi «kelmadi». 80% dan past: dars vaqti yoki jadvalni oʻquvchilar bilan qayta koʻrib chiqing.`,
         action: { label: "Guruh davomati", to: `/attendance?group=${id}` },
@@ -146,6 +157,7 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
       level: "important",
       area: "learning",
       count: 1,
+      short: { title: `${t.title}: ${t.percent}% toʻgʻri`, sub: "Mavzu oʻzlashtirilmagan, takrorlash kerak" },
       title: `«${t.title}» mavzusi oʻzlashtirilmagan: ${t.percent}% toʻgʻri`,
       why: `Oxirgi 60 kunda ${t.answers} ta javobdan ${t.percent}% toʻgʻri. Mavzuni darsda qayta tushuntirib, qisqa takroriy test berish kerak.`,
       action: { label: "Mavzu darslari", to: "/content" },
@@ -164,6 +176,7 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
       level: "urgent",
       area: "essays",
       count: late.length,
+      short: { title: `Kechikkan esse: ${late.length} ta`, sub: "2 kundan beri tekshirilmagan" },
       title: `${late.length} esse 2 kundan beri tekshirilmagan`,
       why: "Ustoz tekshiruvi pullik: oʻquvchi va ota-ona javobni kutmoqda. Kechikish ishonchni pasaytiradi.",
       action: { label: "Esselar", to: "/essays?tab=hw" },
@@ -188,6 +201,7 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
       level: "important",
       area: "parents",
       count: noParent,
+      short: { title: `Ota-onasi ulanmagan: ${noParent} oʻquvchi`, sub: "Davomat va natija ularga bormayapti" },
       title: `${noParent} oʻquvchida (${pct(noParent, total)}%) ota-ona ulanmagan`,
       why: "Ota-ona ulanmasa, davomat, natija va toʻlov eslatmalari ularga bormaydi. Ota-onalar majlisida havolani tarqatish eng tez yoʻl.",
       action: { label: "Oʻquvchilar", to: "/students" },
@@ -235,6 +249,7 @@ async function externalAdvice(prisma: PrismaService, add: (a: Advice) => void, p
       level: "important",
       area: "learning",
       count: 1,
+      short: { title: `Eng zaif boʻlim: ${weak.title}, ${weak.percent}%`, sub: t.title },
       title: `${t.title}: «${weak.title}» boʻlimi eng zaif (oʻrtacha ${weak.percent}%)`,
       why: `Boʻlimlar: ${avg.map((a) => `${a.title} ${a.percent}%`).join(", ")}. Keyingi mockgacha shu boʻlimga darslarning katta qismini ajrating.`,
       action: { label: "Natijalar", to: `/external/${t.id}` },
@@ -258,6 +273,7 @@ async function externalAdvice(prisma: PrismaService, add: (a: Advice) => void, p
       level: "important",
       area: "essays",
       count: noEssay,
+      short: { title: `Esse bali yoʻq: ${noEssay} oʻquvchi`, sub: `${t.title}, natija toʻliq emas` },
       title: `${t.title}: ${noEssay} oʻquvchining esse bali kiritilmagan`,
       why: "Esse kiritilmaguncha umumiy ball va daraja faqat test qismidan: oʻquvchi va ota-ona notoʻgʻri natija koʻradi.",
       action: { label: "Esse ballari", to: `/external/${t.id}` },

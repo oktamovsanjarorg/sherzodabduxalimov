@@ -1,6 +1,6 @@
 import type { StudentDetail } from "@onatili/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, errMsg } from "../../lib/api";
@@ -8,15 +8,16 @@ import { can } from "../../lib/session";
 import { useToast } from "../../lib/toast";
 import { Field } from "../ui";
 import { GroupOptions } from "./GroupSelect";
-import { EditButton } from "./Info";
+import { StudentInfoCard } from "./Info";
 import { StudentMerge } from "./Merge";
 import { Section } from "./shared";
 
-/** Sozlamalar: guruh, boshlagan sana, ilovaga kirish, bloklash, o'chirish. Kirish va bloklash faqat egaga */
+/** Sozlash: ism va ma'lumotlar, guruh, boshlagan sana, ilovaga kirish, bloklash, o'chirish. Kirish va bloklash faqat egaga */
 export function StudentSettings({ s }: { s: StudentDetail }) {
   const isTeacher = can("STUDENT_ACCESS");
   return (
     <div className="space-y-4">
+      <StudentInfoCard s={s} />
       <Basics s={s} />
       {isTeacher && <Access s={s} />}
       {isTeacher && <Block s={s} />}
@@ -36,7 +37,7 @@ function useRefresh(s: StudentDetail) {
   };
 }
 
-/** Guruh va o'qishni boshlagan sana (birinchi to'lov davri shundan), ism/telefon */
+/** Guruh va o'qishni boshlagan sana (birinchi to'lov davri shundan) */
 function Basics({ s }: { s: StudentDetail }) {
   const toast = useToast();
   const refresh = useRefresh(s);
@@ -49,11 +50,11 @@ function Basics({ s }: { s: StudentDetail }) {
     onError: (e) => toast(errMsg(e), "error"),
   });
   return (
-    <Section title="Asosiy maʼlumot">
+    <Section title="Guruh va boshlagan sana">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Guruh">
           <select className="input" value={s.group?.id ?? ""} disabled={save.isPending} onChange={(e) => save.mutate({ groupId: e.target.value || null })}>
-            <GroupOptions keep={s.group?.id} />
+            <GroupOptions keep={s.group} />
           </select>
         </Field>
         <Field
@@ -69,9 +70,6 @@ function Basics({ s }: { s: StudentDetail }) {
           />
         </Field>
       </div>
-      <EditButton s={s} className="btn-secondary btn-sm mt-3">
-        <Pencil size={13} /> Ism, telefon va boshqa maʼlumotlar
-      </EditButton>
     </Section>
   );
 }
@@ -132,7 +130,7 @@ function Block({ s }: { s: StudentDetail }) {
     onError: (e) => toast(errMsg(e), "error"),
   });
   return (
-    <Section title="Bloklash" hint="Bloklangan oʻquvchi ilovani umuman ocha olmaydi. Maʼlumotlari saqlanadi.">
+    <Section title="Bloklash" hint="Bloklangan oʻquvchi ilovani umuman ocha olmaydi. Maʼlumotlari saqlanadi. Sabab yozsangiz, uni oʻquvchi koʻradi.">
       {s.blocked ? (
         <div className="flex flex-wrap items-center gap-3">
           <p className="rounded-lg border border-red-500/20 bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -147,7 +145,7 @@ function Block({ s }: { s: StudentDetail }) {
           <input
             aria-label="Bloklash sababi"
             className="input h-10 sm:h-9 sm:flex-1"
-            placeholder="Sabab (ixtiyoriy, oʻquvchiga koʻrinadi)"
+            placeholder="Sababi (ixtiyoriy)"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
@@ -195,11 +193,12 @@ function Delete({ s, isTeacher }: { s: StudentDetail; isTeacher: boolean }) {
         </>
       }
     >
+      <p className="mb-2 break-words text-sm">Tasdiqlash uchun «{first}» deb yozing:</p>
       <div className="flex flex-col gap-2 sm:flex-row">
         <input
           aria-label="Oʻchirishni tasdiqlash"
           className="input h-10 sm:h-9 sm:flex-1"
-          placeholder={`Tasdiqlash uchun "${first}" deb yozing`}
+          placeholder={first}
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
         />

@@ -1,120 +1,166 @@
+import { lockInfo, lockOfCode, type LessonDetail, type Me } from "@onatili/shared";
+import { Button, Card, EmptyState, ErrorState, List, PageHead, Row, Skeleton, Tag } from "@onatili/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Check, FileDown } from "lucide-react";
+import { ArrowRight, Check, FileDown, Loader2 } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
+import { InnerPage, PageFoot } from "../components/InnerPage";
 import { Markdown } from "../components/Markdown";
-import { Paywall } from "../components/Paywall";
 import { ProtectedPlayer, exitPlayerFullscreen } from "../components/ProtectedPlayer";
 import { VideoPlayer } from "../components/VideoPlayer";
 import { ApiError, api } from "../lib/api";
-import { useBackButton } from "../lib/hooks";
 import { R } from "../lib/routes";
-import { hapticResult, openExternal } from "../lib/telegram";
-import { FullPage } from "../components/FullPage";
+import { haptic, hapticResult, openExternal } from "../lib/telegram";
+import { useAuth } from "../store/auth";
+import { LockedInfo } from "./practice/LockedInfo";
+import { Group, TestRow } from "./practice/rows";
+import { useOpenTest } from "./practice/useOpenTest";
 
+/** Dars ichki sahifasi: video, konspekt, fayllar va shu mavzuning testi. Pastda bitta asosiy ish */
 export function LessonPage() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  // Video to'liq ekranda bo'lsa, "Orqaga" avval undan chiqaradi
-  useBackButton(() => {
-    if (!exitPlayerFullscreen()) navigate(R.lessons);
+  const me = useAuth((s) => s.user);
+  const lesson = useQuery({
+    queryKey: ["lesson", id],
+    queryFn: async () => {
+      const l = await api.lesson(id);
+      // Ochilgan dars roʻyxat tepasida "Davom ettirish" boʻlib chiqsin
+      void qc.invalidateQueries({ queryKey: ["courses"] });
+      return l;
+    },
+    retry: false,
   });
+  if (!me) return null;
+  return (
+    <InnerPage
+      // Video toʻliq ekranda boʻlsa, "Orqaga" avval undan chiqaradi
+      back={() => {
+        if (!exitPlayerFullscreen()) navigate(R.practice);
+      }}
+      backLabel="Mashq"
+      testId="lesson"
+    >
+      {lesson.isPending && (
+        <div className="flex flex-col gap-3" aria-busy="true" aria-label="Yuklanmoqda">
+          <Skeleton className="h-7 w-2/3" />
+          <Skeleton className="aspect-video !h-auto w-full" />
+          <Skeleton className="h-32" />
+        </div>
+      )}
+      {lesson.isError && !lesson.data && <LessonError error={lesson.error} me={me} onRetry={() => void lesson.refetch()} />}
+      {lesson.data && <LessonView key={id} lesson={lesson.data} me={me} />}
+    </InnerPage>
+  );
+}
 
-  const lesson = useQuery({ queryKey: ["lesson", id], queryFn: () => api.lesson(id), retry: false });
+function LessonError({ error, me, onRetry }: { error: Error; me: Me; onRetry: () => void }) {
+  const navigate = useNavigate();
+  const reason = error instanceof ApiError ? lockOfCode(me, error.code) : null;
+  if (reason) {
+    const info = lockInfo(me, reason, "dars");
+    return (
+      <>
+        <PageHead title={info.title} />
+        <Card className="flex flex-col gap-3">
+          <LockedInfo info={info} />
+        </Card>
+      </>
+    );
+  }
+  if (error instanceof ApiError && error.status === 404)
+    return (
+      <Card>
+        <EmptyState
+          title="Dars topilmadi"
+          text="Ustoz uni yopgan yoki oʻchirgan boʻlishi mumkin."
+          action={
+            <Button variant="sec" onClick={() => navigate(R.practice)}>
+              Mashqqa qaytish
+            </Button>
+          }
+        />
+      </Card>
+    );
+  return <ErrorState text="Internetni tekshirib, qayta urinib koʻring." onRetry={onRetry} />;
+}
+
+function LessonVideo({ lesson: l }: { lesson: LessonDetail }) {
+  const qc = useQueryClient();
+  if (l.video?.status === "READY" && l.video.hlsUrl)
+    // Token muddati (3 soat) tugasa: darsni qayta yuklab yangi token olamiz
+    return <ProtectedPlayer src={l.video.hlsUrl} onExpired={() => void qc.invalidateQueries({ queryKey: ["lesson", l.id] })} />;
+  if (l.video?.status === "PROCESSING")
+    return (
+      <Card className="flex aspect-video flex-col items-center justify-center gap-2 text-center">
+        <Loader2 size={30} className="animate-spin text-ds-brand-ink" aria-hidden="true" />
+        <p className="text-ds-sm text-ds-ink2">Video tayyorlanmoqda, birozdan keyin oching</p>
+      </Card>
+    );
+  return l.videoUrl ? <VideoPlayer url={l.videoUrl} /> : null;
+}
+
+function LessonView({ lesson: l, me }: { lesson: LessonDetail; me: Me }) {
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const test = useOpenTest(me);
   const complete = useMutation({
-    mutationFn: () => api.completeLesson(id),
+    mutationFn: () => api.completeLesson(l.id),
     onSuccess: () => {
       hapticResult("success");
-      qc.invalidateQueries({ queryKey: ["lesson", id] });
-      qc.invalidateQueries({ queryKey: ["courses"] });
-      qc.invalidateQueries({ queryKey: ["stats"] });
+      for (const key of [["lesson", l.id], ["courses"], ["stats"]]) void qc.invalidateQueries({ queryKey: key });
     },
   });
-
-  if (lesson.isPending) {
-    return (
-      <FullPage>
-        <div className="skeleton aspect-video w-full" />
-        <div className="skeleton mt-4 h-6 w-2/3" />
-        <div className="skeleton mt-3 h-32" />
-      </FullPage>
-    );
-  }
-  if (lesson.isError) {
-    const e = lesson.error;
-    return (
-      <FullPage>
-        {e instanceof ApiError && e.code === "SUBSCRIPTION_REQUIRED" ? (
-          <Paywall />
-        ) : e instanceof ApiError && e.code === "TRIAL_LIMIT" ? (
-          <div className="card text-center">
-            <p className="text-sm text-hint">{e.message}</p>
-            <button className="btn-primary mt-3" onClick={() => navigate("/parents")}>
-              Ota-ona holatini koʻrish
-            </button>
-          </div>
-        ) : (
-          <p className="card text-center text-sm text-hint">{e instanceof ApiError && e.status === 404 ? "Dars topilmadi" : `Xatolik: ${e.message}`}</p>
-        )}
-      </FullPage>
-    );
-  }
-
-  const l = lesson.data;
+  const next = l.nextLessonId;
+  const goNext = () => {
+    haptic();
+    if (next) navigate(R.lesson(next), { replace: true });
+  };
   return (
-    <FullPage>
-      <p className="px-1 text-xs font-semibold text-brand">{l.topicTitle}</p>
-      <h1 className="mb-4 px-1 text-xl font-extrabold leading-tight">{l.title}</h1>
-
-      {l.video?.status === "READY" && l.video.hlsUrl ? (
-        <ProtectedPlayer
-          src={l.video.hlsUrl}
-          // Token muddati (3 soat) tugasa: darsni qayta yuklab yangi token olamiz
-          onExpired={() => qc.invalidateQueries({ queryKey: ["lesson", id] })}
-        />
-      ) : l.video?.status === "PROCESSING" ? (
-        <div className="flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-card bg-section text-center">
-          <span className="h-8 w-8 animate-spin rounded-full border-4 border-brand-soft border-t-brand" />
-          <p className="text-sm font-semibold text-hint">Video tayyorlanmoqda, birozdan keyin oching</p>
-        </div>
-      ) : (
-        l.videoUrl && <VideoPlayer url={l.videoUrl} />
-      )}
-
+    <>
+      <PageHead title={l.title} sub={l.topicTitle} right={l.completed ? <Tag>Koʻrilgan</Tag> : undefined} />
+      <LessonVideo lesson={l} />
       {l.content && (
-        <div className="card mt-4">
+        <Card className="break-words">
           <Markdown text={l.content} />
-        </div>
+        </Card>
       )}
-
       {l.attachments.length > 0 && (
-        <div className="card mt-4 space-y-1 p-2">
-          {l.attachments.map((a) => (
-            <button key={a.url} onClick={() => openExternal(a.url)} className="tap flex h-12 w-full items-center gap-3 rounded-xl px-2 text-left">
-              <FileDown size={20} className="text-brand" />
-              <span className="truncate text-sm font-semibold">{a.name}</span>
-            </button>
+        <Card flush>
+          <List>
+            {l.attachments.map((a) => (
+              <Row key={a.url} icon={<FileDown size={20} aria-hidden="true" />} title={a.name} chevron onClick={() => openExternal(a.url)} />
+            ))}
+          </List>
+        </Card>
+      )}
+      {l.topicTests.length > 0 && (
+        <Group title="Shu mavzuni sinab koʻring" testId="lesson-tests">
+          {l.topicTests.map((t) => (
+            <TestRow key={t.id} test={t} me={me} title={l.topicTests.length === 1 ? "Mavzu testi" : t.title} onOpen={() => test.open(t)} />
           ))}
-        </div>
+        </Group>
       )}
-
-      <div className="mt-4">
-        {l.completed ? (
-          <div className="flex h-12 items-center justify-center gap-2 rounded-xl bg-success/15 text-sm font-bold text-success">
-            <Check size={18} /> Dars tugatildi
-          </div>
-        ) : (
-          <button className="btn-primary" disabled={complete.isPending} onClick={() => complete.mutate()}>
-            <Check size={18} /> Darsni tugatdim
-          </button>
-        )}
-      </div>
-
-      {l.nextLessonId && (
-        <button className="btn-ghost mt-4" onClick={() => navigate(`/lesson/${l.nextLessonId}`, { replace: true })}>
-          Keyingi dars <ArrowRight size={18} />
-        </button>
+      {complete.isError && <ErrorState title="Saqlanmadi" text="Internetni tekshirib, qayta bosing." />}
+      {next && !l.completed && (
+        <Button full variant="sec" className="!bg-ds-paper" onClick={goNext}>
+          Keyingi dars <ArrowRight size={18} aria-hidden="true" />
+        </Button>
       )}
-    </FullPage>
+      {!l.completed ? (
+        <PageFoot>
+          <Button full disabled={complete.isPending} onClick={() => complete.mutate()}>
+            <Check size={19} aria-hidden="true" /> Darsni koʻrib boʻldim
+          </Button>
+        </PageFoot>
+      ) : next ? (
+        <PageFoot>
+          <Button full onClick={goNext}>
+            Keyingi dars <ArrowRight size={18} aria-hidden="true" />
+          </Button>
+        </PageFoot>
+      ) : null}
+      {test.sheet}
+    </>
   );
 }

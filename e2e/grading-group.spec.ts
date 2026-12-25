@@ -29,7 +29,7 @@ test.afterAll(async () => {
   await prisma.$disconnect();
 });
 
-test("1440: varoq faylini o'quvchi qatoriga tashlash; ketma-ket kamera tugmasi", async ({ browser }) => {
+test("1440: varaq faylini o'quvchi qatoriga tashlash; ketma-ket kamera tugmasi", async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "uz-UZ", extraHTTPHeaders: { "x-real-ip": "10.8.9.9" } });
   const page = await ctx.newPage();
   const user = JSON.stringify({ id: newTgId(), first_name: "Ustoz", username: E2E_OWNER });
@@ -57,7 +57,7 @@ test("1440: varoq faylini o'quvchi qatoriga tashlash; ketma-ket kamera tugmasi",
     return d;
   }, PNG);
   await row.dispatchEvent("drop", { dataTransfer: dt });
-  await expect(row.getByText("1 varoq")).toBeVisible({ timeout: 20_000 });
+  await expect(row.getByText("1 varaq")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("button", { name: /Ketma-ket suratga olish \(1 ta/ })).toBeVisible();
   await shot(page, "grading-group", "dropped-1440");
 

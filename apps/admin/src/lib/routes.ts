@@ -10,7 +10,7 @@ export const R = {
   /** Bitta ishni baholash: tur (essay | test | mock) va id; `skip` — oʻtkazib yuborilganlar */
   gradePattern: "/baholash/ish/:kind/:id",
   grade: (kind: string, id: string) => `/baholash/ish/${kind}/${encodeURIComponent(id)}`,
-  /** Qogʻoz sinov yozma ishlari (varoq yuklash, AIʼga yuborish) va guruh esselari (kamera) */
+  /** Qogʻoz sinov yozma ishlari (varaq yuklash, AIʼga yuborish) va guruh esselari (kamera) */
   gradingTests: "/baholash/sinov",
   gradingGroups: "/baholash/guruh",
   payments: "/tolovlar",

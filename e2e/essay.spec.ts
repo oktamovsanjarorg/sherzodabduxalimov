@@ -90,17 +90,17 @@ test("yuborish, 3 qadam: mavzu, kamera, kim tekshirsin, AIga yuborish", async ({
   await expect(page.getByTestId("photo-picker").getByRole("img", { name: "1-varaq" })).toBeVisible();
   await page.getByRole("button", { name: "Davom etish" }).click();
 
-  // 3. Kim tekshirsin: AI tanlangan, ustoz narxi ko'rinadi
+  // 3. Kim tekshirsin: ustoz (pullik) tanlangan turadi, AI ni o'quvchi o'zi tanlaydi
   await expect(page.getByRole("heading", { name: "Kim tekshirsin?" })).toBeVisible();
-  await expect(page.getByRole("radio", { name: /AI/ })).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByRole("radio", { name: /Ustoz/ })).toContainText("25 000");
+  await expect(page.getByRole("radio", { name: /Ustoz/ })).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("radio", { name: /AI/ }).click();
   await page.getByRole("button", { name: "AIʼga yuborish" }).click();
   await expect.poll(() => path(page)).toBe("/esse/new-1");
   await expect(page.getByTestId("essay-waiting")).toContainText("Qoʻlyozmangiz oʻqilmoqda");
   expect(JSON.parse(sent[0])).toMatchObject({ mode: "AI", prompt: "Kitob oʻqish odat boʻlishi kerakmi?" });
 });
 
-test("matnni telefonda yozish: kamida 30 so'z, ustoz tanlanmaydi", async ({ page }) => {
+test("matnni telefonda yozish: kamida 30 so'z, standart tanlov AI", async ({ page }) => {
   await mockEssays(page, { list: [] });
   await signUpStudent(page, "Dilnoza", "/esse/yangi");
   await page.getByLabel("Esse mavzusi").fill("Kitob — bilim manbai");
@@ -111,8 +111,7 @@ test("matnni telefonda yozish: kamida 30 so'z, ustoz tanlanmaydi", async ({ page
   await expect(page.getByText("12 ta soʻz (kamida 30)")).toBeVisible();
   await page.getByLabel("Esse matni").fill("soʻz ".repeat(40));
   await send.click();
-  await expect(page.getByRole("radio", { name: /Ustoz/ })).toBeDisabled();
-  await expect(page.getByRole("radio", { name: /Ustoz/ })).toContainText("varaq rasmi kerak");
+  await expect(page.getByRole("radio", { name: /Ustoz/ })).toContainText("Qoʻlyozma varaq rasmi kerak");
   await expect(page.getByRole("radio", { name: /AI/ })).toHaveAttribute("aria-checked", "true");
 });
 

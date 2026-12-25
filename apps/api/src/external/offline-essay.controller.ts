@@ -7,7 +7,7 @@ import { OfflineEssayAiService } from "./offline-essay-ai.service";
 import { OfflineEssayReviewService } from "./offline-essay-review.service";
 import { OfflineEssayService } from "./offline-essay.service";
 
-/** Offline test essesi: varoq rasmi → AI taxminiy baho → ustoz tasdig'i. «Esselar» ruxsati */
+/** Offline test essesi: varaq rasmi → AI taxminiy baho → ustoz tasdig'i. «Esselar» ruxsati */
 @Perm("ESSAYS")
 @Controller("admin/offline-essays")
 export class OfflineEssayController {

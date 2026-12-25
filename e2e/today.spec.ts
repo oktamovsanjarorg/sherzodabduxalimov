@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { EssayBand, Me, MyToday, TodayResult } from "@onatili/shared";
 import { APP_SIZES, overflowX, shot, signUpStudent, sizedPage } from "./app";
 
@@ -59,12 +59,12 @@ const RECORDS = [5, 4, 5, 0, 4, 5, 4, 5].map((g, i) => ({
 }));
 
 /** Guruh o'quvchisi: kirish javobidagi foydalanuvchi va "Bugun" javobi testda beriladi */
-async function asGroupStudent(page: Page, today: MyToday) {
+async function asGroupStudent(page: Page, today: MyToday, trial: Partial<Me["trial"]> = {}) {
   const student = (me: Me): Me => ({
     ...me,
     offlineGroup: { name: "Du-Chor-Ju 14:00" },
     parentStatus: "APPROVED",
-    trial: { limited: false, accepted: true, paid: true, used: [] },
+    trial: { limited: false, accepted: true, paid: true, used: [], ...trial },
   });
   await page.route("**/api/auth/telegram", async (route) => {
     const res = await route.fetch();
@@ -164,7 +164,8 @@ test("yangi natija: ustoz bahosi siyohda, 12 band, Esse tabida belgi, to'lov ogo
   await expect(page.getByRole("navigation", { name: "Asosiy menyu" }).getByRole("button", { name: /Esse/ })).toContainText("1");
   const pay = page.getByTestId("today-payment");
   await expect(pay).toHaveAttribute("data-level", "soon");
-  await expect(pay).toContainText("Toʻlov 22-dekabrgacha: 350 000 soʻm.");
+  await expect(pay).toContainText("350 000 soʻm toʻlashingiz kerak");
+  await expect(pay).toContainText("Toʻlov muddati 22-dekabrda tugaydi, 3 kun qoldi");
   await hero(page).getByRole("button", { name: "Bahoni ochish" }).click();
   await expect.poll(() => path(page)).toBe("/esse/essay-teacher");
 });
@@ -182,8 +183,88 @@ test("sinov e'lon qilindi, kelmagan dars va kechikkan to'lov qizilda", async ({ 
   await expect(page.getByTestId("today-lesson")).toContainText("Bugun kelmadingiz");
   await expect(page.getByTestId("today-lesson")).toContainText("Ustoz izohi: sababsiz");
   await expect(page.getByTestId("today-payment")).toHaveAttribute("data-level", "overdue");
-  await expect(page.getByTestId("today-payment")).toContainText("Toʻlov 12 kun kechikdi: 350 000 soʻm.");
-  await expect(page.getByRole("alert")).toContainText("kechikdi");
+  const alert = page.getByRole("alert");
+  await expect(alert).toContainText("350 000 soʻm toʻlashingiz kerak");
+  await expect(alert).toContainText("Toʻlov muddati 6-dekabrda tugagan");
+  await alert.getByRole("button", { name: "Karta raqamini koʻrish" }).click();
+  await expect.poll(() => path(page)).toBe("/subscribe");
+});
+
+/** Toʻlovi kechikkan guruh oʻquvchisi: qadamlari tugagan, lekin toʻlovsiz rejim cheklangan; bugungi essesi ustozda */
+const LATE: MyToday = {
+  ...BASE,
+  main: { kind: "ESSAY_DONE", essayId: "essay-sent", prompt: "Vatan ostonadan boshlanadi", atTeacher: true },
+  essay: { sentToday: 1, aiLeft: null, aiDailyLimit: 2, trialUsed: false },
+  payment: { state: "DEBTOR", level: "overdue", feeUzs: 350000, coveredUntil: "2026-12-06", daysLeft: null, overdueDays: 12 },
+};
+const UNPAID = { limited: true, paid: false };
+
+/** Koʻrinib turgan blokning joyi va oʻlchami */
+async function box(target: Locator) {
+  const b = await target.boundingBox();
+  if (!b) throw new Error("blok koʻrinmayapti");
+  return b;
+}
+
+/** Daraja belgisi qatorning tik oʻrtasidan necha px chetda (eng yomoni) */
+const gradeOffset = (page: Page) =>
+  page.locator("li:has([data-grade])").evaluateAll((rows) =>
+    Math.max(
+      ...rows.map((li) => {
+        const row = li.getBoundingClientRect();
+        const g = li.querySelector("[data-grade]")?.getBoundingClientRect();
+        return g ? Math.abs(row.top + row.height / 2 - (g.top + g.height / 2)) : 0;
+      }),
+    ),
+  );
+
+test("to'lovi kechikkan guruh o'quvchisi: eslatma tepada, tugagan qadamlar va guruh taklifi yo'q, esse ustozda", async ({ page }) => {
+  await asGroupStudent(page, LATE, UNPAID);
+  await expect(hero(page)).toHaveAttribute("data-kind", "ESSAY_DONE");
+  await expect(hero(page)).toContainText("Essengiz ustozda, tekshirilgach xabar keladi");
+  await expect(hero(page).getByRole("button", { name: "Natijani ochish" })).toHaveCount(0);
+  const pay = await box(page.getByTestId("today-payment"));
+  expect(pay.y + pay.height).toBeLessThanOrEqual((await box(hero(page))).y);
+  await expect(page.getByTestId("today-steps")).toHaveCount(0);
+  await expect(page.getByTestId("today-join")).toHaveCount(0);
+  expect(await gradeOffset(page)).toBeLessThanOrEqual(1);
+  await hero(page).getByRole("button", { name: "Esseni ochish" }).click();
+  await expect.poll(() => path(page)).toBe("/esse/essay-sent");
+});
+
+test("eski server (atTeacher yo'q): bugungi esse oldingi matn bilan", async ({ page }) => {
+  await asGroupStudent(page, { ...LATE, main: { kind: "ESSAY_DONE", essayId: "essay-sent", prompt: "Vatan ostonadan boshlanadi" } });
+  await expect(hero(page)).toContainText("Bugun esse yubordingiz");
+  await expect(hero(page).getByRole("button", { name: "Natijani ochish" })).toBeVisible();
+});
+
+test("bepul esse ishlatilgan, qadamlar tugagan: yo'q «pastdagi qadamlar»ga yo'llanmaydi", async ({ page }) => {
+  await asGroupStudent(page, { ...LATE, main: { kind: "WRITE_ESSAY" }, essay: { ...LATE.essay, aiLeft: 0, trialUsed: true } }, UNPAID);
+  await expect(hero(page)).toContainText("Toʻlov tasdiqlangach yana esse yubora olasiz");
+  await expect(page.getByText("pastdagi qadamlar")).toHaveCount(0);
+});
+
+test("guruhdagi, qadamlari tugamagan o'quvchi: qadamlar qoladi, guruh taklifi yo'q", async ({ page }) => {
+  await asGroupStudent(page, BASE, { limited: true, accepted: false });
+  await expect(page.getByTestId("today-steps")).toContainText("2 / 3");
+  await expect(page.getByTestId("today-join")).toHaveCount(0);
+});
+
+test("320px: qadamlar hisobi bir qatorda, hech narsa chetdan chiqmaydi", async ({ browser }) => {
+  const size = { name: "320", width: 320, height: 640, deviceScaleFactor: 2 };
+  const trial = await sizedPage(browser, size);
+  await signUpStudent(trial, "Jasur");
+  const count = await box(trial.getByText("1 / 3"));
+  expect(count.height).toBeLessThan(30);
+  expect(await overflowX(trial)).toBeLessThanOrEqual(0);
+  await shot(trial, "r04b", "bugun-yangi-oquvchi-320");
+  await trial.context().close();
+  const late = await sizedPage(browser, size);
+  await asGroupStudent(late, LATE, UNPAID);
+  await hero(late).waitFor();
+  expect(await overflowX(late)).toBeLessThanOrEqual(0);
+  await shot(late, "r04b", "bugun-kechikkan-320");
+  await late.context().close();
 });
 
 test("yuklab bo'lmasa: tushunarli xabar va qayta urinish", async ({ page }) => {

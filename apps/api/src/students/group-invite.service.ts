@@ -127,7 +127,7 @@ export class GroupInviteService {
       if (count)
         await this.staff.alertOwners(
           `👥 <b>${esc(name)}</b> «${esc(invited.name)}» guruhining havolasini bosdi. Hozir guruhsiz, raqami roʻyxatdagi boshqa yozuvga mos kelmadi.\n` +
-            "Guruhga qoʻshish: panelda <b>Oʻquvchilar</b> → ismini bosing → <b>Sozlamalar</b>.",
+            "Guruhga qoʻshish: panelda <b>Oʻquvchilar</b> → ismini bosing → <b>Sozlash</b>.",
         );
     }
     return { status: "review", ...reply };

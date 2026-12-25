@@ -22,7 +22,7 @@ export function WrittenCard({ t, p }: { t: ExternalTestDetail; p: SinovProgress 
         to={`${R.gradingTests}?test=${t.id}`}
         className="flex min-h-ds-btn w-full items-center justify-center rounded-ds-ctl bg-ds-soft px-[18px] font-semibold text-ds-brand-ink"
       >
-        {p.ungraded ? "Navbatni ochish" : "Varoqlarni koʻrish"}
+        {p.ungraded ? "Navbatni ochish" : "Varaqlarni koʻrish"}
       </Link>
       <p className="text-ds-sm text-ds-ink2">Kulrang ball — AI taklifi, ustoz hali tasdiqlamagan. Oʻquvchiga hech qachon koʻrinmaydi.</p>
       <TestEssayCard testId={t.id} bare />

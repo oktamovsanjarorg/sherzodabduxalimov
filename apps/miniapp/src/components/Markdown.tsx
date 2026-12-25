@@ -3,8 +3,9 @@ import { Fragment, type ReactNode } from "react";
 /**
  * Konspekt uchun kichik va xavfsiz Markdown: sarlavha (#, ##), ro'yxat (-, 1.), **qalin**, *kursiv*.
  * HTML innerHTML orqali qo'yilmaydi, shuning uchun XSS xavfi yo'q.
+ * `className`: matn o'lchami va shrifti (berilmasa konspektniki).
  */
-export function Markdown({ text }: { text: string }) {
+export function Markdown({ text, className = "text-[15px] leading-relaxed" }: { text: string; className?: string }) {
   const blocks: ReactNode[] = [];
   const lines = text.replace(/\r\n/g, "\n").split("\n");
   let i = 0;
@@ -60,7 +61,7 @@ export function Markdown({ text }: { text: string }) {
       </p>,
     );
   }
-  return <div className="text-[15px] leading-relaxed">{blocks}</div>;
+  return <div className={className}>{blocks}</div>;
 }
 
 function inline(s: string): ReactNode[] {

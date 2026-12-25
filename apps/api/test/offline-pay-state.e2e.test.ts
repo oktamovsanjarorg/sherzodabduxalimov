@@ -95,14 +95,14 @@ describe("offline to'lov holati hamma ekranda bir xil (e2e)", () => {
 
     const stats = (await req("GET", `/admin/stats?month=${month}`)).json();
     expect(stats.income.offlineDebtors).toBe(d.offline.debtors);
-    expect(stats.income.months[5].offline).toBe(d.offline.receivedUzs);
+    expect(stats.income.months[5]).toEqual(d.income);
   });
 
-  it("pul qo'lga tushgan oyda hisoblanadi, davr boshlangan oyda emas", async () => {
-    const { totals } = await ledger();
+  it("pul davr boshlangan oyda hisoblanadi, shu oyda olingani izohda qoladi", async () => {
+    const i = (await req("GET", `/admin/offline-payments/income?groupId=${groupId}&month=${month}`)).json();
     const expiredNow = addDays(today, -33).startsWith(month) ? 500_000 : 0;
-    expect(totals.receivedUzs).toBe(500_000 + expiredNow);
-    expect(totals.sumUzs).toBe(expiredNow);
+    expect(i.totalUzs).toBe(expiredNow);
+    expect(i.otherMonths).toEqual([{ month: addDays(`${month}-01`, -2).slice(0, 7), amountUzs: 500_000 }]);
   });
 
   it("to'lov oynasi: sanasi yo'q o'quvchida davr birinchi darsidan; oldindan to'lov kartada ko'rinadi", async () => {

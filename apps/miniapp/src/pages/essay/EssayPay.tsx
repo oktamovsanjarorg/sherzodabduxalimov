@@ -5,7 +5,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Check, Copy, Loader2, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { PageFoot } from "../../components/InnerPage";
-import { copyText } from "../../components/CopyLine";
+import { copyText } from "../../lib/clipboard";
 import { api, ApiError } from "../../lib/api";
 import { hapticResult } from "../../lib/telegram";
 

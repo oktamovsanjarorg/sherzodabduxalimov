@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient, Role } from "@onatili/db";
 import { ANNOUNCE_MODE_LABELS, ANNOUNCE_ROLE_LABELS, announceAudience, type AnnounceAudience, type AnnounceMode, type AnnouncePreview } from "@onatili/shared";
+import { finishedWhere } from "../billing/finished";
 import { stateWhere } from "../students/student-state";
 
 export interface Target {
@@ -35,6 +36,8 @@ export async function resolveAudience(prisma: PrismaClient, a: AnnounceAudience)
     ...(a.modes.length ? { OR: a.modes.map((m) => MODE_WHERE[m]) } : {}),
     ...(a.onlyAccepted ? { acceptedAt: { not: null } } : {}),
     user: { isBlocked: false },
+    // O'qishni tugatganlarga (va ota-onasiga) umumiy e'lon bormaydi; nomma-nom tanlansa boradi
+    NOT: finishedWhere,
   };
   const out = new Map<string, Target>();
   const add = (users: U[], role?: Role) => {

@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { formatDay, formatMoney, formatPhone, formatWhen } from "./format";
+import { dayWith, formatDay, formatMoney, formatPhone, formatWhen, maskPhone } from "./format";
 
 // 2026-12-18 14:02 Toshkent = 09:02 UTC
 const NOW = Date.UTC(2026, 11, 18, 9, 2);
 
 describe("format", () => {
+  it("gap ichidagi sana: yaqin sanada yil yozilmaydi", () => {
+    expect(dayWith("2026-12-10", "dan", "2026-12-25")).toBe("10-dekabrdan");
+    expect(dayWith("2027-01-10", "gacha", "2026-12-25")).toBe("10-yanvargacha");
+    expect(dayWith("2025-03-03", "dan", "2026-12-25")).toBe("2025-yil 3-martdan");
+  });
+
   it("sana: shu yil, hafta kuni, boshqa yil", () => {
     expect(formatDay("2026-12-16", { today: "2026-12-18" })).toBe("16-dekabr");
     expect(formatDay("2026-12-16", { today: "2026-12-18", weekday: true })).toBe("Chorshanba, 16-dekabr");
@@ -28,5 +34,10 @@ describe("format", () => {
     expect(formatPhone("90 123 45 67")).toBe("+998 90 123 45 67");
     expect(formatPhone("901234567", true)).toBe("…45 67");
     expect(formatPhone("12345")).toBe("12345");
+  });
+  it("telefon: o'rtasi yashirin", () => {
+    expect(maskPhone("+998901231000")).toBe("+998 90 ••• 10 00");
+    expect(maskPhone("901231000")).toBe("••• 10 00");
+    expect(maskPhone("123")).toBe("123");
   });
 });

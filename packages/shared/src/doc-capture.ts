@@ -1,10 +1,10 @@
 /**
- * Hujjat (esse varog'i) ni ilova ichidagi kamera bilan suratga olish uchun sof hisob-kitoblar:
+ * Hujjat (esse varag'i) ni ilova ichidagi kamera bilan suratga olish uchun sof hisob-kitoblar:
  * ekrandagi A4 ramka, uni video piksellariga o'girish, yorug'lik/tiniqlik va telefon qiyaligi bo'yicha maslahat.
  * DOM'ga bog'liq emas, shuning uchun testlanadi.
  */
 
-/** A4 varoq: balandlik / kenglik */
+/** A4 varaq: balandlik / kenglik */
 export const A4_RATIO = Math.SQRT2;
 
 export interface Rect {
@@ -26,7 +26,7 @@ export function guideFrame(screenW: number, screenH: number, bottomReserve = 150
 
 /**
  * object-fit: cover bilan ko'rsatilgan videoda ekran to'rtburchagini video piksellariga o'giradi.
- * pad — har tomondan qo'shimcha zaxira (ramka o'lchamiga nisbatan): varoq chetlari kesilib qolmasin.
+ * pad — har tomondan qo'shimcha zaxira (ramka o'lchamiga nisbatan): varaq chetlari kesilib qolmasin.
  */
 export function screenRectToVideo(r: Rect, screenW: number, screenH: number, videoW: number, videoH: number, pad = 0.04): Rect {
   const scale = Math.max(screenW / videoW, screenH / videoH);
@@ -71,12 +71,12 @@ export type CaptureIssue = "dark" | "tilt";
 
 export const CAPTURE_HINTS: Record<CaptureIssue | "ok", string> = {
   dark: "Qorongʻi — yorugʻroq joyga oʻting yoki chiroqni yoqing",
-  tilt: "Telefonni varoqqa parallel, tekis tuting",
+  tilt: "Telefonni varaqqa parallel, tekis tuting",
   ok: "Yaxshi — suratga oling",
 };
 
 /**
- * Telefon stol ustidagi varoqqa parallelmi: ekran pastga qaramay yuqoriga qaragan, ikkala burchak ~0.
+ * Telefon stol ustidagi varaqqa parallelmi: ekran pastga qaramay yuqoriga qaragan, ikkala burchak ~0.
  * Qiyalik ma'lumoti yo'q (sensor/ruxsat yo'q) bo'lsa — tekshirilmaydi.
  */
 export function isLevel(t: Tilt | null, limit = CAPTURE_LIMITS.tilt): boolean {

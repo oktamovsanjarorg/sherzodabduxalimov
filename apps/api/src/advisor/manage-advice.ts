@@ -57,8 +57,9 @@ export async function manageAdvice(prisma: PrismaService, add: (a: Advice) => vo
       level: "important",
       area: "payments",
       count: noStart.length,
+      short: { title: `Boshlagan sanasi yoʻq: ${noStart.length} oʻquvchi`, sub: "Sana boʻlmasa, toʻlovi hisoblanmaydi" },
       title: `${noStart.length} offline oʻquvchining oʻqishni boshlagan sanasi kiritilmagan`,
-      why: `${names(noStart.map((s) => s.name))}. Sana boʻlmasa toʻlov davri va qarz hisoblanmaydi: oʻquvchi sahifasi → Sozlamalar → «Oʻqishni boshlagan sana».`,
+      why: `${names(noStart.map((s) => s.name))}. Sana boʻlmasa toʻlov davri va qarz hisoblanmaydi: oʻquvchi sahifasi → Sozlash → «Oʻqishni boshlagan sana».`,
       action: { label: noStart.length === 1 ? "Oʻquvchini ochish" : "Birinchisini ochish", to: `/students/${noStart[0].id}?tab=settings` },
     });
 

@@ -6,22 +6,24 @@ interface Place {
   groupId: string | null;
   startedOn: Date | null;
   invitedGroupId: string | null;
+  finishedAt: Date | null;
 }
 
 /**
  * Ustoz kiritgan yozuv (listed) botdagi hisobga (real) birlashganda qaysi guruhda qoladi. Ustoz yozgan guruh ustun;
  * ikkalasi ham guruhsiz bo'lsa va o'quvchi guruh havolasidan kelgan bo'lsa (havola hali yoqilgan), shu guruhga tushadi.
+ * O'qishni tugatgan yozuv havola bilan o'zi qaytmaydi: ustozga xabar boradi (GroupInviteService.settle).
  */
 export async function mergedPlace(tx: Tx, listed: Place, real: Place) {
   const own = listed.groupId ?? real.groupId;
   const invited =
-    !own && real.invitedGroupId
+    !own && !listed.finishedAt && real.invitedGroupId
       ? await tx.group.findFirst({ where: { id: real.invitedGroupId, isActive: true, inviteCode: { not: null } }, select: { id: true } })
       : null;
   const groupId = own ?? invited?.id ?? null;
   return {
     groupId,
-    invitedGroupId: null,
+    invitedGroupId: !own && listed.finishedAt ? real.invitedGroupId : null,
     mode: groupId ? ("OFFLINE" as const) : ("ONLINE" as const),
     startedOn: listed.startedOn ?? real.startedOn ?? (invited ? new Date(`${tashkentToday()}T00:00:00Z`) : null),
   };

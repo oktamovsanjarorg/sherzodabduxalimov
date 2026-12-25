@@ -4,7 +4,7 @@ import { ESSAY_PROMPT_MAX, type EssayStatusName } from "./essay-types";
 const prompt = z.string().trim().min(10, "Mavzuni toʻliq yozing").max(ESSAY_PROMPT_MAX, `Mavzu ${ESSAY_PROMPT_MAX} belgidan oshmasin`);
 
 /**
- * Ustoz/yordamchi o'quvchining qog'ozdagi essesini admin panelda kiritadi (offline testsiz): varoq rasmlari.
+ * Ustoz/yordamchi o'quvchining qog'ozdagi essesini admin panelda kiritadi (offline testsiz): varaq rasmlari.
  * Baholashni ustoz tanlaydi: AI'ga yuboradi («AI tekshirsin») yoki o'zi baholaydi.
  */
 export const essayEntryInput = z.object({
@@ -46,7 +46,7 @@ export interface EssayBatchSummary {
   createdBy: string | null;
   /** Guruhdagi o'quvchilar (hozirgi) va guruhdan chiqib ketgan, lekin essesi kiritilganlar */
   students: number;
-  /** Varog'i yuklanganlar */
+  /** Varag'i yuklanganlar */
   withPages: number;
   aiChecked: number;
   teacherGraded: number;
@@ -60,7 +60,7 @@ export interface EssayBatchPublishResult {
   sent: number;
   /** Baholangan, lekin botga ulanmagan: ulanganda natijani ko'radi va xabar oladi */
   noBot: number;
-  /** Varog'i bor, lekin hali baholanmagan: baholangach xabar o'zi boradi */
+  /** Varag'i bor, lekin hali baholanmagan: baholangach xabar o'zi boradi */
   ungraded: number;
 }
 

@@ -1,10 +1,11 @@
 import { type ExternalTestDetail, formatScore, nameMatchScore, placeLabel, type RosterRow } from "@onatili/shared";
-import { Button, Kbd, Note, Search, Skeleton, Tag } from "@onatili/ui";
+import { Button, Card, Kbd, Note, Search, Skeleton, Tag } from "@onatili/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, errMsg } from "../../lib/api";
 import { useToast } from "../../lib/toast";
+import { SEARCH_LOOK } from "./parts";
 import { NewStudentModal } from "./NewStudentModal";
 
 type Row = ExternalTestDetail["rows"][number];
@@ -79,7 +80,7 @@ export function LinkNames({ t, onChanged, onClose }: { t: ExternalTestDetail; on
 
   if (!row)
     return (
-      <section className="space-y-4 rounded-ds-card bg-ds-paper p-4 md:p-5">
+      <Card className="space-y-4 md:p-5">
         {head}
         <Note tone="ok">{todo.length ? `${todo.length} ta ism oʻtkazib yuborilgan.` : "Hamma ism bogʻlangan."}</Note>
         {todo.length > 0 && (
@@ -87,12 +88,12 @@ export function LinkNames({ t, onChanged, onClose }: { t: ExternalTestDetail; on
             Oʻtkazib yuborilganlarni qayta koʻrish
           </Button>
         )}
-      </section>
+      </Card>
     );
 
   const pos = t.participants - t.matched - t.outsiders - todo.length + 1;
   return (
-    <section className="space-y-4 rounded-ds-card bg-ds-paper p-4 md:p-5" aria-label="Ismlarni bogʻlash">
+    <Card className="space-y-4 md:p-5" aria-label="Ismlarni bogʻlash">
       {head}
       <div>
         <h2 className="text-[19px] font-[650]">Ismlarni bogʻlash</h2>
@@ -112,7 +113,13 @@ export function LinkNames({ t, onChanged, onClose }: { t: ExternalTestDetail; on
       </div>
       <div className="space-y-2">
         <p className="text-ds-sm font-semibold">Oʻxshash oʻquvchilar</p>
-        <Search label="Boshqa ism bilan qidirish" value={q} onChange={(e) => (setQ(e.target.value), setPick(0))} placeholder="Boshqa ism bilan qidirish" />
+        <Search
+          className={SEARCH_LOOK}
+          label="Boshqa ism bilan qidirish"
+          value={q}
+          onChange={(e) => (setQ(e.target.value), setPick(0))}
+          placeholder="Boshqa ism bilan qidirish"
+        />
         {roster.isPending && <Skeleton className="h-14 w-full" />}
         {!roster.isPending && !list.length && (
           <p className="text-ds-sm text-ds-ink2">Oʻxshash oʻquvchi topilmadi. Qidirib koʻring yoki pastdagi amallardan birini tanlang.</p>
@@ -151,6 +158,6 @@ export function LinkNames({ t, onChanged, onClose }: { t: ExternalTestDetail; on
         «Begona» — sinovga tashqaridan kelgan odam: bazaga qoʻshilmaydi, xabar bormaydi. Xato bogʻlansa: natijalar jadvalida «Bogʻlanishni uzish».
       </p>
       {adding && <NewStudentModal name={row.name} onClose={() => setAdding(false)} onCreated={(studentId) => (setAdding(false), save.mutate({ studentId }))} />}
-    </section>
+    </Card>
   );
 }

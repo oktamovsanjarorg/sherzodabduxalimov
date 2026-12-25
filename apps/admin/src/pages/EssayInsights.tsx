@@ -370,7 +370,7 @@ function LogList({ rows, onOpen, hideStudent }: { rows: AdminEssayLogRow[]; onOp
             )}
             <p className={`truncate text-sm ${hideStudent ? "font-semibold" : "text-ink-2"}`}>«{r.prompt}»</p>
             <p className="truncate text-xs text-ink-3">
-              {fmtShortDateTime(r.createdAt)} · {r.words != null ? `${r.words} soʻz` : `${r.pages} varoq`}
+              {fmtShortDateTime(r.createdAt)} · {r.words != null ? `${r.words} soʻz` : `${r.pages} varaq`}
               {r.ai?.provider ? ` · ${r.ai.provider}` : ""}
               {r.teacher?.reviewer ? ` · tekshirdi: ${r.teacher.reviewer}` : ""}
               {r.enteredBy ? ` · kiritdi: ${r.enteredBy}` : ""}

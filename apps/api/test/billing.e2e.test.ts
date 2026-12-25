@@ -109,6 +109,7 @@ describe("Qo'lda to'lov va obuna (e2e)", () => {
     const v = (await req("GET", "/billing", undefined, S)).json();
     expect(v.pending).toBeNull();
     expect(v.history[0]).toMatchObject({ status: "REJECTED", reviewNote: "Summa toʻliq emas" });
+    expect(v.rejected).toEqual(v.history[0]);
 
     // Qayta yuborish
     await upload(`/billing/payments?planId=${planId}`, JPEG);
@@ -122,6 +123,8 @@ describe("Qo'lda to'lov va obuna (e2e)", () => {
 
     const me = (await req("GET", "/me", undefined, S)).json();
     expect(me.subscription).toMatchObject({ planName: `${TAG} 1 oy` });
+    // Yangi chek tasdiqlandi: avvalgi rad etilgani endi tepada eslatilmaydi
+    expect((await req("GET", "/billing", undefined, S)).json().rejected).toBeNull();
     const jobs = (await queue.getJobs(["waiting", "delayed"])).map((j) => j.data.text);
     expect(jobs.some((t) => t.includes("qabul qilinmadi") && t.includes("Summa toʻliq emas"))).toBe(true);
     expect(jobs.some((t) => t.includes("Toʻlovingiz tasdiqlandi"))).toBe(true);
