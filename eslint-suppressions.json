@@ -362,14 +362,6 @@
       "count": 1
     }
   },
-  "apps/miniapp/src/pages/SubscribePage.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "max-lines": {
-      "count": 1
-    }
-  },
   "packages/db/prisma/import-milliy-namuna.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1

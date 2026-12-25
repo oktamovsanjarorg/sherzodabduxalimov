@@ -10,6 +10,7 @@ import {
   monthLabel,
   monthOfYmd,
   MONTH_RE,
+  paymentNotice,
   periodLabel,
   tashkentToday,
   type MyOfflineBilling,
@@ -25,6 +26,8 @@ import { dateCol, effective, pickPayment, referenceDate, ymdOf } from "./offline
 import { payStateOf, receivedSum, studentFee } from "./offline-state";
 
 const fullName = (u: { firstName: string; lastName: string | null }) => [u.firstName, u.lastName].filter(Boolean).join(" ");
+/** O'quvchining o'ziga ko'rinadigan to'lovlar tarixi: oxirgi shuncha davr */
+const MY_HISTORY = 12;
 /** Ro'yxat tartibi: ish talab qiladiganlar tepada */
 const STATE_ORDER: OfflinePayState[] = ["DEBTOR", "NO_START", "DUE", "NEW", "PAID", "FREE"];
 
@@ -272,7 +275,7 @@ export class OfflineBillingService {
     return { ok: true };
   }
 
-  /** O'quvchining o'zi uchun: oxirgi 3 oy */
+  /** O'quvchining o'zi uchun: to'lov muddati, to'langan davrlar va oxirgi 3 oy */
   async mine(userId: string): Promise<MyOfflineBilling | null> {
     const s = await this.prisma.studentProfile.findUnique({
       where: { userId },
@@ -290,14 +293,22 @@ export class OfflineBillingService {
     });
     const paid = await this.prisma.offlinePayment.findMany({ where: { studentId: s.id }, orderBy: { month: "desc" }, take: 24 });
     const shown = months.filter((m) => m >= firstMonth || paid.some((p) => p.month === m));
+    const today = tashkentToday();
+    const fee = studentFee(s.feeUzs, s.group.monthlyFeeUzs, await defaultMonthlyFee(this.prisma));
+    const st = payStateOf({ startedOn: s.startedOn, feeUzs: s.feeUzs, offlinePayments: paid }, fee, today);
     return {
       groupName: s.group.name,
-      monthlyFeeUzs: studentFee(s.feeUzs, s.group.monthlyFeeUzs, await defaultMonthlyFee(this.prisma)),
+      monthlyFeeUzs: fee,
       months: shown.map((m) => {
         const p = pickPayment(paid, m);
         return { month: m, paid: !!p, amountUzs: p?.amountUzs ?? null };
       }),
       pending: null,
+      payment: { state: st.state, feeUzs: fee, coveredUntil: st.coveredUntil, ...paymentNotice(st, today) },
+      history: paid
+        .map((p) => ({ ...effective(p), amountUzs: p.amountUzs }))
+        .sort((a, b) => b.end.localeCompare(a.end))
+        .slice(0, MY_HISTORY),
     };
   }
 }

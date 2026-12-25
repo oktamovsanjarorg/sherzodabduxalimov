@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ESSAY_RUBRIC } from "./essay-types";
-import { childLessonLine, essayBands, essayTrend, paymentNotice } from "./today-types";
+import { childLessonLine, essayBands, essayTrend, paymentNotice, paymentText } from "./today-types";
 
 const criteria = (score: (key: string) => number) =>
   ESSAY_RUBRIC.map((c) => ({ key: c.key, label: c.label, score: score(c.key), max: c.max, comment: "izoh" }));
@@ -42,6 +42,34 @@ describe("essayTrend", () => {
   it("baholangan esse yo'q: null; hammasi to'liq ball: zaif band yo'q", () => {
     expect(essayTrend([{ bands: [] }])).toBeNull();
     expect(essayTrend([essay(() => 2)])).toMatchObject({ avgTotal: 24, weakest: null });
+  });
+});
+
+describe("paymentText", () => {
+  const base = { feeUzs: 350_000, coveredUntil: "2026-12-10", daysLeft: null };
+
+  it("muddat o'tgan: summa va qaysi kuni tugagani", () => {
+    const text = { title: "350 000 soʻm toʻlashingiz kerak", sub: "Toʻlov muddati 10-dekabrda tugagan" };
+    expect(paymentText({ ...base, level: "overdue" })).toEqual(text);
+    expect(paymentText({ ...base, level: "due" })).toEqual(text);
+  });
+
+  it("muddat yaqin: necha kun qolgani, ertaga, bugun", () => {
+    const sub = (daysLeft: number | null, coveredUntil: string | null = "2027-01-02") => paymentText({ ...base, level: "soon", coveredUntil, daysLeft })?.sub;
+    expect(sub(3)).toBe("Toʻlov muddati 2-yanvarda tugaydi, 3 kun qoldi");
+    expect(sub(1)).toBe("Toʻlov muddati ertaga tugaydi");
+    expect(sub(0)).toBe("Toʻlov muddati bugun tugaydi");
+    expect(sub(null)).toBe("Toʻlov muddati 2-yanvarda tugaydi");
+    expect(sub(null, null)).toBe("Toʻlov muddati yaqinlashdi");
+  });
+
+  it("summa yoki sana yo'q bo'lsa ham tugal gap", () => {
+    expect(paymentText({ ...base, level: "overdue", feeUzs: null, coveredUntil: null })).toEqual({
+      title: "Oylik toʻlovni toʻlashingiz kerak",
+      sub: "Toʻlov muddati oʻtib ketgan",
+    });
+    expect(paymentText({ ...base, level: "due", coveredUntil: null })?.sub).toBe("Toʻlov muddati keldi");
+    expect(paymentText({ ...base, level: "none" })).toBeNull();
   });
 });
 

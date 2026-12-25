@@ -7,7 +7,7 @@ import { usePanZoom } from "../lib/usePanZoom";
 
 const BTN = "tap flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white";
 
-/** Varoq to'liq ekranda: ikki barmoq, ikki marta bosish yoki tugmalar bilan kattalashtiriladi, barmoq bilan suriladi */
+/** Varaq to'liq ekranda: ikki barmoq, ikki marta bosish yoki tugmalar bilan kattalashtiriladi, barmoq bilan suriladi */
 export function PageViewer({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const view = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -20,7 +20,7 @@ export function PageViewer({ title, onClose, children }: { title: string; onClos
   }, []);
 
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 flex flex-col bg-black pt-safe-top">
+    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 flex flex-col bg-black pt-safe-top font-ds">
       <div ref={view} className="relative min-h-0 flex-1 touch-none select-none overflow-hidden">
         <div ref={content} className="absolute left-0 top-0 w-full max-w-3xl origin-top-left [&_img]:pointer-events-none">
           {children}

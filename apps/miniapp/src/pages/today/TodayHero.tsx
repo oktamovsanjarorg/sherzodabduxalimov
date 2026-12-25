@@ -7,6 +7,7 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../../lib/api";
 import { R } from "../../lib/routes";
 import { haptic } from "../../lib/telegram";
+import { stepsDone } from "./TrialSteps";
 
 const Sub = ({ children }: { children: ReactNode }) => <p className="text-ds-sm text-ds-on-deep">{children}</p>;
 const Title = ({ children }: { children: ReactNode }) => <p className="font-ds-serif text-[23px] font-semibold leading-[1.2]">{children}</p>;
@@ -51,10 +52,10 @@ export function TodayHero({ today, user }: { today: MyToday; user: Me }) {
     const left = aiLeftText(essay);
     return (
       <Hero data-testid="today-hero" data-kind={main.kind}>
-        <Sub>Bugun esse yubordingiz</Sub>
+        <Sub>{main.atTeacher ? "Essengiz ustozda, tekshirilgach xabar keladi" : "Bugun esse yubordingiz"}</Sub>
         <Title>{main.prompt}</Title>
         <Button full onClick={go(R.essay(main.essayId))}>
-          Natijani ochish
+          {main.atTeacher ? "Esseni ochish" : "Natijani ochish"}
         </Button>
         {essay.aiLeft !== 0 && !essay.trialUsed && (
           <Button full variant="sec" onClick={go(R.essayNew)}>
@@ -72,7 +73,11 @@ export function TodayHero({ today, user }: { today: MyToday; user: Me }) {
       <Hero data-testid="today-hero" data-kind="TRIAL">
         <Sub>{used ? "Bepul tekshiruvingizni ishlatdingiz" : "Bitta bepul tekshiruvingiz bor"}</Sub>
         <Title>
-          {used ? "Yana bepul esse yuborish uchun pastdagi qadamlarni bajaring" : "Birinchi essengizni yuboring: 12 band boʻyicha baho va maslahat olasiz"}
+          {!used
+            ? "Birinchi essengizni yuboring: 12 band boʻyicha baho va maslahat olasiz"
+            : stepsDone(user)
+              ? "Toʻlov tasdiqlangach yana esse yubora olasiz"
+              : "Yana bepul esse yuborish uchun pastdagi qadamlarni bajaring"}
         </Title>
         {used ? (
           <Button full onClick={go(R.essays)}>
