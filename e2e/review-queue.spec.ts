@@ -3,7 +3,7 @@ import { signInitData } from "@onatili/shared/server";
 import { E2E_OWNER } from "../playwright.config";
 import { newTgId } from "./telegram";
 
-// «Ko'rib chiqish» navbati: faol / eski / arxiv bo'limlari va ommaviy amallar (390 va 1440 px)
+// «Ko'rib chiqish» navbati: yangi / eski / arxiv bo'limlari va ommaviy amallar (390 va 1440 px)
 
 const API = "http://127.0.0.1:4100/api";
 const ADMIN = "http://127.0.0.1:5181/admin";
@@ -34,28 +34,27 @@ for (const width of [390, 1440]) {
     await ctx.route(/telegram\.org/, (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: "" }));
     await ctx.addInitScript(`sessionStorage.setItem("onatili-admin-session", ${JSON.stringify(JSON.stringify({ ...owner, expiresAt: Date.now() + 864e5 }))});`);
     const page = await ctx.newPage();
-    const inbox = page.locator("section.card").first();
-    await page.goto(`${ADMIN}/students`);
-    await page.getByRole("button", { name: /Koʻrib chiqish kerak/ }).click();
-    await expect(page.getByRole("tab", { name: /Faol/ })).toBeVisible();
-    await expect(page.getByRole("tab", { name: /Eski soʻrovlar/ })).toBeVisible();
-    for (const n of names) await expect(inbox.getByText(`E2E ${n}`).first()).toBeVisible();
+    await page.goto(`${ADMIN}/oquvchilar/korib-chiqish`);
+    const card = (n: string) => page.getByRole("region", { name: `E2E ${n}` });
+    for (const n of names) await expect(card(n)).toBeVisible({ timeout: 30_000 });
 
-    await page.getByLabel(`E2E ${names[0]} ni tanlash`).check();
-    await page.getByLabel(`E2E ${names[1]} ni tanlash`).check();
-    await expect(page.getByText("Tanlandi: 2")).toBeVisible();
+    await page.getByRole("button", { name: "Tanlash" }).click();
+    for (const n of names) await page.getByRole("checkbox", { name: `E2E ${n}: belgilash` }).click();
+    await expect(page.getByText("Belgilandi: 2")).toBeVisible();
     await page.screenshot({ path: `e2e/.results/review-queue-${width}.png`, fullPage: false });
 
-    await page.getByRole("button", { name: "Arxivga" }).first().click();
-    await expect(inbox.getByText(`E2E ${names[0]}`)).toHaveCount(0);
-    await page.getByRole("tab", { name: /Arxiv/ }).click();
-    await expect(inbox.getByText(`E2E ${names[0]}`).first()).toBeVisible();
+    await page.getByRole("button", { name: "Belgilanganlar: yana amallar" }).click();
+    await page.getByRole("button", { name: "Arxivga olish" }).click();
+    for (const n of names) await expect(card(n)).toHaveCount(0);
+    await page.getByRole("radio", { name: /Arxiv/ }).click();
+    await expect(card(names[0] ?? "")).toBeVisible();
 
     // arxivdan qaytarish
-    await page.getByLabel(`E2E ${names[0]} ni tanlash`).check();
+    await page.getByRole("button", { name: `E2E ${names[0]}: yana amallar` }).click();
     await page.getByRole("button", { name: /Navbatga qaytarish/ }).click();
-    await page.getByRole("tab", { name: /Faol/ }).click();
-    await expect(inbox.getByText(`E2E ${names[0]}`).first()).toBeVisible();
+    await expect(card(names[0] ?? "")).toHaveCount(0);
+    await page.getByRole("radio", { name: /Yangi/ }).click();
+    await expect(card(names[0] ?? "")).toBeVisible();
     await ctx.close();
   });
 }

@@ -120,6 +120,7 @@ model StudentProfile {
   id              String            @id @default(cuid())
   userId          String            @unique
   user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Ishlatilmaydi: holat guruh va obunadan hisoblanadi (apps/api/src/students/student-state.ts). Avvalgi versiyaga qaytilsa kerak boʻlishi uchun yozib boriladi
   mode            StudyMode         @default(ONLINE)
   groupId         String?
   group           Group?            @relation(fields: [groupId], references: [id], onDelete: SetNull)

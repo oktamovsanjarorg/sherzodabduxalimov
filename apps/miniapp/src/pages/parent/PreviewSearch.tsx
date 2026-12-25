@@ -1,4 +1,4 @@
-import type { ChildView } from "@onatili/shared";
+import { childPlace, type ChildView } from "@onatili/shared";
 import { Card, List, Row, Search } from "@onatili/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -27,7 +27,7 @@ export function PreviewSearch({ onPick }: { onPick: (c: ChildView) => void }) {
                 <Row
                   key={c.id}
                   title={c.name}
-                  sub={c.groupName ? `${c.groupName} guruhi` : "Guruhsiz"}
+                  sub={childPlace(c)}
                   onClick={() => {
                     onPick(c);
                     setText("");

@@ -1,4 +1,4 @@
-import { tashkentToday } from "@onatili/shared";
+import { childPlace, tashkentToday, type ChildView } from "@onatili/shared";
 import { Card, ErrorState, PageHead, Skeleton } from "@onatili/ui";
 import { firstName } from "./childText";
 import { EssayCard } from "./EssayCard";
@@ -11,20 +11,20 @@ import { useChild } from "./useChildren";
  * Bitta farzand (maket ilova-14). Ota-ona uchta narsani bilmoqchi: bugun bordimi, qanday oʻqiyapti, toʻlov qachon.
  * Hammasi bitta javobdan (GET /me/children/:id); oxirgi koʻrilgan holat keshdan darhol chiqadi.
  */
-export function ChildToday({ id, name, groupName }: { id: string; name: string; groupName: string | null }) {
+export function ChildToday({ child }: { child: ChildView }) {
+  const { id, name } = child;
   const q = useChild(id);
   const d = q.data;
   const today = tashkentToday();
-  const group = d ? d.groupName : groupName;
   return (
     <>
-      <PageHead title={firstName(d?.name ?? name)} sub={group ? `${group} guruhi` : "Online oʻquvchi"} />
+      <PageHead title={firstName(d?.name ?? name)} sub={childPlace(d ?? child)} />
       {!d && q.isError && <ErrorState text="Internetni tekshirib, qayta urinib koʻring." onRetry={() => void q.refetch()} />}
       {!d && q.isPending && <Loading />}
       {d && (
         <div className="grid items-start gap-3 lg:grid-cols-2" data-testid="child-today">
           <div className="flex min-w-0 flex-col gap-3">
-            {/* Guruhsiz (online) oʻquvchida dars yoʻq: blok chiqmaydi */}
+            {/* Guruhi yoʻq oʻquvchida dars yoʻq: blok chiqmaydi */}
             {(d.groupName || d.attendance.records.length > 0) && <LessonHero child={d} today={today} />}
             <PaymentCard child={d} place="top" />
           </div>

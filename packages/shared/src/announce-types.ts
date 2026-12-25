@@ -10,6 +10,11 @@ export const ANNOUNCE_ROLE_LABELS: Record<AnnounceRole | "TEACHER", string> = {
   TEACHER: "Ustozlar",
 };
 
+/** Qaysi o'quvchilar (va ularning ota-onalari): guruhda, obunaga to'lagan, guruhi ham obunasi ham yo'q. OFFLINE nomi bazadagi eski e'lonlar uchun saqlangan */
+export const ANNOUNCE_MODES = ["OFFLINE", "ONLINE", "NO_GROUP"] as const;
+export type AnnounceMode = (typeof ANNOUNCE_MODES)[number];
+export const ANNOUNCE_MODE_LABELS: Record<AnnounceMode, string> = { OFFLINE: "Guruhda", ONLINE: "Online", NO_GROUP: "Guruhsiz" };
+
 /** Telegram chegaralari: oddiy xabar 4096, rasm osti matni 1024 belgi */
 export const ANNOUNCE_TEXT_MAX = 4000;
 export const ANNOUNCE_CAPTION_MAX = 1000;
@@ -19,11 +24,8 @@ export const announceAudience = z
     roles: z.array(z.enum(ANNOUNCE_ROLES)).max(3).default([]),
     /** Bo'sh: hamma guruhlar (va guruhsizlar ham) */
     groupIds: z.array(z.string().min(1)).max(100).default([]),
-    /** Bo'sh: online ham, offline ham */
-    modes: z
-      .array(z.enum(["ONLINE", "OFFLINE"]))
-      .max(2)
-      .default([]),
+    /** Bo'sh: hammasi. Holat yuborish paytida guruh va obunadan hisoblanadi */
+    modes: z.array(z.enum(ANNOUNCE_MODES)).max(3).default([]),
     /** Faqat ustoz qabul qilgan o'quvchilar (botdan o'zi kirgan yangilar kirmaydi) */
     onlyAccepted: z.boolean().default(true),
     /** Qo'lda tanlangan odamlar (filtrdan tashqari qo'shiladi) */

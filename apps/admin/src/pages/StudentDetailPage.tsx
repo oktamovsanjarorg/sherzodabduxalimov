@@ -1,6 +1,6 @@
 import { LoadFailed } from "../components/LoadFailed";
 import { R } from "../lib/routes";
-import type { StudentDetail } from "@onatili/shared";
+import { placeLabel, type StudentDetail } from "@onatili/shared";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Pencil, Phone } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -10,6 +10,7 @@ import { EditButton, ParentCalls } from "../components/student/Info";
 import { StudentOverview, type StudentTab } from "../components/student/Overview";
 import { StudentParents } from "../components/student/Parents";
 import { StudentActivity, StudentAttendance, StudentResults } from "../components/student/Records";
+import { ReviewCard } from "../components/student/ReviewCard";
 import { StudentSettings } from "../components/student/Settings";
 import { Badge, Avatar } from "../components/ui";
 import { LogoLoader } from "@onatili/ui/loader";
@@ -41,6 +42,7 @@ export function StudentDetailPage() {
         <ArrowLeft size={16} /> Oʻquvchilar
       </Link>
       <Header s={s} />
+      {s.state === "NEW" && <ReviewCard s={s} />}
       <Tabs tabs={tabs} tab={tab} open={open} />
       {tab === "overview" && <StudentOverview s={s} open={open} />}
       {tab === "results" && <StudentResults s={s} />}
@@ -102,7 +104,7 @@ function Header({ s }: { s: StudentDetail }) {
       <div className="min-w-0 flex-1">
         <h1 className="break-words text-xl font-bold">{s.name}</h1>
         <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-3">
-          <span className="font-semibold text-ink-2">{s.group ? s.group.name : "Online (guruhsiz)"}</span>
+          <span className="font-semibold text-ink-2">{placeLabel(s)}</span>
           {s.phone ? (
             <a href={`tel:${s.phone}`} className="inline-flex items-center gap-1 font-semibold text-brand">
               <Phone size={14} /> {s.phone}

@@ -1,5 +1,5 @@
 import type { StudentDetail } from "@onatili/shared";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -7,6 +7,7 @@ import { api, errMsg } from "../../lib/api";
 import { can } from "../../lib/session";
 import { useToast } from "../../lib/toast";
 import { Field } from "../ui";
+import { GroupOptions } from "./GroupSelect";
 import { EditButton } from "./Info";
 import { StudentMerge } from "./Merge";
 import { Section } from "./shared";
@@ -39,7 +40,6 @@ function useRefresh(s: StudentDetail) {
 function Basics({ s }: { s: StudentDetail }) {
   const toast = useToast();
   const refresh = useRefresh(s);
-  const groups = useQuery({ queryKey: ["groups"], queryFn: api.groups });
   const save = useMutation({
     mutationFn: (d: { groupId?: string | null; startedOn?: string | null }) => api.updateStudent(s.studentId, d),
     onSuccess: (_r, d) => {
@@ -53,14 +53,7 @@ function Basics({ s }: { s: StudentDetail }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Guruh">
           <select className="input" value={s.group?.id ?? ""} disabled={save.isPending} onChange={(e) => save.mutate({ groupId: e.target.value || null })}>
-            <option value="">Guruhsiz (online)</option>
-            {groups.data
-              ?.filter((g) => g.isActive || g.id === s.group?.id)
-              .map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                </option>
-              ))}
+            <GroupOptions keep={s.group?.id} />
           </select>
         </Field>
         <Field

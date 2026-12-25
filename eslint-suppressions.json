@@ -1,20 +1,10 @@
 {
-  "apps/admin/src/components/AllUsers.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 2
-    }
-  },
   "apps/admin/src/components/Annotate.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
     },
     "max-lines": {
       "count": 1
-    }
-  },
-  "apps/admin/src/components/Inbox.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 2
     }
   },
   "apps/admin/src/components/RubricForm.tsx": {

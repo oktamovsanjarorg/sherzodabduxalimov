@@ -5,13 +5,14 @@ import { StudentContactsController, StudentNameController, StudentsController, S
 import { StudentContactsService } from "./student-contacts.service";
 import { StudentInfoService } from "./student-info.service";
 import { StudentReviewBulkService } from "./student-review-bulk.service";
+import { StudentViewsService } from "./student-views.service";
 import { StudentsService } from "./students.service";
 
 @Global()
 @Module({
   imports: [UsersModule],
   controllers: [StudentsController, StudentContactsController, StudentNameController, StudentsInternalController, ClaimCheckController],
-  providers: [StudentsService, StudentReviewBulkService, StudentInfoService, StudentContactsService],
+  providers: [StudentsService, StudentReviewBulkService, StudentInfoService, StudentContactsService, StudentViewsService],
   exports: [StudentsService],
 })
 export class StudentsModule {}

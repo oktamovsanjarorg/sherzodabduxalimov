@@ -1,4 +1,4 @@
-import { type ExternalTestDetail, formatScore, nameMatchScore, type RosterRow } from "@onatili/shared";
+import { type ExternalTestDetail, formatScore, nameMatchScore, placeLabel, type RosterRow } from "@onatili/shared";
 import { Button, Card, Kbd, Note, Search, Skeleton, Tag } from "@onatili/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
@@ -135,7 +135,7 @@ export function LinkNames({ t, onChanged, onClose }: { t: ExternalTestDetail; on
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-[600]">{s.name}</span>
-                  <span className="block truncate text-ds-sm text-ds-ink2">{s.group?.name ?? "Online, guruhsiz"}</span>
+                  <span className="block truncate text-ds-sm text-ds-ink2">{placeLabel(s)}</span>
                 </span>
                 {score > 0 && <Tag tone={score >= 0.9 ? "ok" : "warn"}>Ism {Math.round(score * 100)}% mos</Tag>}
               </button>
