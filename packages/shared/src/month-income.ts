@@ -15,6 +15,11 @@ export interface MonthIncome {
   essaysCount: number;
   /** Asosiy son: guruhlar + online + esse */
   totalUzs: number;
+  /**
+   * `groupsUzs` ichidan: hozir guruhda o'qimaydigan (chiqarilgan, tugatgan, bloklangan) o'quvchilarning to'lovi. Pul o'z oyida
+   * qoladi, lekin guruhlar ro'yxatida bu o'quvchilar yo'q: guruhlar yig'indisi bilan umumiy son farqi shu
+   */
+  left: { students: number; amountUzs: number };
   /** Shu oyda olingan, lekin boshqa oylar uchun pul. Jamiga KIRMAYDI: u o'z oyida sanalgan */
   otherMonths: { month: string; amountUzs: number }[];
 }
@@ -24,6 +29,8 @@ export interface GroupMoney {
   month: string;
   receivedOn: string;
   amountUzs: number;
+  /** O'quvchi hozir faol guruhda o'qiydi va bloklanmagan */
+  studying: boolean;
 }
 /** Ilovadagi tasdiqlangan chek. Guruh oyligi cheki (GROUP) sanalmaydi: u tasdiqlanganda oylik to'lov yozuvi yaratiladi */
 export interface AppMoney {
@@ -37,7 +44,9 @@ const total = (xs: { amountUzs: number }[]) => xs.reduce((t, x) => t + x.amountU
 export function monthIncome(month: string, groups: GroupMoney[], app: AppMoney[]): MonthIncome {
   const paid = app.filter((x) => x.month === month);
   const essays = paid.filter((x) => x.kind === "ESSAY");
-  const groupsUzs = total(groups.filter((x) => x.month === month));
+  const mine = groups.filter((x) => x.month === month);
+  const gone = mine.filter((x) => !x.studying);
+  const groupsUzs = total(mine);
   const onlineUzs = total(paid.filter((x) => x.kind === "ONLINE"));
   const essaysUzs = total(essays);
   const other = new Map<string, number>();
@@ -51,6 +60,7 @@ export function monthIncome(month: string, groups: GroupMoney[], app: AppMoney[]
     essaysUzs,
     essaysCount: essays.length,
     totalUzs: groupsUzs + onlineUzs + essaysUzs,
+    left: { students: gone.length, amountUzs: total(gone) }, // bir o'quvchiga bir oyda bitta yozuv
     otherMonths: [...other].map(([m, amountUzs]) => ({ month: m, amountUzs })).sort((a, b) => a.month.localeCompare(b.month)),
   };
 }
@@ -95,6 +105,10 @@ export function incomePartsLine(i: Pick<MonthIncome, "groupsUzs" | "onlineUzs" |
   const parts = [i.onlineUzs && `online obuna ${sum(i.onlineUzs)}`, i.essaysUzs && `esse ${sum(i.essaysUzs)}`].filter(Boolean);
   return `Guruhlar ${sum(i.groupsUzs)}, ${parts.join(", ")}`;
 }
+
+/** «Shundan hozir guruhda yoʻq 3 oʻquvchidan 1 500 000»; bunday to'lov bo'lmasa null */
+export const leftLine = ({ left }: Pick<MonthIncome, "left">): string | null =>
+  left.amountUzs ? `Shundan hozir guruhda yoʻq ${left.students} oʻquvchidan ${sum(left.amountUzs)}` : null;
 
 const longDay = (ymd: string) => `${ymd.slice(0, 4)}-yil ${Number(ymd.slice(8, 10))}-${monthName(ymd)}`;
 

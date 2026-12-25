@@ -15,10 +15,10 @@ import {
 import {
   FOLLOW_UP_LABELS,
   formatSum,
-  monthBounds,
   monthLabel,
   type DebtorRow,
   type FollowUpKindName,
+  leftLine,
   otherMonthsLine,
   type PaymentInsights,
 } from "@onatili/shared";
@@ -32,7 +32,7 @@ import { defaultMonthlyFee, effectiveFee } from "../billing/fee";
 import { endedWithStudy, finishedSelect } from "../billing/finished";
 import { referenceDate } from "../billing/offline-period";
 import { loadIncome } from "../billing/month-income";
-import { payStateOf, payStateSelect, studentFee } from "../billing/offline-state";
+import { payStateOf, payStateSelect, studentFee, studyingWhere } from "../billing/offline-state";
 import { debtOf, offlineTotals } from "./offline-totals";
 import { parse } from "./zod";
 
@@ -100,6 +100,7 @@ export class PaymentInsightsController {
       offline: d.offline,
       online: d.online,
       jami: d.total,
+      guruhda_yoqlar_puli: leftLine(d.income) ?? "yoʻq",
       boshqa_oylar_puli: otherMonthsLine(d.income) ?? "yoʻq",
       prognoz: d.forecast,
       oxirgi_oylar: d.history,
@@ -164,7 +165,7 @@ Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
     // ---------- offline ----------
     const groups = await p.group.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true, monthlyFeeUzs: true } });
     const offStudents = await p.studentProfile.findMany({
-      where: { groupId: { in: groups.map((g) => g.id) }, user: { role: "STUDENT", isBlocked: false, createdAt: { lt: to } } },
+      where: studyingWhere(month),
       select: {
         id: true,
         groupId: true,
@@ -194,13 +195,10 @@ Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
     const groupFee = new Map(groups.map((g) => [g.id, g.monthlyFeeUzs]));
     const ref = referenceDate(month);
     // Har o'quvchining holati va narxi: To'lovlar, Statistika va Yordamchi bilan bir xil qoida (payStateOf)
-    const offRows = offStudents
-      .map((s) => {
-        const feeUzs = studentFee(s.feeUzs, groupFee.get(s.groupId ?? ""), defaultFee);
-        return { ...s, fee: feeUzs, pay: payStateOf(s, feeUzs, ref) };
-      })
-      // Shu oydan keyin boshlaganlar bu oyda hisobga kirmaydi
-      .filter((s) => !s.pay.startedOn || s.pay.startedOn <= monthBounds(month).end);
+    const offRows = offStudents.map((s) => {
+      const feeUzs = studentFee(s.feeUzs, groupFee.get(s.groupId ?? ""), defaultFee);
+      return { ...s, fee: feeUzs, pay: payStateOf(s, feeUzs, ref) };
+    });
     const off = offlineTotals(groups, offRows, offPays, month);
     // Pul yig'indisi (guruh + obuna + esse): To'lovlar va Statistika bilan bir xil hisob. Oxirgi 3 oy tarix uchun
     const incomes = await loadIncome(
@@ -330,7 +328,7 @@ Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
       const m = shiftMonth(month, -k);
       const exp = offRows.filter((s) => (s.pay.startedOn?.slice(0, 7) ?? monthOf(s.createdAt)) <= m).reduce((sum, s) => sum + (s.fee ?? 0), 0);
       const got = offPays.filter((x) => x.month === m).reduce((sum, x) => sum + x.amountUzs, 0);
-      return { month: m, expectedUzs: exp, collectedUzs: incomes[3 - k].groupsUzs, got };
+      return { month: m, expectedUzs: exp, collectedUzs: incomes[3 - k].groupsUzs, left: incomes[3 - k].left, got };
     });
     const withData = history.filter((h) => h.expectedUzs > 0);
     const rate = withData.length ? Math.min(1, withData.reduce((s, h) => s + h.got, 0) / withData.reduce((s, h) => s + h.expectedUzs, 0)) : null;

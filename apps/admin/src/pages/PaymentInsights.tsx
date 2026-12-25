@@ -3,6 +3,7 @@ import {
   FOLLOW_UP_LABELS,
   formatSum,
   incomePartsLine,
+  leftLine,
   monthLabel,
   monthTitle,
   otherMonthsLine,
@@ -83,6 +84,13 @@ export function PaymentInsightsView({ month }: { month: string }) {
               ))}
             </ul>
           )}
+          {/* Guruhlar yigʻindisi umumiy sondan kam boʻlsa, farqi shu */}
+          {d.income.left.amountUzs > 0 && (
+            <p className="mt-3 border-t border-line pt-3 text-xs text-ink-3">
+              Hozir guruhda yoʻq (chiqarilgan, tugatgan yoki bloklangan) {d.income.left.students} oʻquvchidan: <b>{sum(d.income.left.amountUzs)}</b>. Umumiy
+              songa kiradi, guruhlarga kirmaydi.
+            </p>
+          )}
           {d.offline.feeMissing > 0 && (
             <p className="mt-3 flex items-start gap-1.5 text-xs text-amber-700">
               <AlertTriangle size={14} className="mt-px shrink-0" /> {d.offline.feeMissing} oʻquvchining guruhida oylik summa kiritilmagan — kutilgan tushumga
@@ -120,6 +128,7 @@ export function PaymentInsightsView({ month }: { month: string }) {
             {d.history.map((h) => (
               <li key={h.month}>
                 <Progress label={monthLabel(h.month)} got={h.collectedUzs} of={h.expectedUzs} />
+                {leftLine(h) && <p className="mt-1 text-xs text-ink-3">{leftLine(h)}</p>}
               </li>
             ))}
           </ul>
@@ -498,9 +507,10 @@ function Progress({ label, got, of }: { label: string; got: number; of: number }
   const pct = of ? Math.round((got / of) * 100) : null;
   return (
     <div>
-      <div className="mb-1 flex items-baseline gap-2 text-sm">
-        <span className="min-w-0 flex-1 truncate font-semibold first-letter:uppercase">{label}</span>
-        <span className="text-xs text-ink-3">
+      <div className="mb-1 flex flex-wrap items-baseline gap-x-2 text-sm sm:flex-nowrap">
+        {/* Telefonda nom alohida qatorda: summa yonida «Du-C…» boʻlib qisqarib qolardi */}
+        <span className="min-w-0 basis-full break-words font-semibold first-letter:uppercase sm:flex-1 sm:basis-0">{label}</span>
+        <span className="flex-1 text-xs text-ink-3 sm:flex-none">
           {formatSum(got)} / {of ? formatSum(of) : "—"}
         </span>
         <span className="w-11 text-right font-bold">{pct === null ? "—" : `${pct}%`}</span>

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { incomePartsLine, monthIncome, otherMonthsLine, paymentDoubts, type AppMoney, type GroupMoney } from "./month-income";
+import { incomePartsLine, leftLine, monthIncome, otherMonthsLine, paymentDoubts, type AppMoney, type GroupMoney } from "./month-income";
 
 const plain = (s: string | null) => s?.replace(/\u00a0/g, " ");
-const pay = (month: string, receivedOn: string, amountUzs: number): GroupMoney => ({ month, receivedOn, amountUzs });
+const pay = (month: string, receivedOn: string, amountUzs: number): GroupMoney => ({ month, receivedOn, amountUzs, studying: true });
 /** n ta yozuv, jami summasi aynan `sum` */
 const many = (n: number, month: string, receivedOn: string, sum: number) => {
   const each = Math.floor(sum / n);
@@ -44,6 +44,14 @@ describe("oy tushumi", () => {
     const i = monthIncome("2026-12", [pay("2026-12", "2026-12-05", 500_000)], app);
     expect(i).toMatchObject({ groupsUzs: 500_000, onlineUzs: 150_000, essaysUzs: 10_000, essaysCount: 1, totalUzs: 660_000, otherMonths: [] });
     expect(plain(incomePartsLine(i))).toBe("Guruhlar 500 000, online obuna 150 000, esse 10 000");
+  });
+
+  it("guruhda yoʻq oʻquvchining puli oʻz oyida qoladi va alohida koʻrinadi", () => {
+    const list = [pay("2026-11", "2026-11-05", 500_000), ...many(3, "2026-11", "2026-12-05", 1_500_000).map((x) => ({ ...x, studying: false }))];
+    const i = monthIncome("2026-11", list, []);
+    expect(i).toMatchObject({ groupsUzs: 2_000_000, totalUzs: 2_000_000, left: { students: 3, amountUzs: 1_500_000 } });
+    expect(plain(leftLine(i))).toBe("Shundan hozir guruhda yoʻq 3 oʻquvchidan 1 500 000");
+    expect(leftLine(monthIncome("2026-12", list, []))).toBeNull();
   });
 
   it("izoh faqat kerak boʻlsa; uzoq oy yili bilan", () => {

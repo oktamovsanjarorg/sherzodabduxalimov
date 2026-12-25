@@ -1,5 +1,5 @@
 import type { Prisma, PrismaClient } from "@onatili/db";
-import { offlinePayState, tashkentToday } from "@onatili/shared";
+import { addDays, monthBounds, offlinePayState, tashkentToday } from "@onatili/shared";
 import { effectiveFee } from "./fee";
 import { coverage, dateCol, type PayRecord, ymdOf } from "./offline-period";
 
@@ -14,6 +14,24 @@ export interface PayStudent {
   startedOn: Date | null;
   feeUzs: number | null;
   offlinePayments: PayRecord[];
+}
+
+/**
+ * Shu oyda to'lashi kutilgan o'quvchilar: hozir faol guruhda, bloklanmagan va o'sha oyda o'qigan. Guruhdan chiqarilgan, bloklangan va
+ * o'qishni tugatgan bu yerga kirmaydi (to'lagan puli `loadIncome`da qoladi). Hisob keyin ochilgan bo'lsa ham boshlagan sanasi yoki
+ * shu oy to'lovi bo'lsa kiradi: ustoz o'quvchilarni ro'yxatga keyinroq kiritgan, aks holda o'tgan oylar bo'sh chiqadi.
+ */
+export function studyingWhere(month: string): Prisma.StudentProfileWhereInput {
+  const { end } = monthBounds(month);
+  return {
+    group: { isActive: true },
+    user: { role: "STUDENT", isBlocked: false },
+    OR: [
+      { startedOn: { lte: dateCol(end) } },
+      { startedOn: null, user: { createdAt: { lt: new Date(`${addDays(end, 1)}T00:00:00+05:00`) } } },
+      { offlinePayments: { some: { month } } },
+    ],
+  };
 }
 
 /** O'quvchining amaldagi narxi: o'ziniki (0 — bepul), bo'lmasa guruhniki yoki umumiy */
