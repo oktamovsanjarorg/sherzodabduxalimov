@@ -43,3 +43,4 @@ export * from "./student-contacts";
 export * from "./telegram-stale";
 export * from "./client-errors";
 export * from "./greeting-types";
+export * from "./profile-text";

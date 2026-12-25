@@ -39,7 +39,7 @@ test("pastki menyu: Bugun, Esse, Natijalar, Profil; Darslar kontent chiqquncha y
 
   await tab(page, "Profil").click();
   await expect.poll(() => path(page)).toBe("/profil");
-  await expect(page.getByText("Sozlamalar")).toBeVisible();
+  await expect(page.getByTestId("student-profile")).toBeVisible();
 
   await tab(page, "Bugun").click();
   await expect.poll(() => path(page)).toBe("/");
@@ -67,6 +67,7 @@ test("eski manzillar yangi ekranga yo'naltiriladi: parametr va so'rov qatori saq
     ["/my-attendance", "/natijalar/davomat"],
     ["/lessons", "/darslar"],
     ["/profile", "/profil"],
+    ["/settings", "/profil"],
     ["/yoq-manzil", "/"],
   ];
   const where = () => new URL(page.url()).pathname + new URL(page.url()).search;
