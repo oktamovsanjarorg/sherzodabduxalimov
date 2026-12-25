@@ -160,7 +160,7 @@ export interface MyToday {
   results: TodayResult[];
   /** Faqat guruh o'quvchisida */
   payment: TodayPayment | null;
-  /** Nashr qilingan dars yoki test bor: "Darslar" tabi shunda chiqadi */
+  /** Oʻquvchiga ochiladigan (nashr qilingan) dars yoki test bor: "Mashq" tabi shunda chiqadi */
   hasLessons: boolean;
 }
 

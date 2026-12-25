@@ -17,6 +17,7 @@ import {
 import { AccessService } from "../access/access.service";
 import type { JwtUser } from "../auth/decorators";
 import { ContentService } from "../content/content.service";
+import { listedTests, openTests } from "../content/visible";
 import { PrismaService } from "../prisma/prisma.service";
 import { DEADLINE_GRACE_MS, isAnswerCorrect, isPastDeadline, seededShuffle } from "./grading";
 import { milliyOf, milliySelect } from "./milliy";
@@ -50,7 +51,7 @@ export class AttemptsService {
   async listMocks(user: JwtUser): Promise<TestSummary[]> {
     const tests = await this.prisma.test.findMany({
       // Xodimlar qoralamalarni ham ko'radi: nashrdan oldin o'quvchi ko'zi bilan sinab ko'rish uchun
-      where: { type: "MOCK", ...(this.access.isStaff(user.role) ? {} : { isPublished: true }) },
+      where: { type: "MOCK", ...(this.access.isStaff(user.role) ? {} : listedTests) },
       orderBy: [{ isPublished: "asc" }, { createdAt: "desc" }],
       select: { id: true, title: true, type: true, isFree: true, isPublished: true, timeLimitSec: true, _count: { select: { questions: true } } },
     });
@@ -61,7 +62,7 @@ export class AttemptsService {
   /** Yashirin kursdagi mavzu testi o'quvchiga ochilmaydi (ro'yxatda ham chiqmaydi). Xodim qoralamani ham ochadi */
   private openTest(user: JwtUser, testId: string): Prisma.TestWhereInput {
     if (this.access.isStaff(user.role)) return { id: testId };
-    return { id: testId, isPublished: true, OR: [{ type: "MOCK" }, { topic: { course: { isPublished: true } } }] };
+    return { id: testId, ...openTests };
   }
 
   private async result(user: JwtUser, a: AttemptFull): Promise<AttemptResult> {

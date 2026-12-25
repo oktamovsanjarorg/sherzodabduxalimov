@@ -3,6 +3,7 @@ export * from "./roles";
 export * from "./staff-types";
 export * from "./api-types";
 export * from "./content-types";
+export * from "./practice";
 export * from "./admin-types";
 export * from "./attendance-types";
 export * from "./billing-types";

@@ -1,5 +1,5 @@
 /**
- * Oʻquvchi ilovasining manzillari (redesign, R-04). Tablar: Bugun, Esse, Natijalar, Darslar (shartli), Profil.
+ * Oʻquvchi ilovasining manzillari (redesign, R-04). Tablar: Bugun, Esse, Natijalar, Mashq (shartli), Profil.
  * Manzilni qoʻlda yozmang: shu yerdan oling, shunda eski va yangi manzil bir joyda koʻrinadi.
  */
 export const R = {
@@ -11,7 +11,10 @@ export const R = {
   attendance: "/natijalar/davomat",
   /** Qogʻoz sinov natijasi */
   test: (id: string) => `/sinov/${id}`,
-  lessons: "/darslar",
+  /** "Mashq" tabi: Darslar; boʻlimlar roʻyxati pages/practice/PracticePage.tsx da */
+  practice: "/mashq",
+  practiceTests: "/mashq/testlar",
+  lesson: (id: string) => `/lesson/${id}`,
   profile: "/profil",
 } as const;
 
@@ -26,7 +29,10 @@ export const LEGACY: readonly (readonly [from: string, to: string])[] = [
   ["external/:id", "/sinov/:id"],
   ["stats", "/natijalar"],
   ["my-attendance", "/natijalar/davomat"],
-  ["lessons", "/darslar"],
+  ["lessons", "/mashq"],
+  ["darslar", "/mashq"],
+  ["tests", "/mashq/testlar"],
+  ["mocks", "/mashq/testlar"],
   ["profile", "/profil"],
 ];
 

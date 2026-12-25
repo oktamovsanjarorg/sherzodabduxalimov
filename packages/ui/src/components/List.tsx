@@ -41,7 +41,7 @@ export interface RowProps {
 export function Row({ title, sub, icon, value, chevron, selected, href, onClick }: RowProps) {
   const body = (
     <>
-      {icon ? <span className="grid h-[30px] min-w-[30px] flex-none place-items-center text-ds-brand-ink">{icon}</span> : null}
+      {icon ? <span className="grid min-h-[30px] min-w-[30px] flex-none place-items-center text-ds-brand-ink">{icon}</span> : null}
       <span className="min-w-0 flex-1">
         <span className="block font-[550] leading-[1.3]">{title}</span>
         {sub ? <span className="block text-ds-sm text-ds-ink2">{sub}</span> : null}
