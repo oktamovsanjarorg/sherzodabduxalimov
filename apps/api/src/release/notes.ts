@@ -11,6 +11,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-25-testlar-korinishi",
+    title: "Testlar: yangi koʻrinish",
+    items: [
+      "<b>Testlar</b> roʻyxatida har sinovning sanasi, oʻquvchi soni, oʻrtachasi va faqat bajarilmagan ishi koʻrinadi: «1 ta ism bogʻlanmagan» yoki «Yuborilmagan». Fayl yuklash tugmasi endi <b>Sinov natijasini yuklash</b> deb ataladi.",
+      "Sinovni ochsangiz, 4 qadam telefonda qatorma-qator turadi. Topilmagan ismlar shu yerda, yonidagi <b>Bogʻlash</b> tugmasi bilan bogʻlanadi. Natija hammaga yuborilgach, vaqti toʻrtinchi qadamda koʻrinadi.",
+    ],
+  },
+  {
     id: "2026-12-21-sinov-ikki-qism",
     title: "Sinov: test natijasini yozma ishni kutmasdan yuborasiz",
     items: [
@@ -288,15 +296,6 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       "Hamma yozishmalar admin panelda: <b>Xabarlar</b> boʻlimi. Javob kutayotganlar tepada va «Bugun» sahifasida koʻrinadi; javob shart boʻlmasa — «Javob shart emas».",
       "Ota-onalar ilovasi yangilandi: farzandining 30 kunlik davomati, dars bahosi, offline test natijalari, siz baholagan esselar (izohingiz bilan) va toʻlov holati. Ilovaning oʻzidan ham sizga yozishi mumkin.",
       "Eslatma: bu yangilanishdan oldin botga yozilgan xabarlar saqlanmagan — ularni tiklab boʻlmaydi.",
-    ],
-  },
-  {
-    id: "2026-12-07-offline-essay-voice",
-    title: "Offline esselarga ovozli izoh",
-    items: [
-      "Offline test essesini baholaganda endi ovozli izoh ham yozish mumkin: <b>Offline testlar → Esselar</b>, esse oynasida «Ovoz yozish» yoki «Fayl yuklash».",
-      "Natija hali eʼlon qilinmagan boʻlsa ovoz oʻquvchiga bormaydi. «Xabar yuborish» bosilganda Telegramʼda ovozli xabar boʻlib boradi va ilovadagi natija sahifasida ham eshitiladi.",
-      "Baholangan essega keyin ham bahoni oʻzgartirmasdan faqat ovoz yuborsa boʻladi.",
     ],
   },
 ];
