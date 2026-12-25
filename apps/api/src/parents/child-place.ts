@@ -1,11 +1,10 @@
 import type { Prisma } from "@onatili/db";
 import type { ChildView } from "@onatili/shared";
-import { paidSubscription, stateOf } from "../students/student-state";
+import { paidSubscription, stateOf, stateSelect } from "../students/student-state";
 
 /** Farzandning guruhi yoki holatini aytish uchun kerakli ustunlar (ism bilan) */
 export const childPlaceSelect = {
-  groupId: true,
-  acceptedAt: true,
+  ...stateSelect,
   group: { select: { name: true } },
   user: { select: { firstName: true, lastName: true, telegramId: true, subscriptions: { where: paidSubscription, take: 1, select: { id: true } } } },
 } satisfies Prisma.StudentProfileSelect;
