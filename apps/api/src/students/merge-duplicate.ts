@@ -1,4 +1,5 @@
 import type { Prisma } from "@onatili/db";
+import { notFinished } from "../billing/finished";
 import { moveStudentWork } from "./merge-work";
 
 type Side = { userId: string; studentId: string };
@@ -70,6 +71,7 @@ async function mergeProfile(tx: Prisma.TransactionClient, keep: Side, drop: Side
       acceptedAt: k.acceptedAt ?? d.acceptedAt,
       startedOn: k.startedOn ?? d.startedOn,
       feeUzs: k.feeUzs ?? d.feeUzs,
+      ...(groupId ? notFinished : k.finishedAt ? {} : { finishedAt: d.finishedAt, finishedGroupId: d.finishedGroupId }),
       ...(k.accessMode === "AUTO" && d.accessMode !== "AUTO" ? { accessMode: d.accessMode } : {}),
     },
   });

@@ -1,196 +1,102 @@
-import { currentMonth, formatSum, monthLabel, PAY_GRACE_DAYS, type OfflineLedger, type OfflineLedgerRow, type OfflinePayState } from "@onatili/shared";
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, ChevronLeft, ChevronRight, Users } from "lucide-react";
-import { useEffect, useState } from "react";
-import { PayDialog } from "../components/PayDialog";
+import { canRemind, currentMonth, formatMoney, monthLabel } from "@onatili/shared";
+import { Card, Chips, cx, Note, Search, Skeleton } from "@onatili/ui";
+import { ChevronDown } from "lucide-react";
+import { useState } from "react";
 import { FeeDialog } from "../components/payments/FeeDialog";
-import { LedgerRow } from "../components/payments/LedgerRow";
-import { RemindDialog } from "../components/payments/RemindDialog";
-import { Empty, Spinner } from "../components/ui";
-import { LogoLoader } from "@onatili/ui/loader";
+import { GroupTools } from "../components/payments/GroupTools";
+import { FinishedRow, LedgerHead, LedgerRow } from "../components/payments/LedgerRow";
+import { NotPaidSheet } from "../components/payments/NotPaidSheet";
+import { PendingReceipts, usePendingReceipts } from "../components/payments/PendingReceipts";
+import { ALL_GROUPS, useLedger, useLedgerRefresh, type LedgerItem } from "../components/payments/useLedger";
+import { PayDialog } from "../components/PayDialog";
+import { errMsg } from "../lib/api";
 import { matches } from "../lib/search";
-import { api, errMsg } from "../lib/api";
-import { fmtShortDateTime } from "../lib/format";
-import { useToast } from "../lib/toast";
 
-const shiftMonth = (m: string, by: number) => {
-  const d = new Date(`${m}-15T00:00:00Z`);
-  d.setUTCMonth(d.getUTCMonth() + by);
-  return d.toISOString().slice(0, 7);
-};
-
-type Filter = "ALL" | "DEBTOR" | "WAITING" | "NO_START" | "PAID" | "FREE";
-const FILTERS: [Filter, string, OfflinePayState[] | null][] = [
-  ["ALL", "Hammasi", null],
-  ["DEBTOR", "Qarzdor", ["DEBTOR"]],
-  ["WAITING", "Kutilmoqda", ["NEW", "DUE"]],
-  ["NO_START", "Sanasi yoʻq", ["NO_START"]],
-  ["PAID", "Toʻlagan", ["PAID"]],
-  ["FREE", "Bepul", ["FREE"]],
+type Filter = "DEBTOR" | "PROMISED" | "FINISHED" | "ALL" | "PAID" | "WAITING" | "NO_START" | "FREE";
+/** Birinchi toʻrttasi doim koʻrinadi, qolganlari oʻquvchisi boʻlsa */
+const FILTERS: [Filter, string][] = [
+  ["DEBTOR", "Qarzdor"],
+  ["PROMISED", "Vaʼda bergan"],
+  ["FINISHED", "Tugatgan"],
+  ["ALL", "Hammasi"],
+  ["PAID", "Toʻlagan"],
+  ["WAITING", "Kutilmoqda"],
+  ["NO_START", "Sanasi yoʻq"],
+  ["FREE", "Bepul"],
 ];
-const HINTS: Record<Exclude<Filter, "ALL">, string> = {
-  DEBTOR: `Toʻlov kunidan ${PAY_GRACE_DAYS} kundan koʻp oʻtgan. Aslida toʻlagan boʻlsa, «Toʻladi»ni bosib, pul olingan kunni yozing.`,
-  WAITING: `Yangi oʻquvchi yoki davri endi tugagan: ${PAY_GRACE_DAYS} kun muhlat bor, qarzdor emas.`,
-  NO_START: "Boshlagan sanasi yoʻq, qarzini hisoblab boʻlmaydi. Tugmadagi sana — davomatdagi birinchi darsi.",
-  PAID: "Bugungi kun toʻlangan davr ichida.",
+const EMPTY: Record<Filter, string> = {
+  DEBTOR: "Qarzdor yoʻq",
+  PROMISED: "Toʻlashga vaʼda bergan oʻquvchi yoʻq",
+  FINISHED: "Oʻqishni tugatgan oʻquvchi yoʻq",
+  ALL: "Guruhda oʻquvchi yoʻq. «Oʻquvchilar» boʻlimidan qoʻshing",
+  PAID: "Hali hech kim toʻlamagan",
+  WAITING: "Muddati endi kelgan oʻquvchi yoʻq",
+  NO_START: "Hammasining boshlagan sanasi bor",
+  FREE: "Bepul oʻqiydigan oʻquvchi yoʻq",
+};
+const HINTS: Partial<Record<Filter, string>> = {
+  WAITING: "Yangi yoki muddati endi tugaganlar: 5 kun muhlat bor, hali qarzdor emas.",
+  NO_START: "Boshlagan sanasi yoʻq, qarzini hisoblab boʻlmaydi. Tugmadagi sana davomatdagi birinchi darsi.",
   FREE: "Oylik narxi 0: qarzdorlarga qoʻshilmaydi, eslatma bormaydi.",
 };
+type Dialog = { kind: "pay" | "notPaid" | "fee"; r: LedgerItem } | null;
 
-const ALL = "ALL";
-const ORDER: OfflinePayState[] = ["DEBTOR", "NO_START", "DUE", "NEW", "PAID", "FREE"];
-type Row = OfflineLedgerRow & { groupName: string };
-
-/** Hamma guruhni bitta ro'yxatga birlashtiradi: qarzdorlar tepada, ichida eng uzoq kechikkani birinchi */
-function mergeLedgers(list: OfflineLedger[]) {
-  const rows: Row[] = list
-    .flatMap((l) => l.rows.map((r) => ({ ...r, groupName: l.group.name })))
-    .sort((a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state) || b.days - a.days || a.name.localeCompare(b.name));
-  const sum = (k: keyof OfflineLedger["totals"]) => list.reduce((t, l) => t + l.totals[k], 0);
-  return { rows, receivedUzs: sum("receivedUzs"), sumUzs: sum("sumUzs"), debtors: sum("debtors") };
-}
-
-/** Offline guruhlar: kim to'lagan, kimning muddati keldi, kim qarzdor */
-export function OfflineLedgerView({ q = "", onClearSearch }: { q?: string; onClearSearch?: () => void } = {}) {
-  const qc = useQueryClient();
-  const groups = useQuery({ queryKey: ["groups"], queryFn: api.groups });
-  const active = groups.data?.filter((g) => g.isActive) ?? [];
+/** Guruhlarning oylik toʻlovlari: qarzdorlar birinchi, vaʼda berganlar ular ostida, tugatganlar alohida filtrda */
+export function OfflineLedgerView({ month, receiptsOpen }: { month: string; receiptsOpen: boolean }) {
   // ?group= : Yordamchidagi «Qarzdorlar ro'yxati» havolasi shu guruhni ochadi
-  const [groupId, setGroupId] = useState(() => new URLSearchParams(window.location.search).get("group") ?? ALL);
-  const [month, setMonth] = useState(currentMonth());
-  const [paying, setPaying] = useState<OfflineLedgerRow | null>(null);
-  const [pricing, setPricing] = useState<OfflineLedgerRow | null>(null);
-  const [reminding, setReminding] = useState(false);
-  const [filter, setFilter] = useState<Filter>("ALL");
-  const all = groupId === ALL;
-  const ids = all ? active.map((g) => g.id) : [groupId];
-  const ledgers = useQueries({
-    queries: ids.map((id) => ({ queryKey: ["offline-ledger", id, month], queryFn: () => api.offlineLedger(id, month), enabled: !!id })),
-  });
-  const loaded = ledgers.length > 0 && ledgers.every((q) => q.data);
-  const data = ledgers.flatMap((q) => (q.data ? [q.data] : []));
-  const merged = loaded ? mergeLedgers(data) : null;
-  // Bitta guruh tanlanganda: uning narxi va eslatmasi; hammasi tanlansa — yig'indi
-  const single = !all && data[0] ? data[0] : null;
-  const refresh = () => qc.invalidateQueries({ queryKey: ["offline-ledger"] });
-  if (groups.isPending) return <LogoLoader small className="py-24" />;
-  if (!active.length)
-    return (
-      <Empty
-        Icon={Users}
-        title="Faol guruh yoʻq"
-        hint="Guruhlarni Davomat boʻlimida yaratib, oʻquvchilarni qoʻshing. Guruhdagi oʻquvchiga ilova obunasiz ochiladi."
-      />
-    );
-  const l = merged && {
-    rows: merged.rows,
-    totals: { receivedUzs: merged.receivedUzs, sumUzs: merged.sumUzs, debtors: merged.debtors },
-    lastReminderAt: single?.lastReminderAt ?? null,
-  };
+  const [groupId, setGroupId] = useState(() => new URLSearchParams(window.location.search).get("group") ?? ALL_GROUPS);
+  const [filter, setFilter] = useState<Filter>("DEBTOR");
+  const [q, setQ] = useState("");
+  const [showReceipts, setShowReceipts] = useState(receiptsOpen);
+  const [dialog, setDialog] = useState<Dialog>(null);
+  const refresh = useLedgerRefresh();
+  const l = useLedger(groupId, month);
   const isCurrent = month === currentMonth();
-  const needle = q.trim().toLowerCase();
-  const shown = FILTERS.find(([id]) => id === filter)?.[2];
-  const rows = (l?.rows ?? []).filter((r) => (!shown || shown.includes(r.state)) && matches(q, r.name, r.username, r.phone));
+  const all = l.ledger?.rows ?? [];
+  const count = (f: Filter) => (f === "ALL" ? all.length : f === "FINISHED" ? l.finished.length : all.filter((r) => r.bucket === f).length);
+  const receipts = <PendingReceipts className={showReceipts ? undefined : "lg:hidden"} />;
 
+  if (l.error) return <Note tone="bad">{errMsg(l.error)}</Note>;
+  if (!l.groupsPending && !l.active.length)
+    return (
+      <>
+        <PendingReceipts />
+        <Note>Faol guruh yoʻq. Guruhlarni «Davomat» boʻlimida yarating va oʻquvchilarni qoʻshing.</Note>
+      </>
+    );
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <select aria-label="Guruh" className="input w-auto min-w-[180px]" value={groupId} onChange={(e) => setGroupId(e.target.value)}>
-          <option value={ALL}>Hamma guruh</option>
-          {active.map((g) => (
-            <option key={g.id} value={g.id}>
-              {g.name} ({g.studentCount})
-            </option>
-          ))}
-        </select>
-        <div className="flex items-center rounded-lg border border-line bg-surface">
-          <button className="btn-ghost h-10 w-10 p-0" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Oldingi oy">
-            <ChevronLeft size={18} />
-          </button>
-          <span className="w-32 text-center text-sm font-bold capitalize">{monthLabel(month)}</span>
-          <button className="btn-ghost h-10 w-10 p-0" disabled={isCurrent} onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Keyingi oy">
-            <ChevronRight size={18} />
-          </button>
+      <Totals ledger={l.ledger} month={month} debtors={count("DEBTOR")} open={showReceipts} onReceipts={() => setShowReceipts((v) => !v)} />
+      {receipts}
+      <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
+        <Chips
+          label="Holat boʻyicha"
+          value={filter}
+          onChange={setFilter}
+          className="-mx-4 px-4 lg:mx-0 lg:max-w-full lg:px-0"
+          options={FILTERS.filter(([f], i) => i < 4 || f === filter || count(f) > 0).map(([value, label]) => ({ value, label, count: count(value) }))}
+        />
+        <div className="flex flex-wrap gap-2 lg:w-[380px] lg:flex-none">
+          <Search label="Ism yoki telefon" className="min-w-0 flex-[99_1_172px]" value={q} onChange={(e) => setQ(e.target.value)} />
+          <GroupSelect value={groupId} onChange={setGroupId} groups={l.active} />
         </div>
-        {single && <FeeEditor groupId={single.group.id} fee={single.group.ownFeeUzs} defaultFee={single.group.defaultFeeUzs} onSaved={refresh} />}
       </div>
-
-      {!l ? (
-        <Spinner className="text-ink-4" />
+      {l.single && <GroupTools ledger={l.single} remindable={isCurrent ? all.filter(canRemind).length : 0} onSaved={refresh} />}
+      {HINTS[filter] && <p className="px-1 text-ds-sm text-ds-ink2">{HINTS[filter]}</p>}
+      {!l.ledger ? (
+        <Skeleton className="h-80 w-full" />
       ) : (
-        <>
-          <div className="mb-3 grid grid-cols-2 gap-2 sm:max-w-lg">
-            <Stat label="Shu oyda qoʻlga tushdi" value={`${formatSum(l.totals.receivedUzs)} soʻm`} />
-            <Stat label="Shu oy uchun toʻlangan" value={`${formatSum(l.totals.sumUzs)} soʻm`} />
-          </div>
-          <div className="no-scrollbar hscroll mb-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Holat boʻyicha">
-            {FILTERS.map(([id, label, states]) => {
-              const n = states ? l.rows.filter((r) => states.includes(r.state)).length : l.rows.length;
-              return n || id === filter || id === "ALL" ? (
-                <button
-                  key={id}
-                  aria-pressed={filter === id}
-                  onClick={() => setFilter(id)}
-                  className={`h-9 shrink-0 whitespace-nowrap rounded-full px-4 text-sm font-bold ${filter === id ? "bg-brand text-white" : "bg-surface-3 text-ink-2 hover:bg-surface-4"}`}
-                >
-                  {label} <span className="font-medium">{n}</span>
-                </button>
-              ) : null;
-            })}
-          </div>
-          {filter !== "ALL" && <p className="mb-2 text-xs text-ink-3">{HINTS[filter]}</p>}
-          {isCurrent && single && l.totals.debtors > 0 && (
-            <div className="mb-3 flex flex-wrap items-center gap-3">
-              <button className="btn-secondary" onClick={() => setReminding(true)}>
-                <Bell size={16} /> Qarzdorlarga eslatma
-              </button>
-              {l.lastReminderAt && <span className="text-xs text-ink-3">Oxirgi marta: {fmtShortDateTime(l.lastReminderAt)}</span>}
-            </div>
-          )}
-          {needle && (
-            <p className="mb-2 text-xs text-ink-3">
-              {rows.length} / {l.rows.length} ta oʻquvchi topildi
-            </p>
-          )}
-          {!rows.length ? (
-            <Empty
-              title={needle ? "Oʻquvchi topilmadi" : shown ? "Bu holatda oʻquvchi yoʻq" : "Guruhda oʻquvchi yoʻq"}
-              hint={
-                needle ? `«${q.trim()}» soʻrovi boʻyicha hech qanday oʻquvchi topilmadi` : shown ? undefined : "Oʻquvchilar → Guruhlar boʻlimidan qoʻshing."
-              }
-              action={
-                needle && onClearSearch ? (
-                  <button className="btn-secondary btn-sm" onClick={onClearSearch}>
-                    Qidiruvni tozalash
-                  </button>
-                ) : undefined
-              }
-            />
-          ) : (
-            <div className="card divide-y divide-line">
-              {rows.map((r) => (
-                <LedgerRow
-                  key={r.studentId}
-                  r={r}
-                  groupName={all ? r.groupName : undefined}
-                  month={month}
-                  onPay={() => setPaying(r)}
-                  onFee={() => setPricing(r)}
-                  onChanged={refresh}
-                />
-              ))}
-            </div>
-          )}
-        </>
+        <Lists l={l} filter={filter} q={q} month={month} isCurrent={isCurrent} open={setDialog} onChanged={refresh} />
       )}
-      {paying && <PayDialog studentId={paying.studentId} onClose={() => setPaying(null)} onDone={refresh} />}
-      {reminding && single && <RemindDialog groupId={groupId} onClose={() => setReminding(false)} />}
-      {pricing && (single ?? data.find((x) => x.rows.some((r) => r.studentId === pricing.studentId))) && (
+      {dialog?.kind === "pay" && <PayDialog studentId={dialog.r.studentId} onClose={() => setDialog(null)} onDone={refresh} />}
+      {dialog?.kind === "notPaid" && <NotPaidSheet r={dialog.r} onClose={() => setDialog(null)} onDone={refresh} />}
+      {dialog?.kind === "fee" && (
         <FeeDialog
-          studentId={pricing.studentId}
-          name={pricing.name}
-          ownFeeUzs={pricing.ownFeeUzs}
-          groupFeeUzs={(single ?? data.find((x) => x.rows.some((r) => r.studentId === pricing.studentId)))?.group.monthlyFeeUzs ?? null}
-          onClose={() => setPricing(null)}
+          studentId={dialog.r.studentId}
+          name={dialog.r.name}
+          ownFeeUzs={dialog.r.ownFeeUzs}
+          groupFeeUzs={dialog.r.groupFeeUzs}
+          onClose={() => setDialog(null)}
           onDone={refresh}
         />
       )}
@@ -198,54 +104,119 @@ export function OfflineLedgerView({ q = "", onClearSearch }: { q?: string; onCle
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+type Ledger = ReturnType<typeof useLedger>;
+
+function Lists(p: { l: Ledger; filter: Filter; q: string; month: string; isCurrent: boolean; open: (d: Dialog) => void; onChanged: () => void }) {
+  const { filter, q } = p;
+  const found = (x: { name: string; username: string | null; phone: string | null }) => matches(q, x.name, x.username, x.phone);
+  const rows = (p.l.ledger?.rows ?? []).filter(found);
+  const list = (items: LedgerItem[]) =>
+    items.map((r) => (
+      <LedgerRow
+        key={r.studentId}
+        r={r}
+        month={p.month}
+        isCurrent={p.isCurrent}
+        onPay={() => p.open({ kind: "pay", r })}
+        onNotPaid={() => p.open({ kind: "notPaid", r })}
+        onFee={() => p.open({ kind: "fee", r })}
+        onChanged={p.onChanged}
+      />
+    ));
+  const shown =
+    filter === "FINISHED"
+      ? p.l.finished.filter(found).map((s) => <FinishedRow key={s.studentId} s={s} onChanged={p.onChanged} />)
+      : list(filter === "ALL" ? rows : rows.filter((r) => r.bucket === filter));
+  const promised = filter === "DEBTOR" ? rows.filter((r) => r.bucket === "PROMISED") : [];
   return (
-    <div className="card px-3 py-2">
-      <p className="text-[12px] font-semibold text-ink-4">{label}</p>
-      <p className="whitespace-nowrap text-lg font-bold text-ink">{value}</p>
+    <>
+      <Card flush className="xl:pt-2.5">
+        {shown.length > 0 ? (
+          <>
+            <LedgerHead />
+            <ul>{shown}</ul>
+          </>
+        ) : (
+          <p className="px-4 py-6 text-center text-ds-ink2 md:pb-8">{q.trim() ? `«${q.trim()}» boʻyicha oʻquvchi topilmadi` : EMPTY[filter]}</p>
+        )}
+      </Card>
+      {promised.length > 0 && (
+        <Card flush>
+          <h2 className="px-4 pb-1 pt-3.5 text-ds-h2 font-[650] md:pb-2.5">Vaʼda berganlar</h2>
+          <ul>{list(promised)}</ul>
+        </Card>
+      )}
+    </>
+  );
+}
+
+/** Eni tanlangan nomga qarab: roʻyxatdagi eng uzun nom «Hamma guruh»ni keyingi qatorga surmaydi */
+function GroupSelect({ value, onChange, groups }: { value: string; onChange: (id: string) => void; groups: Ledger["active"] }) {
+  return (
+    <div className="relative flex h-11 max-w-full flex-auto items-center justify-between gap-2 rounded-ds-ctl bg-ds-paper px-3.5 text-[15px] focus-within:outline focus-within:outline-2 focus-within:outline-ds-brand-ink">
+      <span aria-hidden="true" className="min-w-0 truncate">
+        {groups.find((g) => g.id === value)?.name ?? "Hamma guruh"}
+      </span>
+      <ChevronDown size={17} aria-hidden="true" className="flex-none" />
+      <select
+        aria-label="Guruh"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="absolute inset-0 size-full cursor-pointer text-[16px] opacity-0"
+      >
+        <option value={ALL_GROUPS}>Hamma guruh</option>
+        {groups.map((g) => (
+          <option key={g.id} value={g.id}>
+            {g.name}
+          </option>
+        ))}
+      </select>
     </div>
   );
 }
 
-/** Guruhga alohida narx (ixtiyoriy). Bo'sh bo'lsa Tariflardagi umumiy oylik narx ishlatiladi */
-function FeeEditor({ groupId, fee, defaultFee, onSaved }: { groupId: string; fee: number | null; defaultFee: number | null; onSaved: () => void }) {
-  const toast = useToast();
-  const [v, setV] = useState(fee ? String(fee) : "");
-  useEffect(() => {
-    setV(fee ? String(fee) : "");
-  }, [fee, groupId]);
-  const save = useMutation({
-    mutationFn: () => api.setGroupFee(groupId, v ? Number(v) : null),
-    onSuccess: () => {
-      toast("Oylik summa saqlandi");
-      onSaved();
-    },
-    onError: (e) => toast(errMsg(e), "error"),
-  });
-  const changed = (fee ? String(fee) : "") !== v;
+/** Oyda tushgan pul; kompyuterda yonida qarzdorlar va kutayotgan cheklar soni (bosilsa cheklar ochiladi) */
+function Totals(p: { ledger: Ledger["ledger"]; month: string; debtors: number; open: boolean; onReceipts: () => void }) {
+  const waiting = usePendingReceipts().data?.length ?? 0;
+  const name = monthLabel(p.month)
+    .split(" ")[0]
+    ?.replace(/^./, (c) => c.toUpperCase());
+  const num = "font-ds-serif text-[24px] font-semibold leading-tight";
+  if (!p.ledger) return <Skeleton className="h-[62px] w-full" />;
+  const { receivedUzs, sumUzs } = p.ledger;
   return (
-    <form
-      className="flex items-center gap-2"
-      onSubmit={(e) => {
-        e.preventDefault();
-        save.mutate();
-      }}
-    >
-      <input
-        className="input w-40"
-        aria-label="Guruhning oylik toʻlovi (soʻm)"
-        inputMode="numeric"
-        placeholder={defaultFee ? `Umumiy: ${formatSum(defaultFee)}` : "Oylik summa"}
-        title="Boʻsh qoldirilsa, Tariflardagi umumiy oylik narx olinadi"
-        value={v}
-        onChange={(e) => setV(e.target.value.replace(/\D/g, ""))}
-      />
-      <span className="text-sm text-ink-3">{v ? "soʻm/oy (shu guruh uchun)" : defaultFee ? "umumiy narx" : "soʻm/oy"}</span>
-      {changed && (
-        <button className="btn-primary btn-sm" disabled={save.isPending}>
-          Saqlash
+    <div className="grid gap-3 lg:grid-cols-3 lg:gap-4">
+      <Card className="!py-3.5">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 lg:flex-col">
+          <span className="text-ds-sm text-ds-ink2">{name}da tushdi</span>
+          <span className={cx("whitespace-nowrap", num)}>{formatMoney(receivedUzs)}</span>
+        </div>
+        {/* Ikkalasi bir xil boʻlsa bittasi yetadi: farqi oldindan yoki boshqa oy uchun toʻlanganda chiqadi */}
+        {sumUzs !== receivedUzs && (
+          <p className="mt-1 text-ds-sm text-ds-ink2">
+            {name} uchun toʻlangani: {formatMoney(sumUzs)}
+          </p>
+        )}
+      </Card>
+      <Card className="hidden !py-3.5 lg:block">
+        <p className="text-ds-sm text-ds-ink2">Qarzdorlar</p>
+        <p className={cx(num, p.debtors > 0 && "text-ds-pen")}>{p.debtors} ta</p>
+      </Card>
+      <Card flush className="hidden lg:block">
+        <button
+          type="button"
+          disabled={!waiting}
+          aria-expanded={p.open}
+          onClick={p.onReceipts}
+          className="flex size-full items-center justify-between px-4 py-3.5 text-left"
+        >
+          <span>
+            <span className="block text-ds-sm text-ds-ink2">Chek kutmoqda</span>
+            <span className={cx("block", num)}>{waiting} ta</span>
+          </span>
+          {waiting > 0 && <ChevronDown size={20} aria-hidden="true" className={cx("text-ds-brand-ink transition-transform", p.open && "rotate-180")} />}
         </button>
-      )}
-    </form>
+      </Card>
+    </div>
   );
 }

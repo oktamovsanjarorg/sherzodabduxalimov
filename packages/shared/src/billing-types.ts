@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { OfflinePayState } from "./offline-status";
+import type { OfflinePayState, PaymentPromise } from "./offline-status";
 import { YMD_RE } from "./period";
 import type { TodayPayment } from "./today-types";
 
@@ -189,6 +189,20 @@ export interface OfflineLedgerRow {
   /** Kelgan birinchi va oxirgi darsi (davomat bo'yicha) */
   firstLesson: string | null;
   lastLesson: string | null;
+  /** To'lashga va'da bergan kuni. Faqat joriy oyda va to'lanmagan bo'lsa */
+  promise: PaymentPromise | null;
+}
+
+/** O'qishni tugatgan o'quvchi: guruhdan chiqqan, qaytarish mumkin */
+export interface FinishedStudent {
+  studentId: string;
+  name: string;
+  username: string | null;
+  phone: string | null;
+  /** Oxirgi guruhi (o'chirilgan bo'lsa nomi null) */
+  groupId: string | null;
+  groupName: string | null;
+  finishedAt: string;
 }
 
 export interface OfflineLedger {
