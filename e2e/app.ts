@@ -1,4 +1,4 @@
-import type { Browser, Page } from "@playwright/test";
+import type { Browser, Locator, Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { newTgId, openAsTelegram, type TgUser } from "./telegram";
 
@@ -40,3 +40,10 @@ export async function shot(page: Page, dir: string, name: string) {
 
 /** Hech narsa ekran chetidan chiqmagan (yon tomonga surilmaydi) */
 export const overflowX = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+/** Element ekranda qayerda turibdi (koʻrinmasa test yiqiladi) */
+export async function boxOf(target: Locator) {
+  const box = await target.boundingBox();
+  if (!box) throw new Error("Element ekranda yoʻq");
+  return box;
+}

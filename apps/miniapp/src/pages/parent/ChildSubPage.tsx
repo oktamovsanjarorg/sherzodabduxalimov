@@ -13,7 +13,13 @@ import { useChild, useChildren } from "./useChildren";
  * Farzandning ichki sahifasi (esse, sinov, davomat, toʻlov): pastki menyusiz, «orqaga» Telegram tugmasi bilan.
  * Maʼlumot «Farzandim» bilan bitta soʻrovdan, shuning uchun keshdan darhol ochiladi.
  */
-export function ChildSubPage({ title, testId, children }: { title: string; testId: string; children: (child: ChildDetail, today: string) => ReactNode }) {
+export function ChildSubPage(p: {
+  title: string;
+  testId: string;
+  /** Sarlavha ostidagi yozuv; berilmasa farzandning ismi */
+  sub?: (child: ChildDetail) => string;
+  children: (child: ChildDetail, today: string) => ReactNode;
+}) {
   const navigate = useNavigate();
   const back = () => navigate(P.child);
   useBackButton(back);
@@ -22,7 +28,7 @@ export function ChildSubPage({ title, testId, children }: { title: string; testI
   const d = q.data;
   const failed = query.isError || q.isError || (query.isSuccess && current?.status !== "APPROVED");
   return (
-    <div className="flex min-h-full flex-col bg-ds-ground" data-testid={testId}>
+    <div className="flex min-h-full flex-col bg-ds-ground" data-testid={p.testId}>
       <SafeTopBar />
       <Page className="mx-auto w-full max-w-xl flex-1 !pt-[calc(theme(spacing.safe-top)+12px)]">
         {/* Telegramʼdan tashqarida (brauzerda) BackButton yoʻq */}
@@ -31,9 +37,9 @@ export function ChildSubPage({ title, testId, children }: { title: string; testI
             <ChevronLeft size={18} aria-hidden="true" /> Farzandim
           </button>
         )}
-        <PageHead title={title} sub={d?.name ?? current?.name} />
+        <PageHead title={p.title} sub={d ? (p.sub?.(d) ?? d.name) : current?.name} />
         {d ? (
-          children(d, tashkentToday())
+          p.children(d, tashkentToday())
         ) : failed ? (
           <ErrorState text="Internetni tekshirib, qayta urinib koʻring." onRetry={() => void (query.isError ? query.refetch() : q.refetch())} />
         ) : (

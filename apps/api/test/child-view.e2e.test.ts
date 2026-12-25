@@ -6,7 +6,8 @@ import { OWNER, createApp, login, parentTgId } from "./helpers";
 const prisma = new PrismaClient();
 const STAFF = { owner: 900000906, assistant: 900000907 };
 const IDS = [900000901, 900000902, 900000903, 900000904, 900000905];
-const ALL = [...IDS.map(BigInt), ...IDS.map(parentTgId), ...Object.values(STAFF).map(BigInt)];
+const PAY_IDS = [900000908, 900000909, 900000910, 900000911, 900000912];
+const ALL = [...[...IDS, ...PAY_IDS].flatMap((id) => [BigInt(id), parentTgId(id)]), ...Object.values(STAFF).map(BigInt)];
 const GROUP = "E2E belgi guruhi";
 const day = (n: number) => new Date(Date.parse(new Date().toISOString().slice(0, 10)) - n * 86_400_000);
 
@@ -88,6 +89,47 @@ describe("Ota-ona paneli: haqiqiy ma'lumotdagi holatlar (e2e)", () => {
     expect((await essays()).map((x) => x.title).sort()).toEqual(["Kitob", "Vatan"]);
     await prisma.essayBatch.delete({ where: { id: batch.id } });
     await prisma.externalTest.delete({ where: { id: t.id } });
+  });
+
+  it("to'lov: kechikkan, muhlat ichida, qisman, hech to'lamagan va to'lovi joyida farzandlar bitta ota-onada", async () => {
+    const g = await prisma.group.create({ data: { name: GROUP, monthlyFeeUzs: 350_000 } });
+    const kids = [];
+    for (const [i, id] of PAY_IDS.entries()) kids.push(await login(app, id, `Tolov${i}`, undefined, { paid: false }));
+    const parent = await login(app, Number(parentTgId(PAY_IDS[0]!)), "Ota");
+    // [davr oxiri necha kun oldin, summa]; null — to'lov yo'q
+    const cases = [[15, 350_000], [2, 350_000], [-10, 100_000], [-20, 350_000], null] as const;
+    const got = [];
+    for (const [i, c] of cases.entries()) {
+      const sp = await prisma.studentProfile.update({ where: { userId: kids[i]!.userId }, data: { groupId: g.id, startedOn: day(90) } });
+      await prisma.parentLink.upsert({
+        where: { parentId_studentId: { parentId: parent.userId, studentId: sp.id } },
+        create: { parentId: parent.userId, studentId: sp.id, status: "APPROVED" },
+        update: { status: "APPROVED" },
+      });
+      if (c) {
+        const [ago, amountUzs] = c;
+        const start = day(ago + 30);
+        await prisma.offlinePayment.create({
+          data: {
+            studentId: sp.id,
+            groupId: g.id,
+            month: start.toISOString().slice(0, 7),
+            periodStart: start,
+            periodEnd: day(ago),
+            paidOn: start,
+            amountUzs,
+            markedById: parent.userId,
+          },
+        });
+      }
+      got.push((await app.inject({ method: "GET", url: `/api/me/children/${sp.id}`, headers: parent.headers })).json().payments.offline);
+    }
+    expect(got.map((o) => o.level)).toEqual(["overdue", "due", "none", "none", "none"]);
+    const ymd = (n: number) => day(n).toISOString().slice(0, 10);
+    expect(got[0]).toMatchObject({ feeUzs: 350_000, coveredUntil: ymd(15), history: [{ start: ymd(45), end: ymd(15), paidOn: ymd(45), amountUzs: 350_000 }] });
+    // Qisman to'langan: davr yopiq hisoblanadi, tarixda haqiqiy summa turadi
+    expect(got[2]).toMatchObject({ coveredUntil: ymd(-10), overdueDays: null, history: [{ amountUzs: 100_000 }] });
+    expect(got[4]).toMatchObject({ coveredUntil: null, history: [] });
   });
 
   it("xodim ota-ona ko'rinishida istalgan o'quvchini ochadi; ruxsatsiz yordamchi, o'quvchi va begona ota-ona — yo'q", async () => {
