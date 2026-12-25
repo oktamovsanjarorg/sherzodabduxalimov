@@ -25,7 +25,7 @@ export function BottomNav<T extends string>({
   label?: string;
 }) {
   return (
-    <nav aria-label={label} className="flex h-[var(--tabbar-box)] rounded-[24px] bg-ds-paper px-1.5 pb-[9px] pt-2 font-ds shadow-[var(--tabbar-shadow)]">
+    <nav aria-label={label} className="flex h-[var(--tabbar-box)] rounded-[24px] bg-ds-paper px-1.5 pb-[9px] pt-2 font-ds [box-shadow:var(--tabbar-shadow)]">
       {items.map((it) => (
         <button
           key={it.key}

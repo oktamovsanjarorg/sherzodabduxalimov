@@ -102,6 +102,8 @@ for (const scheme of ["light", "dark"] as const) {
       expect(await navProblems(page)).toEqual([]);
       const box = await nav(page).boundingBox();
       expect(box?.x).toBe(12);
+      // Soya chizilgan: oq karta ustida menyu u bilan qoʻshilib ketmasin
+      expect(await nav(page).evaluate((el) => getComputedStyle(el).boxShadow)).toContain(scheme === "light" ? "24px" : "26px");
       expect((width === 320 ? 640 : 852) - ((box?.y ?? 0) + (box?.height ?? 0))).toBe(12);
       await page.screenshot({ path: `e2e/.results/tabbar/ilova-${width}-${scheme}.png` });
     }

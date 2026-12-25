@@ -183,7 +183,7 @@ function Grader({ item }: { item: GradeItem }) {
         </div>
       </div>
       {/* Telefonda pastki menyu ustida turadi: menyu hamma sahifada koʻrinadi. Klaviatura ochilib ekran pasaysa, panel sahifa oxiriga tushadi: izoh maydoni koʻrinib tursin */}
-      <div className="fixed inset-x-3 bottom-[calc(var(--tabbar-h)+8px)] z-20 flex items-center gap-2 border-ds-line bg-ds-paper px-2.5 py-2.5 max-md:rounded-ds-card max-md:shadow-[var(--tabbar-shadow)] max-md:[@media(max-height:480px)]:static md:inset-x-0 md:bottom-0 md:left-[var(--sidebar-w)] md:border-t md:px-[30px] md:pb-[max(10px,var(--safe-bottom))]">
+      <div className="fixed inset-x-3 bottom-[calc(var(--tabbar-h)+8px)] z-20 flex items-center gap-2 border-ds-line bg-ds-paper px-2.5 py-2.5 max-md:rounded-ds-card max-md:[box-shadow:var(--tabbar-shadow)] max-md:[@media(max-height:480px)]:static md:inset-x-0 md:bottom-0 md:left-[var(--sidebar-w)] md:border-t md:px-[30px] md:pb-[max(10px,var(--safe-bottom))]">
         <Button variant="sec" className="max-md:!px-2.5 max-md:text-[14px]" onClick={() => void go([...skip, item.id])}>
           Oʻtkazib yuborish
         </Button>

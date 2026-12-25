@@ -22,7 +22,7 @@ export function MobileBar({ children }: { children: ReactNode }) {
   return (
     <>
       <div className="h-[72px] md:hidden" />
-      <div className="fixed inset-x-3 bottom-[calc(var(--tabbar-h)+8px)] z-20 rounded-ds-card bg-ds-paper p-2.5 shadow-[var(--tabbar-shadow)] md:hidden">
+      <div className="fixed inset-x-3 bottom-[calc(var(--tabbar-h)+8px)] z-20 rounded-ds-card bg-ds-paper p-2.5 [box-shadow:var(--tabbar-shadow)] md:hidden">
         {children}
       </div>
     </>
