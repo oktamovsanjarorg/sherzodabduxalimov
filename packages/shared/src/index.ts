@@ -7,6 +7,7 @@ export * from "./admin-types";
 export * from "./attendance-types";
 export * from "./billing-types";
 export * from "./essay-types";
+export * from "./essay-mode";
 export * from "./essay-entry-types";
 export * from "./external-steps";
 export * from "./external-types";

@@ -23,10 +23,10 @@ export function ScoreChart({ points, max }: { points: readonly number[]; max: nu
       <text x={W} y={y(CERT_LINE) + 14} textAnchor="end" fontSize="11.5" className="fill-ds-gold">
         sertifikat chegarasi, {CERT_LINE}
       </text>
-      <polyline points={line} fill="none" strokeWidth="2.5" className="stroke-ds-deep" />
+      <polyline points={line} fill="none" strokeWidth="2.5" className="stroke-ds-siyoh" />
       {points.map((v, i) => (
         <g key={i}>
-          <circle cx={x(i)} cy={y(v)} r="4.5" className="fill-ds-deep" />
+          <circle cx={x(i)} cy={y(v)} r="4.5" className="fill-ds-siyoh" />
           <text x={x(i)} y={y(v) - 10} textAnchor="middle" fontSize="12.5" fontWeight="600" className="fill-ds-ink">
             {fmtScore(v)}
           </text>
