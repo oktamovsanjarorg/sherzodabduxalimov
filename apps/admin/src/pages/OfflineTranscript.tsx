@@ -2,12 +2,12 @@ import { wordChanges } from "@onatili/shared";
 
 export interface TranscriptValue {
   text: string;
-  /** Ustoz matnni varoq bilan solishtirdi: faqat shunda AI o'qish aniqligi o'lchovga kiradi */
+  /** Ustoz matnni varaq bilan solishtirdi: faqat shunda AI o'qish aniqligi o'lchovga kiradi */
   checked: boolean;
 }
 
 /**
- * AI o'qigan matn: ustoz qayta yozmaydi, varoqqa qarab faqat noto'g'ri o'qilgan so'zni tuzatadi.
+ * AI o'qigan matn: ustoz qayta yozmaydi, varaqqa qarab faqat noto'g'ri o'qilgan so'zni tuzatadi.
  * Ixtiyoriy: belgilanmasa baho baribir saqlanadi, matn o'lchovga kirmaydi.
  */
 export function OfflineTranscript({ aiText, value, onChange }: { aiText: string; value: TranscriptValue; onChange: (v: TranscriptValue) => void }) {
@@ -19,8 +19,8 @@ export function OfflineTranscript({ aiText, value, onChange }: { aiText: string;
         {value.checked && <span className="ml-2 font-semibold text-green-700">· solishtirildi{fixed ? `, ${fixed} ta soʻz tuzatildi` : ""}</span>}
       </summary>
       <p className="mt-2 text-xs text-ink-3">
-        Ixtiyoriy, lekin AIʼni oʻrgatish uchun juda foydali. Qayta yozmang: varoqqa qarab faqat AI notoʻgʻri oʻqigan soʻzni tuzating. AI koʻpincha oʻquvchining
-        imlo yoki vergul xatosini oʻzi «tuzatib» yuboradi: shu joylarni varoqdagidek qaytaring. <code>[?]</code> — AI oʻqiy olmagan soʻz.
+        Ixtiyoriy, lekin AIʼni oʻrgatish uchun juda foydali. Qayta yozmang: varaqqa qarab faqat AI notoʻgʻri oʻqigan soʻzni tuzating. AI koʻpincha oʻquvchining
+        imlo yoki vergul xatosini oʻzi «tuzatib» yuboradi: shu joylarni varaqdagidek qaytaring. <code>[?]</code> — AI oʻqiy olmagan soʻz.
       </p>
       <textarea
         className="input mt-2 min-h-[30vh] font-mono text-[16px] leading-relaxed sm:text-[15px]"
@@ -32,7 +32,7 @@ export function OfflineTranscript({ aiText, value, onChange }: { aiText: string;
       />
       <label className="mt-2 flex items-center gap-2 font-semibold">
         <input type="checkbox" checked={value.checked} onChange={(e) => onChange({ ...value, checked: e.target.checked })} />
-        Matnni varoq bilan solishtirdim
+        Matnni varaq bilan solishtirdim
       </label>
       {value.text !== aiText && (
         <button type="button" className="btn-ghost btn-sm mt-1" onClick={() => onChange({ text: aiText, checked: false })}>

@@ -3,7 +3,7 @@ import { requestTiltPermission } from "@onatili/ui/camera";
 import { DocCamera } from "./DocCamera";
 
 /**
- * Ketma-ket kamera (R-10d): bitta o'quvchining varoqlari olinadi, yopilganda keyingisiga o'tiladi.
+ * Ketma-ket kamera (R-10d): bitta o'quvchining varaqlari olinadi, yopilganda keyingisiga o'tiladi.
  * Hech narsa olinmasdan yopilsa — ketma-ketlik to'xtaydi. Tepada kim suratga olinayotgani yozilgan.
  */
 export function SequentialCamera({

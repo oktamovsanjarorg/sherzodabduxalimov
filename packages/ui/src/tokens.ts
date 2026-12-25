@@ -25,6 +25,8 @@ export const COLORS = {
   "brand-ink": ["#256a4c", "#5fc8b2"],
   /** Ajratilgan joy, ikkinchi tugma foni */
   soft: ["#e6efe8", "#232927"],
+  /** Suhbatda oʻz xabari (ustoziniki paper) */
+  mine: ["#d5ecdd", "#1b3a33"],
   /** Xato, zaif band, kelmadi, kechikkan to'lov */
   pen: ["#b3261e", "#f88888"],
   /** To'la qizil fon, ustida oq yozuv (son belgisi, "kelmadi"). Tungi rejimda pen ochroq (yozuv rangi), unda oq o'qilmaydi */

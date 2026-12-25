@@ -22,7 +22,7 @@ function checkMessage(r: EssayBatchCheckResult) {
   return parts.join(". ");
 }
 
-/** Bitta guruh essesi: mavzu, o'quvchilar ro'yxati, varoq yuklash, AI'ga yuborish yoki o'zi baholash */
+/** Bitta guruh essesi: mavzu, o'quvchilar ro'yxati, varaq yuklash, AI'ga yuborish yoki o'zi baholash */
 export function GroupEssayBatch({ id, onBack }: { id: string; onBack: () => void }) {
   const toast = useToast();
   const qc = useQueryClient();
@@ -54,7 +54,7 @@ export function GroupEssayBatch({ id, onBack }: { id: string; onBack: () => void
   const rows = d.rows.filter((r) => matches(find, `${r.name} ${r.phone4 ?? ""}`));
   const empty = d.rows.filter((r) => !r.essay?.pages);
   const cur = seq ? d.rows.find((r) => r.userId === seq) : undefined;
-  // Ketma-ket kamera: varoq yuklangach keyingi varoqsiz o'quvchiga o'tadi
+  // Ketma-ket kamera: varaq yuklangach keyingi varaqsiz o'quvchiga o'tadi
   const seqDone = async (files: File[]) => {
     if (!cur || !files.length) return setSeq(null);
     try {
@@ -66,7 +66,7 @@ export function GroupEssayBatch({ id, onBack }: { id: string; onBack: () => void
     const after = empty.filter((r) => r.userId !== cur.userId);
     const nextRow = after.find((r) => d.rows.indexOf(r) > d.rows.indexOf(cur)) ?? after[0];
     setSeq(nextRow?.userId ?? null);
-    if (!nextRow) toast("Hamma oʻquvchining varogʻi olindi");
+    if (!nextRow) toast("Hamma oʻquvchining varagʻi olindi");
   };
   return (
     <div className="space-y-4">
@@ -77,7 +77,7 @@ export function GroupEssayBatch({ id, onBack }: { id: string; onBack: () => void
       <PublishCard d={d} onDone={refresh} />
       <div className="card flex flex-wrap items-center gap-3 p-4">
         <p className="min-w-0 flex-1 text-sm text-ink-2">
-          {d.rows.length} oʻquvchi · varoqli {d.withPages} · AI baholagan {d.aiChecked} · siz baholagan {d.teacherGraded}
+          {d.rows.length} oʻquvchi · varaqli {d.withPages} · AI baholagan {d.aiChecked} · siz baholagan {d.teacherGraded}
         </p>
         {d.withPages === 0 && (
           <ConfirmButton className="btn-ghost btn-sm text-red-600" label="Guruh essesi oʻchirilsinmi?" onConfirm={() => remove.mutate()}>
@@ -94,7 +94,7 @@ export function GroupEssayBatch({ id, onBack }: { id: string; onBack: () => void
         </button>
       </div>
       <p className="text-xs text-ink-3">
-        Har oʻquvchining varogʻini suratga oling (koʻpi bilan {MAX_ESSAY_PAGES} ta). AI oʻzidan tekshirmaydi: xohlasangiz «AIʼga yuborish»ni bosing yoki esseni
+        Har oʻquvchining varagʻini suratga oling (koʻpi bilan {MAX_ESSAY_PAGES} ta). AI oʻzidan tekshirmaydi: xohlasangiz «AIʼga yuborish»ni bosing yoki esseni
         ochib oʻzingiz baholang. Oʻquvchilar natijani «Eʼlon qilish»dan keyin koʻradi.
       </p>
       {empty.length > 0 && (
@@ -150,7 +150,7 @@ function PublishCard({ d, onDone }: { d: EssayBatchDetail; onDone: () => void })
     <div className="card flex flex-wrap items-center gap-3 p-4">
       <p className="min-w-0 flex-1 basis-60 text-sm text-ink-2">
         <b className="text-ink">Hali eʼlon qilinmagan:</b> oʻquvchilar baholarni koʻrmaydi. Baholab boʻlgach eʼlon qiling — har biriga botdan xabar boradi.
-        {left > 0 && d.teacherGraded > 0 && ` ${left} ta varoqli esse hali baholanmagan.`}
+        {left > 0 && d.teacherGraded > 0 && ` ${left} ta varaqli esse hali baholanmagan.`}
       </p>
       {ask ? (
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
@@ -223,7 +223,7 @@ function Row({ batchId, r, onOpen, onChanged }: { batchId: string; r: EssayBatch
     onSuccess: onChanged,
     onError: (err) => (toast(errMsg(err), "error"), onChanged()),
   });
-  // AI tekshirayotgan essega varoq qo'shilmaydi (baholanganiga qo'shsa bo'ladi: adashib olingan varoq o'rniga)
+  // AI tekshirayotgan essega varaq qo'shilmaydi (baholanganiga qo'shsa bo'ladi: adashib olingan varaq o'rniga)
   const locked = e?.status === "AI_CHECKING";
   const full = (e?.pages ?? 0) >= MAX_ESSAY_PAGES || locked;
   const [over, setOver] = useState(false);
@@ -249,7 +249,7 @@ function Row({ batchId, r, onOpen, onChanged }: { batchId: string; r: EssayBatch
             {r.left && <span className="ml-1.5 text-xs font-normal text-ink-3">(guruhdan chiqqan)</span>}
           </span>
           <span className="block text-xs text-ink-3">
-            {e?.pages ? `${e.pages} varoq` : "varoq yoʻq"}
+            {e?.pages ? `${e.pages} varaq` : "varaq yoʻq"}
             {e && e.ai === null && e.teacher === null && STATUS[e.status] && ` · ${STATUS[e.status]}`}
             {e?.error && ` · ${e.error}`}
             {/* Baholansa ham xabar bormaydi: o'quvchi botga ulanganda natijalar o'zi yuboriladi */}

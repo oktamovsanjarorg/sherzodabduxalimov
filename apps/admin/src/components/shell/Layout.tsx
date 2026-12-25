@@ -16,8 +16,12 @@ import { GreetingGate } from "../greeting/GreetingGate";
 import { pageTitle, usePanelNav, type PanelLink } from "./nav";
 import { Sidebar } from "./Sidebar";
 
-/** Oʻz chetini oʻzi beradigan sahifalar: yangi dizayndagi (packages/ui Page) va butun ekranli «Xabarlar» */
-const BARE = /^\/(yana|xabarlar|baholash\/ish)(\/|$)/;
+/**
+ * Oʻz chetini oʻzi beradigan sahifalar: yangi dizayndagi (packages/ui Page, PANEL_PAGE) va butun ekranli «Xabarlar».
+ * Karkas ularga chet qoʻshmaydi, aks holda boʻshliq ikki marta chiqadi. Sahifa yangi dizaynga oʻtsa, shu yerga qoʻshiladi
+ * (e2e/panel-edges.spec.ts oʻlchaydi)
+ */
+const BARE = /^\/(davomat|baholash|maslahat|yana|xabarlar)?(\/|$)/;
 
 /**
  * Panel karkasi (R-08): telefonda tepada ☰ va pastda 5 tab, kompyuterda yon menyu.

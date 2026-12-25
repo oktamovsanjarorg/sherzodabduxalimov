@@ -18,7 +18,7 @@ const fullName = (u: { firstName: string; lastName: string | null }) => [u.first
 const EDITABLE: EssayStatus[] = ["DRAFT", "AI_FAILED"];
 
 /**
- * Ustoz/yordamchi o'quvchining qog'ozdagi essesini admin panelda kiritadi (offline testsiz): varoq rasmlari.
+ * Ustoz/yordamchi o'quvchining qog'ozdagi essesini admin panelda kiritadi (offline testsiz): varaq rasmlari.
  * Baholashni ustoz tanlaydi: «AI tekshirsin» (faqat bosilganda) yoki o'zi baholaydi.
  * O'quvchining kunlik limitiga kirmaydi, unga AI natijasi yuborilmaydi: esse o'quvchiga ustoz baholagandan keyingina ko'rinadi.
  */
@@ -65,14 +65,14 @@ export class EssayEntryService {
     const ext = sniffImage(body);
     if (!ext) throw new BadRequestException("Faqat rasm (JPG, PNG, WEBP) qabul qilinadi");
     const e = await this.editable(id);
-    if (e.imageUrls.length >= MAX_ESSAY_PAGES) throw new ConflictException(`Koʻpi bilan ${MAX_ESSAY_PAGES} ta varoq`);
+    if (e.imageUrls.length >= MAX_ESSAY_PAGES) throw new ConflictException(`Koʻpi bilan ${MAX_ESSAY_PAGES} ta varaq`);
     const rel = `essays/${id}/${Date.now()}.${ext}`;
     await mkdir(dirname(this.abs(rel)), { recursive: true });
     await writeFile(this.abs(rel), body);
     await makeSmall(this.abs(rel), body);
-    // Baholanmagan: varoq o'zgardi, eski AI xatosi endi tegishli emas. Baholangan: baho va holat joyida (ustoz kerak bo'lsa qayta baholaydi)
+    // Baholanmagan: varaq o'zgardi, eski AI xatosi endi tegishli emas. Baholangan: baho va holat joyida (ustoz kerak bo'lsa qayta baholaydi)
     const data = e.graded ? { imageUrls: { push: rel } } : { imageUrls: { push: rel }, status: "DRAFT" as const, error: null, text: null };
-    // push atomar: bir vaqtda yuklangan ikki varoq ikkalasi ham qo'shiladi
+    // push atomar: bir vaqtda yuklangan ikki varaq ikkalasi ham qo'shiladi
     const { count } = await this.prisma.essay.updateMany({ where: { id, status: e.status }, data });
     if (!count) {
       await removePageFiles(this.abs(rel));
@@ -81,19 +81,19 @@ export class EssayEntryService {
     return this.view(await this.prisma.essay.findUniqueOrThrow({ where: { id } }));
   }
 
-  /** Varoqni o'chirish (adashib olingan rasm): baholangan essedan ham, AI tekshirayotganidan tashqari */
+  /** Varaqni o'chirish (adashib olingan rasm): baholangan essedan ham, AI tekshirayotganidan tashqari */
   async removePage(actorId: string, id: string, n: number): Promise<EssayEntryDraft> {
     const e = await this.editable(id);
     const rel = e.imageUrls[n];
-    if (!rel) throw new NotFoundException("Varoq topilmadi");
-    if (e.graded && e.imageUrls.length === 1) throw new ConflictException("Baholangan essening yagona varogʻi: oʻrniga esseni oʻchiring");
+    if (!rel) throw new NotFoundException("Varaq topilmadi");
+    if (e.graded && e.imageUrls.length === 1) throw new ConflictException("Baholangan essening yagona varagʻi: oʻrniga esseni oʻchiring");
     const imageUrls = e.imageUrls.filter((_, i) => i !== n);
-    // Ustozning varoq ustidagi belgilari varoq tartibida: o'chgan varoqniki ham olib tashlanadi
+    // Ustozning varaq ustidagi belgilari varaq tartibida: o'chgan varaqniki ham olib tashlanadi
     const ann = e.annotations as EssayAnnotations | null;
     const annotations = ann?.pages.length ? { ...ann, pages: ann.pages.filter((_, i) => i !== n) } : undefined;
     const data = e.graded ? { imageUrls, annotations } : { imageUrls, annotations, status: "DRAFT" as const, error: null, text: null };
     const { count } = await this.prisma.essay.updateMany({ where: { id, status: e.status, imageUrls: { equals: e.imageUrls } }, data });
-    if (!count) throw new ConflictException("Varoqlar oʻzgardi, sahifani yangilang");
+    if (!count) throw new ConflictException("Varaqlar oʻzgardi, sahifani yangilang");
     await removePageFiles(this.abs(rel));
     if (e.graded) await this.shiftAiMarks(id, n);
     if (e.graded) await this.prisma.auditLog.create({ data: { actorId, action: "essay.enter.page.delete", entity: "Essay", entityId: id, meta: { n } } });
@@ -101,7 +101,7 @@ export class EssayEntryService {
   }
 
   /**
-   * «AI tekshirsin»: varoqli, hali AI ko'rmagan esse navbatga qo'yiladi. Ustoz o'zi baholagan bo'lsa ham mumkin:
+   * «AI tekshirsin»: varaqli, hali AI ko'rmagan esse navbatga qo'yiladi. Ustoz o'zi baholagan bo'lsa ham mumkin:
    * ustoz bahosi joyida qoladi, AI bahosi yonida chiqadi («ko'r» solishtiruv)
    */
   async check(actorId: string, id: string, audit = true): Promise<EssayEntryDraft> {
@@ -114,7 +114,7 @@ export class EssayEntryService {
     if (!EDITABLE.includes(e.status) && !(e.status === "REVIEWED" && !hasAi))
       throw new ConflictException("Bu esse allaqachon AIʼda tekshirilgan yoki tekshirilmoqda");
     if (e.status === "AI_FAILED" && awaitsRequeue(e)) throw new ConflictException(ESSAY_AI_PAUSED);
-    if (!e.imageUrls.length) throw new BadRequestException("Avval varoq rasmini yuklang");
+    if (!e.imageUrls.length) throw new BadRequestException("Avval varaq rasmini yuklang");
     if (!this.aiEnabled) throw new ConflictException("AI tekshiruvi hozircha oʻchirilgan");
     const { count } = await this.prisma.essay.updateMany({
       where: { id, status: e.status },
@@ -127,9 +127,9 @@ export class EssayEntryService {
   }
 
   /**
-   * O'chirish (noto'g'ri varoq, boshqa o'quvchiga kiritilgan, adashib baholangan): istalgan paytda, AI tekshirayotganidan tashqari.
+   * O'chirish (noto'g'ri varaq, boshqa o'quvchiga kiritilgan, adashib baholangan): istalgan paytda, AI tekshirayotganidan tashqari.
    * Baholangan (AI yoki ustoz) esse korzinkaga tushadi (30 kun ichida tiklanadi); hali baholanmagani butunlay o'chadi —
-   * varoqni qayta suratga olish oson, kiritish oynasi chala yuklanganni ham shu yo'l bilan tozalaydi
+   * varaqni qayta suratga olish oson, kiritish oynasi chala yuklanganni ham shu yo'l bilan tozalaydi
    */
   async remove(actorId: string, id: string) {
     const e = await this.prisma.essay.findFirst({
@@ -156,7 +156,7 @@ export class EssayEntryService {
     return { ok: true, trashed: true };
   }
 
-  /** AI belgilari ham varoq tartibida: o'chgan varoqniki olib tashlanadi, keyingilari bittaga suriladi */
+  /** AI belgilari ham varaq tartibida: o'chgan varaqniki olib tashlanadi, keyingilari bittaga suriladi */
   private async shiftAiMarks(id: string, n: number) {
     const r = await this.prisma.essayReview.findFirst({ where: { essayId: id, source: "AI" }, select: { id: true, annotations: true } });
     const a = r?.annotations as EssayAnnotations | null | undefined;

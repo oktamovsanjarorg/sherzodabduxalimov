@@ -155,7 +155,7 @@ export function AnnounceComposerPage() {
         subtitle="Xabar bot orqali har kimning Telegramʼiga boradi"
         actions={<div className="hidden gap-2 md:flex">{actions()}</div>}
       />
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-5">
           <section className="card space-y-4 p-4 sm:p-5">
             <h2 className="text-base font-bold">1. Kimga</h2>

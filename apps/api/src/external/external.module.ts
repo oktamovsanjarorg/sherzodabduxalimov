@@ -131,7 +131,7 @@ export class AdminExternalController {
     return this.notices.send(u.sub, id, parse(externalNotifyBody, b ?? {}).part);
   }
 
-  /** Korzinkaga o'tkazadi: varoq rasmlari ham, baholar ham korzinkadan butunlay o'chirilguncha saqlanadi */
+  /** Korzinkaga o'tkazadi: varaq rasmlari ham, baholar ham korzinkadan butunlay o'chirilguncha saqlanadi */
   @Delete(":id") remove(@CurrentUser() u: JwtUser, @Param("id") id: string) {
     return this.svc.remove(u.sub, id);
   }
@@ -153,7 +153,7 @@ export class MyExternalController {
     return this.svc.myDetail(u, id);
   }
 
-  /** O'z esse varog'i (rasm) */
+  /** O'z esse varag'i (rasm) */
   @Get(":id/essay-pages/:n") async essayPage(
     @CurrentUser() u: JwtUser,
     @Param("id") id: string,

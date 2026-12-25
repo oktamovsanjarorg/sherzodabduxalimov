@@ -12,7 +12,7 @@ const draftOf = (d: OfflineEssayDetail): GradeDraft => ({
   ...(d.review ? { scores: { ...d.review.scores }, special: d.review.special, comments: { ...d.review.comments }, comment: d.review.comment ?? "" } : {}),
 });
 
-/** Qogʻoz sinov yozma ishi: varoq rasmi, AI oʻqigan matn va taklif (AI oʻchiq boʻlsa yoʻq), ustoz bahosi */
+/** Qogʻoz sinov yozma ishi: varaq rasmi, AI oʻqigan matn va taklif (AI oʻchiq boʻlsa yoʻq), ustoz bahosi */
 export function useTestItem(id: string, on: boolean): ItemState {
   const qc = useQueryClient();
   const q = useQuery({

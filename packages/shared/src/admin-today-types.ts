@@ -13,6 +13,13 @@ export interface AdminTodayLesson {
   state: "DONE" | "NOW" | "LATER";
 }
 
+/** Kun boshidan daqiqa → «9:00» */
+export const minutesToClock = (min: number) => `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}`;
+
+/** Dars nomi soati bilan. Guruh nomida soat boʻlsa («Du-Chor-Ju 9:00»), ikkinchi marta yozilmaydi */
+export const lessonTitle = (l: Pick<AdminTodayLesson, "name" | "startMin">) =>
+  l.startMin == null || /(^|\D)\d{1,2}[:.]\d{2}(?!\d)/.test(l.name) ? l.name : `${l.name} ${minutesToClock(l.startMin)}`;
+
 /**
  * Panel bosh sahifasi (GET /admin/today): kutayotgan ishlar son bilan va bugungi darslar.
  * todo ichida null: xodimda shu ishga ruxsat yo'q (0 emas: ko'rsatilmaydi)

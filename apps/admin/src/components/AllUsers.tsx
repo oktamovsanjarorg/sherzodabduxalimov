@@ -109,11 +109,11 @@ function Row({ u, groups }: { u: AdminUserRow; groups: AdminGroup[] }) {
         {!student ? <Badge tone="blue">{ROLE_LABELS[u.role]}</Badge> : u.full ? <Badge tone="green">toʻliq ochiq</Badge> : <Steps u={u} />}
       </div>
       {student && (
-        <div className="flex items-center gap-2 pl-[52px] sm:pl-0">
+        <div className="flex max-w-full items-center gap-2 pl-[52px] sm:pl-0">
           {u.waiting.includes("TEACHER") ? (
             // Tasdiqlash bitta tugma: online yoki darhol guruhga
             <select
-              className="btn-primary btn-sm h-10 w-auto min-w-[160px] cursor-pointer appearance-none px-4 text-[16px] sm:h-9 sm:text-sm"
+              className="btn-primary btn-sm h-10 w-auto min-w-0 max-w-full cursor-pointer appearance-none px-4 text-[16px] sm:h-9 sm:text-sm"
               aria-label="Tasdiqlash"
               disabled={busy}
               value=""

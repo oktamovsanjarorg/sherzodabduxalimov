@@ -947,7 +947,7 @@ export class StudentsService {
       const app = this.env.MINIAPP_URL?.replace(/\/$/, "");
       await this.notify.sendWithButton(
         u?.telegramId ?? null,
-        `📝 <b>Ustozingiz ${graded} ta essengizni tekshirgan</b>\nBall, izohlar va varoqlaringizni ilovada koʻring.`,
+        `📝 <b>Ustozingiz ${graded} ta essengizni tekshirgan</b>\nBall, izohlar va varaqlaringizni ilovada koʻring.`,
         app ? { text: "Esselarim", webAppUrl: `${app}/essays` } : undefined,
       );
     }

@@ -28,7 +28,7 @@ export class GoldFiles {
     return rel;
   }
 
-  /** Botdagi esse varoqlarini nusxalaydi */
+  /** Botdagi esse varaqlarini nusxalaydi */
   async copyFromEssay(id: string, essayRels: string[]): Promise<string[]> {
     const out: string[] = [];
     for (const [i, src] of essayRels.entries()) {

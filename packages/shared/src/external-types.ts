@@ -218,9 +218,9 @@ export interface MyExternalResultDetail extends MyExternalResult {
   /** Ustoz tasdiqlagan esse tahlili: 12 band (ball va izoh); maxsus holat bo'lsa uning nomi */
   essayBands: { label: string; score: number; max: number; comment: string | null }[];
   essaySpecial: string | null;
-  /** Esse varoqlari soni (rasmlar: GET /me/external/:id/essay-pages/:n) */
+  /** Esse varaqlari soni (rasmlar: GET /me/external/:id/essay-pages/:n) */
   essayPages: number;
-  /** Ustoz varoq bilan solishtirib tekshirgan esse matni (AI o'qigani ko'rsatilmaydi) */
+  /** Ustoz varaq bilan solishtirib tekshirgan esse matni (AI o'qigani ko'rsatilmaydi) */
   essayText: string | null;
   /** Ustozning esse bo'yicha ovozli izohi */
   essayVoice: VoiceView | null;

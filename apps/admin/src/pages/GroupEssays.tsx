@@ -10,7 +10,7 @@ import { fmtShortDateTime } from "../lib/format";
 import { useToast } from "../lib/toast";
 import { GroupEssayBatch } from "./GroupEssayBatch";
 
-/** Guruh essesi: guruhga bitta mavzu, har o'quvchining varog'i; AI'ga yuborish yoki o'zi baholash ustoz tanlovi */
+/** Guruh essesi: guruhga bitta mavzu, har o'quvchining varag'i; AI'ga yuborish yoki o'zi baholash ustoz tanlovi */
 export function GroupEssays() {
   const [params, setParams] = useSearchParams();
   const open = params.get("batch");
@@ -20,9 +20,8 @@ export function GroupEssays() {
   if (open) return <GroupEssayBatch id={open} onBack={() => setOpen(null)} />;
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <p className="min-w-0 flex-1 text-sm text-ink-3">Guruhni tanlang, mavzuni bir marta yozing, keyin har oʻquvchining varogʻini suratga oling.</p>
-        <button className="btn-primary" onClick={() => setCreating(true)}>
+      <div className="mb-4">
+        <button className="btn-primary max-sm:w-full" onClick={() => setCreating(true)}>
           <Plus size={16} /> Yangi guruh essesi
         </button>
       </div>
@@ -48,7 +47,7 @@ function BatchCard({ b, onOpen }: { b: EssayBatchSummary; onOpen: () => void }) 
         </p>
         <p className="truncate text-sm text-ink-2">«{b.prompt}»</p>
         <p className="truncate text-xs text-ink-3">
-          {fmtShortDateTime(b.createdAt)} · varoqli {b.withPages}/{b.students} · AI {b.aiChecked} · siz baholagan {b.teacherGraded}
+          {fmtShortDateTime(b.createdAt)} · varaqli {b.withPages}/{b.students} · AI {b.aiChecked} · siz baholagan {b.teacherGraded}
         </p>
       </div>
       <ChevronRight size={18} className="shrink-0 text-ink-4" />
