@@ -4,7 +4,7 @@ import { ATTENDANCE_LABELS, daysBetween, monthIncome, monthLabel, periodLabel, p
 import { appMoney, appMoneySelect, groupMoney, groupMoneySelect } from "../billing/month-income";
 import { effective } from "../billing/offline-period";
 import { PrismaService } from "../prisma/prisma.service";
-import { paidSubscription, stateOf } from "../students/student-state";
+import { paidSubscription, stateOf, stateSelect } from "../students/student-state";
 import { buildXlsx, type Sheet } from "./xlsx";
 
 const fullName = (u: { firstName: string; lastName: string | null } | null | undefined) => (u ? [u.firstName, u.lastName].filter(Boolean).join(" ") : "");
@@ -20,9 +20,7 @@ const ACCESS: Record<string, string> = { AUTO: "avtomatik", FREE: "bepul ochiq",
 
 /** «Guruh» ustuni: guruh nomi, bo'lmasa holati (Online, Guruhsiz, Koʻrib chiqilmagan) */
 const placeSelect = {
-  groupId: true,
-  acceptedAt: true,
-  finishedAt: true,
+  ...stateSelect,
   group: { select: { name: true } },
   user: { select: { telegramId: true, subscriptions: { where: paidSubscription, take: 1, select: { id: true } } } },
 } satisfies Prisma.StudentProfileSelect;
