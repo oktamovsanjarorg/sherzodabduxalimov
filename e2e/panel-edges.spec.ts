@@ -64,12 +64,12 @@ const NEW = () => [
   "/yana",
   "/statistika",
   "/statistika?tab=pay",
+  "/ota-onalar",
 ];
 const OLD = () => [
   "/tolovlar",
   "/oquvchilar",
   `/oquvchilar/${studentId}`,
-  "/ota-onalar",
   "/sinovlar",
   "/hisob-kitob",
   "/elonlar",

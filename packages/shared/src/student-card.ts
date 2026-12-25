@@ -37,6 +37,12 @@ export function relationOf(raw: string | null | undefined): ContactRelation {
   return "Boshqa";
 }
 
+const WHOSE: Record<ContactRelation, string> = { Otasi: "otasi", Onasi: "onasi", "Ota-ona": "ota-onasi", Boshqa: "yaqini" };
+
+/** «Kamola Hamidovaning onasi, Du-Chor-Ju 14:00» */
+export const parentOfLine = (relation: string | null, student: { name: string; groupName: string | null }): string =>
+  [`${student.name}ning ${WHOSE[relationOf(relation)]}`, student.groupName].filter(Boolean).join(", ");
+
 const CALL: Record<ContactRelation, string> = { Otasi: "Otasiga", Onasi: "Onasiga", "Ota-ona": "Ota-onasiga", Boshqa: "Yaqiniga" };
 
 export interface StudentCall {

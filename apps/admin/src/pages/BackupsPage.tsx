@@ -20,10 +20,7 @@ export function BackupsPage() {
   }
   return (
     <>
-      <PageHeader
-        title="Zaxira nusxalari"
-        subtitle="Har kecha 03:00 da baza va media nusxasi olinadi, serverda 14 kun, bulutda (S3) 90 kun saqlanadi. Bu yerdan kompyuteringizga yuklab olishingiz mumkin."
-      />
+      <PageHeader title="Zaxira nusxalari" subtitle="Har kecha 03:00 da olinadi, 14 kun shu yerda turadi" />
       <div className="mb-4 flex gap-3 rounded-xl border border-amber-500/25 bg-amber-50 p-3 text-sm text-amber-900">
         <ShieldAlert size={18} className="mt-0.5 shrink-0" />
         <p>

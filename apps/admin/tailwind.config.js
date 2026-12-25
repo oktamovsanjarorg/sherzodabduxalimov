@@ -1,4 +1,5 @@
 import { dsPreset } from "../../packages/ui/src/tailwind-preset";
+import { FONTS } from "../../packages/ui/src/tokens";
 import { themeColors, themePlugin, themeTextColors } from "./theme-palette.js";
 
 /** @type {import('tailwindcss').Config} */
@@ -11,8 +12,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        // Telefon/kompyuterning o'z shrifti (iPhone, Mac: SF), qolganlarida Inter — ilova "o'zinikidek" ko'rinsin
-        sans: ["-apple-system", "BlinkMacSystemFont", '"Inter Variable"', '"Segoe UI"', "Roboto", "system-ui", "sans-serif"],
+        // Eski sahifalar ham yangi dizayn shriftida (panel-13)
+        sans: [...FONTS.sans],
         display: ['"Fraunces Variable"', "Georgia", "serif"],
       },
       // Sayt bilan bir xil brend yashili. Qiymatlar va qorong'i variant: theme-palette.js

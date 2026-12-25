@@ -21,7 +21,7 @@ import { Sidebar } from "./Sidebar";
  * Karkas ularga chet qoʻshmaydi, aks holda boʻshliq ikki marta chiqadi. Sahifa yangi dizaynga oʻtsa, shu yerga qoʻshiladi
  * (e2e/panel-edges.spec.ts oʻlchaydi)
  */
-const BARE = /^\/(davomat|baholash|maslahat|yana|xabarlar|statistika)?(\/|$)/;
+const BARE = /^\/(davomat|baholash|maslahat|yana|xabarlar|statistika|ota-onalar)?(\/|$)/;
 
 /**
  * Panel karkasi (R-08): telefonda tepada ☰ va pastda 5 tab, kompyuterda yon menyu.
