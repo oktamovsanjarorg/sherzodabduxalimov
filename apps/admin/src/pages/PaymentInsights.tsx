@@ -16,6 +16,7 @@ import { Fragment, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Badge, Spinner } from "../components/ui";
 import { LogoLoader } from "@onatili/ui/loader";
+import { monthTitleOf } from "../components/MonthNav";
 import { PayDialog } from "../components/PayDialog";
 import { RemindDialog } from "../components/payments/RemindDialog";
 import { AiText } from "../components/AiText";
@@ -42,7 +43,7 @@ export function PaymentInsightsView({ month }: { month: string }) {
           value={d.total.expectedUzs || d.total.complete ? sum(d.total.expectedUzs) : "—"}
           hint={
             d.total.complete
-              ? `Offline ${sum(d.offline.expectedUzs)} · online obuna ${sum(d.online.expectedUzs)}`
+              ? `Guruhlar ${sum(d.offline.expectedUzs)}, online obuna ${sum(d.online.expectedUzs)}`
               : `${d.offline.feeMissing} oʻquvchi hisobga olinmadi: guruh summasi kiritilmagan`
           }
         />
@@ -74,9 +75,9 @@ export function PaymentInsightsView({ month }: { month: string }) {
       <AiReport month={d.month} />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <Card title="Offline guruhlar" hint="Davri shu oyda boshlangan toʻlovlar: nechtasi toʻlagan va qancha">
+        <Card title="Guruhlar" hint="Davri shu oyda boshlangan toʻlovlar: nechtasi toʻlagan va qancha">
           {d.offline.groups.length === 0 ? (
-            <Calm text="Faol offline guruh yoʻq" />
+            <Calm text="Faol guruh yoʻq" />
           ) : (
             <ul className="space-y-4">
               {d.offline.groups.map((g) => (
@@ -121,7 +122,7 @@ export function PaymentInsightsView({ month }: { month: string }) {
 
       {d.history.some((h) => h.expectedUzs > 0) && (
         <Card
-          title="Oldingi oylar (offline)"
+          title="Oldingi oylar (guruhlar)"
           hint="Shu oy uchun qancha toʻlanishi kerak edi va qancha toʻlandi. Kerakli summa taxminiy: hozirgi guruh tarkibi va narxi boʻyicha"
         >
           <ul className="space-y-3">
@@ -216,7 +217,7 @@ function Headline({ d }: { d: Insights }) {
   if (o.students)
     parts.push(
       <Fragment key="o">
-        {o.students} ta offline oʻquvchi: <b>{o.paid} tasi</b> toʻlagan, {o.waiting} tasi kutilmoqda, <b>{o.debtors} tasi</b> qarzdor
+        Guruhlarda {o.students} ta oʻquvchi: <b>{o.paid} tasi</b> toʻlagan, {o.waiting} tasi kutilmoqda, <b>{o.debtors} tasi</b> qarzdor
         {o.free > 0 && `, ${o.free} tasi bepul`}
         {o.noStart > 0 && `, ${o.noStart} tasining sanasi yoʻq`}
       </Fragment>,
@@ -232,7 +233,7 @@ function Headline({ d }: { d: Insights }) {
   const timePct = Math.round((d.day / d.daysInMonth) * 100);
   return (
     <section className="card p-4 sm:p-5">
-      <p className="text-[12px] font-semibold text-ink-4">{monthLabel(d.month)}</p>
+      <p className="text-[12px] font-semibold text-ink-4">{monthTitleOf(d.month)}</p>
       <p className="mt-1 text-lg font-bold leading-snug sm:text-xl">
         {parts.length
           ? parts.map((p, i) => (
@@ -316,8 +317,7 @@ function Debtor({ x, month }: { x: DebtorRow; month: string }) {
             {x.name} <ChevronRight size={14} className="text-ink-5" />
           </p>
           <p className="text-xs text-ink-3">
-            {x.kind === "OFFLINE" ? "Offline" : "Online"}
-            {x.where ? ` · ${x.where}` : ""} · {x.amountUzs ? sum(x.amountUzs) : "oylik summa kiritilmagan"}
+            {x.where ?? (x.kind === "OFFLINE" ? "Guruhda" : "Online")}, {x.amountUzs ? sum(x.amountUzs) : "oylik summa kiritilmagan"}
           </p>
         </Link>
         <div className="flex flex-wrap items-center gap-1">

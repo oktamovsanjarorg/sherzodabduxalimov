@@ -62,6 +62,8 @@ const NEW = () => [
   "/baholash/ish/essay/yoq",
   "/maslahat",
   "/yana",
+  "/statistika",
+  "/statistika?tab=pay",
 ];
 const OLD = () => [
   "/tolovlar",
@@ -69,7 +71,6 @@ const OLD = () => [
   `/oquvchilar/${studentId}`,
   "/ota-onalar",
   "/sinovlar",
-  "/statistika",
   "/hisob-kitob",
   "/elonlar",
   "/elonlar/yangi",

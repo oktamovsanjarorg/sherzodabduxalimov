@@ -96,14 +96,6 @@
       "count": 1
     }
   },
-  "apps/admin/src/pages/StatsPage.tsx": {
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "apps/admin/src/pages/TestEditorPage.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
@@ -322,11 +314,6 @@
   "apps/miniapp/src/main.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
-    }
-  },
-  "apps/miniapp/src/pages/ParentGatePage.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 4
     }
   },
   "apps/miniapp/src/pages/ProfilePage.tsx": {
