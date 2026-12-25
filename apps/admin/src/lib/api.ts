@@ -7,6 +7,8 @@ import type {
   StaffAddInput,
   StaffList,
   StudentAdvice,
+  StudentSummaryReply,
+  StudentSummaryView,
   PaymentInsights,
   NewcomersResult,
   InboxView,
@@ -363,6 +365,8 @@ export const api = {
   paymentInsights: (month: string) => request<PaymentInsights>(`/admin/stats/payments?month=${month}`),
   advisor: () => request<PlatformAdvice>("/admin/advisor"),
   studentAdvisor: (id: string) => request<StudentAdvice>(`/admin/students/${id}/advisor`),
+  studentSummary: (id: string) => request<StudentSummaryView>(`/admin/students/${id}/summary`),
+  askStudentSummary: (id: string) => request<StudentSummaryReply>(`/admin/students/${id}/summary`, json("POST")),
   paymentAi: (month: string) => request<{ text: string; generatedAt: string }>(`/admin/stats/payments/ai?month=${month}`, json("POST")),
   addFollowUp: (d: { studentId: string; month: string; kind: "CALL" | "MESSAGE" | "PROMISE" | "REASON"; note?: string | null; promisedAt?: string | null }) =>
     request<{ id: string }>("/admin/payment-followups", json("POST", d)),

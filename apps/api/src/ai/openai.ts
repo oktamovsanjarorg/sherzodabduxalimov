@@ -8,6 +8,8 @@ export interface OpenAiOpts {
   apiKey: string;
   model: string;
   effort: "none" | "low" | "medium" | "high" | "xhigh" | "max";
+  /** Bitta urinishga vaqt; ekranda kutib turilgan so'rovda qisqa */
+  timeoutMs?: number;
 }
 
 interface ResponsesJson {
@@ -63,7 +65,7 @@ async function respond<T>(opts: OpenAiOpts, q: Ask<T>): Promise<T> {
   for (let attempt = 0; attempt < 2; attempt++) {
     if (attempt) await sleep(3000);
     try {
-      const r = await postJson("api.openai.com", "/v1/responses", opts.apiKey, body, TIMEOUT_MS);
+      const r = await postJson("api.openai.com", "/v1/responses", opts.apiKey, body, opts.timeoutMs ?? TIMEOUT_MS);
       if (r.status === 200) return q.parse(responseText(r.json));
       const err = (r.json as ResponsesJson | null)?.error;
       const msg = hideKey(`OpenAI ${r.status}: ${err?.code === "insufficient_quota" ? "insufficient_quota " : ""}${err?.message ?? "javob yoʻq"}`);

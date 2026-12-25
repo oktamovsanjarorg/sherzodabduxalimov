@@ -151,7 +151,20 @@ model StudentProfile {
   attendance      Attendance[]
   offlinePayments OfflinePayment[]
   externalResults ExternalResult[]
+  aiSummary       StudentSummary?
   createdAt       DateTime          @default(now())
+}
+
+/// O'quvchi kartasidagi «AI xulosasi»: ustoz so'raganda yoziladi, har o'quvchida bittasi (yangisi eskisini almashtiradi)
+model StudentSummary {
+  studentId String         @id
+  student   StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  /// Ko'pi bilan 2 gap: holat va nimadan boshlash
+  lines     String[]
+  /// Xulosaga asos bo'lgan natijalar izi: o'zgarmagan bo'lsa AI qayta chaqirilmaydi
+  factsHash String
+  model     String
+  createdAt DateTime       @default(now())
 }
 
 enum StudentAccess {
