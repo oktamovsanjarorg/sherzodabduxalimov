@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { Badge, Modal, Spinner } from "./ui";
 import { SearchBox } from "./ui-lists";
 import { chatApi } from "../lib/chat-api";
+import { R } from "../lib/routes";
 
 /** «Yangi xabar»: botga kirgan istalgan ota-ona yoki o'quvchini topib, yozishmasini ochish */
 export function NewChatModal({ onClose }: { onClose: () => void }) {
@@ -25,7 +26,7 @@ export function NewChatModal({ onClose }: { onClose: () => void }) {
                 type="button"
                 onClick={() => {
                   onClose();
-                  navigate(`/messages/${p.userId}`);
+                  navigate(R.chat(p.userId));
                 }}
                 className="w-full rounded-xl px-3 py-2.5 text-left hover:bg-surface-2"
               >

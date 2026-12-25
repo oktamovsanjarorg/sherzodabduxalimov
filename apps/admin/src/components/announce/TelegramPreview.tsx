@@ -1,7 +1,7 @@
 import { renderAnnounce } from "@onatili/shared";
 import { ExternalLink, LayoutGrid } from "lucide-react";
 
-/** Xabar Telegram'da qanday ko'rinishi: rasm, matn (belgilashlar bilan) va tugma */
+/** Xabar Telegram'da qanday ko'rinishi: rasm, matn (belgilashlar bilan) va tugma. Uzuni oʻz ichida suriladi: oynaning tugmalari koʻrinib tursin */
 export function TelegramPreview({
   text,
   photo,
@@ -20,7 +20,10 @@ export function TelegramPreview({
     name,
   });
   return (
-    <div className="rounded-2xl bg-[#d9e4ec] p-3 dark:bg-[#0e1621]" aria-label="Telegramʼdagi koʻrinishi">
+    <div
+      className="max-h-[34dvh] flex-none overflow-y-auto overscroll-contain rounded-2xl bg-[#d9e4ec] p-3 dark:bg-[#0e1621]"
+      aria-label="Telegramʼdagi koʻrinishi"
+    >
       <div className="max-w-[340px] overflow-hidden rounded-2xl rounded-bl-md bg-white text-[15px] leading-snug text-[#111] shadow-sm dark:bg-[#182533] dark:text-[#e9eef3]">
         {photo && <img src={photo} alt="" className="max-h-72 w-full object-cover" />}
         <div

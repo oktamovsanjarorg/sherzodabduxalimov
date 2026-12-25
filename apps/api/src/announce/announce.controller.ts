@@ -12,11 +12,11 @@ export class AnnounceController {
   @Get() list() {
     return this.svc.list();
   }
-  @Post("preview") @HttpCode(200) preview(@Body() body: unknown) {
-    return this.svc.preview(body);
+  @Post("preview") @HttpCode(200) preview(@CurrentUser() u: JwtUser, @Body() body: unknown) {
+    return this.svc.preview(u, body);
   }
   @Post("test") @HttpCode(200) test(@CurrentUser() u: JwtUser, @Body() body: unknown) {
-    return this.svc.test(u.sub, body);
+    return this.svc.test(u, body);
   }
   /** Tana: xom rasm baytlari (image/jpeg, image/png, image/webp) */
   @Post("photo") @HttpCode(200) upload(@CurrentUser() u: JwtUser, @Body() body: unknown, @Headers("content-type") ct?: string) {
@@ -26,31 +26,31 @@ export class AnnounceController {
     const buf = await this.svc.photo(fileId);
     return res.header("Content-Type", "image/jpeg").header("Cache-Control", "private, max-age=86400").send(buf);
   }
-  @Get(":id") detail(@Param("id") id: string) {
-    return this.svc.detail(id);
+  @Get(":id") detail(@CurrentUser() u: JwtUser, @Param("id") id: string) {
+    return this.svc.detail(u, id);
   }
   @Post() create(@CurrentUser() u: JwtUser, @Body() body: unknown) {
-    return this.svc.create(u.sub, body);
+    return this.svc.create(u, body);
   }
-  @Patch(":id") update(@Param("id") id: string, @Body() body: unknown) {
-    return this.svc.update(id, body);
+  @Patch(":id") update(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() body: unknown) {
+    return this.svc.update(u, id, body);
   }
   @Delete(":id") remove(@Param("id") id: string) {
     return this.svc.remove(id);
   }
-  @Post(":id/send") @HttpCode(200) send(@Param("id") id: string, @Body() body: unknown) {
-    return this.svc.send(id, body);
+  @Post(":id/send") @HttpCode(200) send(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() body: unknown) {
+    return this.svc.send(u, id, body);
   }
-  @Post(":id/cancel") @HttpCode(200) cancel(@Param("id") id: string) {
-    return this.svc.cancel(id);
+  @Post(":id/cancel") @HttpCode(200) cancel(@CurrentUser() u: JwtUser, @Param("id") id: string) {
+    return this.svc.cancel(u, id);
   }
   @Post(":id/retry") @HttpCode(200) retry(@Param("id") id: string) {
     return this.svc.retry(id);
   }
-  @Post(":id/recall") @HttpCode(200) recall(@Param("id") id: string) {
-    return this.svc.recall(id);
+  @Post(":id/recall") @HttpCode(200) recall(@CurrentUser() u: JwtUser, @Param("id") id: string) {
+    return this.svc.recall(u, id);
   }
   @Post(":id/duplicate") duplicate(@CurrentUser() u: JwtUser, @Param("id") id: string) {
-    return this.svc.duplicate(u.sub, id);
+    return this.svc.duplicate(u, id);
   }
 }

@@ -17,11 +17,11 @@ import { pageTitle, usePanelNav, type PanelLink } from "./nav";
 import { Sidebar } from "./Sidebar";
 
 /**
- * Oʻz chetini oʻzi beradigan sahifalar: yangi dizayndagi (packages/ui Page, PANEL_PAGE) va butun ekranli «Xabarlar».
+ * Oʻz chetini oʻzi beradigan sahifalar: yangi dizayndagi (packages/ui Page, PANEL_PAGE) va butun ekranli «Xabarlar» va «Eʼlonlar».
  * Karkas ularga chet qoʻshmaydi, aks holda boʻshliq ikki marta chiqadi. Sahifa yangi dizaynga oʻtsa, shu yerga qoʻshiladi
  * (e2e/panel-edges.spec.ts oʻlchaydi)
  */
-const BARE = /^\/(davomat|baholash|maslahat|yana|xabarlar)?(\/|$)/;
+const BARE = /^\/(davomat|baholash|maslahat|yana|xabarlar|elonlar)?(\/|$)/;
 
 /**
  * Panel karkasi (R-08): telefonda tepada ☰ va pastda 5 tab, kompyuterda yon menyu.

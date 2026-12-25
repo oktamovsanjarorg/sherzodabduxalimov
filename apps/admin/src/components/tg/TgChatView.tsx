@@ -1,127 +1,123 @@
+import { cx, IconButton } from "@onatili/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Check, Phone, Send, UserRound } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Check, Phone, UserRound } from "lucide-react";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { errMsg } from "../../lib/api";
 import { chatApi } from "../../lib/chat-api";
+import { R } from "../../lib/routes";
 import { useToast } from "../../lib/toast";
+import { FOCUS } from "../PanelUi";
+import { ChatFrame } from "./ChatFrame";
 import { TgMessages } from "./TgMessages";
-import { TgAvatar, WALLPAPER } from "./tg-ui";
+import { TgAvatar } from "./tg-ui";
+import { Writer } from "./Writer";
 
-/** O'ng panel: bitta suhbat (Telegram kabi). Ustoz yozgani bot orqali egasiga boradi */
+const Hint = ({ children, bad }: { children: string; bad?: boolean }) => (
+  <p className={cx("p-6 text-center text-[14px]", bad ? "text-ds-pen" : "text-ds-ink2")}>{children}</p>
+);
+
+/** Bitta odam bilan suhbat (Telegram kabi). Ustoz yozgani bot orqali egasiga boradi */
 export function TgChatView({ userId }: { userId: string }) {
   const qc = useQueryClient();
   const toast = useToast();
+  const navigate = useNavigate();
   const [text, setText] = useState("");
-  const end = useRef<HTMLDivElement>(null);
+  const [sent, setSent] = useState(0);
   const q = useQuery({ queryKey: ["chat", userId], queryFn: () => chatApi.thread(userId), refetchInterval: 8_000 });
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ["chat", "list"] });
     void qc.invalidateQueries({ queryKey: ["dashboard"] });
+    void qc.invalidateQueries({ queryKey: ["admin-today"] });
   };
   const send = useMutation({
     mutationFn: () => chatApi.reply(userId, text),
     onSuccess: (d) => {
       qc.setQueryData(["chat", userId], d);
       setText("");
+      setSent((n) => n + 1);
       refresh();
     },
     onError: (e) => toast(errMsg(e), "error"),
   });
   const done = useMutation({ mutationFn: () => chatApi.handled(userId), onSuccess: refresh, onError: (e) => toast(errMsg(e), "error") });
-  const count = q.data?.messages.length ?? 0;
-  // Jingalak qavs shart: yangi Chrome'da scrollIntoView Promise qaytaradi, React uni tozalash funksiyasi deb chaqirib yiqiladi
-  useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" });
-  }, [count, userId]);
 
   const t = q.data;
   const u = t?.user;
-  const waiting = t?.messages.filter((m) => m.via !== "system" && m.via !== "event").at(-1)?.direction === "IN";
-  const sub = u
-    ? u.role === "PARENT"
+  const waiting = t?.messages.filter((m) => m.via !== "system" && m.via !== "event").at(-1)?.direction === "IN" && !done.isSuccess;
+  const student = u?.students[0];
+  const sub = !u
+    ? ""
+    : u.role === "PARENT"
       ? `ota-ona · ${u.students.map((s) => s.name).join(", ") || "farzand ulanmagan"}`
-      : `oʻquvchi${u.students[0]?.groupName ? ` · ${u.students[0].groupName}` : ""}`
-    : "";
-  const submit = () => text.trim() && !send.isPending && send.mutate();
+      : (student?.groupName ?? "oʻquvchi");
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-2 sm:px-4">
-        <Link to="/messages" aria-label="Orqaga" className="grid h-10 w-10 place-items-center rounded-full text-ink-3 hover:bg-surface-3 md:hidden">
-          <ArrowLeft size={20} />
-        </Link>
-        {u && <TgAvatar id={u.id} name={u.name} size={40} />}
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold leading-tight">{u?.name ?? "…"}</p>
-          <p className="truncate text-[13px] text-ink-4">{sub}</p>
-        </div>
-        {waiting && (
-          <button
-            type="button"
-            onClick={() => done.mutate()}
-            title="Javob shart emas"
-            className="flex h-9 items-center gap-1 rounded-full px-3 text-sm font-semibold text-ink-3 hover:bg-surface-3"
-          >
-            <Check size={16} /> <span className="hidden sm:inline">Javob shart emas</span>
-          </button>
-        )}
-        {u?.phone && (
-          <a href={`tel:${u.phone}`} title={u.phone} className="grid h-10 w-10 place-items-center rounded-full text-ink-3 hover:bg-surface-3">
-            <Phone size={19} />
-          </a>
-        )}
-        {u?.students[0] && (
-          <Link
-            to={`/students/${u.students[0].studentId}`}
-            title="Oʻquvchi sahifasi"
-            className="grid h-10 w-10 place-items-center rounded-full text-ink-3 hover:bg-surface-3"
-          >
-            <UserRound size={19} />
-          </Link>
-        )}
-      </header>
-      <div className="min-h-0 flex-1 overflow-y-auto" style={WALLPAPER}>
-        {q.isPending && <p className="p-6 text-center text-sm text-ink-3">Yuklanmoqda…</p>}
-        {q.isError && <p className="p-6 text-center text-sm text-red-700">{errMsg(q.error)}</p>}
-        {t && !t.messages.length && <p className="p-6 text-center text-sm text-ink-3">Hali hech narsa yoʻq. Birinchi boʻlib yozing.</p>}
-        {t && <TgMessages messages={t.messages} />}
-        <div ref={end} />
-      </div>
-      {u && !u.reachable ? (
-        <p className="shrink-0 border-t border-line bg-surface px-4 py-3 text-center text-sm text-ink-3">Bu odam botga kirmagan: xabar yetib bormaydi.</p>
-      ) : (
-        <form
-          className="flex shrink-0 items-end gap-2 border-t border-line bg-surface px-2 py-2 sm:px-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            submit();
-          }}
-        >
-          <textarea
+    <ChatFrame
+      back={R.messages}
+      avatar={u && <TgAvatar id={u.id} name={u.name} size={38} />}
+      title={u?.name ?? "…"}
+      sub={sub}
+      onTitle={student && (() => navigate(R.student(student.studentId)))}
+      sent={sent}
+      actions={
+        <>
+          {waiting && (
+            <button
+              type="button"
+              onClick={() => done.mutate()}
+              disabled={done.isPending}
+              aria-label="Javob shart emas"
+              title="Javob shart emas"
+              className={cx("flex h-11 flex-none items-center gap-1 rounded-ds-ctl px-2.5 text-[14px] font-semibold text-ds-brand-ink", FOCUS)}
+            >
+              <Check size={20} aria-hidden="true" /> <span className="hidden xl:inline">Javob shart emas</span>
+            </button>
+          )}
+          {u?.phone && (
+            <a
+              href={`tel:${u.phone}`}
+              data-button
+              aria-label="Qoʻngʻiroq"
+              title={u.phone}
+              className={cx("grid size-11 flex-none place-items-center rounded-ds-ctl text-ds-brand-ink", FOCUS)}
+            >
+              <Phone size={20} aria-hidden="true" />
+            </a>
+          )}
+          {student && (
+            <IconButton
+              className="max-[359px]:hidden"
+              label="Oʻquvchi sahifasi"
+              title="Oʻquvchi sahifasi"
+              onClick={() => navigate(R.student(student.studentId))}
+            >
+              <UserRound size={20} aria-hidden="true" />
+            </IconButton>
+          )}
+        </>
+      }
+      footer={
+        u && !u.reachable ? (
+          <p className="px-2 py-2.5 text-center text-[14px] text-ds-ink2">Bu odam botga kirmagan: xabar yetib bormaydi.</p>
+        ) : (
+          <Writer
             value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                submit();
-              }
-            }}
-            rows={Math.min(6, Math.max(1, text.split("\n").length))}
+            onChange={setText}
+            onSend={() => send.mutate()}
+            label="Xabar"
             maxLength={3000}
-            placeholder="Xabar yozing…"
-            className="max-h-40 min-h-[42px] flex-1 resize-none rounded-2xl bg-surface-3 px-4 py-2.5 text-base outline-none"
+            ready={!!u && !!text.trim()}
+            busy={send.isPending}
+            enterSends
           />
-          <button
-            type="submit"
-            aria-label="Yuborish"
-            disabled={!text.trim() || send.isPending}
-            className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full bg-brand text-white disabled:opacity-40"
-          >
-            <Send size={19} />
-          </button>
-        </form>
-      )}
-    </div>
+        )
+      }
+    >
+      {q.isPending && <Hint>Yuklanmoqda…</Hint>}
+      {q.isError && !t && <Hint bad>{errMsg(q.error)}</Hint>}
+      {t && !t.messages.length && <Hint>Hali hech narsa yoʻq. Birinchi boʻlib yozing.</Hint>}
+      {t && <TgMessages messages={t.messages} />}
+    </ChatFrame>
   );
 }

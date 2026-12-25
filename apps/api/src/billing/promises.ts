@@ -1,5 +1,5 @@
 import type { PaymentPromise } from "@onatili/shared";
-import type { PrismaService } from "../prisma/prisma.service";
+import type { PrismaClient } from "@onatili/db";
 import { ymdOf } from "./offline-period";
 
 /**
@@ -7,7 +7,7 @@ import { ymdOf } from "./offline-period";
  * Va'dadan keyin to'lov kiritilgan bo'lsa, u bajarilgan hisoblanadi va keyingi qarzda qayta chiqmaydi.
  */
 export async function openPromises(
-  prisma: Pick<PrismaService, "paymentFollowUp">,
+  prisma: Pick<PrismaClient, "paymentFollowUp">,
   students: { id: string; offlinePayments: { createdAt: Date }[] }[],
   today: string,
 ): Promise<Map<string, PaymentPromise>> {
