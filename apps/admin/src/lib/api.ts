@@ -50,6 +50,7 @@ import type {
   OfflineRestKindInput,
   PartialMonth,
   FinishedStudent,
+  FollowUps,
   BillingCard,
   BillingSettingsInput,
   PaymentStatusName,
@@ -392,6 +393,7 @@ export const api = {
   paymentAi: (query: string) => request<{ text: string; generatedAt: string }>(`/admin/stats/payments/ai?${query}`, json("POST")),
   addFollowUp: (d: { studentId: string; month: string; kind: "CALL" | "MESSAGE" | "PROMISE" | "REASON"; note?: string | null; promisedAt?: string | null }) =>
     request<{ id: string }>("/admin/payment-followups", json("POST", d)),
+  followUps: (studentId: string) => request<FollowUps>(`/admin/payment-followups/${studentId}`),
   removeFollowUp: (id: string) => request(`/admin/payment-followups/${id}`, json("DELETE")),
   passages: () => request<AdminPassage[]>("/admin/passages"),
   createPassage: (d: PassageInput) => request<AdminPassage>("/admin/passages", json("POST", d)),

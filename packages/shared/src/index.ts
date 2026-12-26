@@ -33,6 +33,7 @@ export * from "./format";
 export * from "./month-income";
 export * from "./offline-status";
 export * from "./ledger-status";
+export * from "./follow-up";
 export * from "./pay-status";
 export * from "./pay-rest";
 export * from "./announce-types";

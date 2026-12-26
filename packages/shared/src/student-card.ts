@@ -58,8 +58,13 @@ export interface StudentCall {
   phone: string;
 }
 
+interface Callable {
+  phone: string | null;
+  info: { contacts: { relation: ContactRelation; phone: string }[] };
+  parentList: Pick<StudentDetail["parentList"][number], "status" | "relation" | "phone">[];
+}
 /** Qo'ng'iroq tugmalari: o'quvchining o'zi, keyin ota-onasi (qo'lda kiritilgan va botga ulangan raqamlar, takrorsiz) */
-export function studentCalls(s: Pick<StudentDetail, "phone" | "info" | "parentList">): { student: StudentCall | null; parents: StudentCall[] } {
+export function studentCalls(s: Callable): { student: StudentCall | null; parents: StudentCall[] } {
   const all = [
     ...s.info.contacts.map((c) => ({ relation: c.relation, phone: c.phone })),
     ...s.parentList.flatMap((p) => (p.status === "APPROVED" && p.phone ? [{ relation: relationOf(p.relation), phone: p.phone }] : [])),

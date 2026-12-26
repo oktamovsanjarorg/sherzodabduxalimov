@@ -14,7 +14,7 @@ function merge(list: OfflineLedger[]) {
   return { rows };
 }
 
-/** Bitta yoki hamma faol guruhning oylik to'lovlari bitta ro'yxatda; tugatganlar alohida (ular guruhda emas) */
+/** Bitta yoki hamma faol guruhning oylik to'lovlari bitta ro'yxatda; arxivdagilar alohida (ular guruhda emas) */
 export function useLedger(groupId: string, month: string) {
   const groups = useQuery({ queryKey: ["groups"], queryFn: api.groups });
   const active = groups.data?.filter((g) => g.isActive) ?? [];
@@ -37,7 +37,7 @@ export function useLedger(groupId: string, month: string) {
   };
 }
 
-/** To'lov, va'da yoki «tugatgan»dan keyin: shu ma'lumot ko'rinadigan hamma joy yangilanadi */
+/** To'lov, va'da yoki «Ketgan»dan keyin: shu ma'lumot ko'rinadigan hamma joy yangilanadi */
 export function useLedgerRefresh() {
   const qc = useQueryClient();
   return useCallback(() => {
@@ -46,6 +46,7 @@ export function useLedgerRefresh() {
       "month-income",
       "stats",
       "finished-students",
+      "follow-ups",
       "payment-insights",
       "admin-today",
       "groups",

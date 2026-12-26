@@ -1,17 +1,4 @@
-import {
-  BadRequestException,
-  Body,
-  Controller,
-  Delete,
-  Get,
-  HttpCode,
-  Inject,
-  NotFoundException,
-  Param,
-  Post,
-  Query,
-  ServiceUnavailableException,
-} from "@nestjs/common";
+import { Controller, Get, HttpCode, Inject, Post, Query, ServiceUnavailableException } from "@nestjs/common";
 import {
   addMonths,
   type DateRange,
@@ -32,10 +19,9 @@ import {
   otherMonthsLine,
   type PaymentInsights,
 } from "@onatili/shared";
-import { z } from "zod";
 import { deepseekText } from "../ai/deepseek";
 import { openaiText } from "../ai/openai";
-import { CurrentUser, type JwtUser, Perm } from "../auth/decorators";
+import { Perm } from "../auth/decorators";
 import { ENV, type Env } from "../config/env";
 import { PrismaService } from "../prisma/prisma.service";
 import { defaultMonthlyFee, effectiveFee } from "../billing/fee";
@@ -46,21 +32,9 @@ import { debtOf, isPartial, offlineTotals } from "./offline-totals";
 import { endOfMonth, expectedIn, historyMonths, loadHistory, paidShare } from "./insights-history";
 import { loadOnline, nextMonthOnline } from "./insights-online";
 import { parseRange, rangeDates, type RangeQuery } from "./stats-range";
-import { parse } from "./zod";
 
 const DAY = 86_400_000;
 const name = (u: { firstName: string; lastName: string | null }) => [u.firstName, u.lastName].filter(Boolean).join(" ");
-
-const followUpInput = z.object({
-  studentId: z.string().min(1),
-  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
-  kind: z.enum(["CALL", "MESSAGE", "PROMISE", "REASON"]),
-  note: z.string().trim().max(500).nullish(),
-  promisedAt: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .nullish(),
-});
 
 /**
  * To'lovlar tahlili (faqat ega): tanlangan davrda kim to'lashi kerak edi, qancha tushdi, prognoz, kim to'lamayapti va
@@ -126,30 +100,6 @@ Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
       : await deepseekText({ apiKey: this.env.DEEPSEEK_API_KEY ?? "", model: this.env.DEEPSEEK_MODEL, system, user });
     // S1, S2 ... o'rniga ismlar (AI'ga ismlar yuborilmaydi)
     return { text: text.replace(/\bS(\d{1,2})\b/g, (m) => alias.get(m) ?? m), generatedAt: new Date().toISOString() };
-  }
-
-  @Post("payment-followups") async addFollowUp(@CurrentUser() u: JwtUser, @Body() b: unknown) {
-    const d = parse(followUpInput, b);
-    if (d.kind === "PROMISE" && !d.promisedAt) throw new BadRequestException("Vaʼda qilingan sanani tanlang");
-    const sp = await this.prisma.studentProfile.count({ where: { id: d.studentId } });
-    if (!sp) throw new NotFoundException("Oʻquvchi topilmadi");
-    const f = await this.prisma.paymentFollowUp.create({
-      data: {
-        studentId: d.studentId,
-        month: d.month,
-        kind: d.kind,
-        note: d.note || null,
-        promisedAt: d.promisedAt ? new Date(`${d.promisedAt}T00:00:00Z`) : null,
-        createdById: u.sub,
-      },
-    });
-    return { id: f.id };
-  }
-
-  @Delete("payment-followups/:id") async removeFollowUp(@Param("id") id: string) {
-    const { count } = await this.prisma.paymentFollowUp.deleteMany({ where: { id, kind: { not: "BOT" } } });
-    if (!count) throw new NotFoundException("Yozuv topilmadi");
-    return { ok: true };
   }
 
   private async build(range: DateRange): Promise<PaymentInsights> {

@@ -1,4 +1,4 @@
-import { currentMonth } from "@onatili/shared";
+import { currentMonth, MONTH_RE } from "@onatili/shared";
 import { Button, PageHead, Search, Segment } from "@onatili/ui";
 import { Gift } from "lucide-react";
 import { useState } from "react";
@@ -18,12 +18,15 @@ type Tab = "OFFLINE" | "SUBS" | "HISTORY";
 const TABS: Tab[] = ["OFFLINE", "SUBS", "HISTORY"];
 const SUB: Record<Exclude<Tab, "OFFLINE">, string> = { SUBS: "Ilova obunasini kartaga toʻlaganlar", HISTORY: "Tasdiqlangan va rad etilgan cheklar" };
 
+/** ?month= : Statistikadagi davr. Kelajak yoki notoʻgʻri oy boʻlsa joriy oy */
+const monthParam = (m: string | null) => (m && MONTH_RE.test(m) && m <= currentMonth() ? m : currentMonth());
+
 export function PaymentsPage() {
   const [params, setParams] = useSearchParams();
   const raw = params.get("tab") ?? "";
   // Eski havolalar: ?tab=PENDING — guruhlar (cheklar ochiq), APPROVED/REJECTED — tarix
   const tab: Tab = TABS.includes(raw as Tab) ? (raw as Tab) : raw === "APPROVED" || raw === "REJECTED" ? "HISTORY" : "OFFLINE";
-  const [month, setMonth] = useState(currentMonth());
+  const [month, setMonth] = useState(() => monthParam(params.get("month")));
   const [granting, setGranting] = useState(false);
 
   return (

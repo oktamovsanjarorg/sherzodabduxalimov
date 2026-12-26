@@ -135,6 +135,7 @@ model StudentProfile {
   /// Ilovaga kirish: AUTO — obuna yoki offline guruh bo'yicha; FREE — ustoz bepul ochib bergan; CLOSED — ustoz yopib qo'ygan
   accessMode      StudentAccess     @default(AUTO)
   followUps       PaymentFollowUp[]
+  groupEvents StudentGroupEvent[]
   /// Ustoz ko'rib chiqqan (guruhga qo'shgan yoki "o'quvchim" deb tasdiqlagan). Botdan o'zi kirgan yangi o'quvchida null
   acceptedAt      DateTime?
   /// Ko'rib chiqish navbatidan arxivga olingan payt (ustoz yoki 90 kun faolsizlikdan keyin avtomatik). O'chirilmaydi, qaytarish mumkin
@@ -651,6 +652,31 @@ model Payment {
   @@unique([method, externalId])
   @@index([status, createdAt])
   @@index([userId, createdAt])
+}
+
+/// Guruhga qo'shilgan, o'tgan, chiqqan, arxivga o'tgan va qaytgan kun (Statistika: kelgan/ketgan). Yozuvni bazadagi trigger qo'yadi
+/// (migratsiya 20261226210000), kod yozmaydi. 2026-12-26 dan oldingisi yo'q
+model StudentGroupEvent {
+  id          String                @id @default(cuid())
+  studentId   String
+  student     StudentProfile        @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  kind        StudentGroupEventKind
+  /// Qo'shilgan yoki chiqqan guruhi
+  groupId     String
+  /// MOVED: oldingi guruhi
+  fromGroupId String?
+  at          DateTime              @default(now())
+
+  @@index([at])
+  @@index([studentId, at])
+}
+
+enum StudentGroupEventKind {
+  JOINED
+  MOVED
+  LEFT
+  ARCHIVED // «Ketgan» yoki o'qishni tugatgan
+  RETURNED // arxivdan guruhga qaytgan
 }
 
 /// Offline guruh o'quvchisining oylik to'lovi (naqd/karta, darsda olinadi). Bir oyga bitta yozuv.

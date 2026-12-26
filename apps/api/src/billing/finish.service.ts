@@ -5,7 +5,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { finishedWhere, notFinished } from "./finished";
 
 /**
- * «O'qishni tugatgan»: endi kelmaydi va to'lamaydi. Guruhdan chiqariladi (Guruhlar'dagi «chiqarish» bilan bir xil), shuning uchun
+ * «Ketgan»: endi kelmaydi va to'lamaydi, arxivga o'tadi (o'qishni tugatganlar ham). Guruhdan chiqariladi (Guruhlar'dagi «chiqarish» bilan bir xil), shuning uchun
  * qarzdorlar, davomat va eslatmalarda qolmaydi. Davomat, natija va to'lov yozuvlariga tegilmaydi; eski guruhiga qaytarish mumkin.
  */
 @Injectable()
@@ -26,10 +26,10 @@ export class StudentFinishService {
     return { ok: true };
   }
 
-  /** Tugatgan o'quvchini o'zi o'qigan guruhga qaytarish */
+  /** Arxivdagi o'quvchini o'zi o'qigan guruhga qaytarish */
   async restore(actorId: string, studentId: string) {
     const s = await this.prisma.studentProfile.findFirst({ where: { id: studentId, ...finishedWhere }, select: { finishedGroupId: true } });
-    if (!s) throw new ConflictException("Oʻquvchi «Tugatgan» roʻyxatida emas");
+    if (!s) throw new ConflictException("Oʻquvchi arxivda emas");
     const g = s.finishedGroupId
       ? await this.prisma.group.findUnique({ where: { id: s.finishedGroupId }, select: { id: true, name: true, isActive: true } })
       : null;
@@ -38,7 +38,7 @@ export class StudentFinishService {
       where: { id: studentId, ...finishedWhere },
       data: { groupId: g.id, mode: "OFFLINE", ...notFinished },
     });
-    if (!count) throw new ConflictException("Oʻquvchi «Tugatgan» roʻyxatida emas");
+    if (!count) throw new ConflictException("Oʻquvchi arxivda emas");
     await this.audit(actorId, "student.unfinish", studentId, g.id);
     return { ok: true, groupName: g.name };
   }
