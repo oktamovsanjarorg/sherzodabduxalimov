@@ -194,3 +194,12 @@ export function parsePhoneRows(table: string[][]): { rows: PhoneRow[]; unread: s
   }
   return { rows, unread };
 }
+
+/** «Azizaning onasi», «Aziza va Jasurning otasi»: kimligi aniq boʻlmasa «ota-onasi». relation erkin matn («Onasi», «ona») */
+export function parentNote(children: readonly string[], relation: string | null): string | null {
+  const [first, second, ...rest] = children;
+  if (!first) return null;
+  const who = /^ona/i.test(relation ?? "") ? "onasi" : /^ota(si)?$/i.test(relation?.trim() ?? "") ? "otasi" : "ota-onasi";
+  const names = second ? (rest.length ? `${first} va yana ${rest.length + 1} oʻquvchi` : `${first} va ${second}`) : first;
+  return `${names}ning ${who}`;
+}

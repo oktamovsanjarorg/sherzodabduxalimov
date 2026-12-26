@@ -97,7 +97,8 @@ jobs:
   e2e:
     name: Browser (Playwright)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 324 test bitta ishchida ~20 daqiqa: chegara zaxira bilan
+    timeout-minutes: 35
     services:
       postgres:
         image: postgres:16-alpine

@@ -43,7 +43,7 @@ export function TodayPage() {
       {t && (
         <div className="grid items-start gap-3 lg:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-3">
-            {t.payment && <PaymentNote payment={t.payment} />}
+            {t.payment && <PaymentNote payment={t.payment} to="/subscribe" testId="today-payment" />}
             <TodayHero today={t} user={user} />
             {limited && <TrialSteps user={user} inGroup={!!t.group} />}
           </div>

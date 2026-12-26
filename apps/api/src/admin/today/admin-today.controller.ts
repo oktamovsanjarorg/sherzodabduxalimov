@@ -1,9 +1,7 @@
 import { Controller, Get } from "@nestjs/common";
-import { canRemind, tashkentToday, type AdminToday, type GradingQueue } from "@onatili/shared";
+import { tashkentToday, type AdminToday, type GradingQueue } from "@onatili/shared";
 import { CurrentUser, Perm, Roles, type JwtUser, can } from "../../auth/decorators";
-import { defaultMonthlyFee } from "../../billing/fee";
-import { payStateOf, payStateSelect, studentFee } from "../../billing/offline-state";
-import { openPromises } from "../../billing/promises";
+import { overdueStudents } from "../../billing/overdue";
 import { PrismaService } from "../../prisma/prisma.service";
 import { attendanceTodo } from "../attendance-todo";
 import { gradingQueue, gradingWaiting } from "./grading-queue";
@@ -52,17 +50,7 @@ export class AdminTodayController {
 
   /** Kechikkan to'lovlar: To'lovlar sahifasidagi «Qarzdor» bilan bir xil. Va'da bergan o'quvchi va'da kunigacha sanalmaydi */
   private async overduePayments() {
-    const [students, defaultFee] = await Promise.all([
-      this.prisma.studentProfile.findMany({
-        where: { group: { isActive: true }, user: { role: "STUDENT", isBlocked: false } },
-        select: { id: true, ...payStateSelect, group: { select: { monthlyFeeUzs: true } } },
-      }),
-      defaultMonthlyFee(this.prisma),
-    ]);
-    const promises = await openPromises(this.prisma, students, tashkentToday());
-    const days = students
-      .map((s) => ({ ...payStateOf(s, studentFee(s.feeUzs, s.group?.monthlyFeeUzs, defaultFee)), promise: promises.get(s.id) ?? null }))
-      .flatMap((p) => (canRemind(p) ? [p.days] : []));
+    const days = (await overdueStudents(this.prisma)).map((s) => s.days);
     return { count: days.length, maxDays: Math.max(0, ...days) };
   }
 

@@ -136,7 +136,9 @@ describe("Online va Guruhsiz: holat guruh va obunadan hisoblanadi (e2e)", () => 
   it("e'lon: online faqat obunachilar, guruhsizlar alohida, yangilar hech biriga kirmaydi", async () => {
     const mine = new Map(Object.entries(users).map(([who, id]) => [id, who]));
     const to = async (modes: ("ONLINE" | "OFFLINE" | "NO_GROUP")[], onlyAccepted = true) =>
-      (await resolveAudience(prisma, { roles: ["STUDENT"], groupIds: [], modes, onlyAccepted, userIds: [] })).flatMap((t) => mine.get(t.userId) ?? []).sort();
+      (await resolveAudience(prisma, { roles: ["STUDENT"], groupIds: [], modes, tags: [], onlyAccepted, userIds: [] }))
+        .flatMap((t) => mine.get(t.userId) ?? [])
+        .sort();
     expect(await to(["ONLINE"])).toEqual(["ended", "online"]);
     expect(await to(["ONLINE"], false)).toEqual(["ended", "online"]);
     expect(await to(["NO_GROUP"], false)).toEqual(["none", "refunded", "removed"]);

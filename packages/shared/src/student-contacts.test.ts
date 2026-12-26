@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { linesToRows, parsePhoneRows } from "./student-contacts";
+import { parentNote, linesToRows, parsePhoneRows } from "./student-contacts";
 
 const read = (text: string) => parsePhoneRows(linesToRows(text));
 const brief = (text: string) => read(text).rows.map((r) => [r.name, ...r.phones.map((p) => `${p.relation} ${p.phone}`)]);
@@ -41,5 +41,16 @@ describe("ota-ona raqamlari ro'yxatini o'qish", () => {
 
   it("raqami yoki ismi yo'q qatorlar alohida qaytadi", () => {
     expect(read("Aziz Karimov\n901234567\nJasur 12345").unread).toEqual(["Aziz Karimov", "901234567", "Jasur 12345"]);
+  });
+});
+
+describe("parentNote: ota-ona ismi yonidagi yozuv", () => {
+  it("kimligi va farzandlar soni bo'yicha", () => {
+    expect(parentNote(["Aziza"], "Onasi")).toBe("Azizaning onasi");
+    expect(parentNote(["Jasur"], "ota")).toBe("Jasurning otasi");
+    expect(parentNote(["Jasur"], "Ota-ona")).toBe("Jasurning ota-onasi");
+    expect(parentNote(["Jasur", "Aziza"], null)).toBe("Jasur va Azizaning ota-onasi");
+    expect(parentNote(["Jasur", "Aziza", "Ali"], "Onasi")).toBe("Jasur va yana 2 oʻquvchining onasi");
+    expect(parentNote([], "Onasi")).toBeNull();
   });
 });

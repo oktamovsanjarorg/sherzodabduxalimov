@@ -9,7 +9,7 @@ import { NOTIFY_QUEUE, type NotifyJob } from "../src/notify/notify.service";
 import { BOT_TOKEN, OWNER, createApp, login, parentTgId } from "./helpers";
 
 const prisma = new PrismaClient();
-const TG = { owner: 900000801, student: 900000802, stranger: 900000803 };
+const TG = { owner: 900000801, student: 900000802, stranger: 900000803, sibling: 900000804 };
 const ALL = [...Object.values(TG).map(BigInt), ...Object.values(TG).map(parentTgId)];
 const queue = new Queue<NotifyJob>(NOTIFY_QUEUE, { prefix: "onatili-e2e", connection: redisConnection(process.env.REDIS_URL ?? "redis://localhost:6381") });
 
@@ -60,6 +60,28 @@ describe("Yozishma: ota-ona ↔ ustoz (e2e)", () => {
     const threads = (await req("GET", "/admin/chat")).json();
     expect(threads[0]).toMatchObject({ name: "Ota", role: "PARENT", waiting: 2, lastText: "chek" });
     expect((await req("GET", "/admin/dashboard")).json().waitingMessages).toBe(1);
+  });
+
+  it("ikki farzandli ota-ona chek rasmini yuboradi: ustozga ikkala ism bilan boradi, to'lov o'zi belgilanmaydi", async () => {
+    await queue.obliterate({ force: true });
+    const second = await login(app, TG.sibling, "Barno", "barno_chat", { paid: false });
+    const parent = await prisma.user.findUniqueOrThrow({ where: { telegramId: BigInt(parentTg) } });
+    const sp = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: second.userId } });
+    await prisma.parentLink.create({ data: { parentId: parent.id, studentId: sp.id, status: "APPROVED" } });
+    // Izohsiz rasm: Toʻlov sahifasidagi «chek rasmini Telegramdagi botga yuboring»
+    const r = (await inbox({ telegramId: parentTg, messageId: 12, media: { kind: "photo", fileId: "CHEK" } })).json();
+    expect(r.status).toBe("ok");
+    const card = (await jobs()).find((j) => j.chatId === String(TG.owner))!;
+    expect(card.text).toMatch(/Farzandi: .*Aziz/);
+    expect(card.text).toContain("Barno");
+    expect(card.extra?.copy).toEqual({ fromChatId: String(parentTg), messageId: 12 });
+    const thread = (await req("GET", `/admin/chat/${parent.id}`)).json();
+    expect(thread.messages.at(-1)).toMatchObject({ direction: "IN", mediaKind: "photo", text: null });
+    // Qaysi farzand uchunligi noma'lum: «To'ladi»ni ustoz o'zi belgilaydi
+    expect(await prisma.payment.count({ where: { user: { OR: [{ id: parent.id }, { telegramId: BigInt(TG.sibling) }] }, isGroupFee: true } })).toBe(0);
+    expect(await prisma.offlinePayment.count({ where: { studentId: sp.id } })).toBe(0);
+    await prisma.chatMessage.deleteMany({ where: { userId: parent.id, mediaFileId: "CHEK" } });
+    await prisma.parentLink.deleteMany({ where: { studentId: sp.id, parentId: parent.id } });
   });
 
   it("ustoz kartaga Reply qiladi: javob ota-onaga ketadi, suhbat «javob berildi»", async () => {
@@ -150,6 +172,31 @@ describe("Yozishma: ota-ona ↔ ustoz (e2e)", () => {
       payload: { telegramId: parentTg, direction: "OUT", text: "Hozir saqlab bo'lmadi, birozdan keyin qayta urinib ko'ring." },
     });
     expect((await req("GET", `/admin/chat/${parent.id}`)).json().messages.at(-1).problem).toBe(true);
+  });
+
+  it("papkalar va filtr: o'quvchilar, ota-onalar, guruh, belgi; ism yonidagi yozuv", async () => {
+    const list = async (query: string, headers = H) =>
+      (await req("GET", `/admin/chat?${query}`, undefined, headers)).json().map((r: { name: string; note: string | null }) => `${r.name}: ${r.note}`);
+    const sp = await prisma.studentProfile.findFirstOrThrow({ where: { user: { telegramId: BigInt(TG.student) } } });
+    const group = await prisma.group.create({ data: { name: "E2E-chat guruh", students: { connect: { id: sp.id } } } });
+    await prisma.studentContact.create({ data: { studentId: sp.id, relation: "Onasi", phone: "901112233" } });
+    await prisma.parentLink.updateMany({ where: { studentId: sp.id }, data: { phone: "998901112233", relation: null } });
+    expect(await list("folder=students&q=Aziz")).toEqual(["Aziz: E2E-chat guruh"]);
+    expect(await list("folder=parents&q=Aziz")).toEqual(["Ota: Azizning onasi"]);
+    expect((await list(`group=${group.id}`)).sort()).toEqual(["Aziz: E2E-chat guruh", "Ota: Azizning onasi"]);
+    expect(await list(`group=${group.id}&tags=NO_PARENT`)).toEqual([]);
+    expect(await list(`group=${group.id}&folder=students&problems=1`)).toEqual(["Aziz: E2E-chat guruh"]);
+    await prisma.group.delete({ where: { id: group.id } });
+  });
+
+  it("hammaga ketgan bot xabari ro'yxatni aralashtirmaydi: tartib odam yozgan vaqt bo'yicha", async () => {
+    const at = (min: number) => new Date(Date.now() + min * 60_000);
+    const [student, parent] = await Promise.all([TG.student, parentTg].map((id) => prisma.user.findUniqueOrThrow({ where: { telegramId: BigInt(id) } })));
+    await prisma.chatMessage.create({ data: { userId: student!.id, direction: "IN", via: "bot", text: "Ustoz, savolim bor", createdAt: at(1) } });
+    await prisma.chatMessage.create({ data: { userId: parent!.id, direction: "OUT", via: "system", text: "Eʼlon", createdAt: at(2) } });
+    const rows = (await req("GET", "/admin/chat")).json();
+    expect(rows[0]).toMatchObject({ name: "Aziz", waiting: 1, lastText: "Ustoz, savolim bor" });
+    expect((await req("GET", "/admin/chat?folder=waiting")).json()).toHaveLength(1);
   });
 
   it("stiker qabul qilinmaydi; botga kirmagan odam — skip", async () => {

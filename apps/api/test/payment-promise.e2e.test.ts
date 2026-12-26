@@ -168,7 +168,7 @@ describe("to'lovga va'da va o'qishni tugatgan (e2e)", () => {
   });
 
   it("umumiy e'lon va obunani uzaytirish eslatmasi tugatganga bormaydi", async () => {
-    const audience = { roles: ["STUDENT" as const, "PARENT" as const], groupIds: [], modes: [], onlyAccepted: true, userIds: [] };
+    const audience = { roles: ["STUDENT" as const, "PARENT" as const], groupIds: [], modes: [], tags: [], onlyAccepted: true, userIds: [] };
     const has = async () => (await resolveAudience(prisma, audience)).filter((t) => t.chatId === BigInt(TG.a) || t.chatId === parentTgId(TG.a)).length;
     expect(await has()).toBe(2);
     const plan = await prisma.plan.create({ data: { name: `${TAG} tarif`, priceUzs: 150_000, durationDays: 30 } });

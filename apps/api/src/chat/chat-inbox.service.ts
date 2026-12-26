@@ -1,5 +1,5 @@
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
-import { STAFF_ROLES, type ChatListFilter, type ChatThread } from "@onatili/shared";
+import { STAFF_ROLES, type ChatListQuery, type ChatThread } from "@onatili/shared";
 import { fullName } from "../advisor/facts";
 import { ENV, type Env } from "../config/env";
 import { downloadTelegramFile } from "../notify/telegram";
@@ -60,8 +60,8 @@ export class ChatInboxService {
   }
 
   /** Admin: suhbatlar ro'yxati (chat-list.ts) */
-  threads(q: string | undefined, filter: ChatListFilter) {
-    return chatList(this.prisma, q, filter);
+  threads(query: ChatListQuery) {
+    return chatList(this.prisma, query);
   }
 
   /** «Yangi xabar»: istalgan odamni topish */

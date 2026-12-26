@@ -3,7 +3,7 @@ import {
   canPreviewParents,
   childHighlights,
   childLessonLine,
-  periodLabel,
+  paymentNotice,
   tashkentToday,
   type ChildDetail,
   type ChildPayments,
@@ -142,10 +142,8 @@ export class ChildViewService {
         coveredUntil: st.coveredUntil,
         // Hech to'lamagan o'quvchida «kechikkan» deyilmaydi: ustoz to'lovni hali kiritmagan bo'lishi mumkin
         overdueDays: st.state === "DEBTOR" ? st.overdueDays : null,
-        history: pays
-          .map((p) => ({ p, e: effective(p) }))
-          .sort((a, b) => b.e.end.localeCompare(a.e.end))
-          .map(({ p, e }) => ({ period: periodLabel(e.start, e.end), amountUzs: p.amountUzs, paidOn: e.paidOn })),
+        level: st.coveredUntil ? paymentNotice(st, tashkentToday()).level : "none",
+        history: pays.map((p) => ({ ...effective(p), amountUzs: p.amountUzs })).sort((a, b) => b.end.localeCompare(a.end)),
       },
       subscription,
     };

@@ -156,7 +156,8 @@ export const DILNOZA: ChildDetail = {
       feeUzs: 350000,
       coveredUntil: "2027-01-04",
       overdueDays: null,
-      history: [{ period: "5-dekabr – 4-yanvar", amountUzs: 350000, paidOn: "2026-12-05" }],
+      level: "none",
+      history: [{ start: "2026-12-05", end: "2027-01-04", amountUzs: 350000, paidOn: "2026-12-05" }],
     },
     subscription: null,
   },
@@ -168,5 +169,5 @@ export const ABSENT: ChildDetail = {
   ...DILNOZA,
   lesson: { when: "today", date: TODAY, tone: "bad", text: "Darsga kelmadi", note: null, monthText: "Dekabrda 8 ta darsdan 6 tasiga kelgan" },
   attendance: { month: { came: 6, total: 8, late: 0, absent: 2, avgGrade: 4.5 }, records: records([0, 5, 0, 4, 5, 4, 5, 4]) },
-  payments: { offline: { feeUzs: 350000, coveredUntil: "2026-12-05", overdueDays: 6, history: [] }, subscription: null },
+  payments: { offline: { feeUzs: 350000, coveredUntil: "2026-12-05", overdueDays: 13, level: "overdue", history: [] }, subscription: null },
 };

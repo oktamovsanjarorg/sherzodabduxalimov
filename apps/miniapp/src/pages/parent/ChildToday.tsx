@@ -24,9 +24,9 @@ export function ChildToday({ child }: { child: ChildView }) {
       {d && (
         <div className="grid items-start gap-3 lg:grid-cols-2" data-testid="child-today">
           <div className="flex min-w-0 flex-col gap-3">
+            <PaymentCard child={d} place="top" />
             {/* Guruhi yoʻq oʻquvchida dars yoʻq: blok chiqmaydi */}
             {(d.groupName || d.attendance.records.length > 0) && <LessonHero child={d} today={today} />}
-            <PaymentCard child={d} place="top" />
           </div>
           <div className="flex min-w-0 flex-col gap-3">
             <EssayCard child={d} today={today} />

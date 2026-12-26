@@ -1,9 +1,9 @@
 import { Body, Controller, ForbiddenException, Get, HttpCode, Param, Post, Query, Res, UseGuards } from "@nestjs/common";
-import { CHAT_MEDIA_KINDS, STAFF_ROLES, chatSendBody } from "@onatili/shared";
+import { CHAT_MEDIA_KINDS, STAFF_ROLES, chatSendBody, readChatQuery } from "@onatili/shared";
 import type { FastifyReply } from "fastify";
 import { z } from "zod";
 import { parse } from "../admin/zod";
-import { CurrentUser, Perm, Public, type JwtUser } from "../auth/decorators";
+import { can, CurrentUser, Perm, Public, type JwtUser } from "../auth/decorators";
 import { InternalGuard } from "../staff/internal.guard";
 import { ChatInboxService } from "./chat-inbox.service";
 import { ChatService } from "./chat.service";
@@ -73,8 +73,10 @@ export class ChatController {
   // ---- admin ----
   @Perm("PARENTS")
   @Get("admin/chat")
-  threads(@Query("q") q?: string, @Query("filter") filter?: string) {
-    return this.inbox.threads(q, filter === "waiting" || filter === "problems" ? filter : "all");
+  threads(@CurrentUser() u: JwtUser, @Query() params: Record<string, string | undefined>) {
+    const query = readChatQuery(params);
+    if (query.tags.includes("DEBTOR") && !can(u, "PAYMENTS")) throw new ForbiddenException("Qarzdorlarni koʻrish uchun «Toʻlovlar» ruxsati kerak");
+    return this.inbox.threads(query);
   }
 
   @Perm("PARENTS")

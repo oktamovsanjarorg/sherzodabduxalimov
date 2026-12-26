@@ -1,6 +1,7 @@
 import type { AttendanceStatusName } from "./attendance-types";
+import type { PaidPeriod } from "./billing-types";
 import type { MyExternalResult } from "./external-types";
-import type { ChildLessonLine } from "./today-types";
+import type { ChildLessonLine, PaymentNoticeLevel } from "./today-types";
 
 /** Ota-ona: farzandlar ro'yxati (yengil) */
 export interface ChildView {
@@ -48,7 +49,10 @@ export interface ChildPayments {
     coveredUntil: string | null;
     /** To'lov kechikkan kunlar: oldingi davri tugab, muhlat ham o'tgan bo'lsa */
     overdueDays: number | null;
-    history: { period: string; amountUzs: number; paidOn: string }[];
+    /** O'quvchining o'z ilovasidagi bilan bir xil hisob: due — muddati tugagan, muhlat ichida; overdue — kechikkan. Hech to'lamagan bo'lsa none */
+    level: PaymentNoticeLevel;
+    /** To'langan davrlar, eng yangisi birinchi */
+    history: PaidPeriod[];
   } | null;
   /** Online obuna */
   subscription: { planName: string; endsAt: string } | null;

@@ -1,9 +1,9 @@
 import { CHAT_MEDIA_LABELS, type ChatMessageView } from "@onatili/shared";
+import { cx } from "@onatili/ui";
 import { useQuery } from "@tanstack/react-query";
-import { CheckCheck } from "lucide-react";
 import { Fragment } from "react";
 import { chatApi } from "../../lib/chat-api";
-import { dayLabel, hhmm } from "./tg-ui";
+import { dayLabel, DayMark, hhmm } from "./tg-ui";
 
 function Media({ m }: { m: ChatMessageView }) {
   const inline = m.mediaKind === "photo" || m.mediaKind === "voice" || m.mediaKind === "audio";
@@ -19,66 +19,65 @@ function Media({ m }: { m: ChatMessageView }) {
     );
   const open = () => void chatApi.media(m.id).then((url) => window.open(url, "_blank"));
   return (
-    <button type="button" onClick={open} className="mb-1 text-sm font-semibold underline-offset-2 hover:underline">
+    <button type="button" onClick={open} className="mb-1 min-h-8 text-[15px] font-semibold text-ds-brand-ink underline-offset-2 hover:underline">
       {q.isPending && inline ? "Yuklanmoqda…" : `${CHAT_MEDIA_LABELS[m.mediaKind]} · ochish`}
     </button>
   );
 }
 
-/** Telegram «xizmat xabari»: markazda, shaffof qora fonda (faollik va odamning bot amallari) */
+/** Faollik va botdagi amal: markazda kulrang bir qator */
 function Service({ m }: { m: ChatMessageView }) {
   return (
-    <div className="flex justify-center px-6">
-      <span className={`max-w-full rounded-2xl px-3 py-1 text-center text-[13px] leading-snug text-white ${m.problem ? "bg-red-600/85" : "bg-black/25"}`}>
-        {m.text} <span className="whitespace-nowrap text-[11px] text-white/75">· {hhmm(m.createdAt)}</span>
+    <p className={cx("my-1 max-w-[90%] self-center text-center text-[13px] leading-snug [overflow-wrap:anywhere]", m.problem ? "text-ds-pen" : "text-ds-ink2")}>
+      {m.text} · {hhmm(m.createdAt)}
+    </p>
+  );
+}
+
+/** Pufakcha: oʻngda ustoz va bot yozgani, chapda odam. Vaqt oxirgi qatorda; yetmagan boʻlsa qizil yozuv */
+function Bubble({ m, next }: { m: ChatMessageView; next: boolean }) {
+  const out = m.direction === "OUT";
+  const from = m.via === "system" ? "Bot" : out ? m.authorName : null;
+  const via = m.via === "app" ? "ilovadan" : null;
+  return (
+    <div
+      data-testid="bubble"
+      className={cx(
+        "max-w-[80%] px-3 py-2 text-[16px] leading-[1.35] [overflow-wrap:anywhere] lg:max-w-[60%]",
+        out ? "self-end rounded-[16px_16px_5px_16px] bg-ds-mine" : "self-start rounded-[16px_16px_16px_5px] bg-ds-paper",
+        next && "-mt-[3px]",
+      )}
+    >
+      {from && !next && <p className="text-[13px] font-semibold text-ds-brand-ink">{from}</p>}
+      <Media m={m} />
+      {m.text && <span className="whitespace-pre-wrap">{m.text}</span>}
+      <span className="float-right ml-2.5 mt-1.5 whitespace-nowrap text-[12px] leading-[1.35] text-ds-ink2">
+        {[via, hhmm(m.createdAt)].filter(Boolean).join(" · ")}
+        {out && !m.problem && " ✓"}
       </span>
+      {m.problem && <span className="clear-both block pt-0.5 text-[13px] text-ds-pen">muammo bor</span>}
     </div>
   );
 }
 
-function Bubble({ m }: { m: ChatMessageView }) {
-  const out = m.direction === "OUT";
-  const bot = m.via === "system";
-  const tone = m.problem ? "bg-red-50 text-red-900 ring-1 ring-red-200" : out ? (bot ? "bg-[#f3fbe9] text-ink" : "bg-[#e1f8cd] text-ink") : "bg-white text-ink";
-  const meta = [bot ? "🤖 Bot" : out ? m.authorName : null, m.via === "app" ? "ilovadan" : m.via === "admin" && out ? "paneldan" : null]
-    .filter(Boolean)
-    .join(" · ");
-  return (
-    <div className={`flex px-3 ${out ? "justify-end" : "justify-start"}`}>
-      <div
-        className={`relative max-w-[min(85%,560px)] rounded-2xl px-3 pb-1.5 pt-1.5 shadow-[0_1px_1px_rgba(0,0,0,.12)] ${tone} ${out ? "rounded-br-md" : "rounded-bl-md"}`}
-      >
-        {meta && <p className={`mb-0.5 text-xs font-semibold ${bot ? "text-ink-4" : "text-brand-fg"}`}>{meta}</p>}
-        <Media m={m} />
-        {m.text && <p className={`whitespace-pre-wrap break-words leading-snug ${bot ? "text-[14px] text-ink-2" : "text-[15px]"}`}>{m.text}</p>}
-        <p className={`-mb-0.5 mt-0.5 flex items-center justify-end gap-1 text-[11px] ${out ? "text-[#5ca853]" : "text-ink-4"}`}>
-          {hhmm(m.createdAt)}
-          {out && !m.problem && <CheckCheck size={14} />}
-        </p>
-      </div>
-    </div>
-  );
-}
+const isService = (m: ChatMessageView) => m.via === "event" || (m.via === "system" && m.direction === "IN");
+const sender = (m: ChatMessageView) => `${m.direction}:${m.via === "system"}:${m.authorName ?? ""}`;
 
 /** Butun yozishma: kun ajratgichlari, xabarlar, xizmat xabarlari */
 export function TgMessages({ messages }: { messages: ChatMessageView[] }) {
   return (
-    <div className="space-y-1.5 py-3">
+    <>
       {messages.map((m, i) => {
         const day = dayLabel(m.createdAt);
         const prev = messages[i - 1];
-        const service = m.via === "event" || (m.via === "system" && m.direction === "IN");
+        const sameDay = !!prev && dayLabel(prev.createdAt) === day;
         return (
           <Fragment key={m.id}>
-            {(!prev || dayLabel(prev.createdAt) !== day) && (
-              <div className="flex justify-center py-2">
-                <span className="rounded-full bg-black/25 px-3 py-0.5 text-[13px] font-medium text-white">{day}</span>
-              </div>
-            )}
-            {service ? <Service m={m} /> : <Bubble m={m} />}
+            {!sameDay && <DayMark>{day}</DayMark>}
+            {isService(m) ? <Service m={m} /> : <Bubble m={m} next={sameDay && !isService(prev) && sender(prev) === sender(m)} />}
           </Fragment>
         );
       })}
-    </div>
+    </>
   );
 }

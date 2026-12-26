@@ -100,7 +100,7 @@ test("haqiqiy API: bepul dars ochiladi, keyin davom etadi; testni darssiz ishlay
 test("Darslar: birinchi dars tepada, mavzu testi oʻz darslari ostida, darssiz mavzu bu yerda yoʻq", async ({ page }) => {
   await openPractice(page);
   await expect(section(page, "Darslar")).toBeChecked();
-  await expect(sections(page).getByRole("radio")).toHaveText(["Darslar", "Testlar"]);
+  await expect(sections(page).getByRole("radio")).toHaveText(["Darslar", "Testlar", "Oʻyinlar"]);
   await expect(hero(page)).toContainText("Birinchi dars");
   await expect(hero(page)).toContainText("Unli tovushlar");
   const topics = page.getByTestId("practice-topic");
@@ -146,19 +146,32 @@ test("faqat test boʻlsa Testlar ochiladi, faqat dars boʻlsa Darslar; boʻsh bo
   const onlyTests = await open({ courses: [course(["Fonetika", [], [topicTest("t", "Test")]])], mocks: [] }, "/mashq");
   await expect.poll(() => path(onlyTests)).toBe("/mashq/testlar");
   await expect(row(onlyTests, "Fonetika")).toBeVisible();
-  await expect(sections(onlyTests)).toHaveCount(0);
+  await expect(sections(onlyTests).getByRole("radio")).toHaveText(["Testlar", "Oʻyinlar"]);
   await onlyTests.context().close();
 
   const onlyLessons = await open({ courses: [course(["Fonetika", [lesson("a", "Yagona dars")], []])], mocks: [] }, "/mocks");
   await expect.poll(() => path(onlyLessons)).toBe("/mashq");
   await expect(hero(onlyLessons)).toContainText("Yagona dars");
-  await expect(sections(onlyLessons)).toHaveCount(0);
+  await expect(sections(onlyLessons).getByRole("radio")).toHaveText(["Darslar", "Oʻyinlar"]);
   await onlyLessons.context().close();
 
   // Hech narsa yoʻq: tab yashirin
   const empty = await open({ courses: [], mocks: [] }, "/");
   await expect(empty.getByRole("navigation", { name: "Asosiy menyu" }).getByRole("button")).toHaveText(["Bugun", "Esse", "Natijalar", "Profil"]);
   await empty.context().close();
+});
+
+test("Oʻyinlar: «Tez orada», roʻyxat qulflangan va bosilmaydi", async ({ page }) => {
+  await openPractice(page);
+  await section(page, "Oʻyinlar").click();
+  await expect.poll(() => path(page)).toBe("/mashq/oyinlar");
+  await expect(page.getByTestId("games-soon")).toHaveText("Tez oradaBu yerda ona tili oʻyinlari boʻladi.");
+  const games = page.getByTestId("games-list");
+  await expect(games.getByRole("listitem")).toHaveText(["Bugungi 5 savol", "Toʻgʻri yozilganini top", "Maʼnodoshini top", "Gʻazaldagi soʻz"]);
+  await expect(games.getByRole("img", { name: "Hali yopiq" })).toHaveCount(4);
+  await expect(games.getByRole("button")).toHaveCount(0);
+  await games.getByText("Bugungi 5 savol").click();
+  expect(path(page)).toBe("/mashq/oyinlar");
 });
 
 test("eski manzillar: /lessons, /darslar, /tests, /mocks", async ({ page }) => {
@@ -217,13 +230,14 @@ for (const size of [{ name: "320", width: 320, height: 640, deviceScaleFactor: 2
     for (const [name, url] of [
       ["darslar", "/mashq"],
       ["testlar", "/mashq/testlar"],
+      ["oyinlar", "/mashq/oyinlar"],
       ["dars", "/lesson/d1"],
     ] as const) {
       await page.evaluate((to) => {
         history.pushState(null, "", to);
         dispatchEvent(new PopStateEvent("popstate"));
       }, url);
-      await page.getByTestId(name === "dars" ? "lesson" : "practice-hero").waitFor();
+      await page.getByTestId({ dars: "lesson", oyinlar: "games-soon" }[name as string] ?? "practice-hero").waitFor();
       await page.waitForLoadState("networkidle");
       for (const scheme of ["light", "dark"]) {
         await page.evaluate((s) => (document.documentElement.dataset.scheme = s), scheme);
