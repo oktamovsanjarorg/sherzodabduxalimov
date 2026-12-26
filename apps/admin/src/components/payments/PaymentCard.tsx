@@ -1,4 +1,4 @@
-import { formatSum, type AdminPayment, type PaymentStatusName } from "@onatili/shared";
+import { formatSum, type AdminPayment, revokedReason, type PaymentStatusName } from "@onatili/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MessageSquare, Phone, Receipt as ReceiptIcon, RotateCcw } from "lucide-react";
 import { useState } from "react";
@@ -132,7 +132,7 @@ function PaymentCard({ p }: { p: AdminPayment }) {
             </button>
           </>
         ) : (
-          <Badge tone="red">Rad etilgan: {p.reviewNote}</Badge>
+          <Badge tone="red">{revokedReason(p) ? `Bekor qilingan: ${revokedReason(p)}` : `Rad etilgan: ${p.reviewNote}`}</Badge>
         )}
       </div>
       {revoking && <RejectModal p={p} revoke onClose={() => setRevoking(false)} onDone={done} />}

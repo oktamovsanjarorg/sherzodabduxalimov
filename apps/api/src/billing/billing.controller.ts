@@ -8,10 +8,12 @@ import {
   offlineRestInput,
   offlineRestKindInput,
   paymentRejectInput,
+  paymentRevokeInput,
   planInput,
   remindInput,
   studentFeeInput,
   type PaymentStatusName,
+  subscriptionCancelInput,
 } from "@onatili/shared";
 import type { FastifyReply } from "fastify";
 import { CurrentUser, Roles, type JwtUser, Perm } from "../auth/decorators";
@@ -22,6 +24,7 @@ import { OfflineMarkService } from "./offline-mark.service";
 import { OfflineBillingService } from "./offline.service";
 import { OfflineReminderService } from "./offline-reminder.service";
 import { OfflineRestService } from "./offline-rest.service";
+import { PaymentCancelService } from "./payment-cancel.service";
 
 /** O'quvchi: tariflar, karta, chek yuborish */
 @Controller("billing")
@@ -55,7 +58,10 @@ export class BillingController {
 @Perm("PAYMENTS")
 @Controller("admin")
 export class AdminBillingController {
-  constructor(private readonly svc: BillingService) {}
+  constructor(
+    private readonly svc: BillingService,
+    private readonly undoer: PaymentCancelService,
+  ) {}
 
   @Get("payments") list(@Query("status") status?: string) {
     const s: PaymentStatusName = status === "APPROVED" || status === "REJECTED" ? status : "PENDING";
@@ -77,7 +83,12 @@ export class AdminBillingController {
 
   /** Tasdiqlangan to'lovni bekor qilish (xato tasdiqlangan, pul qaytarilgan): obuna yopiladi, esse navbatdan chiqadi */
   @Post("payments/:id/revoke") @HttpCode(200) revoke(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() b: unknown) {
-    return this.svc.revoke(u.sub, id, parse(paymentRejectInput, b).reason);
+    return this.undoer.revoke(u.sub, id, parse(paymentRevokeInput, b).reason);
+  }
+
+  /** «Yozildi · Qaytarish»: endigina bosilgani xuddi bosilmagandek bo'ladi (chek yana kutadi, qo'lda yozilgani bekor) */
+  @Post("payments/:id/undo") @HttpCode(200) undo(@CurrentUser() u: JwtUser, @Param("id") id: string) {
+    return this.undoer.undo(u.sub, id);
   }
 
   @Get("subscriptions") subscriptions() {
@@ -89,8 +100,8 @@ export class AdminBillingController {
     return this.svc.grant(u.sub, d.userId, d.planId, d.note);
   }
 
-  @Post("subscriptions/:id/cancel") @HttpCode(200) cancelSub(@CurrentUser() u: JwtUser, @Param("id") id: string) {
-    return this.svc.cancelSubscription(u.sub, id);
+  @Post("subscriptions/:id/cancel") @HttpCode(200) cancelSub(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() b: unknown) {
+    return this.undoer.cancelSubscription(u.sub, id, parse(subscriptionCancelInput, b ?? {}).money);
   }
 
   @Perm("PAYMENTS", "BILLING")

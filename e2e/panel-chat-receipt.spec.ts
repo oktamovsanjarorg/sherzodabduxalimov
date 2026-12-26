@@ -192,7 +192,7 @@ test("Xabardan qaytariladi: yozilgan pul ham, «Bu chek emas» ham; tarixda koʻ
   await pick(c, "Pul tushdi").click();
   await expect(c).toHaveCount(0);
   await shot(page, "yozildi");
-  await page.getByRole("button", { name: "Bekor qilish" }).click();
+  await page.getByRole("button", { name: "Qaytarish" }).click();
   await expect(c).toBeVisible();
   await pick(c, "Bu chek emas").click();
   await expect(c).toHaveCount(0);

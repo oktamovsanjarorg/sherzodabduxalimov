@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byUrgency, ledgerStatus, onePerStudent, owedLabel } from "./ledger-status";
+import { byUrgency, debtSince, ledgerStatus, onePerStudent, owedLabel } from "./ledger-status";
 import type { OfflinePayState, PaymentPromise } from "./offline-status";
 
 const today = "2026-12-25";
@@ -14,8 +14,11 @@ const text = (r: Parameters<typeof ledgerStatus>[0]) => ledgerStatus(r, today).t
 
 describe("to'lovlar ro'yxatidagi gap", () => {
   it("qarz qaysi kundan: oxirgi davr oxiri, bo'lmasa boshlagan kuni", () => {
-    expect(ledgerStatus(row("DEBTOR", { coveredUntil: "2026-12-10", startedOn: "2026-09-01" }), today)).toEqual({ text: "10-dekabrdan qarzdor", tone: "bad" });
-    expect(text(row("DEBTOR", { startedOn: "2026-12-01" }))).toBe("1-dekabrdan qarzdor");
+    expect(ledgerStatus(row("DEBTOR", { coveredUntil: "2026-12-10", startedOn: "2026-09-01" }), today)).toEqual({
+      text: "10-dekabrdan qarzdor, 15\u00a0kun",
+      tone: "bad",
+    });
+    expect(text(row("DEBTOR", { startedOn: "2026-12-01" }))).toBe("1-dekabrdan qarzdor, 24\u00a0kun");
     expect(text(row("DUE", { coveredUntil: "2026-12-22" }))).toBe("Muddati 22-dekabrda tugagan");
     expect(text(row("PAID", { coveredUntil: "2027-01-10" }))).toBe("10-yanvargacha toʻlagan");
     expect(text(row("NEW", { startedOn: "2026-12-28" }))).toBe("28-dekabrda boshlaydi");
@@ -37,6 +40,13 @@ describe("to'lovlar ro'yxatidagi gap", () => {
   it("qancha oy uchun", () => {
     expect(owedLabel({ days: 15, nextPeriodStart: "2026-12-11" })).toEqual({ months: 1, what: "Dekabr uchun" });
     expect(owedLabel({ days: 40, nextPeriodStart: "2026-11-16" })).toEqual({ months: 2, what: "2 oy uchun" });
+  });
+
+  it("necha kundan beri qarzdor: bugun, yil almashganda, bir kun", () => {
+    expect(debtSince("2026-12-25", today)).toBe("Bugundan qarzdor");
+    expect(debtSince("2026-12-24", today)).toBe("24-dekabrdan qarzdor, 1\u00a0kun");
+    expect(debtSince("2026-10-31", "2026-12-26")).toBe("31-oktabrdan qarzdor, 56\u00a0kun");
+    expect(debtSince("2026-12-31", "2027-01-02")).toContain("2\u00a0kun");
   });
 
   it("tartib: va'dasini buzgan, eng uzoq qarzdor, va'da berganlar, qolganlar", () => {

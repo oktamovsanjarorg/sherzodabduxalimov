@@ -5,11 +5,13 @@ import { useEffect, useState } from "react";
 import { api, errMsg } from "../../lib/api";
 import { fmtDate as date } from "../../lib/format";
 import { useToast } from "../../lib/toast";
+import { useUndoToast } from "../../lib/undo";
 import { Field, Modal } from "../ui";
 
 /** Naqd toʻlagan yoki imtiyozli oʻquvchiga online obuna berish */
 export function GrantModal({ onClose }: { onClose: () => void }) {
   const toast = useToast();
+  const undoToast = useUndoToast();
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [student, setStudent] = useState<AdminStudent | null>(null);
@@ -25,9 +27,10 @@ export function GrantModal({ onClose }: { onClose: () => void }) {
   const grant = useMutation({
     mutationFn: (userId: string) => api.grantSubscription({ userId, planId, note: note.trim() || null }),
     onSuccess: (r) => {
-      toast(`Obuna berildi: ${date(r.endsAt)} gacha`);
-      qc.invalidateQueries({ queryKey: ["subscriptions"] });
-      qc.invalidateQueries({ queryKey: ["payments"] });
+      const refresh = () =>
+        ["subscriptions", "payments", "stats", "payment-insights", "month-income"].forEach((k) => void qc.invalidateQueries({ queryKey: [k] }));
+      undoToast(`Obuna berildi: ${date(r.endsAt)} gacha`, () => api.undoPayment(r.paymentId), refresh);
+      refresh();
       onClose();
     },
     onError: (e) => toast(errMsg(e), "error"),

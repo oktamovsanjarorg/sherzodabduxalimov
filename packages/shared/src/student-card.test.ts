@@ -1,3 +1,4 @@
+import { debtSince } from "./ledger-status";
 import { describe, expect, it } from "vitest";
 import { appUseLine, attendanceLine, debtText, parentLine, relationOf, studentCalls, parentOfLine } from "./student-card";
 
@@ -20,9 +21,12 @@ const info = (contacts: { relation: "Otasi" | "Onasi" | "Ota-ona" | "Boshqa"; ph
 describe("oʻquvchi kartasi", () => {
   it("qarz: summa va muddati, boshqa yil, hali toʻlamagan, narxi yoʻq", () => {
     const d = { state: "DEBTOR" as const, amountUzs: 350_000, coveredUntil: "2026-12-10", startedOn: "2026-09-01" };
-    expect(debtText(d, TODAY)).toEqual({ title: "350\u00a0000\u00a0soʻm toʻlashi kerak", sub: "Toʻlov muddati 10-dekabrda tugagan" });
-    expect(debtText({ ...d, coveredUntil: "2025-12-10" }, TODAY).sub).toBe("Toʻlov muddati 2025-yil 10-dekabrda tugagan");
-    expect(debtText({ ...d, coveredUntil: null }, TODAY).sub).toBe("Oʻqishni 1-sentyabrda boshlagan, hali toʻlamagan");
+    expect(debtText(d, TODAY)).toEqual({ title: "350\u00a0000\u00a0soʻm toʻlashi kerak", sub: debtSince("2026-12-10", TODAY) });
+    expect(debtText({ ...d, coveredUntil: "2025-12-10" }, TODAY).sub).toBe(debtSince("2025-12-10", TODAY));
+    expect(debtText({ ...d, coveredUntil: null }, TODAY).sub).toBe(debtSince("2026-09-01", TODAY));
+    // Muddati endi oʻtgan, hali qarzdor emas
+    expect(debtText({ ...d, state: "DUE" }, TODAY).sub).toBe("Toʻlov muddati 10-dekabrda tugagan");
+    expect(debtText({ ...d, state: "DUE", coveredUntil: null }, TODAY).sub).toBe("Oʻqishni 1-sentabrda boshlagan, hali toʻlamagan");
     expect(debtText({ ...d, amountUzs: null }, TODAY).title).toBe("Oylik toʻlovni toʻlashi kerak");
   });
 

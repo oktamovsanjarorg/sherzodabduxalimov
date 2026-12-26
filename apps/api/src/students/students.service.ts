@@ -32,7 +32,6 @@ import { userSearchWhere } from "../users/user-search";
 import { TrashService } from "../trash/trash.service";
 import { defaultMonthlyFee, effectiveFee } from "../billing/fee";
 import { notFinished } from "../billing/finished";
-import { receiptTitle } from "../billing/month-income";
 import { paymentRest } from "../billing/offline-money";
 import { effective, monthPayment, paidNowWhere } from "../billing/offline-period";
 import { fillStartedOn, payStateOf, payStateSelect } from "../billing/offline-state";
@@ -43,6 +42,7 @@ import { mergeFinder } from "./merge-targets";
 import { mergedPlace, reviewGroups } from "./group-place";
 import { moveStudentWork } from "./merge-work";
 import { studentDebt } from "./student-debt";
+import { appPaymentView, cancelledMonths } from "./student-payments";
 import { contactRows, contactsInclude, infoView } from "./student-info.service";
 import { paidSubscription, stateOf, stateSelect } from "./student-state";
 import { viewFilter } from "./student-views.service";
@@ -796,13 +796,8 @@ export class StudentsService {
             groupFeeUzs,
             debt: sp.group ? studentDebt(sp, sp.feeUzs ?? groupFeeUzs) : null,
             subscription: sub ? { planName: sub.plan.name, endsAt: sub.endsAt.toISOString() } : null,
-            payments: payments.map((p) => ({
-              id: p.id,
-              title: receiptTitle(p),
-              amountUzs: p.amountUzs,
-              status: p.status,
-              createdAt: p.createdAt.toISOString(),
-            })),
+            payments: payments.map(appPaymentView),
+            cancelledMonths: await cancelledMonths(this.prisma, studentId),
           }
         : null,
       stats: {

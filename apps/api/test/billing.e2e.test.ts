@@ -162,7 +162,7 @@ describe("Qo'lda to'lov va obuna (e2e)", () => {
     const pay = await prisma.payment.findFirstOrThrow({ where: { userId: studentId, status: "APPROVED" }, orderBy: { createdAt: "desc" } });
 
     expect((await req("POST", `/admin/payments/${pay.id}/revoke`, { reason: "Xato tasdiqlangan" }, A)).statusCode).toBe(403);
-    expect((await req("POST", `/admin/payments/${pay.id}/revoke`, { reason: "x" })).statusCode).toBe(400);
+    expect((await req("POST", `/admin/payments/${pay.id}/revoke`, { reason: "x".repeat(400) })).statusCode).toBe(400);
     expect((await req("POST", `/admin/payments/${pay.id}/revoke`, { reason: "Xato tasdiqlangan" })).statusCode).toBe(200);
     expect((await req("POST", `/admin/payments/${pay.id}/revoke`, { reason: "Xato tasdiqlangan" })).statusCode).toBe(409);
 

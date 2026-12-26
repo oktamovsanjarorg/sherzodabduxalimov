@@ -105,8 +105,8 @@ export class OfflineMarkService {
         meta: { month: monthOfYmd(start), months: rows.length, periodStart: start, periodEnd: until, paidOn, lateDays: late, amountUzs },
       },
     });
-    if (first) await this.tellParents(s, rows, amountUzs);
-    return { ok: true, lateDays: late };
+    if (first) await this.tellParents(id, s, rows, amountUzs);
+    return { ok: true, lateDays: late, created: first };
   }
 
   private row(x: PaidRow, actorId: string, d: MarkInput, paidOn: string): Data {
@@ -173,7 +173,7 @@ export class OfflineMarkService {
   }
 
   /** Faqat birinchi belgilashda: ota-onaga "to'lov qabul qilindi", qisman bo'lsa qancha qolgani bilan */
-  private async tellParents(s: Student, rows: PaidRow[], amountUzs: number) {
+  private async tellParents(id: string, s: Student, rows: PaidRow[], amountUzs: number) {
     const start = rows[0]?.start ?? "";
     const end = rows.at(-1)?.end ?? "";
     const month = monthOfYmd(start);
@@ -182,7 +182,7 @@ export class OfflineMarkService {
     const left = rows.reduce((t, x) => t + (x.rest === "WAIT" ? (x.priceUzs ?? 0) - x.amountUzs : 0), 0);
     const tail = left ? ` Yana ${formatSum(left)} soʻm qoldi.` : " Rahmat!";
     const text = `✅ <b>${esc(fullName(s.user))}</b>ning ${what} uchun toʻlovi qabul qilindi${amountUzs ? ` (${formatSum(amountUzs)} soʻm)` : ""}.${tail}`;
-    await Promise.all(s.parents.map((l) => this.notify.send(l.parent.telegramId, text)));
+    await Promise.all(s.parents.map((l) => this.notify.sendHeld(`off:${id}`, l.parent.telegramId, text)));
   }
 
   /**
@@ -216,6 +216,7 @@ export class OfflineMarkService {
   private async toTrash(actorId: string, studentId: string, name: string, x: OfflinePayment) {
     const title = `${name} — ${x.month} toʻlovi${x.amountUzs ? ` (${formatSum(x.amountUzs)} soʻm)` : ""}`;
     await this.trash.remove({ kind: "OFFLINE_PAYMENT", id: x.id, title, actorId });
+    await this.notify.release(`off:${x.id}`);
     await reopenChatReceipt(this.prisma, x.receiptKey);
     await this.prisma.auditLog.create({
       data: { actorId, action: "offline.unpaid", entity: "StudentProfile", entityId: studentId, meta: { month: x.month, amountUzs: x.amountUzs } },

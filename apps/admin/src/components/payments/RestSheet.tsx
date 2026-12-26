@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, errMsg } from "../../lib/api";
 import { useToast } from "../../lib/toast";
+import { useUndoToast } from "../../lib/undo";
 import { ConfirmButton } from "../ui";
 import { AmountField, digitsOf, Hint, Label } from "./pay-fields";
 import { SheetTitle } from "./SheetTitle";
@@ -37,6 +38,7 @@ type Method = (typeof METHODS)[number];
 
 function Form({ studentId, info, x, onPick, onClose, onDone }: Props & { info: NextInfo; x: PartialMonth; onPick: (m: string) => void }) {
   const toast = useToast();
+  const undoToast = useUndoToast();
   // Oyna kaliti: tugma ikki marta bosilsa ham pul bir marta yoziladi
   const [key] = useState(() => crypto.randomUUID());
   const [amount, setAmount] = useState(String(x.restUzs));
@@ -44,9 +46,14 @@ function Form({ studentId, info, x, onPick, onClose, onDone }: Props & { info: N
   const [paidOn, setPaidOn] = useState(info.today);
   const done = () => (onDone(), onClose());
   const sum = Number(amount || 0);
+  // Ustoz hali «kutaman» demagan eski qoldiq boʻlsa, u holati ham qaytadi: aks holda eslatma bora boshlaydi
+  const undo = async () => {
+    await api.unmarkOffline(studentId, x.month);
+    if (!x.confirmed) await api.setRestKind({ studentId, month: x.month, kind: "ASK" });
+  };
   const save = useMutation({
     mutationFn: () => api.payRest({ studentId, month: x.month, amountUzs: sum, paidOn, note: method, key }),
-    onSuccess: () => (toast(info.approvedParents ? "Yozildi. Ota-onaga xabar yuborildi" : "Yozildi"), done()),
+    onSuccess: () => (undoToast("Yozildi", undo, onDone), done()),
     onError: (e) => toast(errMsg(e), "error"),
   });
   const kind = useRestKind(studentId, x, onDone);

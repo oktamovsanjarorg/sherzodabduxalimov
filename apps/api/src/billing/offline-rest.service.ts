@@ -62,16 +62,16 @@ export class OfflineRestService {
       if (!rest) throw new ConflictException("Bu oy toʻliq toʻlangan. Sahifani yangilang");
       const part = { paymentId: p.id, amountUzs: d.amountUzs, paidOn: dateCol(paidOn), note: d.note, markedById: actorId };
       if (!p.parts.length) await tx.offlinePaymentPart.create({ data: this.firstPart(p) });
-      await tx.offlinePaymentPart.create({ data: { ...part, clientKey: d.key, receiptKey: d.receiptKey ?? null } });
+      const { id: partId } = await tx.offlinePaymentPart.create({ data: { ...part, clientKey: d.key, receiptKey: d.receiptKey ?? null } });
       const amountUzs = p.amountUzs + d.amountUzs;
       const left = Math.max(0, rest.priceUzs - amountUzs);
       const kind: RestKind | null = left ? "WAIT" : null;
       await tx.offlinePayment.update({ where: { id: p.id }, data: { amountUzs, priceUzs: rest.priceUzs, rest: kind } });
-      return { p, left };
+      return { p, left, partId };
     });
     if (!done) return { ok: true };
     await this.audit(actorId, "offline.rest", done.p, { amountUzs: d.amountUzs, paidOn, leftUzs: done.left });
-    await this.tellParents(done.p, d.amountUzs, done.left);
+    await this.tellParents(done.partId, done.p, d.amountUzs, done.left);
     return { ok: true };
   }
 
@@ -117,6 +117,7 @@ export class OfflineRestService {
       await reopenChatReceipt(tx, gone.receiptKey);
       return { p, gone };
     });
+    if (r) await this.notify.release(`part:${partId}`);
     if (r) await this.audit(actorId, "offline.rest-undo", r.p, { amountUzs: r.gone.amountUzs, paidOn: r.gone.paidOn, note: r.gone.note });
   }
 
@@ -146,11 +147,11 @@ export class OfflineRestService {
     };
   }
 
-  private async tellParents(p: Payment, amountUzs: number, left: number) {
+  private async tellParents(partId: string, p: Payment, amountUzs: number, left: number) {
     const { start, end } = effective(p);
     const tail = left ? `Yana ${formatSum(left)} soʻm qoldi.` : "Bu davr toʻliq toʻlandi. Rahmat!";
     const text = `✅ <b>${esc(fullName(p.student.user))}</b>ning ${periodLabel(start, end)} davri uchun yana ${formatSum(amountUzs)} soʻm qabul qilindi. ${tail}`;
-    await Promise.all(p.student.parents.map((l) => this.notify.send(l.parent.telegramId, text)));
+    await Promise.all(p.student.parents.map((l) => this.notify.sendHeld(`part:${partId}`, l.parent.telegramId, text)));
   }
 
   private audit(actorId: string, action: string, p: Payment, meta: Prisma.InputJsonObject) {

@@ -1,4 +1,4 @@
-import { formatSum, type AdminPayment } from "@onatili/shared";
+import { type AdminPayment, DEFAULT_REVOKE_REASON, formatSum } from "@onatili/shared";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, errMsg } from "../../lib/api";
@@ -6,16 +6,18 @@ import { useToast } from "../../lib/toast";
 import { Modal } from "../ui";
 
 const REASONS = ["Summa toʻliq emas", "Chek oʻqilmaydi", "Pul kartaga tushmagan", "Boshqa toʻlovning cheki"];
-const REVOKE_REASONS = ["Xato tasdiqlangan", "Pul qaytarildi", "Pul kartaga tushmagan", "Boshqa oʻquvchiniki"];
+const REVOKE_REASONS = [DEFAULT_REVOKE_REASON, "Pul qaytarildi", "Pul kartaga tushmagan", "Boshqa oʻquvchiniki"];
 
-/** Chekni rad etish yoki tasdiqlangan toʻlovni bekor qilish (`revoke`): sabab oʻquvchiga boradi */
-export function RejectModal({ p, revoke = false, onClose, onDone }: { p: AdminPayment; revoke?: boolean; onClose: () => void; onDone: () => void }) {
+type Target = Pick<AdminPayment, "id" | "amountUzs" | "isGroupFee"> & { plan: unknown; student: { name: string } };
+
+/** Chekni rad etish yoki tasdiqlangan toʻlovni bekor qilish (`revoke`). Bekor qilishda sabab shart emas, «Xato bosildi» tanlangan turadi */
+export function RejectModal({ p, revoke = false, onClose, onDone }: { p: Target; revoke?: boolean; onClose: () => void; onDone: () => void }) {
   const toast = useToast();
-  const [reason, setReason] = useState("");
+  const [reason, setReason] = useState(revoke ? DEFAULT_REVOKE_REASON : "");
   const reject = useMutation({
     mutationFn: () => (revoke ? api.revokePayment(p.id, reason.trim()) : api.rejectPayment(p.id, reason.trim())),
     onSuccess: () => {
-      toast(revoke ? "Toʻlov bekor qilindi. Oʻquvchiga xabar yuborildi" : "Rad etildi. Oʻquvchiga sabab yuborildi");
+      toast(revoke ? "Toʻlov bekor qilindi" : "Rad etildi. Oʻquvchiga sabab yuborildi");
       onDone();
       onClose();
     },
@@ -23,7 +25,7 @@ export function RejectModal({ p, revoke = false, onClose, onDone }: { p: AdminPa
   });
   return (
     <Modal
-      title={revoke ? "Tasdiqlangan toʻlovni bekor qilish" : "Chekni rad etish"}
+      title={revoke ? "Toʻlovni bekor qilish" : "Chekni rad etish"}
       onClose={onClose}
       footer={
         <>
@@ -32,7 +34,7 @@ export function RejectModal({ p, revoke = false, onClose, onDone }: { p: AdminPa
           </button>
           <button
             className="btn bg-red-600 text-white hover:bg-red-700"
-            disabled={reason.trim().length < 3 || reject.isPending}
+            disabled={(!revoke && reason.trim().length < 3) || reject.isPending}
             onClick={() => reject.mutate()}
           >
             {revoke ? "Toʻlovni bekor qilish" : "Rad etish"}

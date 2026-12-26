@@ -2,16 +2,18 @@ import type { StudentDetail } from "@onatili/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, errMsg } from "../../lib/api";
 import { useToast } from "../../lib/toast";
+import { useUndoToast } from "../../lib/undo";
 import { Empty, Modal, Spinner } from "../ui";
 
 /** Guruhi yoʻq oʻquvchi pul toʻladi: toʻlov tarif orqali obuna sifatida yoziladi, shundan keyin u online oʻquvchi boʻladi */
 export function PlanModal({ s, onClose, onDone }: { s: Pick<StudentDetail, "userId" | "name">; onClose: () => void; onDone: () => void }) {
   const toast = useToast();
+  const undoToast = useUndoToast();
   const plans = useQuery({ queryKey: ["plans"], queryFn: api.plans });
   const grant = useMutation({
     mutationFn: (planId: string) => api.grantSubscription({ userId: s.userId, planId, note: "Pul toʻladi deb belgilandi" }),
-    onSuccess: () => {
-      toast("Obuna berildi");
+    onSuccess: (r) => {
+      undoToast("Yozildi, obuna ochildi", () => api.undoPayment(r.paymentId), onDone);
       onDone();
       onClose();
     },
