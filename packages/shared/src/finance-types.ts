@@ -11,13 +11,14 @@ export const AI_PROVIDER_LABELS: Record<AiProvider, string> = {
   openrouter: "OpenRouter (DeepSeek)",
 };
 
-export const EXPENSE_CATEGORIES = ["AI", "SERVER", "ADS", "SALARY", "RENT", "OTHER"] as const;
+export const EXPENSE_CATEGORIES = ["SALARY", "PARTNER", "RENT", "AI", "SERVER", "ADS", "OTHER"] as const;
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
 export const EXPENSE_LABELS: Record<ExpenseCategory, string> = {
   AI: "🤖 AI hisobini toʻldirish",
   SERVER: "🖥 Server, domen",
   ADS: "📣 Reklama",
-  SALARY: "👥 Maosh",
+  SALARY: "👥 Yordamchilar (maosh)",
+  PARTNER: "🤝 Sherik ustoz ulushi",
   RENT: "🏠 Ijara",
   OTHER: "📦 Boshqa",
 };
@@ -72,8 +73,13 @@ export const expenseInput = z.object({
   currency: z.enum(["UZS", "USD"]),
   provider: z.enum(AI_PROVIDERS).nullish(),
   note: z.string().trim().max(300).nullish(),
+  /** Har oy shu kuni takrorlanadi */
+  repeats: z.boolean().default(false),
+  /** Ochilgan oynaning kaliti: tugma ikki marta bosilsa ham bitta yozuv */
+  key: z.string().min(8).max(80).optional(),
 });
 export type ExpenseInput = z.infer<typeof expenseInput>;
+export type ExpenseForm = z.input<typeof expenseInput>;
 
 export const financeSettingsInput = z.object({
   prices: z.record(z.string().min(1).max(80), price).optional(),
@@ -94,6 +100,10 @@ export interface ExpenseRow {
   note: string | null;
   amountUzs: number;
   author: string | null;
+  /** Har oy takrorlanadi: `date` shu davrdagi kuni, `since` birinchi kuni, `until` to'xtatilgan bo'lsa oxirgi kuni */
+  repeats: boolean;
+  since: string;
+  until: string | null;
 }
 
 export interface FinanceMonth {

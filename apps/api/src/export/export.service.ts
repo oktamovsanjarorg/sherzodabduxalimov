@@ -26,7 +26,7 @@ const place = (s: Prisma.StudentProfileGetPayload<{ select: typeof placeSelect }
 
 /** Oylar tushumi: panel (To'lovlar, Statistika) bilan bir xil hisob */
 function incomeSheet(groups: GroupMoney[], app: AppMoney[]): Sheet {
-  const months = [...new Set([...groups.flatMap((g) => [g.month, g.receivedOn.slice(0, 7)]), ...app.map((a) => a.month)])].sort().reverse();
+  const months = [...new Set([...groups.flatMap((g) => [g.month, g.receivedOn.slice(0, 7)]), ...app.map((a) => a.day.slice(0, 7))])].sort().reverse();
   const cells = months.map((m) => {
     const i = monthIncome(m, groups, app);
     const other = i.otherMonths.reduce((t, x) => t + x.amountUzs, 0);

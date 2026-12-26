@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import { attentionLine, statsLines, statsMissing, studentsLine } from "./stats-text";
 import type { TeacherStats } from "./stats-types";
 
+const TODAY = "2026-12-26";
 const EMPTY: TeacherStats = {
   month: "2026-12",
+  range: { from: "2026-12-01", to: "2026-12-26" },
   students: { total: 30, offline: 25, online: 0, noGroup: 5, unreviewed: 0, newThisMonth: 6, active: 9 },
   attendance: { rate: null, lessons: 0, present: 0, late: 0, absent: 0, excused: 0, byGroup: [] },
   tests: { attempts: 0, avgPercent: null, weakTopics: [] },
@@ -48,7 +50,9 @@ describe("Statistika yozuvlari", () => {
   });
 
   it("boʻsh kartalar bitta gapda, hammasi bor boʻlsa gap yoʻq", () => {
-    expect(statsMissing(EMPTY)).toBe("Bu oy hali maʼlumot yoʻq: davomat, esselar, qiyin mavzular, sinov natijalari, eng yaxshi natijalar, haftalik faollik.");
+    expect(statsMissing(EMPTY, TODAY)).toBe(
+      "Bu oy hali maʼlumot yoʻq: davomat, esselar, qiyin mavzular, sinov natijalari, eng yaxshi natijalar, haftalik faollik.",
+    );
     const full: TeacherStats = {
       ...EMPTY,
       attendance: { ...EMPTY.attendance, rate: 90 },
@@ -58,7 +62,8 @@ describe("Statistika yozuvlari", () => {
       top: [{ userId: "u", studentId: null, name: "A", group: null, avgPercent: 90, tests: 2 }],
       weeks: [{ start: "2026-12-21", lessons: 1, tests: 0, essays: 0 }],
     };
-    expect(statsMissing(full)).toBeNull();
+    expect(statsMissing(full, TODAY)).toBeNull();
+    expect(statsMissing({ ...EMPTY, range: { from: "2026-11-01", to: TODAY } }, TODAY)).toMatch(/^Bu davrda hali maʼlumot yoʻq/);
   });
 
   it("eʼtibor kerak: guruh va sabablar bitta qatorda", () => {

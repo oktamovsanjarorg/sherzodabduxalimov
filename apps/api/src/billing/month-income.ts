@@ -1,5 +1,16 @@
 import type { Prisma, PrismaClient } from "@onatili/db";
-import { addDays, currentMonth, monthBounds, monthIncome, type AppMoney, type GroupMoney, type MonthIncome } from "@onatili/shared";
+import {
+  addDays,
+  currentMonth,
+  monthBounds,
+  monthIncome,
+  rangeMonths,
+  tashkentToday,
+  type AppMoney,
+  type DateRange,
+  type GroupMoney,
+  type MonthIncome,
+} from "@onatili/shared";
 import { type MoneyRecord, moneyParts, moneySelect } from "./offline-money";
 import { dateCol } from "./offline-period";
 
@@ -29,7 +40,7 @@ export const groupMoney = (p: GroupPayment): GroupMoney[] =>
 export const receiptTitle = (p: { plan: { name: string } | null; isGroupFee: boolean }) => p.plan?.name ?? (p.isGroupFee ? "Oylik toʻlov" : "Esse tekshiruvi");
 export const appMoneySelect = { createdAt: true, amountUzs: true, planId: true, isGroupFee: true } satisfies Prisma.PaymentSelect;
 export const appMoney = (p: Prisma.PaymentGetPayload<{ select: typeof appMoneySelect }>): AppMoney => ({
-  month: currentMonth(p.createdAt),
+  day: tashkentToday(p.createdAt.getTime()),
   // Guruh cheki alohida belgilanadi; tarifi yo'q qolgani — esse (esse o'chirilgan bo'lsa ham pul esseniki)
   kind: p.isGroupFee ? "GROUP" : p.planId ? "ONLINE" : "ESSAY",
   amountUzs: p.amountUzs,
@@ -39,6 +50,13 @@ export const appMoney = (p: Prisma.PaymentGetPayload<{ select: typeof appMoneySe
 export async function loadIncome(prisma: Db, months: string[], groupId?: string): Promise<MonthIncome[]> {
   const from = monthBounds(months[0] ?? currentMonth()).start;
   const to = monthBounds(months.at(-1) ?? currentMonth()).end;
+  const money = await loadMoney(prisma, { from, to }, groupId);
+  return months.map((m) => monthIncome(m, money.groups, money.app));
+}
+
+/** Davrga tegishli hamma pul: shu oylar uchun to'langani va shu kunlarda olingani. Yig'indi — `rangeIncome` / `monthIncome` */
+export async function loadMoney(prisma: Db, { from, to }: DateRange, groupId?: string): Promise<{ groups: GroupMoney[]; app: AppMoney[] }> {
+  const months = rangeMonths({ from, to });
   const createdAt = { gte: new Date(`${from}T00:00:00+05:00`), lt: new Date(`${addDays(to, 1)}T00:00:00+05:00`) };
   const [groups, app] = await Promise.all([
     prisma.offlinePayment.findMany({
@@ -56,7 +74,5 @@ export async function loadIncome(prisma: Db, months: string[], groupId?: string)
     }),
     groupId ? [] : prisma.payment.findMany({ where: { status: "APPROVED", createdAt }, select: appMoneySelect }),
   ]);
-  const g = groups.flatMap(groupMoney);
-  const a = app.map(appMoney);
-  return months.map((m) => monthIncome(m, g, a));
+  return { groups: groups.flatMap(groupMoney), app: app.map(appMoney) };
 }

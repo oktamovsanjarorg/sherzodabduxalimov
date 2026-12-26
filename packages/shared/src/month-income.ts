@@ -1,5 +1,6 @@
 import { MONTHS_UZ } from "./format";
-import { addMonths, daysBetween, monthOfYmd } from "./period";
+import { type DateRange, inRange, moneyDay } from "./date-range";
+import { addMonths, daysBetween, monthBounds, monthOfYmd } from "./period";
 
 /**
  * Oy tushumi: hamma joyda (To'lovlar, Statistika, Tahlil, Hisob-kitob, Excel, AI) bitta hisob.
@@ -36,7 +37,8 @@ export interface GroupMoney {
 }
 /** Ilovadagi tasdiqlangan chek. Guruh oyligi cheki (GROUP) sanalmaydi: u tasdiqlanganda oylik to'lov yozuvi yaratiladi */
 export interface AppMoney {
-  month: string;
+  /** Chek yuborilgan kun (YYYY-MM-DD) */
+  day: string;
   kind: "ONLINE" | "ESSAY" | "GROUP";
   amountUzs: number;
 }
@@ -44,16 +46,24 @@ export interface AppMoney {
 const total = (xs: { amountUzs: number }[]) => xs.reduce((t, x) => t + x.amountUzs, 0);
 
 export function monthIncome(month: string, groups: GroupMoney[], app: AppMoney[]): MonthIncome {
-  const paid = app.filter((x) => x.month === month);
+  const { start, end } = monthBounds(month);
+  return rangeIncome({ from: start, to: end }, groups, app);
+}
+
+/** Istalgan davr tushumi. Har bir pul bitta kunda sanaladi (`moneyDay`): davrni bo'laklarga bo'lsa, yig'indisi o'zgarmaydi. `month` — davr oxiri oyi */
+export function rangeIncome(range: DateRange, groups: GroupMoney[], app: AppMoney[]): MonthIncome {
+  const month = monthOfYmd(range.to);
+  const paid = app.filter((x) => inRange(x.day, range));
   const essays = paid.filter((x) => x.kind === "ESSAY");
-  const mine = groups.filter((x) => x.month === month);
+  const counted = (x: GroupMoney) => inRange(moneyDay(x.month, x.receivedOn), range);
+  const mine = groups.filter(counted);
   const gone = mine.filter((x) => !x.studying);
   const groupsUzs = total(mine);
   const onlineUzs = total(paid.filter((x) => x.kind === "ONLINE"));
   const essaysUzs = total(essays);
   const other = new Map<string, number>();
   for (const x of groups) {
-    if (x.month !== month && x.amountUzs && monthOfYmd(x.receivedOn) === month) other.set(x.month, (other.get(x.month) ?? 0) + x.amountUzs);
+    if (!counted(x) && x.amountUzs && inRange(x.receivedOn, range)) other.set(x.month, (other.get(x.month) ?? 0) + x.amountUzs);
   }
   return {
     month,
@@ -82,7 +92,7 @@ function nearName(month: string, from: string): string {
 const sum = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
 
 /** «Dekabrda yana olingan: noyabr uchun 53 650 000, keyingi oylar uchun 2 500 000»; boshqa oy puli bo'lmasa null */
-export function otherMonthsLine({ month, otherMonths }: Pick<MonthIncome, "month" | "otherMonths">): string | null {
+export function otherMonthsLine({ month, otherMonths }: Pick<MonthIncome, "month" | "otherMonths">, when = `${monthTitle(month)}da`): string | null {
   const part = (list: MonthIncome["otherMonths"], many: string) => {
     const [one] = list;
     if (!one) return [];
@@ -98,7 +108,7 @@ export function otherMonthsLine({ month, otherMonths }: Pick<MonthIncome, "month
       "keyingi oylar",
     ),
   ];
-  return parts.length ? `${monthTitle(month)}da yana olingan: ${parts.join(", ")}` : null;
+  return parts.length ? `${when} yana olingan: ${parts.join(", ")}` : null;
 }
 
 /** «Guruhlar 71 600 000, online obuna 150 000, esse 40 000»; faqat guruh puli bo'lsa null */

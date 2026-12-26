@@ -12,23 +12,33 @@ export function monthCells(year: number, month: number): (string | null)[] {
   return [...Array<null>(lead).fill(null), ...Array.from({ length: days }, (_, i) => `${year}-${pad(month)}-${pad(i + 1)}`)];
 }
 
+interface CalendarProps {
+  value: string;
+  onPick: (ymd: string) => void;
+  min?: string;
+  max?: string;
+  /** Davr tanlash: oraliq boʻyaladi, ikki cheti yumaloq belgilanadi */
+  range?: { from: string; to: string };
+}
+
 /** Oy taqvimi. Kun bosilsa `onPick`; `min`/`max` dan tashqaridagi kun bosilmaydi */
-export function Calendar({ value, onPick, min, max }: { value: string; onPick: (ymd: string) => void; min?: string; max?: string }) {
+export function Calendar({ value, onPick, min, max, range }: CalendarProps) {
   const today = tashkentToday();
   const [shown, setShown] = useState((YMD_RE.test(value) ? value : today).slice(0, 7));
   const [y, m] = shown.split("-").map(Number) as [number, number];
   const shift = (n: number) => setShown(addDays(`${shown}-01`, n > 0 ? 32 : -1).slice(0, 7));
   const off = (d: string) => (min !== undefined && d < min) || (max !== undefined && d > max);
+  const arrow = cx("size-11 rounded-ds-ctl text-[18px] disabled:text-ds-faint", range && "bg-ds-soft", FOCUS);
   return (
     <>
       <div className="mb-2 flex items-center gap-1">
-        <button type="button" aria-label="Oldingi oy" onClick={() => shift(-1)} className={cx("size-11 rounded-ds-ctl text-[18px]", FOCUS)}>
+        <button type="button" aria-label="Oldingi oy" onClick={() => shift(-1)} className={arrow}>
           ‹
         </button>
-        <span aria-live="polite" className="flex-1 text-center text-[14.5px] font-semibold">
-          {MONTHS_UZ[m - 1]}, {y}
+        <span aria-live="polite" className={cx("flex-1 text-center text-[14.5px] font-semibold", range && "first-letter:uppercase")}>
+          {range ? `${MONTHS_UZ[m - 1]} ${y}` : `${MONTHS_UZ[m - 1]}, ${y}`}
         </span>
-        <button type="button" aria-label="Keyingi oy" onClick={() => shift(1)} className={cx("size-11 rounded-ds-ctl text-[18px]", FOCUS)}>
+        <button type="button" aria-label="Keyingi oy" disabled={!!range && !!max && shown >= max.slice(0, 7)} onClick={() => shift(1)} className={arrow}>
           ›
         </button>
       </div>
@@ -37,10 +47,12 @@ export function Calendar({ value, onPick, min, max }: { value: string; onPick: (
           <span key={w}>{w}</span>
         ))}
       </div>
-      <div className="grid grid-cols-7">
+      <div className={cx("grid grid-cols-7", range && "gap-y-1")}>
         {monthCells(y, m).map((d, i) =>
           d === null ? (
             <span key={`e${i}`} />
+          ) : range ? (
+            <RangeDay key={d} d={d} range={range} today={today} disabled={off(d)} onPick={onPick} />
           ) : (
             <button
               key={d}
@@ -61,6 +73,46 @@ export function Calendar({ value, onPick, min, max }: { value: string; onPick: (
         )}
       </div>
     </>
+  );
+}
+
+/** Davr taqvimidagi kun: oraliq uzluksiz tasma, chetlarida toʻla doira */
+function RangeDay({
+  d,
+  range: { from, to },
+  today,
+  disabled,
+  onPick,
+}: {
+  d: string;
+  range: { from: string; to: string };
+  today: string;
+  disabled: boolean;
+  onPick: (d: string) => void;
+}) {
+  const edge = d === from || d === to;
+  const inside = d >= from && d <= to;
+  return (
+    <span className="relative grid h-10 place-items-center">
+      {/* Chetdagi kunda tasma doiraning yarmigacha */}
+      {inside && from !== to && (
+        <span aria-hidden="true" className={cx("absolute inset-y-0 bg-ds-soft", d === from ? "left-1/2" : "left-0", d === to ? "right-1/2" : "right-0")} />
+      )}
+      <button
+        type="button"
+        disabled={disabled}
+        aria-pressed={edge}
+        aria-label={formatDay(d, { today, weekday: true })}
+        onClick={() => onPick(d)}
+        className={cx(
+          "relative h-10 w-full rounded-full text-[14.5px] font-[550] disabled:text-ds-faint",
+          edge && "!w-10 bg-ds-brand font-bold text-white",
+          FOCUS,
+        )}
+      >
+        {Number(d.slice(8))}
+      </button>
+    </span>
   );
 }
 

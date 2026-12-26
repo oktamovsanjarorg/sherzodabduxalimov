@@ -1,18 +1,20 @@
-import { attentionLine, formatScore, statsLines, statsMissing, type TeacherStats } from "@onatili/shared";
+import { attentionLine, formatScore, isThisMonth, statsLines, statsMissing, tashkentToday, type TeacherStats } from "@onatili/shared";
 import { Card, CardHead, cx, List, Progress } from "@onatili/ui";
 import type { ReactNode } from "react";
 import { LinkRow } from "../../components/LinkRow";
 import { R } from "../../lib/routes";
 import { Levels } from "./charts";
-import { IncomeCard, WeeksCard } from "./TrendCards";
+import { IncomeCard } from "./IncomeCard";
+import { WeeksCard } from "./TrendCards";
 
 const toStudent = (id: string | null) => (id ? R.student(id) : R.students);
 
 const COLUMN = "contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4";
 
 /** Maʼlumoti yoʻq karta chizilmaydi: hammasi pastda bitta gapda (`statsMissing`) */
-export function StatsOverview({ s }: { s: TeacherStats }) {
-  const missing = statsMissing(s);
+export function StatsOverview({ s, query }: { s: TeacherStats; query: string }) {
+  const today = tashkentToday();
+  const missing = statsMissing(s, today);
   const groups = s.attendance.byGroup.filter((g) => g.rate !== null);
   const right = s.attention.length + s.tests.weakTopics.length + s.top.length > 0;
   return (
@@ -45,8 +47,8 @@ export function StatsOverview({ s }: { s: TeacherStats }) {
         )}
       </div>
       {missing && <p className="px-1.5 text-ds-sm text-ds-ink2">{missing}</p>}
-      <WeeksCard weeks={s.weeks} />
-      {s.income && <IncomeCard income={s.income} month={s.month} />}
+      <WeeksCard weeks={s.weeks} last8={isThisMonth(s.range, today)} />
+      {s.income && <IncomeCard income={s.income} range={s.range} query={query} />}
     </>
   );
 }

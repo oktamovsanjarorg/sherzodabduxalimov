@@ -36,10 +36,10 @@ describe("oy tushumi", () => {
 
   it("online va esse qoʻshiladi, guruh cheki qoʻshilmaydi (uning oylik yozuvi bor)", () => {
     const app: AppMoney[] = [
-      { month: "2026-12", kind: "ONLINE", amountUzs: 150_000 },
-      { month: "2026-12", kind: "ESSAY", amountUzs: 10_000 },
-      { month: "2026-12", kind: "GROUP", amountUzs: 500_000 },
-      { month: "2026-11", kind: "ESSAY", amountUzs: 10_000 },
+      { day: "2026-12-15", kind: "ONLINE", amountUzs: 150_000 },
+      { day: "2026-12-15", kind: "ESSAY", amountUzs: 10_000 },
+      { day: "2026-12-15", kind: "GROUP", amountUzs: 500_000 },
+      { day: "2026-11-15", kind: "ESSAY", amountUzs: 10_000 },
     ];
     const i = monthIncome("2026-12", [pay("2026-12", "2026-12-05", 500_000)], app);
     expect(i).toMatchObject({ groupsUzs: 500_000, onlineUzs: 150_000, essaysUzs: 10_000, essaysCount: 1, totalUzs: 660_000, otherMonths: [] });

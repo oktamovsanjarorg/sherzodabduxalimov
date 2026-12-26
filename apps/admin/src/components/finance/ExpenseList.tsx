@@ -18,7 +18,10 @@ export function ExpenseList({ month }: { month: string }) {
   const q = useQuery({ queryKey: ["finance", "expenses", month], queryFn: () => financeApi.expenses(month) });
   const drop = useMutation({
     mutationFn: financeApi.drop,
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["finance"] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["finance"] });
+      void qc.invalidateQueries({ queryKey: ["stats"] });
+    },
     onError: (e) => toast(errMsg(e), "error"),
   });
   const rows = q.data ?? [];
@@ -43,14 +46,16 @@ export function ExpenseList({ month }: { month: string }) {
       ) : (
         <ul className="card divide-y divide-line">
           {rows.map((r) => (
-            <li key={r.id} className="flex items-center gap-3 px-4 py-3">
+            <li key={`${r.id}-${r.date}`} className="flex items-center gap-3 px-4 py-3">
               <span className="w-12 shrink-0 text-sm tabular-nums text-ink-3">{ddmm(r.date)}</span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">
                   {EXPENSE_LABELS[r.category]}
                   {r.provider && <span className="font-normal text-ink-3"> · {AI_PROVIDER_LABELS[r.provider]}</span>}
                 </p>
-                {(r.note || r.author) && <p className="truncate text-xs text-ink-3">{[r.note, r.author].filter(Boolean).join(" · ")}</p>}
+                {(r.repeats || r.note || r.author) && (
+                  <p className="truncate text-xs text-ink-3">{[r.repeats && "har oy", r.note, r.author].filter(Boolean).join(" · ")}</p>
+                )}
               </div>
               <div className="shrink-0 text-right">
                 <p className="text-sm font-bold tabular-nums">{r.currency === "USD" ? `$${r.amount}` : `${formatSum(r.amount)} soʻm`}</p>
@@ -59,7 +64,11 @@ export function ExpenseList({ month }: { month: string }) {
               <button type="button" className="btn-ghost btn-sm" aria-label="Tahrirlash" onClick={() => setEdit(r)}>
                 <Pencil size={15} />
               </button>
-              <ConfirmButton onConfirm={() => drop.mutate(r.id)} className="btn-ghost btn-sm text-red-600">
+              <ConfirmButton
+                label={r.repeats ? "Hamma oydan oʻchsinmi?" : undefined}
+                onConfirm={() => drop.mutate(r.id)}
+                className="btn-ghost btn-sm text-red-600"
+              >
                 <Trash2 size={15} />
               </ConfirmButton>
             </li>
