@@ -71,21 +71,21 @@ test("Telegram sahifani koʻrinadigan joydan baland ochsa ham (Samsung), menyu o
     .evaluate((e) => e.getBoundingClientRect().bottom);
   expect(last).toBeLessThan(box?.y ?? 0);
   // Qotirilgan «Saqlash» ham shu hisobda
-  await goTo(page, "/elonlar/yangi");
-  const save = await page.getByRole("button", { name: "Qoralama" }).filter({ visible: true }).boundingBox();
+  await goTo(page, "/kontent/testlar/new");
+  const save = await page.getByRole("button", { name: "Saqlash" }).filter({ visible: true }).boundingBox();
   expect((save?.y ?? 0) + (save?.height ?? 0)).toBeLessThan(box?.y ?? 0);
   await page.context().close();
 });
 
 test("klaviatura ochilganda menyu yashirinadi, yopilganda qaytadi", async ({ browser }) => {
-  const page = await openPanel(browser, { width: 390, height: 844 }, "/elonlar/yangi");
+  const page = await openPanel(browser, { width: 390, height: 844 }, "/kontent/testlar/new");
   await settle(page);
   await expect(nav(page)).toBeVisible();
-  await page.getByPlaceholder("Masalan: Dekabr jadvali").focus();
+  await page.getByLabel("Nomi").focus();
   await page.setViewportSize({ width: 390, height: 500 });
   await expect(nav(page)).toHaveCount(0);
   // Qotirilgan tugmalar klaviatura ustiga tushadi
-  const save = await page.getByRole("button", { name: "Qoralama" }).filter({ visible: true }).boundingBox();
+  const save = await page.getByRole("button", { name: "Saqlash" }).filter({ visible: true }).boundingBox();
   expect(500 - ((save?.y ?? 0) + (save?.height ?? 0))).toBeLessThan(30);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(nav(page)).toBeVisible();

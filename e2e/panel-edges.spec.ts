@@ -72,8 +72,6 @@ const OLD = () => [
   `/oquvchilar/${studentId}`,
   "/sinovlar",
   "/hisob-kitob",
-  "/elonlar",
-  "/elonlar/yangi",
   "/kontent",
   "/kontent/testlar",
   "/kontent/savollar",
@@ -84,7 +82,9 @@ const OLD = () => [
   "/korish-rejimi",
 ];
 /** Butun ekranli: oʻz cheti yoʻq */
-const FULL = () => ["/xabarlar", `/xabarlar/${userId}`];
+const FULL = () => ["/xabarlar"];
+/** Ochilgan suhbat va eʼlonlar kanali: Telegramʼdagidek pastki menyuni ham yopadi (yozish joyi shu yerda) */
+const CHAT = () => [`/xabarlar/${userId}`, "/elonlar", "/elonlar/yangi"];
 
 interface Edges {
   left: number;
@@ -191,12 +191,15 @@ for (const width of [320, 390, 430]) {
       if (bad(e.left) || bad(e.right)) problems.push(`${path}: cheti ${e.left} / ${e.right}, kutilgani ${min}–${max}`);
       if (e.overflow > 0) problems.push(`${path}: ${e.overflow}px yonga suriladi`);
       if (width === 390) await page.screenshot({ path: `e2e/.results/edges/${slug(path)}.png` });
-      for (const p of await tabBar(page)) problems.push(`${path}: ${p}`);
+      if (CHAT().includes(path)) {
+        const box = await page.getByTestId("chat-frame").boundingBox();
+        if (box?.y !== 0 || box.height !== page.viewportSize()?.height) problems.push(`${path}: suhbat butun ekranni egallamagan`);
+      } else for (const p of await tabBar(page)) problems.push(`${path}: ${p}`);
       if (width === 390) await page.screenshot({ path: `e2e/.results/edges/${slug(path)}-oxiri.png` });
     };
     for (const p of NEW()) await visit(p, 12, 14);
     for (const p of OLD()) await visit(p, 12, 16);
-    for (const p of FULL()) await visit(p, 0, 16);
+    for (const p of [...FULL(), ...CHAT()]) await visit(p, 0, 16);
     if (process.env.EDGES) console.log(table.join("\n"));
     await page.context().close();
     expect(problems, problems.join("\n")).toEqual([]);

@@ -84,8 +84,6 @@ for (const width of [320, 390, 1440]) {
 }
 
 const REST = [
-  ["/elonlar", "Eʼlonlar"],
-  ["/elonlar/yangi", "Yangi eʼlon"],
   ["/hisob-kitob", "Hisob-kitob"],
   ["/kontent", "Darslar"],
   ["/kontent/testlar", "Testlar"],

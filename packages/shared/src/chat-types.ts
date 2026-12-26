@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isStudentTag, type StudentTag } from "./student-tags";
 
 /** Telegram orqali kelgan media turi */
 export const CHAT_MEDIA_KINDS = ["photo", "voice", "video", "document", "audio"] as const;
@@ -34,6 +35,8 @@ export interface ChatThreadRow {
   role: "PARENT" | "STUDENT";
   /** Ota-ona: farzandlari; o'quvchi: guruhi */
   about: string | null;
+  /** Ism yonidagi qisqa yozuv: guruhi, «Azizaning onasi» yoki «Yangi kirgan» */
+  note: string | null;
   lastText: string;
   lastAt: string;
   lastDirection: "IN" | "OUT";
@@ -43,7 +46,32 @@ export interface ChatThreadRow {
   problem: boolean;
 }
 
-export type ChatListFilter = "all" | "waiting" | "problems";
+/** Papkalar: hammasi, javob kutayotganlar, oʻquvchilar, ota-onalar */
+export const CHAT_FOLDERS = ["all", "waiting", "students", "parents"] as const;
+export type ChatFolder = (typeof CHAT_FOLDERS)[number];
+
+/** Xabarlar roʻyxati soʻrovi: qidiruv, papka va filtr oynasidagi tanlov */
+export interface ChatListQuery {
+  q: string;
+  folder: ChatFolder;
+  /** Oxirgi 7 kunda muammo boʻlganlar */
+  problems: boolean;
+  groupId: string;
+  tags: StudentTag[];
+}
+export const CHAT_LIST_ALL: ChatListQuery = { q: "", folder: "all", problems: false, groupId: "", tags: [] };
+
+/** Manzil parametrlari -> soʻrov. `filter=waiting|problems`: panelning ochiq qolgan eski oynasi shunday soʻraydi */
+export function readChatQuery(p: Record<string, string | undefined>): ChatListQuery {
+  const folder = p.folder ?? p.filter;
+  return {
+    q: p.q ?? "",
+    folder: CHAT_FOLDERS.find((f) => f === folder) ?? "all",
+    problems: p.problems === "1" || p.filter === "problems",
+    groupId: p.group ?? "",
+    tags: (p.tags ?? "").split(",").filter(isStudentTag),
+  };
+}
 
 /** Admin: «Yangi xabar» — istalgan odamni topish */
 export interface ChatPerson {

@@ -1,4 +1,5 @@
 import type { AnnounceAudience, AnnounceDetail, AnnounceInput, AnnouncePreview, AnnounceRow } from "@onatili/shared";
+import { useQuery } from "@tanstack/react-query";
 import { loadSession } from "./session";
 import { ApiError, json, request } from "./api";
 
@@ -31,3 +32,26 @@ export const announceApi = {
     return URL.createObjectURL(await res.blob());
   },
 };
+
+/** Yuborilayotgan (navbatda yoki vaqti hozir) eʼlon bormi: natijasi oʻzi yangilanib tursin */
+export const isLeaving = (a: AnnounceRow) =>
+  a.stats.pending > 0 || (a.status === "SCHEDULED" && !!a.scheduledAt && Date.parse(a.scheduledAt) < Date.now() + 30_000);
+
+/** Hamma eʼlonlar: kanal, roʻyxatdagi qadalgan qator va «Yana» bitta soʻrovdan */
+export const useAnnouncements = () =>
+  useQuery({
+    queryKey: ["announcements"],
+    queryFn: announceApi.list,
+    refetchInterval: (q) => (q.state.data?.some(isLeaving) ? 3000 : 60_000),
+  });
+
+/** Eʼlondagi rasm (Authorization bilan olinadi) */
+export const useAnnouncePhoto = (fileId: string | null, enabled = true) =>
+  useQuery({
+    queryKey: ["announce-photo", fileId],
+    queryFn: () => announceApi.photoUrl(fileId ?? ""),
+    enabled: enabled && !!fileId,
+    staleTime: Infinity,
+    gcTime: Infinity,
+    retry: 1,
+  }).data ?? null;

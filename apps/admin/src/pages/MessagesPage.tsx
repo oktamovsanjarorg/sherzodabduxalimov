@@ -1,36 +1,41 @@
-import { MessageCircle } from "lucide-react";
+import { cx } from "@onatili/ui";
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
+import { Channel } from "../components/announce/Channel";
 import { NewChatModal } from "../components/NewChatModal";
 import { TgChatList } from "../components/tg/TgChatList";
 import { TgChatView } from "../components/tg/TgChatView";
-import { WALLPAPER } from "../components/tg/tg-ui";
+import { R } from "../lib/routes";
+import { can } from "../lib/session";
 
 /**
- * Xabarlar — Telegram kabi: ustoz go'yo botning o'zi. Chapda hamma suhbatlar (yozganlar va ilovada faollar),
- * o'ngda bitta odam bilan butun jarayon: u yozgani, bot yuborgani, ilovadagi ishlari va muammolar.
- * Telefonda ro'yxat → chat (Telegram kabi)
+ * Xabarlar (Telegram kabi): chapda suhbatlar va qadalgan «Eʼlonlar», oʻngda ochilgani. Telefonda roʻyxat → suhbat.
+ * `/elonlar` ham shu sahifa: «Eʼlonlar» kanali ochiq turadi. Suhbatlarga ruxsati yoʻq xodim faqat kanalni koʻradi.
  */
 export function MessagesPage() {
   const { userId } = useParams();
   const [compose, setCompose] = useState(false);
+  const announce = useLocation().pathname.startsWith(R.announcements);
+  const chats = can("PARENTS");
+  const open = announce || !!userId;
   return (
-    <div className="flex h-[calc(100dvh-3rem-var(--tabbar-h)-var(--safe-top)-8px)] min-h-0 md:h-[calc(100dvh-var(--safe-top))]">
+    <div className="relative flex h-[calc(100dvh-3rem-var(--tabbar-h)-var(--safe-top)-8px)] min-h-0 bg-ds-paper md:h-[calc(100dvh-var(--safe-top))]">
       {compose && <NewChatModal onClose={() => setCompose(false)} />}
-      <aside className={`min-h-0 w-full border-r border-line md:block md:w-[360px] md:shrink-0 ${userId ? "hidden" : "block"}`}>
-        <TgChatList active={userId} onCompose={() => setCompose(true)} />
-      </aside>
-      <section className={`min-h-0 min-w-0 flex-1 ${userId ? "block" : "hidden md:block"}`}>
-        {userId ? (
+      {chats && (
+        // Suhbat ochiqligida ham joyida qoladi: qaytganda qidiruv, papka va surilgan joyi saqlanadi
+        <aside className={cx("min-h-0 w-full border-ds-line lg:w-[360px] lg:flex-none lg:border-r", open && "max-lg:invisible")}>
+          <TgChatList active={userId} announce={announce} onCompose={() => setCompose(true)} />
+        </aside>
+      )}
+      <div className={cx("min-h-0 min-w-0 lg:relative lg:flex-1", !open && "max-lg:hidden")}>
+        {announce ? (
+          <Channel />
+        ) : userId ? (
           <TgChatView key={userId} userId={userId} />
         ) : (
-          <div className="grid h-full place-items-center" style={WALLPAPER}>
-            <span className="flex items-center gap-2 rounded-full bg-black/25 px-4 py-1.5 text-sm text-white">
-              <MessageCircle size={16} /> Suhbatni tanlang
-            </span>
-          </div>
+          <p className="grid h-full place-items-center bg-ds-ground font-ds text-ds-ink2">Suhbatni tanlang</p>
         )}
-      </section>
+      </div>
     </div>
   );
 }
