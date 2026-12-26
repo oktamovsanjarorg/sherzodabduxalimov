@@ -57,10 +57,12 @@ export function aiLine(name: string, ai: readonly ChildEssay[]): string {
   return ai.length === 2 ? `${head}: taxminiy ball ${two}.` : `${head}: oxirgi ikkitasida taxminiy ball ${two}.`;
 }
 
-/** Toʻlov muddati tugagan (oʻquvchi ilovasidagi eslatma bilan bir xil hisob). Toʻlovi joyida boʻlsa null: ogohlantirish yoʻq */
+/** Toʻlov muddati tugagan yoki oyning bir qismi qolgan (oʻquvchi ilovasidagi eslatma bilan bir xil hisob). Toʻlovi joyida boʻlsa null: ogohlantirish yoʻq */
 export function owedPayment({ offline: off }: ChildDetail["payments"]): PaymentNoticeInput | null {
-  if (off?.level !== "due" && off?.level !== "overdue") return null;
-  return { level: off.level, feeUzs: off.feeUzs, coveredUntil: off.coveredUntil, daysLeft: null };
+  if (!off) return null;
+  const late = off.level === "due" || off.level === "overdue";
+  if (!late && !off.restUzs) return null;
+  return { level: late ? off.level : "none", feeUzs: off.feeUzs, coveredUntil: off.coveredUntil, daysLeft: null, restUzs: off.restUzs };
 }
 
 /** Toʻlovi joyida boʻlganda holat bitta gapda; maʼlumot boʻlmasa null */

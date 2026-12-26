@@ -51,6 +51,8 @@ export interface ChildPayments {
     overdueDays: number | null;
     /** O'quvchining o'z ilovasidagi bilan bir xil hisob: due — muddati tugagan, muhlat ichida; overdue — kechikkan. Hech to'lamagan bo'lsa none */
     level: PaymentNoticeLevel;
+    /** Qisman to'langan oylardan qolgan pul (o'quvchi ilovasidagi bilan bir xil). Eski serverda yo'q */
+    restUzs?: number;
     /** To'langan davrlar, eng yangisi birinchi */
     history: PaidPeriod[];
   } | null;

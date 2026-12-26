@@ -31,6 +31,8 @@ export interface GroupMoney {
   amountUzs: number;
   /** O'quvchi hozir faol guruhda o'qiydi va bloklanmagan */
   studying: boolean;
+  /** Bir oyga pul bo'lib berilsa bir o'quvchidan bir necha yozuv keladi: odam bir marta sanaladi */
+  studentId?: string;
 }
 /** Ilovadagi tasdiqlangan chek. Guruh oyligi cheki (GROUP) sanalmaydi: u tasdiqlanganda oylik to'lov yozuvi yaratiladi */
 export interface AppMoney {
@@ -60,7 +62,7 @@ export function monthIncome(month: string, groups: GroupMoney[], app: AppMoney[]
     essaysUzs,
     essaysCount: essays.length,
     totalUzs: groupsUzs + onlineUzs + essaysUzs,
-    left: { students: gone.length, amountUzs: total(gone) }, // bir o'quvchiga bir oyda bitta yozuv
+    left: { students: new Set(gone.map((x, i) => x.studentId ?? i)).size, amountUzs: total(gone) },
     otherMonths: [...other].map(([m, amountUzs]) => ({ month: m, amountUzs })).sort((a, b) => a.month.localeCompare(b.month)),
   };
 }

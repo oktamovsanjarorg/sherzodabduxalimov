@@ -58,7 +58,13 @@ export interface TeacherStats {
   /** Oxirgi 8 hafta faolligi (eskidan yangiga) */
   weeks: { start: string; lessons: number; tests: number; essays: number }[];
   /** Faqat egaga (yordamchiga null): oxirgi 6 oy daromadi, so'm */
-  income: { months: MonthIncome[]; offlineDebtors: number; feeMissing: number } | null;
+  income: {
+    months: MonthIncome[];
+    offlineDebtors: number;
+    /** Oyning bir qismini to'laganlar va ulardan kutilayotgan pul (To'lovlardagi «Qisman») */
+    partials: { students: number; restUzs: number };
+    feeMissing: number;
+  } | null;
 }
 
 const DAY_PREFIX: [string, number][] = [
@@ -193,6 +199,8 @@ export interface PaymentInsights {
       feeUzs: number | null;
       students: number;
       paid: number;
+      /** Oyning bir qismini to'laganlar (paid ichida emas) */
+      partial: number;
       debtors: number;
       waiting: number;
       free: number;
@@ -201,6 +209,7 @@ export interface PaymentInsights {
     }[];
     students: number;
     paid: number;
+    partial: number;
     /** Muhlat ham o'tganlar; waiting: yangi va muddati kelganlar; noStart: boshlagan sanasi yo'qlar */
     debtors: number;
     waiting: number;
@@ -209,7 +218,7 @@ export interface PaymentInsights {
     expectedUzs: number;
     /** Davri shu oyda boshlangan to'lovlar (expectedUzs bilan solishtiriladi) */
     collectedUzs: number;
-    /** Faqat qarzdorlarning qarzi */
+    /** Qarzdorlarning qarzi va qisman to'langan oylardan qolgani (ustoz kutayotgani) */
     debtUzs: number;
     /** Guruhlarning oylik summasi kiritilmagan bo'lsa, kutilgan summani hisoblab bo'lmaydi */
     feeMissing: number;
@@ -238,4 +247,6 @@ export interface PaymentInsights {
   /** Oxirgi 3 oy: kutilgan va shu oy uchun to'langan (offline guruhlar bo'yicha) */
   history: { month: string; expectedUzs: number; collectedUzs: number; left: MonthIncome["left"] }[];
   debtors: DebtorRow[];
+  /** Muddati bor, lekin oyning bir qismi qolgan (ustoz kutayotganlari): amountUzs — qolgani */
+  partials: DebtorRow[];
 }

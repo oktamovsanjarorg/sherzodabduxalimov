@@ -34,6 +34,7 @@ export * from "./month-income";
 export * from "./offline-status";
 export * from "./ledger-status";
 export * from "./pay-status";
+export * from "./pay-rest";
 export * from "./announce-types";
 export * from "./announce-target";
 export * from "./gold-types";

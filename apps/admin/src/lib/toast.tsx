@@ -1,15 +1,16 @@
 import { CheckCircle2, XCircle } from "lucide-react";
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 
-type Toast = { id: number; text: string; tone: "ok" | "error" };
-const Ctx = createContext<(text: string, tone?: Toast["tone"]) => void>(() => {});
+type Action = { label: string; onClick: () => void };
+type Toast = { id: number; text: string; tone: "ok" | "error"; action?: Action };
+const Ctx = createContext<(text: string, tone?: Toast["tone"], action?: Action) => void>(() => {});
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<Toast[]>([]);
-  const push = useCallback((text: string, tone: Toast["tone"] = "ok") => {
+  const push = useCallback((text: string, tone: Toast["tone"] = "ok", action?: Action) => {
     const id = Date.now() + Math.random();
-    setItems((s) => [...s, { id, text, tone }]);
-    setTimeout(() => setItems((s) => s.filter((t) => t.id !== id)), tone === "error" ? 6000 : 3000);
+    setItems((s) => [...s, { id, text, tone, action }]);
+    setTimeout(() => setItems((s) => s.filter((t) => t.id !== id)), tone === "error" || action ? 6000 : 3000);
   }, []);
   return (
     <Ctx.Provider value={push}>
@@ -25,7 +26,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             }`}
           >
             {t.tone === "ok" ? <CheckCircle2 size={19} className="mt-px shrink-0 text-emerald-400" /> : <XCircle size={19} className="mt-px shrink-0" />}
-            {t.text}
+            <span className="min-w-0">{t.text}</span>
+            {t.action && (
+              <button
+                type="button"
+                className="-my-3 min-h-11 flex-none pl-1 underline underline-offset-2"
+                onClick={() => {
+                  t.action?.onClick();
+                  setItems((s) => s.filter((x) => x.id !== t.id));
+                }}
+              >
+                {t.action.label}
+              </button>
+            )}
           </div>
         ))}
       </div>

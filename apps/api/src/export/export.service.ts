@@ -1,16 +1,13 @@
 import { Injectable } from "@nestjs/common";
 import type { Prisma } from "@onatili/db";
-import { ATTENDANCE_LABELS, daysBetween, monthIncome, monthLabel, periodLabel, placeLabel, type AppMoney, type GroupMoney } from "@onatili/shared";
-import { appMoney, appMoneySelect, groupMoney, groupMoneySelect, receiptTitle } from "../billing/month-income";
-import { effective } from "../billing/offline-period";
+import { ATTENDANCE_LABELS, monthIncome, monthLabel, placeLabel, type AppMoney, type GroupMoney } from "@onatili/shared";
+import { appMoney, appMoneySelect, groupMoney, receiptTitle } from "../billing/month-income";
+import { defaultMonthlyFee } from "../billing/fee";
 import { PrismaService } from "../prisma/prisma.service";
 import { paidSubscription, stateOf, stateSelect } from "../students/student-state";
+import { dt, fullName, offlineSheet, offlineSheetSelect } from "./offline-sheet";
 import { buildXlsx, type Sheet } from "./xlsx";
 
-const fullName = (u: { firstName: string; lastName: string | null } | null | undefined) => (u ? [u.firstName, u.lastName].filter(Boolean).join(" ") : "");
-const TZ_MS = 5 * 3600 * 1000; // Toshkent, UTC+5 (yozgi vaqt yo'q)
-/** "2026-11-09 14:05" Toshkent vaqti bo'yicha */
-const dt = (d: Date | null | undefined) => (d ? new Date(d.getTime() + TZ_MS).toISOString().slice(0, 16).replace("T", " ") : "");
 /** Sana ustuni (@db.Date): vaqtsiz */
 const day = (d: Date) => d.toISOString().slice(0, 10);
 const yesNo = (b: boolean) => (b ? "ha" : "yoʻq");
@@ -99,13 +96,7 @@ export class ExportService {
       }),
       this.prisma.offlinePayment.findMany({
         orderBy: [{ month: "desc" }, { createdAt: "desc" }],
-        select: {
-          ...groupMoneySelect,
-          note: true,
-          group: { select: { name: true } },
-          markedBy: { select: { firstName: true, lastName: true } },
-          student: { select: { group: { select: { isActive: true } }, user: { select: { firstName: true, lastName: true, isBlocked: true } } } },
-        },
+        select: offlineSheetSelect,
       }),
       this.prisma.payment.findMany({
         orderBy: { createdAt: "desc" },
@@ -136,6 +127,7 @@ export class ExportService {
       }),
     ]);
 
+    const defaultFee = await defaultMonthlyFee(this.prisma);
     const sheets: Sheet[] = [
       {
         name: "Oʻquvchilar",
@@ -193,37 +185,8 @@ export class ExportService {
           dt(a.notifiedAt),
         ]),
       },
-      {
-        name: "Naqd toʻlovlar",
-        columns: [
-          { header: "Qaysi oy uchun", width: 16 },
-          { header: "Davr", width: 16 },
-          { header: "Toʻlov sanasi", width: 13 },
-          { header: "Kechikish (kun)", width: 11 },
-          { header: "Oʻquvchi", width: 30 },
-          { header: "Guruh", width: 14 },
-          { header: "Summa (soʻm)", width: 13 },
-          { header: "Izoh", width: 30 },
-          { header: "Belgilagan", width: 22 },
-          { header: "Belgilangan vaqt", width: 17 },
-        ],
-        rows: offline.map((o) => {
-          const e = effective(o);
-          return [
-            monthLabel(o.month),
-            periodLabel(e.start, e.end),
-            e.paidOn,
-            Math.max(0, daysBetween(e.start, e.paidOn)),
-            fullName(o.student.user),
-            o.group?.name,
-            o.amountUzs,
-            o.note,
-            fullName(o.markedBy),
-            dt(o.createdAt),
-          ];
-        }),
-      },
-      incomeSheet(offline.map(groupMoney), payments.filter((p) => p.status === "APPROVED").map(appMoney)),
+      offlineSheet(offline, defaultFee),
+      incomeSheet(offline.flatMap(groupMoney), payments.filter((p) => p.status === "APPROVED").map(appMoney)),
       {
         name: "Ilovadagi toʻlovlar",
         columns: [

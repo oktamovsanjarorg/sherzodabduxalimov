@@ -2,6 +2,7 @@ import type { AttendanceStatusName } from "./attendance-types";
 import { ESSAY_RUBRIC, type EssayCriterionKey } from "./essay-types";
 import type { OfflinePayState } from "./offline-status";
 import { formatSum } from "./billing-types";
+import { alsoRest, restText } from "./pay-rest";
 import { daysBetween } from "./period";
 import { parseSchedule } from "./stats-types";
 
@@ -131,6 +132,8 @@ export interface TodayPayment {
   daysLeft: number | null;
   /** Davr tugaganidan beri necha kun o'tdi; hech to'lamagan o'quvchida null */
   overdueDays: number | null;
+  /** Qisman to'langan oylardan qolgan pul. Eski serverda yo'q */
+  restUzs?: number;
 }
 
 /** To'lov ogohlantirishi shuncha kun qolganda chiqadi */
@@ -151,16 +154,22 @@ const MONTHS_LOC = ["Yanvarda", "Fevralda", "Martda", "Aprelda", "Mayda", "Iyund
 /** 2026-12-10 -> «10-dekabrda» */
 const onDay = (ymd: string) => `${Number(ymd.slice(8, 10))}-${(MONTHS_LOC[Number(ymd.slice(5, 7)) - 1] ?? "").toLowerCase()}`;
 
-export type PaymentNoticeInput = Pick<TodayPayment, "level" | "feeUzs" | "coveredUntil" | "daysLeft">;
+export type PaymentNoticeInput = Pick<TodayPayment, "level" | "feeUzs" | "coveredUntil" | "daysLeft" | "restUzs">;
 
-/** To'lov eslatmasi (o'quvchi va ota-onada bir xil gap): qancha (title) va qachongacha (sub). level "none" bo'lsa null */
+/** To'lov eslatmasi (o'quvchi va ota-onada bir xil gap): qancha (title) va qachongacha (sub). Hech narsa kutilmasa null */
 export function paymentText(p: PaymentNoticeInput): { title: string; sub: string } | null {
-  if (p.level === "none") return null;
+  if (p.level === "none") return p.restUzs ? restText(p.restUzs) : null;
+  const main = noticeText(p, p.level);
+  const rest = alsoRest(p.restUzs);
+  return rest ? { ...main, sub: `${main.sub}. ${rest}` } : main;
+}
+
+function noticeText(p: PaymentNoticeInput, level: Exclude<PaymentNoticeLevel, "none">): { title: string; sub: string } {
   const title = p.feeUzs ? `${formatSum(p.feeUzs)} soʻm toʻlashingiz kerak` : "Oylik toʻlovni toʻlashingiz kerak";
   const day = p.coveredUntil ? onDay(p.coveredUntil) : null;
-  if (p.level !== "soon") {
+  if (level !== "soon") {
     if (day) return { title, sub: `Toʻlov muddati ${day} tugagan` };
-    return { title, sub: p.level === "overdue" ? "Toʻlov muddati oʻtib ketgan" : "Toʻlov muddati keldi" };
+    return { title, sub: level === "overdue" ? "Toʻlov muddati oʻtib ketgan" : "Toʻlov muddati keldi" };
   }
   if (p.daysLeft === 0) return { title, sub: "Toʻlov muddati bugun tugaydi" };
   if (p.daysLeft === 1) return { title, sub: "Toʻlov muddati ertaga tugaydi" };

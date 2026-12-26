@@ -1,4 +1,4 @@
-import { canRemind, currentMonth } from "@onatili/shared";
+import { canRemindRest, currentMonth } from "@onatili/shared";
 import { Card, Chips, Note, Search, Skeleton } from "@onatili/ui";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
@@ -9,11 +9,12 @@ import { LedgerTotals } from "../components/payments/LedgerTotals";
 import { NotPaidSheet } from "../components/payments/NotPaidSheet";
 import { PendingReceipts } from "../components/payments/PendingReceipts";
 import { ALL_GROUPS, useLedger, useLedgerRefresh, type LedgerItem } from "../components/payments/useLedger";
+import { RestSheet } from "../components/payments/RestSheet";
 import { PayDialog } from "../components/PayDialog";
 import { errMsg } from "../lib/api";
 import { matches } from "../lib/search";
 
-type Filter = "DEBTOR" | "PROMISED" | "FINISHED" | "ALL" | "PAID" | "WAITING" | "NO_START" | "FREE";
+type Filter = "DEBTOR" | "PROMISED" | "FINISHED" | "ALL" | "PAID" | "PARTIAL" | "WAITING" | "NO_START" | "FREE";
 /** Birinchi toʻrttasi doim koʻrinadi, qolganlari oʻquvchisi boʻlsa */
 const FILTERS: [Filter, string][] = [
   ["DEBTOR", "Qarzdor"],
@@ -21,6 +22,7 @@ const FILTERS: [Filter, string][] = [
   ["FINISHED", "Tugatgan"],
   ["ALL", "Hammasi"],
   ["PAID", "Toʻlagan"],
+  ["PARTIAL", "Qisman"],
   ["WAITING", "Kutilmoqda"],
   ["NO_START", "Sanasi yoʻq"],
   ["FREE", "Bepul"],
@@ -31,6 +33,7 @@ const EMPTY: Record<Filter, string> = {
   FINISHED: "Oʻqishni tugatgan oʻquvchi yoʻq",
   ALL: "Guruhda oʻquvchi yoʻq. «Oʻquvchilar» boʻlimidan qoʻshing",
   PAID: "Hali hech kim toʻlamagan",
+  PARTIAL: "Oyning bir qismini toʻlagan oʻquvchi yoʻq",
   WAITING: "Muddati endi kelgan oʻquvchi yoʻq",
   NO_START: "Hammasining boshlagan sanasi bor",
   FREE: "Bepul oʻqiydigan oʻquvchi yoʻq",
@@ -40,13 +43,16 @@ const HINTS: Partial<Record<Filter, string>> = {
   NO_START: "Boshlagan sanasi yoʻq, qarzini hisoblab boʻlmaydi. Tugmadagi sana davomatdagi birinchi darsi.",
   FREE: "Oylik narxi 0: qarzdorlarga qoʻshilmaydi, eslatma bormaydi.",
 };
-type Dialog = { kind: "pay" | "notPaid" | "fee"; r: LedgerItem } | null;
+const OLD_REST = "Avval narxdan kam yozilganlar ham shu yerda. Chegirma boʻlgan boʻlsa «Chegirma edi»ni bosing. Bosmaguningizcha ularga eslatma bormaydi.";
+type Dialog = { kind: "pay" | "notPaid" | "fee" | "rest"; r: LedgerItem } | null;
+/** «Qisman»da qaysidir oyining qolgani bor hamma: muddati oʻtib, qarzdor boʻlgani ham */
+const inFilter = (r: LedgerItem, f: Filter) => (f === "PARTIAL" ? r.partials.length > 0 : f === "ALL" || r.bucket === f);
 
 /** Guruhlarning oylik toʻlovlari: qarzdorlar birinchi, vaʼda berganlar ular ostida, tugatganlar alohida filtrda */
 export function OfflineLedgerView({ month, receiptsOpen }: { month: string; receiptsOpen: boolean }) {
   // ?group= : Yordamchidagi «Qarzdorlar ro'yxati» havolasi shu guruhni ochadi
   const [groupId, setGroupId] = useState(() => new URLSearchParams(window.location.search).get("group") ?? ALL_GROUPS);
-  const [filter, setFilter] = useState<Filter>("DEBTOR");
+  const [filter, setFilter] = useState<Filter>(() => (new URLSearchParams(window.location.search).get("filter") === "PARTIAL" ? "PARTIAL" : "DEBTOR"));
   const [q, setQ] = useState("");
   const [showReceipts, setShowReceipts] = useState(receiptsOpen);
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -54,7 +60,8 @@ export function OfflineLedgerView({ month, receiptsOpen }: { month: string; rece
   const l = useLedger(groupId, month);
   const isCurrent = month === currentMonth();
   const all = l.ledger?.rows ?? [];
-  const count = (f: Filter) => (f === "ALL" ? all.length : f === "FINISHED" ? l.finished.length : all.filter((r) => r.bucket === f).length);
+  const count = (f: Filter) => (f === "FINISHED" ? l.finished.length : all.filter((r) => inFilter(r, f)).length);
+  const hint = filter === "PARTIAL" && all.some((r) => r.partials.some((x) => !x.confirmed)) ? OLD_REST : HINTS[filter];
   const receipts = <PendingReceipts className={showReceipts ? undefined : "lg:hidden"} />;
 
   if (l.error) return <Note tone="bad">{errMsg(l.error)}</Note>;
@@ -89,14 +96,15 @@ export function OfflineLedgerView({ month, receiptsOpen }: { month: string; rece
           <GroupSelect value={groupId} onChange={setGroupId} groups={l.active} />
         </div>
       </div>
-      {l.single && <GroupTools ledger={l.single} remindable={isCurrent ? all.filter(canRemind).length : 0} onSaved={refresh} />}
-      {HINTS[filter] && <p className="px-1 text-ds-sm text-ds-ink2">{HINTS[filter]}</p>}
+      {l.single && <GroupTools ledger={l.single} remindable={isCurrent ? all.filter(canRemindRest).length : 0} onSaved={refresh} />}
+      {hint && <p className="px-1 text-ds-sm text-ds-ink2">{hint}</p>}
       {!l.ledger ? (
         <Skeleton className="h-80 w-full" />
       ) : (
         <Lists l={l} filter={filter} q={q} month={month} isCurrent={isCurrent} open={setDialog} onChanged={refresh} />
       )}
       {dialog?.kind === "pay" && <PayDialog studentId={dialog.r.studentId} onClose={() => setDialog(null)} onDone={refresh} />}
+      {dialog?.kind === "rest" && <RestSheet studentId={dialog.r.studentId} onClose={() => setDialog(null)} onDone={refresh} />}
       {dialog?.kind === "notPaid" && <NotPaidSheet r={dialog.r} onClose={() => setDialog(null)} onDone={refresh} />}
       {dialog?.kind === "fee" && (
         <FeeDialog
@@ -125,6 +133,8 @@ function Lists(p: { l: Ledger; filter: Filter; q: string; month: string; isCurre
         r={r}
         month={p.month}
         isCurrent={p.isCurrent}
+        partial={filter === "PARTIAL" || r.bucket === "PARTIAL"}
+        onRest={() => p.open({ kind: "rest", r })}
         onPay={() => p.open({ kind: "pay", r })}
         onNotPaid={() => p.open({ kind: "notPaid", r })}
         onFee={() => p.open({ kind: "fee", r })}
@@ -134,7 +144,7 @@ function Lists(p: { l: Ledger; filter: Filter; q: string; month: string; isCurre
   const shown =
     filter === "FINISHED"
       ? p.l.finished.filter(found).map((s) => <FinishedRow key={s.studentId} s={s} onChanged={p.onChanged} />)
-      : list(filter === "ALL" ? rows : rows.filter((r) => r.bucket === filter));
+      : list(rows.filter((r) => inFilter(r, filter)));
   const promised = filter === "DEBTOR" ? rows.filter((r) => r.bucket === "PROMISED") : [];
   return (
     <>

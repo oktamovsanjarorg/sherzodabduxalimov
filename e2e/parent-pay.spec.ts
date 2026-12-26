@@ -119,3 +119,19 @@ test("tor va keng telefonlar, yorugʻ va tungi: «Nusxalash» kartadan chiqmaydi
     await page.context().close();
   }
 });
+
+test("oyning bir qismi toʻlangan: ota-ona qancha qolganini tepada va toʻlov sahifasida koʻradi", async ({ page }) => {
+  await billing(page, CARD);
+  const history = [{ start: "2026-12-11", end: "2027-01-10", amountUzs: 200000, paidOn: "2026-12-11", restUzs: 150000 }, ...HISTORY];
+  await openAsParent(page, [child("qisman", "Farruh Xolmatov", { coveredUntil: "2027-01-10", overdueDays: null, level: "none", restUzs: 150000, history })]);
+  await expect(note(page)).toContainText("Yana 150 000 soʻm qoldi");
+  await shot(page, "qisman", `${test.info().project.name}-ota-ona-1`);
+  await note(page).getByRole("button", { name: "Karta raqamini koʻrish" }).click();
+  await expect(page.getByTestId("child-pay-status")).toContainText("Yana 150 000 soʻm qoldi");
+  await expect(page.getByTestId("pay-history").getByRole("listitem").first()).toContainText("Yana 150 000 soʻm qoldi");
+  for (const width of [320, 360, 393, 430]) {
+    await page.setViewportSize({ width, height: 780 });
+    expect(await overflowX(page)).toBeLessThanOrEqual(0);
+    await shot(page, "qisman", `${test.info().project.name}-ota-ona-${width}`);
+  }
+});

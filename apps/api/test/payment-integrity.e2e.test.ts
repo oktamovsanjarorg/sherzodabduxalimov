@@ -132,7 +132,8 @@ describe("pul yo'li: to'lov yo'qolmaydi va o'z oyida turadi (e2e)", () => {
     expect([a.statusCode, b.statusCode]).toEqual([200, 200]);
     expect((await pay(today, 3, 1_400_000)).statusCode).toBe(200);
     const got = await rows();
-    expect(got.map((r) => r.amountUzs)).toEqual([466_668, 466_666, 466_666]);
+    // Uch oyga 100 000 yetmadi: avval birinchi oylar to'ladi, qolgani oxirgi oyda «Qisman»
+    expect(got.map((r) => r.amountUzs)).toEqual([500_000, 500_000, 400_000]);
     expect(got.map((r) => r.start)).toEqual([0, 1, 2].map((i) => addMonths(today, i)));
     expect(got[2]!.end).toBe(periodEndFor(today, 3));
     // Bitta oy qaytarilsa faqat o'sha oy, «Bekor qilish» (whole) esa butun to'lov

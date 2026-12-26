@@ -13,6 +13,7 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import {
+  daysBetween,
   FOLLOW_UP_LABELS,
   formatSum,
   monthLabel,
@@ -33,7 +34,7 @@ import { endedWithStudy, finishedSelect } from "../billing/finished";
 import { referenceDate } from "../billing/offline-period";
 import { loadIncome } from "../billing/month-income";
 import { payStateOf, payStateSelect, studentFee, studyingWhere } from "../billing/offline-state";
-import { debtOf, offlineTotals } from "./offline-totals";
+import { debtOf, isPartial, offlineTotals } from "./offline-totals";
 import { parse } from "./zod";
 
 const TZ = 5 * 3600_000;
@@ -104,6 +105,7 @@ export class PaymentInsightsController {
       boshqa_oylar_puli: otherMonthsLine(d.income) ?? "yoʻq",
       prognoz: d.forecast,
       oxirgi_oylar: d.history,
+      qisman_tolaganlar: d.partials.map((x) => ({ guruh: x.where, qolgani: x.amountUzs, kun: x.overdue.days })),
       qarzdorlar: debtors,
     };
     const system = `Siz oʻquv markazi ustoziga moliyaviy yordamchisiz. Faqat berilgan raqamlarga tayaning, oʻylab topmang.
@@ -268,7 +270,12 @@ Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
 
     // ---------- qarzdorlar ----------
     const offDebtors = offRows.filter((s) => s.pay.state === "DEBTOR");
-    const studentIds = [...offDebtors.map((s) => s.id), ...lapsed.map((s) => s.user.student?.id).filter((x): x is string => Boolean(x))];
+    const offPartials = offRows.filter((s) => isPartial(s) && s.pay.restUzs > 0);
+    const studentIds = [
+      ...offDebtors.map((s) => s.id),
+      ...offPartials.map((s) => s.id),
+      ...lapsed.map((s) => s.user.student?.id).filter((x): x is string => Boolean(x)),
+    ];
     const followUps = await p.paymentFollowUp.findMany({
       where: { studentId: { in: studentIds }, month },
       orderBy: { createdAt: "desc" },
@@ -289,22 +296,27 @@ Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
     const parentOf = (ps: { phone: string | null; parent: { firstName: string; lastName: string | null; phone: string | null } }[] | undefined) =>
       ps?.[0] ? { name: name(ps[0].parent), phone: ps[0].phone ?? ps[0].parent.phone } : null;
 
+    const offlineRow = (s: (typeof offRows)[number], days: number): DebtorRow => ({
+      studentId: s.id,
+      userId: s.user.id,
+      name: name(s.user),
+      phone: s.user.phone,
+      kind: "OFFLINE",
+      where: groups.find((g) => g.id === s.groupId)?.name ?? null,
+      amountUzs: debtOf(s),
+      overdue: { days },
+      attended: came.get(s.id) ?? 0,
+      idleDays: null,
+      parent: parentOf(s.parents),
+      pendingReceipt: pendingUsers.has(s.user.id),
+      followUps: fuOf(s.id),
+    });
+    // Qisman to'laganda: birinchi qolgan oy boshlanganidan beri o'tgan kun
+    const partials = offPartials
+      .map((s) => offlineRow(s, Math.max(0, daysBetween(s.pay.partials.find((x) => x.confirmed)?.start ?? ref, ref))))
+      .sort((a, b) => b.amountUzs - a.amountUzs || a.name.localeCompare(b.name));
     const debtors: DebtorRow[] = [
-      ...offDebtors.map((s) => ({
-        studentId: s.id,
-        userId: s.user.id,
-        name: name(s.user),
-        phone: s.user.phone,
-        kind: "OFFLINE" as const,
-        where: groups.find((g) => g.id === s.groupId)?.name ?? null,
-        amountUzs: debtOf(s),
-        overdue: { days: s.pay.days },
-        attended: came.get(s.id) ?? 0,
-        idleDays: null,
-        parent: parentOf(s.parents),
-        pendingReceipt: pendingUsers.has(s.user.id),
-        followUps: fuOf(s.id),
-      })),
+      ...offDebtors.map((s) => offlineRow(s, s.pay.days)),
       ...lapsed.map((s) => ({
         studentId: s.user.student?.id ?? s.userId,
         userId: s.userId,
@@ -372,6 +384,7 @@ Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
       forecast: { endOfMonthUzs, basis: basisFull, nextMonthExpectedUzs },
       history: history.map(({ got: _got, ...h }) => h),
       debtors,
+      partials,
     };
   }
 

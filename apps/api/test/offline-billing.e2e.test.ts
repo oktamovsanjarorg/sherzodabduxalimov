@@ -156,7 +156,7 @@ describe("Offline guruh: kirish va oylik to'lov; online obuna eslatmalari (e2e)"
     expect((await req("PATCH", `/admin/offline-payments/groups/${groupId}/fee`, { monthlyFeeUzs: 300000 })).statusCode).toBe(200);
     let l = (await req("GET", `/admin/offline-payments?groupId=${groupId}&month=${month}`)).json();
     // Bittasi 20+ kun oldin boshlagan (qarzdor), ikkinchisi bugun qo'shilgan (muhlat ichida, qarzdor emas)
-    expect(l.totals).toEqual({ students: 2, paid: 0, debtors: 1, waiting: 1, free: 0, noStart: 0 });
+    expect(l.totals).toEqual({ students: 2, paid: 0, partial: 0, debtors: 1, waiting: 1, free: 0, noStart: 0 });
     expect((await req("GET", `/admin/offline-payments?groupId=${groupId}`, undefined, OFF)).statusCode).toBe(403);
 
     // Summa ko'rsatilmasa guruh summasi olinadi

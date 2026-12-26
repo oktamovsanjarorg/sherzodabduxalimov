@@ -250,3 +250,22 @@ for (const [name, v] of Object.entries(SCREENS))
       }
     }
   });
+
+test("oyning bir qismi toʻlangan: qancha qolgani sariq yozuvda va tarixda, chek yuborsa boʻladi", async ({ page }) => {
+  const restUzs = 150_000;
+  const partial = group("PAID", "2027-01-10");
+  const history = [{ start: "2026-12-11", end: "2027-01-10", amountUzs: 200_000, paidOn: "2026-12-11", restUzs }, ...HISTORY];
+  await openPay(page, view({ ...partial, payment: partial.payment && { ...partial.payment, restUzs }, history }));
+  await expect(status(page)).toHaveAttribute("data-tone", "warn");
+  await expect(status(page)).toContainText("Yana 150 000 soʻm qoldi");
+  await expect(status(page)).toContainText("11-dekabr – 10-yanvar uchun 200 000 soʻm toʻlangan");
+  await expect(page.getByTestId("pay-history").getByRole("listitem").first()).toContainText("Yana 150 000 soʻm qoldi");
+  await expect(sendInput(page)).toBeAttached();
+  for (const width of [320, 360, 375, 393, 412, 430])
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await page.setViewportSize({ width, height: 780 });
+      expect(await overflowX(page)).toBeLessThanOrEqual(0);
+      await shot(page, "qisman", `${test.info().project.name}-pay-${width}-${colorScheme}`);
+    }
+});

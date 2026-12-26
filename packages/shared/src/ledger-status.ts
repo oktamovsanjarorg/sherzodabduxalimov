@@ -34,8 +34,8 @@ export function onePerStudent<T extends Pick<OfflineLedgerRow, "studentId" | "in
   return [...kept.values()];
 }
 
-const ORDER: LedgerBucket[] = ["DEBTOR", "PROMISED", "NO_START", "WAITING", "PAID", "FREE"];
-type SortRow = Pick<OfflineLedgerRow, "state" | "promise" | "days" | "name">;
+const ORDER: LedgerBucket[] = ["DEBTOR", "PROMISED", "NO_START", "WAITING", "PARTIAL", "PAID", "FREE"];
+type SortRow = Pick<OfflineLedgerRow, "state" | "promise" | "days" | "name"> & Partial<Pick<OfflineLedgerRow, "partials">>;
 
 /** Qarzdorlar tepada, ular ichida va'dasini buzganlar birinchi, keyin eng uzoq kechikkani; va'da berganlar kuni bo'yicha */
 export function byUrgency(a: SortRow, b: SortRow): number {

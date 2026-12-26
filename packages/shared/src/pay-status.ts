@@ -1,4 +1,5 @@
 import { formatSum, type MyOfflineBilling, type PaidPeriod } from "./billing-types";
+import { alsoRest, restText } from "./pay-rest";
 import { addDays } from "./period";
 
 const MONTHS = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"];
@@ -24,12 +25,15 @@ export function payStatusText(o: Pick<MyOfflineBilling, "monthlyFeeUzs" | "payme
   if (o.monthlyFeeUzs === 0) return { tone: "ok", title: "Siz bepul oʻqiysiz", sub: "Oylik toʻlov kerak emas" };
   const p = o.payment;
   if (!p) return null;
-  if (p.level === "overdue" || p.level === "due")
+  if (p.level === "overdue" || p.level === "due") {
+    const due = p.coveredUntil ? `Toʻlov muddati ${day(p.coveredUntil)}da tugagan` : "Toʻlov muddati oʻtib ketgan";
     return {
       tone: p.level === "overdue" ? "bad" : "warn",
       title: o.monthlyFeeUzs ? `${formatSum(o.monthlyFeeUzs)} soʻm toʻlashingiz kerak` : "Oylik toʻlovni toʻlashingiz kerak",
-      sub: p.coveredUntil ? `Toʻlov muddati ${day(p.coveredUntil)}da tugagan` : "Toʻlov muddati oʻtib ketgan",
+      sub: [due, alsoRest(p.restUzs)].filter(Boolean).join(". "),
     };
+  }
+  if (p.restUzs) return { tone: "warn", ...restText(p.restUzs, o.history) };
   if (p.state === "PAID" && p.coveredUntil) {
     const until = paidThrough(p.coveredUntil, o.history ?? []);
     return { tone: "ok", title: `${day(until)}gacha toʻlangan`, sub: `Keyingi toʻlov kuni: ${day(addDays(until, 1))}` };

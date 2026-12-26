@@ -1,5 +1,6 @@
 import type { PaymentPromise } from "@onatili/shared";
 import type { PrismaClient } from "@onatili/db";
+import { lastMoneyAt } from "./offline-money";
 import { ymdOf } from "./offline-period";
 
 /**
@@ -8,7 +9,7 @@ import { ymdOf } from "./offline-period";
  */
 export async function openPromises(
   prisma: Pick<PrismaClient, "paymentFollowUp">,
-  students: { id: string; offlinePayments: { createdAt: Date }[] }[],
+  students: { id: string; offlinePayments: { createdAt: Date; parts?: { createdAt: Date }[] }[] }[],
   today: string,
 ): Promise<Map<string, PaymentPromise>> {
   const rows = await prisma.paymentFollowUp.findMany({
@@ -19,7 +20,7 @@ export async function openPromises(
   });
   const pays = new Map(students.map((s) => [s.id, s.offlinePayments]));
   const open = rows.flatMap(({ studentId, promisedAt, createdAt }) => {
-    if (!promisedAt || pays.get(studentId)?.some((p) => p.createdAt > createdAt)) return [];
+    if (!promisedAt || pays.get(studentId)?.some((p) => lastMoneyAt(p) > createdAt)) return [];
     const date = ymdOf(promisedAt);
     return [[studentId, { date, broken: date < today }] as const];
   });

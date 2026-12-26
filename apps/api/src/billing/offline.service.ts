@@ -4,6 +4,7 @@ import { defaultMonthlyFee, effectiveFee } from "./fee";
 import {
   currentMonth,
   daysBetween,
+  ledgerBucket,
   paymentNotice,
   tashkentToday,
   type MonthIncome,
@@ -11,18 +12,25 @@ import {
   type OfflineLedger,
   type OfflineLedgerRow,
   type OfflinePayState,
+  type PaidPeriod,
   type PaymentPromise,
 } from "@onatili/shared";
 import { PrismaService } from "../prisma/prisma.service";
+import { lastMoneyAt, type MoneyRecord, moneyParts, paymentRest } from "./offline-money";
 import { effective, monthPayment, pickPayment, referenceDate, ymdOf } from "./offline-period";
 import { loadIncome } from "./month-income";
 import { checkMonth } from "./offline-mark.service";
-import { payStateOf, studentFee } from "./offline-state";
+import { payStateOf, payStateSelect, studentFee } from "./offline-state";
 import { openPromises } from "./promises";
 
 const fullName = (u: { firstName: string; lastName: string | null }) => [u.firstName, u.lastName].filter(Boolean).join(" ");
 /** O'quvchining o'ziga ko'rinadigan to'lovlar tarixi: oxirgi shuncha davr */
 const MY_HISTORY = 12;
+/** Ilovadagi tarix qatori: davr, jami to'langan va hali qolgani (faqat ustoz kutayotgan bo'lsa) */
+export function paidPeriod(p: MoneyRecord, feeUzs: number | null): PaidPeriod {
+  const rest = paymentRest(p, feeUzs);
+  return { ...effective(p), amountUzs: p.amountUzs, ...(rest?.confirmed ? { restUzs: rest.restUzs } : {}) };
+}
 /** Ro'yxat tartibi: ish talab qiladiganlar tepada */
 const STATE_ORDER: OfflinePayState[] = ["DEBTOR", "NO_START", "DUE", "NEW", "PAID", "FREE"];
 
@@ -37,7 +45,11 @@ const studentSelect = {
 const ledgerSelect = {
   ...studentSelect,
   groupId: true,
-  offlinePayments: { orderBy: { month: "desc" as const }, take: 24, include: { markedBy: { select: { firstName: true, lastName: true } } } },
+  offlinePayments: {
+    orderBy: { month: "desc" as const },
+    take: 24,
+    include: { parts: payStateSelect.offlinePayments.select.parts, markedBy: { select: { firstName: true, lastName: true } } },
+  },
 };
 type LedgerStudent = Prisma.StudentProfileGetPayload<{ select: typeof ledgerSelect }>;
 
@@ -80,7 +92,8 @@ export class OfflineBillingService {
       rows,
       totals: {
         students: rows.length,
-        paid: count("PAID"),
+        paid: rows.filter((r) => ledgerBucket(r) === "PAID").length,
+        partial: rows.filter((r) => ledgerBucket(r) === "PARTIAL").length,
         debtors: count("DEBTOR"),
         waiting: count("NEW", "DUE"),
         free: count("FREE"),
@@ -124,15 +137,17 @@ export class OfflineBillingService {
           ? {
               amountUzs: p.amountUzs,
               note: p.note,
-              paidAt: p.createdAt.toISOString(),
+              paidAt: lastMoneyAt(p).toISOString(),
               markedBy: p.markedBy ? fullName(p.markedBy) : null,
               month: p.month,
               periodStart: e.start,
               periodEnd: e.end,
               paidOn: e.paidOn,
               lateDays: Math.max(0, daysBetween(e.start, e.paidOn)),
+              parts: moneyParts(p).map((x) => ({ amountUzs: x.amountUzs, paidOn: x.paidOn })),
             }
           : null,
+      partials: st.partials,
       coveredUntil: st.coveredUntil,
       overdueDays: p ? null : st.overdueDays,
       nextPeriodStart: st.nextPeriodStart,
@@ -177,7 +192,7 @@ export class OfflineBillingService {
   async nextPeriod(studentId: string) {
     const s = await this.prisma.studentProfile.findUnique({
       where: { id: studentId },
-      select: { ...studentSelect, group: { select: { monthlyFeeUzs: true } }, offlinePayments: { orderBy: { month: "desc" }, take: 24 } },
+      select: { ...studentSelect, group: { select: { monthlyFeeUzs: true } }, offlinePayments: payStateSelect.offlinePayments },
     });
     if (!s) throw new NotFoundException("Oʻquvchi topilmadi");
     const fee = s.group ? studentFee(s.feeUzs, s.group.monthlyFeeUzs, await defaultMonthlyFee(this.prisma)) : null;
@@ -190,6 +205,7 @@ export class OfflineBillingService {
       coveredUntil: cov.coveredUntil,
       nextPeriodStart: first ?? cov.nextPeriodStart,
       startedOn: cov.startedOn,
+      partials: cov.partials,
       feeUzs: fee,
       hasGroup: !!s.group,
       // Ustoz kompyuterining soati noto'g'ri bo'lishi mumkin: «bugun»ni server aytadi
@@ -213,7 +229,7 @@ export class OfflineBillingService {
       d.setUTCMonth(d.getUTCMonth() - i);
       return d.toISOString().slice(0, 7);
     });
-    const paid = await this.prisma.offlinePayment.findMany({ where: { studentId: s.id }, orderBy: { month: "desc" }, take: 24 });
+    const paid = await this.prisma.offlinePayment.findMany({ where: { studentId: s.id }, ...payStateSelect.offlinePayments });
     const shown = months.filter((m) => m >= firstMonth || paid.some((p) => p.month === m));
     const today = tashkentToday();
     const fee = studentFee(s.feeUzs, s.group.monthlyFeeUzs, await defaultMonthlyFee(this.prisma));
@@ -226,9 +242,9 @@ export class OfflineBillingService {
         return { month: m, paid: !!p, amountUzs: p?.amountUzs ?? null };
       }),
       pending: null,
-      payment: { state: st.state, feeUzs: fee, coveredUntil: st.coveredUntil, ...paymentNotice(st, today) },
+      payment: { state: st.state, feeUzs: fee, coveredUntil: st.coveredUntil, ...paymentNotice(st, today), restUzs: st.restUzs },
       history: paid
-        .map((p) => ({ ...effective(p), amountUzs: p.amountUzs }))
+        .map((p) => paidPeriod(p, fee))
         .sort((a, b) => b.end.localeCompare(a.end))
         .slice(0, MY_HISTORY),
     };

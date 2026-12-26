@@ -4,10 +4,13 @@ import {
   daysBetween,
   defaultPeriodEnd,
   formatSum,
+  isDiscountNote,
   MONTH_RE,
   monthBounds,
   monthLabel,
   monthOfYmd,
+  type PaidRow,
+  paidRows,
   periodLabel,
   splitMonths,
   tashkentToday,
@@ -20,6 +23,7 @@ import { TrashService } from "../trash/trash.service";
 import { defaultMonthlyFee } from "./fee";
 import { dateCol, effective } from "./offline-period";
 import { studentFee } from "./offline-state";
+import { OfflineRestService } from "./offline-rest.service";
 
 export interface MarkInput {
   studentId: string;
@@ -29,6 +33,11 @@ export interface MarkInput {
   paidOn?: string;
   amountUzs?: number;
   note: string | null;
+  /** Narxdan kam bo'lsa ham qarz yozilmaydi. Berilmasa izohdan aniqlanadi («Chegirma, ...») */
+  discount?: boolean;
+  /** Chek yuborilgan paytdagi oylik narx: keyin oshirilgan bo'lsa ham o'quvchi eski narxda to'lagan */
+  feeUzs?: number;
+  receiptKey?: string;
 }
 
 const studentSelect = {
@@ -36,9 +45,10 @@ const studentSelect = {
   user: { select: { firstName: true, lastName: true } },
   parents: { where: { status: "APPROVED" as const }, select: { parent: { select: { telegramId: true } } } },
   group: { select: { id: true, monthlyFeeUzs: true } },
-  offlinePayments: true,
+  offlinePayments: { include: { parts: { select: { id: true } } } },
 } satisfies Prisma.StudentProfileSelect;
 type Student = Prisma.StudentProfileGetPayload<{ select: typeof studentSelect }>;
+type Data = Omit<Prisma.OfflinePaymentUncheckedCreateInput, "studentId">;
 
 export function checkMonth(month: string) {
   if (!MONTH_RE.test(month)) throw new BadRequestException("Oy YYYY-MM koʻrinishida boʻlishi kerak");
@@ -47,13 +57,14 @@ export function checkMonth(month: string) {
 /** Bitta «To'ladi» bilan yaratilgan yozuvlar (2–3 oylik to'lov): yaratilgan vaqti aynan bir xil */
 const together = (a: OfflinePayment, b: OfflinePayment) => a.createdAt.getTime() === b.createdAt.getTime();
 
-/** Oylik to'lovni belgilash va belgini olib tashlash. O'qish (ro'yxat, holat) — offline.service.ts */
+/** Oylik to'lovni belgilash va belgini olib tashlash. Oyning qolgan puli — offline-rest.service.ts, o'qish — offline.service.ts */
 @Injectable()
 export class OfflineMarkService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notify: NotifyService,
     private readonly trash: TrashService,
+    private readonly rest: OfflineRestService,
   ) {}
 
   /** onlyNew: chek tasdiqlanganda. Shu davrga to'lov yozilgan bo'lsa ustidan yozilmaydi, xato qaytadi */
@@ -63,35 +74,48 @@ export class OfflineMarkService {
     const { existing, start, end, paidOn } = this.period(s, d);
     if (existing && onlyNew) throw new ConflictException("Bu davr uchun toʻlov allaqachon belgilangan. Avval uni tekshiring");
 
-    const amountUzs = d.amountUzs ?? existing?.amountUzs ?? studentFee(s.feeUzs, s.group?.monthlyFeeUzs, await defaultMonthlyFee(this.prisma));
+    const feeUzs = d.feeUzs ?? studentFee(s.feeUzs, s.group?.monthlyFeeUzs, await defaultMonthlyFee(this.prisma));
+    const amountUzs = d.amountUzs ?? existing?.amountUzs ?? feeUzs;
     // Summa noma'lum (guruhga oylik summa kiritilmagan): 0 so'm deb saqlanmaydi, aks holda hisobotlar buziladi
     if (amountUzs === null) throw new BadRequestException("Oylik narx nomaʼlum: Tariflarda oylik tarif yoʻq. Toʻlov summasini yozing");
+    // Bo'lib to'langan oy: summani ustidan yozsak, olingan pullardan biri yo'qoladi
+    if (existing?.parts.length && existing.amountUzs !== amountUzs)
+      throw new ConflictException("Bu oyga bir necha marta pul yozilgan. Yangi pulni «Qisman» boʻlimidagi «Qolgani» bilan qoʻshing");
     // Bir necha oylik to'lov: har oyga alohida yozuv, pul o'z oyining tushumiga qo'shiladi
-    const rows = splitMonths(start, end, amountUzs).map((x) => ({
-      month: monthOfYmd(x.start),
-      amountUzs: x.amountUzs,
-      note: d.note,
-      markedById: actorId,
-      periodStart: dateCol(x.start),
-      periodEnd: dateCol(x.end),
-      paidOn: dateCol(paidOn),
-    }));
-    const { created, id } = await this.save(d.studentId, s.group?.id ?? existing?.groupId ?? null, rows, onlyNew);
+    const rows = paidRows({ start, end, amountUzs, feeUzs, discount: d.discount ?? isDiscountNote(d.note) });
+    const data = rows.map((x) => this.row(x, actorId, d, paidOn));
+    const { created, id } = await this.save(d.studentId, s.group?.id ?? existing?.groupId ?? null, data, onlyNew);
     // T-11: ikki marta bosish / ikki xodim bir vaqtda. Yozuvni faqat bittasi yaratadi va ota-onaga xabar faqat o'sha yuboradi
     const first = !existing && created > 0;
 
     const late = Math.max(0, daysBetween(start, paidOn));
+    const until = rows.at(-1)?.end ?? end;
     await this.prisma.auditLog.create({
       data: {
         actorId,
         action: "offline.paid",
         entity: "OfflinePayment",
         entityId: id,
-        meta: { month: rows[0]?.month, months: rows.length, periodStart: start, periodEnd: end, paidOn, lateDays: late, amountUzs },
+        meta: { month: monthOfYmd(start), months: rows.length, periodStart: start, periodEnd: until, paidOn, lateDays: late, amountUzs },
       },
     });
-    if (first) await this.tellParents(s, start, end, amountUzs);
+    if (first) await this.tellParents(s, rows, amountUzs);
     return { ok: true, lateDays: late };
+  }
+
+  private row(x: PaidRow, actorId: string, d: MarkInput, paidOn: string): Data {
+    return {
+      month: monthOfYmd(x.start),
+      amountUzs: x.amountUzs,
+      priceUzs: x.priceUzs,
+      rest: x.rest,
+      note: d.note,
+      markedById: actorId,
+      receiptKey: d.receiptKey ?? null,
+      periodStart: dateCol(x.start),
+      periodEnd: dateCol(x.end),
+      paidOn: dateCol(paidOn),
+    };
   }
 
   /** Davr: berilgan sanalar; berilmasa shu oyning o'zi (eski usul). Tahrirlashda davr o'zgarmaydi, agar yangisi berilmasa */
@@ -124,12 +148,15 @@ export class OfflineMarkService {
   }
 
   /** Yo'g'i yaratiladi (bir xil vaqt bilan), bori yangilanadi. Hammasi birga: oylarning yarmi yozilib qolmaydi */
-  private save(studentId: string, groupId: string | null, rows: Omit<Prisma.OfflinePaymentUncheckedCreateInput, "studentId">[], onlyNew: boolean) {
+  private save(studentId: string, groupId: string | null, rows: Data[], onlyNew: boolean) {
     const createdAt = new Date();
     return this.prisma.$transaction(async (tx) => {
       const { count } = await tx.offlinePayment.createMany({ data: rows.map((r) => ({ ...r, studentId, groupId, createdAt })), skipDuplicates: true });
       if (onlyNew && count < rows.length) throw new ConflictException("Bu davr uchun toʻlov hozirgina belgilandi. Avval uni tekshiring");
       let id = "";
+      // Shu orada qolgan pul yozilgan bo'lishi mumkin: jami summa ustidan yozilmasin
+      const split = { parts: { some: {} }, OR: rows.map((r) => ({ month: r.month, amountUzs: { not: r.amountUzs } })) };
+      if (await tx.offlinePayment.count({ where: { studentId, ...split } })) throw new ConflictException("Bu oyga hozirgina pul yozildi. Sahifani yangilang");
       for (const data of rows) {
         const p = await tx.offlinePayment.update({ where: { studentId_month: { studentId, month: data.month } }, data });
         id ||= p.id;
@@ -138,31 +165,52 @@ export class OfflineMarkService {
     });
   }
 
-  /** Faqat birinchi belgilashda: ota-onaga "to'lov qabul qilindi" */
-  private async tellParents(s: Student, start: string, end: string, amountUzs: number) {
+  /** Faqat birinchi belgilashda: ota-onaga "to'lov qabul qilindi", qisman bo'lsa qancha qolgani bilan */
+  private async tellParents(s: Student, rows: PaidRow[], amountUzs: number) {
+    const start = rows[0]?.start ?? "";
+    const end = rows.at(-1)?.end ?? "";
     const month = monthOfYmd(start);
     const bounds = monthBounds(month);
     const what = start === bounds.start && end === bounds.end ? `${monthLabel(month)} oyi` : `${periodLabel(start, end)} davri`;
-    const text = `✅ <b>${esc(fullName(s.user))}</b>ning ${what} uchun toʻlovi qabul qilindi${amountUzs ? ` (${formatSum(amountUzs)} soʻm)` : ""}. Rahmat!`;
+    const left = rows.reduce((t, x) => t + (x.rest === "WAIT" ? (x.priceUzs ?? 0) - x.amountUzs : 0), 0);
+    const tail = left ? ` Yana ${formatSum(left)} soʻm qoldi.` : " Rahmat!";
+    const text = `✅ <b>${esc(fullName(s.user))}</b>ning ${what} uchun toʻlovi qabul qilindi${amountUzs ? ` (${formatSum(amountUzs)} soʻm)` : ""}.${tail}`;
     await Promise.all(s.parents.map((l) => this.notify.send(l.parent.telegramId, text)));
   }
 
   /**
-   * «To'landi» belgisini olib tashlash: summa, izoh va kim belgilagani Korzinkada 30 kun saqlanadi.
-   * whole: endigina bosilgan «Toʻladi»ni qaytarish. 2–3 oylik to'lov bo'lsa hamma oyi olinadi
+   * «To'landi» belgisini olib tashlash: summa, izoh va kim belgilagani Korzinkada 30 kun saqlanadi. Bo'lib to'langan oyda faqat
+   * oxirgi pul olinadi. whole: endigina bosilgan «Toʻladi»ni qaytarish, 2–3 oylik to'lov bo'lsa hamma oyi olinadi
    */
   async unmark(actorId: string, studentId: string, month: string, whole = false) {
     checkMonth(month);
     const s = await this.prisma.studentProfile.findUnique({ where: { id: studentId }, select: { user: studentSelect.user, offlinePayments: true } });
     const p = s?.offlinePayments.find((x) => x.month === month);
     if (!s || !p) throw new NotFoundException("Toʻlov belgisi topilmadi");
-    for (const x of whole ? s.offlinePayments.filter((o) => together(o, p)) : [p]) {
-      const title = `${fullName(s.user)} — ${x.month} toʻlovi${x.amountUzs ? ` (${formatSum(x.amountUzs)} soʻm)` : ""}`;
-      await this.trash.remove({ kind: "OFFLINE_PAYMENT", id: x.id, title, actorId });
-      await this.prisma.auditLog.create({
-        data: { actorId, action: "offline.unpaid", entity: "StudentProfile", entityId: studentId, meta: { month: x.month, amountUzs: x.amountUzs } },
-      });
-    }
+    if (await this.rest.removeLast(actorId, p.id)) return { ok: true };
+    for (const x of whole ? s.offlinePayments.filter((o) => together(o, p)) : [p]) await this.toTrash(actorId, studentId, fullName(s.user), x);
     return { ok: true };
+  }
+
+  /** Bekor qilingan chekdan yozilgan hamma pul olinadi; shu oyga boshqa pul ham berilgan bo'lsa, u qoladi */
+  async removeReceipt(actorId: string, receiptKey: string) {
+    const pays = await this.prisma.offlinePayment.findMany({
+      where: { OR: [{ receiptKey }, { parts: { some: { receiptKey } } }] },
+      include: { parts: true, student: { select: { user: studentSelect.user } } },
+    });
+    for (const p of pays) {
+      const mine = p.parts.filter((x) => x.receiptKey === receiptKey);
+      if (p.parts.length > mine.length) for (const x of mine) await this.rest.removePart(actorId, p.id, x.id);
+      else await this.toTrash(actorId, p.studentId, fullName(p.student.user), p);
+    }
+    return pays.length;
+  }
+
+  private async toTrash(actorId: string, studentId: string, name: string, x: OfflinePayment) {
+    const title = `${name} — ${x.month} toʻlovi${x.amountUzs ? ` (${formatSum(x.amountUzs)} soʻm)` : ""}`;
+    await this.trash.remove({ kind: "OFFLINE_PAYMENT", id: x.id, title, actorId });
+    await this.prisma.auditLog.create({
+      data: { actorId, action: "offline.unpaid", entity: "StudentProfile", entityId: studentId, meta: { month: x.month, amountUzs: x.amountUzs } },
+    });
   }
 }

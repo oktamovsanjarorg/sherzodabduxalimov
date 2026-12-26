@@ -18,6 +18,7 @@ import { Badge, Spinner } from "../components/ui";
 import { LogoLoader } from "@onatili/ui/loader";
 import { monthTitleOf } from "../components/MonthNav";
 import { PayDialog } from "../components/PayDialog";
+import { RestSheet } from "../components/payments/RestSheet";
 import { RemindDialog } from "../components/payments/RemindDialog";
 import { AiText } from "../components/AiText";
 import { api, errMsg } from "../lib/api";
@@ -56,7 +57,7 @@ export function PaymentInsightsView({ month }: { month: string }) {
         <Kpi
           label="Qarz"
           value={d.total.complete || debt(d) > 0 ? sum(debt(d)) : "—"}
-          hint={`${d.debtors.length} ta qarzdor${d.total.complete ? "" : " · summasi nomaʼlumlar qoʻshilmagan"}`}
+          hint={`${d.debtors.length} ta qarzdor${d.partials.length ? `, ${d.partials.length} ta qisman toʻlagan` : ""}${d.total.complete ? "" : " · summasi nomaʼlumlar qoʻshilmagan"}`}
           warn
         />
         <Kpi label="Prognoz: oy oxiriga" value={sum(d.forecast.endOfMonthUzs)} hint={`Keyingi oy kutilmoqda: ${sum(d.forecast.nextMonthExpectedUzs)}`} />
@@ -150,7 +151,35 @@ export function PaymentInsightsView({ month }: { month: string }) {
           </ul>
         )}
       </Card>
+      {d.partials.length > 0 && <Partials rows={d.partials} />}
     </div>
+  );
+}
+
+/** Muddati bor, lekin oyning bir qismi qolgan: Toʻlovlardagi «Qisman» bilan bir xil son */
+function Partials({ rows }: { rows: DebtorRow[] }) {
+  const qc = useQueryClient();
+  const [open, setOpen] = useState<string | null>(null);
+  const refresh = () => void qc.invalidateQueries({ queryKey: ["payment-insights"] });
+  return (
+    <Card title={`Qisman toʻlaganlar (${rows.length})`} hint="Oyning bir qismini toʻlagan, qolgani kutilyapti">
+      <ul className="divide-y divide-line">
+        {rows.map((x) => (
+          <li key={x.studentId} className="flex items-center gap-3 py-3">
+            <Link to={`/students/${x.studentId}`} className="min-w-0 flex-1">
+              <p className="break-words font-bold">{x.name}</p>
+              <p className="text-xs text-ink-3">
+                {x.where ?? "Guruhda"}, yana {sum(x.amountUzs)} qoldi
+              </p>
+            </Link>
+            <button className="btn-primary btn-sm" onClick={() => setOpen(x.studentId)}>
+              Qolgani
+            </button>
+          </li>
+        ))}
+      </ul>
+      {open && <RestSheet studentId={open} onClose={() => setOpen(null)} onDone={refresh} />}
+    </Card>
   );
 }
 
@@ -217,7 +246,8 @@ function Headline({ d }: { d: Insights }) {
   if (o.students)
     parts.push(
       <Fragment key="o">
-        Guruhlarda {o.students} ta oʻquvchi: <b>{o.paid} tasi</b> toʻlagan, {o.waiting} tasi kutilmoqda, <b>{o.debtors} tasi</b> qarzdor
+        Guruhlarda {o.students} ta oʻquvchi: <b>{o.paid} tasi</b> toʻlagan,{o.partial > 0 && ` ${o.partial} tasi qisman toʻlagan,`} {o.waiting} tasi kutilmoqda,{" "}
+        <b>{o.debtors} tasi</b> qarzdor
         {o.free > 0 && `, ${o.free} tasi bepul`}
         {o.noStart > 0 && `, ${o.noStart} tasining sanasi yoʻq`}
       </Fragment>,

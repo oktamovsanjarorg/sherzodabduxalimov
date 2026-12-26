@@ -1,4 +1,16 @@
-import { dayWith, formatMoney, formatPhone, ledgerStatus, shortDate, tashkentToday, type FinishedStudent, type StatusTone } from "@onatili/shared";
+import {
+  alsoRest,
+  dayWith,
+  formatMoney,
+  formatPhone,
+  ledgerStatus,
+  monthTitle,
+  restTotal,
+  shortDate,
+  tashkentToday,
+  type FinishedStudent,
+  type StatusTone,
+} from "@onatili/shared";
 import { Button, cx } from "@onatili/ui";
 import { useMutation } from "@tanstack/react-query";
 import { Undo2 } from "lucide-react";
@@ -9,6 +21,7 @@ import { R } from "../../lib/routes";
 import { useToast } from "../../lib/toast";
 import { ConfirmButton } from "../ui";
 import type { LedgerItem } from "./useLedger";
+import { useRestKind } from "./useRestKind";
 
 const UNDO_MS = 60_000;
 const TONE: Record<StatusTone, string> = { bad: "text-ds-pen", warn: "text-ds-gold", ok: "text-ds-brand-ink", mute: "text-ds-ink2" };
@@ -51,6 +64,7 @@ function RowShell(p: { studentId: string; name: string; group: string; status: R
 }
 
 interface Actions {
+  onRest: () => void;
   onPay: () => void;
   onNotPaid: () => void;
   onFee: () => void;
@@ -58,32 +72,76 @@ interface Actions {
 }
 
 /** Guruh roʻyxatidagi bitta oʻquvchi: holati bitta gapda va shu yerdagi amallar */
-export function LedgerRow({ r, month, isCurrent, ...a }: { r: LedgerItem; month: string; isCurrent: boolean } & Actions) {
-  const st = ledgerStatus(r, tashkentToday());
+export function LedgerRow({ r, month, isCurrent, partial, ...a }: { r: LedgerItem; month: string; isCurrent: boolean; partial: boolean } & Actions) {
   return (
     <RowShell
       studentId={r.studentId}
       name={r.name}
       group={r.ownFeeUzs ? `${r.groupName}, narxi ${formatMoney(r.ownFeeUzs)}` : r.groupName}
       phone={r.phone}
-      status={
-        <>
-          <span className={cx("block", TONE[st.tone])}>{st.text}</span>
-          {r.paid && (
-            <span className="block break-words text-ds-ink2">
-              {formatMoney(r.paid.amountUzs)}, {dayWith(r.paid.paidOn, "da")}
-              {r.paid.note ? `, ${r.paid.note}` : ""}
-            </span>
-          )}
-        </>
-      }
+      status={partial ? <PartialStatus r={r} month={month} /> : <Status r={r} />}
     >
-      <RowButtons r={r} month={month} isCurrent={isCurrent} {...a} />
+      {partial ? <PartialButtons r={r} onRest={a.onRest} onChanged={a.onChanged} /> : <RowButtons r={r} month={month} isCurrent={isCurrent} {...a} />}
     </RowShell>
   );
 }
 
-function RowButtons({ r, month, isCurrent, onPay, onNotPaid, onFee, onChanged }: { r: LedgerItem; month: string; isCurrent: boolean } & Actions) {
+function Status({ r }: { r: LedgerItem }) {
+  const st = ledgerStatus(r, tashkentToday());
+  const rest = alsoRest(restTotal(r.partials));
+  return (
+    <>
+      <span className={cx("block", TONE[st.tone])}>{st.text}</span>
+      {r.paid && (
+        <span className="block break-words text-ds-ink2">
+          {r.paid.parts.map((x) => `${formatMoney(x.amountUzs)}, ${dayWith(x.paidOn, "da")}`).join(" va ")}
+          {r.paid.note ? `, ${r.paid.note}` : ""}
+        </span>
+      )}
+      {rest && <span className="block text-ds-gold">{rest}</span>}
+    </>
+  );
+}
+
+/** «300 000 soʻm toʻladi, 8-dekabr» va «Yana 200 000 soʻm qoldi». Bir necha oyi qolgan boʻlsa har biri */
+function PartialStatus({ r, month }: { r: LedgerItem; month: string }) {
+  return r.partials.map((x) => (
+    <span key={x.month} className="block break-words">
+      <span className="block text-ds-ink2">{x.money.map((m) => `${formatMoney(m.amountUzs)} toʻladi, ${dayWith(m.paidOn, "")}`).join("; ")}</span>
+      <span className="block font-semibold text-ds-gold">
+        {x.month === month ? "Yana" : `${monthTitle(x.month)}dan yana`} {formatMoney(x.restUzs)} qoldi
+      </span>
+    </span>
+  ));
+}
+
+function PartialButtons({ r, onRest, onChanged }: { r: LedgerItem; onRest: () => void; onChanged: () => void }) {
+  const old = r.partials.find((x) => !x.confirmed);
+  const kind = useRestKind(r.studentId, old ?? { month: "", confirmed: false }, onChanged);
+  return (
+    // Telefonda ikki tugma ustma-ust turadi: yonma-yon boʻlsa matnga joy qolmaydi
+    <div className="flex flex-col gap-2 max-[374px]:w-full max-[374px]:flex-row max-[374px]:[&>button]:flex-1 xl:flex-row-reverse">
+      <Button size="sm" className="!px-3" onClick={onRest}>
+        Qolgani
+      </Button>
+      {old && (
+        <Button size="sm" variant="sec" className="whitespace-nowrap !px-3" disabled={kind.isPending} onClick={() => kind.mutate("DISCOUNT")}>
+          Chegirma edi
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function RowButtons({
+  r,
+  month,
+  isCurrent,
+  onPay,
+  onNotPaid,
+  onFee,
+  onChanged,
+}: { r: LedgerItem; month: string; isCurrent: boolean } & Omit<Actions, "onRest">) {
   const toast = useToast();
   const onError = (e: unknown) => toast(errMsg(e), "error");
   const unmark = useMutation({
