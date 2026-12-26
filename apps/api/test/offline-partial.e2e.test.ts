@@ -88,8 +88,8 @@ describe("qisman to'lov (e2e)", () => {
     const all = await everywhere();
     expect(all).toMatchObject({ app: 200_000, card: 200_000, insights: 200_000, ledger: 200_000 });
     const stats = (await req("GET", "/admin/stats")).json();
-    expect(stats.income.partials).toEqual({ students: expect.any(Number), restUzs: expect.any(Number) });
-    expect(stats.income.partials.restUzs).toBeGreaterThanOrEqual(200_000);
+    expect(stats.income.pay.partial).toBeGreaterThanOrEqual(1);
+    expect(stats.income.pay.debtUzs).toBeGreaterThanOrEqual(200_000);
   });
 
   it("qolgani yozilgach oy to'liq: tushumga har bir pul o'z summasida bir marta kiradi", async () => {

@@ -32,7 +32,7 @@ describe("guruhdan chiqarilgan, bloklangan va tugatgan o'quvchi tushumda (e2e)",
   const ledger = (m: string) => get<OfflineLedger>(`/admin/offline-payments?groupId=${groupId}&month=${m}`);
   const insights = (m: string) => get<PaymentInsights>(`/admin/stats/payments?month=${m}`);
   const line = (d: PaymentInsights) => d.offline.groups.find((g) => g.groupId === groupId);
-  const statDebtors = async () => (await get<{ income: { offlineDebtors: number } }>(`/admin/stats?month=${month}`)).income.offlineDebtors;
+  const statDebtors = async () => (await get<{ income: { pay: { debtors: number } } }>(`/admin/stats?month=${month}`)).income.pay.debtors;
   const who = (rows: { studentId: string }[]) => WHO.filter((w) => rows.some((r) => r.studentId === id[w]));
 
   let before: { debtors: number; expected: number; left: MonthIncome["left"]; total: number; stat: number };

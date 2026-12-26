@@ -16,6 +16,7 @@ import {
 import { defaultMonthlyFee } from "../billing/fee";
 import { loadMoney } from "../billing/month-income";
 import { payStateOf, payStateSelect, studentFee, studyingIn } from "../billing/offline-state";
+import { debtOf, isPartial } from "./offline-totals";
 import { loadExpenses } from "../finance/expense-rows";
 
 /** Bir oylik ko'rinishda (shu oy yoki eski panel so'ragan oy) taqqoslash uchun oxirgi 6 oy, boshqa davrda faqat davr oylari */
@@ -51,14 +52,22 @@ export async function statsIncome(
 async function debtors(prisma: PrismaClient, range: DateRange, today: string) {
   const students = await prisma.studentProfile.findMany({
     where: studyingIn(range, today),
-    select: { ...payStateSelect, group: { select: { monthlyFeeUzs: true } } },
+    select: { id: true, groupId: true, ...payStateSelect, group: { select: { monthlyFeeUzs: true } } },
   });
   const defaultFee = await defaultMonthlyFee(prisma);
-  const states = students.map((s) => payStateOf(s, studentFee(s.feeUzs, s.group?.monthlyFeeUzs, defaultFee), range.to));
-  const partials = states.filter((p) => p.state === "PAID" && p.partials.length > 0);
+  const rows = students.map((s) => {
+    const fee = studentFee(s.feeUzs, s.group?.monthlyFeeUzs, defaultFee);
+    return { id: s.id, groupId: s.groupId, fee, pay: payStateOf(s, fee, range.to) };
+  });
+  const partial = rows.filter(isPartial).length;
   return {
-    offlineDebtors: states.filter((p) => p.state === "DEBTOR").length,
-    partials: { students: partials.length, restUzs: partials.reduce((t, p) => t + p.restUzs, 0) },
+    pay: {
+      students: rows.length,
+      paid: rows.filter((r) => r.pay.state === "PAID").length - partial,
+      debtors: rows.filter((r) => r.pay.state === "DEBTOR").length,
+      partial,
+      debtUzs: rows.reduce((t, r) => t + debtOf(r), 0),
+    },
     feeMissing: defaultFee ? 0 : students.filter((s) => !s.group?.monthlyFeeUzs).length,
   };
 }

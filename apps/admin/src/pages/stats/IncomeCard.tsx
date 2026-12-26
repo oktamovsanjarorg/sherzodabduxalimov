@@ -2,8 +2,7 @@ import {
   type DateRange,
   type ExpenseSum,
   formatMoney,
-  formatSum,
-  isThisMonth,
+  mln,
   monthLabel,
   type MonthIncome,
   monthPart,
@@ -20,21 +19,21 @@ import { ExpensesSheet } from "../../components/finance/ExpensesSheet";
 import { LinkRow } from "../../components/LinkRow";
 import { monthTitleOf } from "../../components/MonthNav";
 import { R } from "../../lib/routes";
-import { Columns, SERIES } from "./charts";
+import { MoneyColumns } from "./MoneyChart";
 
 type Income = NonNullable<TeacherStats["income"]>;
 
 const PARTS = [
-  { name: "Guruhlar (oylik)", color: SERIES[0], of: (m: MonthIncome) => m.groupsUzs },
-  { name: "Online obuna", color: SERIES[1], of: (m: MonthIncome) => m.onlineUzs },
-  { name: "Esse tekshiruvi", color: SERIES[2], of: (m: MonthIncome) => m.essaysUzs },
+  { name: "Guruhlar (oylik)", of: (m: MonthIncome) => m.groupsUzs },
+  { name: "Online obuna", of: (m: MonthIncome) => m.onlineUzs },
+  { name: "Esse tekshiruvi", of: (m: MonthIncome) => m.essaysUzs },
 ];
+const spentOf = (xs: ExpenseSum[] | null) => (xs ?? []).reduce((t, x) => t + x.amountUzs, 0);
 const shortMonth = (m: string) => monthLabel(m).split(" ")[0].toLowerCase();
 
 /** Faqat toʻlovlarni koʻra oladiganlarga. Oylik toʻlov qaysi oy uchun boʻlsa, oʻsha oyga qoʻshiladi; xarajat faqat egaga */
 export function IncomeCard({ income, range, query }: { income: Income; range: DateRange; query: string }) {
   const today = tashkentToday();
-  const now = isThisMonth(range, today);
   const spent = income.expenses;
   const bars = income.months.map((m, i) => {
     // Oxirgi 6 oyda oldingi oylar toʻliq, davr tanlansa birinchi va oxirgi oyning faqat davrga tushgan qismi
@@ -46,10 +45,14 @@ export function IncomeCard({ income, range, query }: { income: Income; range: Da
     <Card flush data-testid="stats-income">
       <div className="p-4">
         <CardHead title="Daromad" right={<span className="text-ds-sm text-ds-ink2">{income.last6 ? "Oxirgi 6 oy" : "Tanlangan davr"}</span>} />
-        <Columns
-          series={PARTS}
-          data={bars.map(({ m, title }) => ({ key: m.month, label: shortMonth(m.month), title, values: PARTS.map((p) => p.of(m)) }))}
-          format={(n) => `${formatSum(n)} soʻm`}
+        <MoneyColumns
+          data={bars.map(({ m, title, expenses }) => ({
+            key: m.month,
+            label: shortMonth(m.month),
+            title,
+            totalUzs: m.totalUzs,
+            spentUzs: spentOf(expenses),
+          }))}
           rest={income.last6 ? bars.length - 1 : null}
           detail={(i) => <Detail {...((i === null ? null : bars[i]) ?? whole)} when={i === null && bars.length > 1 ? "Bu davrda" : undefined} />}
         />
@@ -57,7 +60,7 @@ export function IncomeCard({ income, range, query }: { income: Income; range: Da
           <Note className="mt-3">{income.feeMissing} ta oʻquvchining guruhida oylik narx yozilmagan, shuning uchun daromad toʻliq koʻrinmaydi.</Note>
         )}
       </div>
-      <Links income={income} period={now ? monthTitleOf(income.total.month) : whole.title} query={query} />
+      <Links income={income} query={query} />
     </Card>
   );
 }
@@ -70,8 +73,7 @@ function Detail({ m, title, expenses, when }: { m: MonthIncome; title: string; e
     <div data-testid="income-detail" className="mb-3 rounded-ds-ctl bg-ds-soft px-3 py-2.5 text-ds-sm">
       <p className="font-[650] first-letter:uppercase">{title}</p>
       {PARTS.map((p) => (
-        <p key={p.name} className="mt-1 flex items-center gap-1.5 text-ds-ink2">
-          <span aria-hidden="true" className="size-2.5 flex-none rounded-sm" style={{ background: p.color }} />
+        <p key={p.name} className="mt-1 text-ds-ink2">
           {p.name}: <b className="whitespace-nowrap text-ds-ink">{formatMoney(p.of(m))}</b>
         </p>
       ))}
@@ -102,26 +104,24 @@ function Detail({ m, title, expenses, when }: { m: MonthIncome; title: string; e
   );
 }
 
-function Links({ income, period, query }: { income: Income; period: string; query: string }) {
+function Links({ income, query }: { income: Income; query: string }) {
   const [params] = useSearchParams();
   const [open, setOpen] = useState(false);
   const toPay = new URLSearchParams(params);
   toPay.set("tab", "pay");
-  const spent = (income.expenses?.total ?? []).reduce((t, x) => t + x.amountUzs, 0);
+  const { students, paid, debtUzs } = income.pay;
+  const spent = spentOf(income.expenses?.total ?? null);
   return (
     <List className="border-t border-ds-line">
-      <LinkRow to={`${R.stats}?${toPay}`} title="Toʻlovlar tahlili" sub="Kim toʻlamadi, prognoz, AI xulosa" />
-      {income.offlineDebtors > 0 && (
-        <LinkRow to={R.payments} title="Qarzdorlar" sub={period} value={<span className="text-ds-pen">{income.offlineDebtors} ta</span>} />
-      )}
-      {income.partials.students > 0 && (
+      {students > 0 && (
         <LinkRow
-          to={`${R.payments}?filter=PARTIAL`}
-          title="Qisman toʻlaganlar"
-          sub={income.partials.restUzs ? `Yana ${formatSum(income.partials.restUzs)} soʻm qoldi` : "Oyning bir qismini toʻlagan"}
-          value={<span className="text-ds-gold">{income.partials.students} ta</span>}
+          to={`${R.stats}?${toPay}`}
+          title="Kim toʻlagan"
+          sub={`${students} tadan ${paid} tasi toʻlagan`}
+          value={debtUzs > 0 ? <span className="text-ds-pen">{mln(debtUzs)} mln qoldi</span> : undefined}
         />
       )}
+      <LinkRow to={`${R.stats}?${toPay}`} title="Toʻlovlar tahlili" sub="Guruhlar, toʻlov kunlari, prognoz, AI xulosa" />
       {income.expenses && (
         <Row
           chevron

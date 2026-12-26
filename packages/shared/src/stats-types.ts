@@ -1,7 +1,7 @@
 // Ustoz statistikasi va dars jadvali
 import type { DateRange } from "./date-range";
 import type { ExpenseSum } from "./expense-plan";
-import type { MonthIncome } from "./month-income";
+import type { DayMoney, MonthIncome } from "./month-income";
 
 /** Davr statistikasi: GET /admin/stats?from=2026-11-01&to=2026-12-26, ?range=all yoki (eski panel) ?month=2026-11 */
 export interface TeacherStats {
@@ -71,9 +71,8 @@ export interface TeacherStats {
     last6: boolean;
     /** Xarajatlar turlari bo'yicha, faqat egaga (yordamchiga null). months — ustunlar tartibida */
     expenses: { total: ExpenseSum[]; months: ExpenseSum[][] } | null;
-    offlineDebtors: number;
-    /** Oyning bir qismini to'laganlar va ulardan kutilayotgan pul (To'lovlardagi «Qisman») */
-    partials: { students: number; restUzs: number };
+    /** Guruhlarda davr oxiridagi holat: To'lovlar va «Toʻlovlar tahlili» bilan bir xil son */
+    pay: { students: number; paid: number; debtors: number; partial: number; debtUzs: number };
     feeMissing: number;
   } | null;
 }
@@ -222,6 +221,8 @@ export interface PaymentInsights {
       free: number;
       expectedUzs: number;
       collectedUzs: number;
+      /** Qarzdorlarning qarzi va qisman to'laganlardan qolgani */
+      debtUzs: number;
     }[];
     students: number;
     paid: number;
@@ -236,6 +237,10 @@ export interface PaymentInsights {
     collectedUzs: number;
     /** Qarzdorlarning qarzi va qisman to'langan oylardan qolgani (ustoz kutayotgani) */
     debtUzs: number;
+    /** `debtUzs` va `collectedUzs` holatlar bo'yicha: «Kim toʻlagan» qatorlari */
+    byState: Record<"paid" | "partial" | "waiting" | "debtors", { collectedUzs: number; debtUzs: number }>;
+    /** Muhlati hali o'tmaganlarning oyligi: qarz emas, lekin tushishi kutilmoqda */
+    waitingUzs: number;
     /** Guruhlarning oylik summasi kiritilmagan bo'lsa, kutilgan summani hisoblab bo'lmaydi */
     feeMissing: number;
     /** Summa yozilmay "to'ladi" deb belgilanganlar (eski yozuvlar): summasini tuzatish kerak */
@@ -260,6 +265,8 @@ export interface PaymentInsights {
   total: { expectedUzs: number; collectedUzs: number; plannedCollectedUzs: number; percent: number | null; complete: boolean };
   /** Oy oxirigacha prognoz: hozirgi tushum + kutilayotgan cheklar + qolgan qarzning odatdagi undirilish ulushi. Bitta to'liq oy tanlanmasa null */
   forecast: { endOfMonthUzs: number; basis: string; nextMonthExpectedUzs: number } | null;
+  /** Shu davr puli qaysi kunlarda olingan (eskidan yangiga). outsideUzs: shu davr uchun, lekin undan oldin yoki keyin olingani */
+  days: { list: DayMoney[]; outsideUzs: number };
   /** Bitta oy tanlansa oldingi 3 oy, uzunroq davrda davr oylari: kutilgan (oy to'liq bo'lmasa null) va shu oy uchun to'langan */
   history: { month: string; expectedUzs: number | null; collectedUzs: number; left: MonthIncome["left"] }[];
   debtors: DebtorRow[];

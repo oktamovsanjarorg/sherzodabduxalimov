@@ -94,7 +94,7 @@ describe("offline to'lov holati hamma ekranda bir xil (e2e)", () => {
     expect(mine[0]).toMatchObject({ studentId: id.old, overdue: { days: 10 }, amountUzs: 500_000 });
 
     const stats = (await req("GET", `/admin/stats?month=${month}`)).json();
-    expect(stats.income.offlineDebtors).toBe(d.offline.debtors);
+    expect(stats.income.pay.debtors).toBe(d.offline.debtors);
     expect(stats.income.months[5]).toEqual(d.income);
   });
 

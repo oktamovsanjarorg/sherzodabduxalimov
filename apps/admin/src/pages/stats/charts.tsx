@@ -1,5 +1,5 @@
 import type { TeacherStats } from "@onatili/shared";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 
 /** Diagramma ranglari (rang koʻrlikka tekshirilgan): moviy-yashil, toʻq sariq, binafsha */
 export const SERIES = ["#0d9488", "#eb6834", "#6250d6"] as const;
@@ -31,20 +31,30 @@ interface ColumnsProps {
   series: { name: string; color: string }[];
   data: { key: string; label: string; title: string; values: number[] }[];
   format: (n: number) => string;
-  /** Hech narsa bosilmaganda belgilanadigan ustun. null: hech biri, `detail` umumiysini koʻrsatadi */
-  rest?: number | null;
-  /** Tepadagi qiymatlar oʻrniga oʻz koʻrinishi */
-  detail?: (i: number | null) => ReactNode;
+}
+
+/** Bosilgan (telefon) yoki ustiga borilgan (sichqoncha) ustun; hech biri boʻlmasa `rest` */
+export function useColumn(rest: number | null) {
+  const [hover, setHover] = useState<number | null>(null);
+  const [pinned, setPinned] = useState<number | null>(null);
+  return {
+    sel: hover ?? pinned ?? rest,
+    leave: () => setHover(null),
+    bind: (i: number) => ({
+      onPointerEnter: (e: { pointerType: string }) => {
+        if (e.pointerType === "mouse") setHover(i);
+      },
+      onClick: () => setPinned(pinned === i ? null : i),
+    }),
+  };
 }
 
 /**
  * Ustunli diagramma (seriyalar ustma-ust, oralig'ida 2px bo'shliq). Ustun ustiga olib borilsa yoki bosilsa yuqorida
  * uning aniq qiymatlari chiqadi, qayta bosilsa qaytadi; standart holatda oxirgi ustun ko'rsatiladi.
  */
-export function Columns({ series, data, format, rest = data.length - 1, detail }: ColumnsProps) {
-  const [hover, setHover] = useState<number | null>(null);
-  const [pinned, setPinned] = useState<number | null>(null);
-  const sel = hover ?? pinned ?? rest;
+export function Columns({ series, data, format }: ColumnsProps) {
+  const { sel, leave, bind } = useColumn(data.length - 1);
   const sums = data.map((d) => d.values.reduce((s, v) => s + v, 0));
   const max = Math.max(1, ...sums);
   // Koʻp ustunda yozuvlar bir-biriga tegmasin: har nechanchisiga bittasi yoziladi
@@ -52,16 +62,15 @@ export function Columns({ series, data, format, rest = data.length - 1, detail }
   const gap = data.length > 8 ? "gap-0.5 sm:gap-2" : "gap-2 sm:gap-4";
   return (
     <div>
-      {detail ? detail(sel) : <Values series={series} d={sel === null ? undefined : data[sel]} format={format} />}
-      <div className={`flex h-44 items-end border-b border-ds-line ${gap}`} onMouseLeave={() => setHover(null)}>
+      <Values series={series} d={sel === null ? undefined : data[sel]} format={format} />
+      <div className={`flex h-44 items-end border-b border-ds-line ${gap}`} onMouseLeave={leave}>
         {data.map((d, i) => (
           <button
             key={d.key}
             type="button"
             aria-pressed={i === sel}
             className={`flex h-full min-w-0 flex-1 flex-col justify-end rounded-t-md ${data.length > 8 ? "" : "px-1"} ${i === sel ? "bg-ds-soft" : ""}`}
-            onPointerEnter={(e) => e.pointerType === "mouse" && setHover(i)}
-            onClick={() => setPinned(pinned === i ? null : i)}
+            {...bind(i)}
             aria-label={`${d.title}: ${series.map((s, k) => `${s.name} ${format(d.values[k])}`).join(", ")}`}
           >
             <div className="mx-auto flex w-full max-w-[48px] flex-col-reverse gap-[2px]" style={{ height: `${(sums[i] / max) * 100}%` }}>
@@ -84,7 +93,7 @@ export function Columns({ series, data, format, rest = data.length - 1, detail }
             key={d.key}
             className={`flex min-w-0 flex-1 justify-center whitespace-nowrap text-ds-xs ${i === sel ? "font-[650] text-ds-ink" : "text-ds-ink2"}`}
           >
-            {(data.length - 1 - i) % step === 0 ? <Label text={d.label} skip={(data.length - 1 - i) % 2 === 1} /> : ""}
+            {(data.length - 1 - i) % step === 0 ? <ColumnLabel text={d.label} skip={(data.length - 1 - i) % 2 === 1} /> : ""}
           </span>
         ))}
       </div>
@@ -102,7 +111,7 @@ export function Columns({ series, data, format, rest = data.length - 1, detail }
 }
 
 /** Tor telefonda oy nomi uch harf, hafta sanasi esa bittadan oralatib: «sent…», «02…» boʻlib kesilmasin */
-function Label({ text, skip }: { text: string; skip: boolean }) {
+export function ColumnLabel({ text, skip }: { text: string; skip?: boolean }) {
   if (/\d/.test(text)) return <span className={skip ? "max-[374px]:hidden" : undefined}>{text}</span>;
   return (
     <>

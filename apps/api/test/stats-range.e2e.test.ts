@@ -103,8 +103,20 @@ describe("Statistika davri va xarajatlar (e2e)", () => {
       const [s, p] = [await stats(query), await insights(query)];
       expect(p.range, query).toEqual(s.range);
       expect(p.total.collectedUzs, query).toBe(s.income?.total.totalUzs);
-      expect(p.offline.debtors, query).toBe(s.income?.offlineDebtors);
-      expect(p.offline.partial, query).toBe(s.income?.partials.students);
+      const { students, paid, debtors, partial, debtUzs } = p.offline;
+      expect({ students, paid, debtors, partial, debtUzs }, query).toEqual(s.income?.pay);
+      // «Guruhlar», «Kim toʻlagan» va «Toʻlov kunlari» shu sonlardan chetga chiqmaydi
+      const sumBy = <T>(xs: T[], f: (x: T) => number) => xs.reduce((t, x) => t + f(x), 0);
+      expect(
+        sumBy(p.offline.groups, (g) => g.debtUzs),
+        query,
+      ).toBe(debtUzs);
+      const states = Object.values(p.offline.byState);
+      expect(
+        sumBy(states, (x) => x.debtUzs),
+        query,
+      ).toBe(debtUzs);
+      expect(sumBy(p.days.list, (x) => x.amountUzs) + p.days.outsideUzs, query).toBe(p.total.collectedUzs);
     }
   });
 
@@ -137,7 +149,7 @@ describe("Statistika davri va xarajatlar (e2e)", () => {
     const s = await stats("from=2019-03-05&to=2019-04-10");
     expect(s.students).toMatchObject({ total: 0, newThisMonth: 0, active: 0 });
     expect(s.attendance.rate).toBeNull();
-    expect(s.income).toMatchObject({ total: { totalUzs: 0 }, offlineDebtors: 0, expenses: { total: [], months: [[], []] } });
+    expect(s.income).toMatchObject({ total: { totalUzs: 0 }, pay: { students: 0, debtors: 0, debtUzs: 0 }, expenses: { total: [], months: [[], []] } });
     expect((await insights("from=2019-03-05&to=2019-04-10")).total.collectedUzs).toBe(0);
   });
 
