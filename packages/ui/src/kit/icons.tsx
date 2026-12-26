@@ -16,7 +16,6 @@ const svg = (d: ReactNode, size = 23) => (
     {d}
   </svg>
 );
-export const IconHome = () => svg(<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />);
 export const IconPen = () =>
   svg(
     <>
@@ -31,13 +30,6 @@ export const IconBars = () =>
       <path d="M10 20V4" />
       <path d="M16 20v-7" />
       <path d="M22 20H2" />
-    </>,
-  );
-export const IconUser = () =>
-  svg(
-    <>
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4 21a8 8 0 0 1 16 0" />
     </>,
   );
 export const IconBell = () =>

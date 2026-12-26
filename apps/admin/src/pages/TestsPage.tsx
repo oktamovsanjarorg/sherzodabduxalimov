@@ -17,7 +17,7 @@ export function TestsPage() {
     <>
       <PageHeader
         title="Testlar"
-        subtitle="Mavzu testi va mock test ilovadagi «Mashq» boʻlimining «Testlar» qismida chiqadi, mavzu testi oʻz darslari ostida ham turadi. Savollar «Savollar banki»dan olinadi."
+        subtitle="Oʻquvchi ilovadagi «Mashq» boʻlimida ishlaydi"
         actions={
           <>
             <Link to="/tests/new?type=TOPIC" className="btn-secondary">

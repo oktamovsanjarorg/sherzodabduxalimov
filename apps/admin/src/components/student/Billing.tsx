@@ -10,6 +10,7 @@ import { PayDialog } from "../PayDialog";
 import { FeeDialog } from "../payments/FeeDialog";
 import { PayStateBadge } from "../payments/PayStateBadge";
 import { Badge, ConfirmButton } from "../ui";
+import { PlanModal } from "./PlanModal";
 import { Section } from "./shared";
 
 const date = fmtDate;
@@ -27,6 +28,7 @@ export function StudentBilling({ s }: { s: StudentDetail }) {
   const b = s.billing!;
   const [paying, setPaying] = useState<string | null>(null);
   const [pricing, setPricing] = useState(false);
+  const [planning, setPlanning] = useState(false);
   const refreshAll = () => {
     qc.invalidateQueries({ queryKey: ["student", s.studentId] });
     qc.invalidateQueries({ queryKey: ["roster"] });
@@ -102,6 +104,7 @@ export function StudentBilling({ s }: { s: StudentDetail }) {
             {paying && <PayDialog studentId={s.studentId} month={paying} onClose={() => setPaying(null)} onDone={refreshAll} />}
           </div>
         )}
+        {planning && <PlanModal s={s} onClose={() => setPlanning(false)} onDone={refreshAll} />}
         <div>
           <p className="label">Online obuna</p>
           {b.subscription ? (
@@ -111,9 +114,15 @@ export function StudentBilling({ s }: { s: StudentDetail }) {
           ) : (
             <p className="text-sm text-ink-3">
               Faol obuna yoʻq.{" "}
-              <Link to="/payments?tab=SUBS" className="font-semibold text-brand">
-                Qoʻlda obuna berish
-              </Link>
+              {s.group ? (
+                <Link to="/payments?tab=SUBS" className="font-semibold text-brand">
+                  Qoʻlda obuna berish
+                </Link>
+              ) : (
+                <button className="btn-primary btn-sm mt-2 flex" onClick={() => setPlanning(true)}>
+                  Pul toʻladi
+                </button>
+              )}
             </p>
           )}
         </div>

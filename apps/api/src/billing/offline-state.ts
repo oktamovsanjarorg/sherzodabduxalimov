@@ -16,6 +16,24 @@ export interface PayStudent {
   offlinePayments: PayRecord[];
 }
 
+/**
+ * Shu oyda to'lashi kutilgan o'quvchilar: hozir faol guruhda, bloklanmagan va o'sha oyda o'qigan. Guruhdan chiqarilgan, bloklangan va
+ * o'qishni tugatgan bu yerga kirmaydi (to'lagan puli `loadIncome`da qoladi). Hisob keyin ochilgan bo'lsa ham boshlagan sanasi yoki
+ * shu oy to'lovi bo'lsa kiradi: ustoz o'quvchilarni ro'yxatga keyinroq kiritgan, aks holda o'tgan oylar bo'sh chiqadi.
+ */
+export function studyingWhere(month: string): Prisma.StudentProfileWhereInput {
+  const { end } = monthBounds(month);
+  return {
+    group: { isActive: true },
+    user: { role: "STUDENT", isBlocked: false },
+    OR: [
+      { startedOn: { lte: dateCol(end) } },
+      { startedOn: null, user: { createdAt: { lt: new Date(`${addDays(end, 1)}T00:00:00+05:00`) } } },
+      { offlinePayments: { some: { month } } },
+    ],
+  };
+}
+
 /** O'quvchining amaldagi narxi: o'ziniki (0 — bepul), bo'lmasa guruhniki yoki umumiy */
 export const studentFee = (own: number | null, groupFee: number | null | undefined, defaultFee: number | null) => own ?? effectiveFee(groupFee, defaultFee);
 
@@ -24,21 +42,6 @@ export function payStateOf(s: PayStudent, feeUzs: number | null, ref = tashkentT
   const startedOn = s.startedOn ? ymdOf(s.startedOn) : null;
   const cov = coverage(s.offlinePayments, ref, startedOn);
   return { ...cov, ...offlinePayState({ coveredUntil: cov.coveredUntil, startedOn, feeUzs }, ref), startedOn };
-}
-
-/** Pul shu oyda qo'lga tushgan: to'lov sanasi bo'yicha (eski yozuvda sana yo'q, kiritilgan kun) */
-export function receivedInMonth(month: string): Prisma.OfflinePaymentWhereInput {
-  const b = monthBounds(month);
-  const tz = (ymd: string) => new Date(`${ymd}T00:00:00+05:00`);
-  return {
-    OR: [{ paidOn: { gte: dateCol(b.start), lte: dateCol(b.end) } }, { paidOn: null, createdAt: { gte: tz(b.start), lt: tz(addDays(b.end, 1)) } }],
-  };
-}
-
-/** Shu oyda qo'lga tushgan offline to'lovlar summasi */
-export async function receivedSum(prisma: Pick<PrismaClient, "offlinePayment">, month: string, groupId?: string): Promise<number> {
-  const r = await prisma.offlinePayment.aggregate({ where: { ...receivedInMonth(month), ...(groupId ? { groupId } : {}) }, _sum: { amountUzs: true } });
-  return r._sum.amountUzs ?? 0;
 }
 
 /**

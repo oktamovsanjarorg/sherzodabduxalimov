@@ -1,7 +1,10 @@
 import { Injectable } from "@nestjs/common";
-import { ATTENDANCE_LABELS, daysBetween, periodLabel } from "@onatili/shared";
+import type { Prisma } from "@onatili/db";
+import { ATTENDANCE_LABELS, daysBetween, monthIncome, monthLabel, periodLabel, placeLabel, type AppMoney, type GroupMoney } from "@onatili/shared";
+import { appMoney, appMoneySelect, groupMoney, groupMoneySelect } from "../billing/month-income";
 import { effective } from "../billing/offline-period";
 import { PrismaService } from "../prisma/prisma.service";
+import { paidSubscription, stateOf, stateSelect } from "../students/student-state";
 import { buildXlsx, type Sheet } from "./xlsx";
 
 const fullName = (u: { firstName: string; lastName: string | null } | null | undefined) => (u ? [u.firstName, u.lastName].filter(Boolean).join(" ") : "");
@@ -15,6 +18,38 @@ const PARENT_STATUS: Record<string, string> = { PENDING: "kutilmoqda", APPROVED:
 const PAY_STATUS: Record<string, string> = { PENDING: "kutilmoqda", APPROVED: "tasdiqlangan", REJECTED: "rad etilgan" };
 const ACCESS: Record<string, string> = { AUTO: "avtomatik", FREE: "bepul ochiq", CLOSED: "yopiq" };
 
+/** «Guruh» ustuni: guruh nomi, bo'lmasa holati (Online, Guruhsiz, Koʻrib chiqilmagan) */
+const placeSelect = {
+  ...stateSelect,
+  group: { select: { name: true } },
+  user: { select: { telegramId: true, subscriptions: { where: paidSubscription, take: 1, select: { id: true } } } },
+} satisfies Prisma.StudentProfileSelect;
+const place = (s: Prisma.StudentProfileGetPayload<{ select: typeof placeSelect }>) =>
+  placeLabel({ group: s.group, state: stateOf(s, s.user.telegramId, s.user.subscriptions.length > 0) });
+
+/** Oylar tushumi: panel (To'lovlar, Statistika) bilan bir xil hisob */
+function incomeSheet(groups: GroupMoney[], app: AppMoney[]): Sheet {
+  const months = [...new Set([...groups.flatMap((g) => [g.month, g.receivedOn.slice(0, 7)]), ...app.map((a) => a.month)])].sort().reverse();
+  const cells = months.map((m) => {
+    const i = monthIncome(m, groups, app);
+    const other = i.otherMonths.reduce((t, x) => t + x.amountUzs, 0);
+    return [monthLabel(m), i.groupsUzs, i.left.amountUzs, i.onlineUzs, i.essaysUzs, i.totalUzs, other];
+  });
+  return {
+    name: "Oylar tushumi",
+    columns: [
+      { header: "Oy", width: 16 },
+      { header: "Guruhlar, shu oy uchun (soʻm)", width: 18 },
+      { header: "Shundan hozir guruhda yoʻq oʻquvchilardan (soʻm)", width: 22 },
+      { header: "Online obuna (soʻm)", width: 13 },
+      { header: "Esse (soʻm)", width: 13 },
+      { header: "Jami (soʻm)", width: 14 },
+      { header: "Shu oyda boshqa oylar uchun olingan, jamiga kirmaydi (soʻm)", width: 26 },
+    ],
+    rows: cells,
+  };
+}
+
 /** Admin paneldan yuklab olinadigan hamma asosiy ma'lumot: bitta Excel fayl, har bo'lim alohida varaqda */
 @Injectable()
 export class ExportService {
@@ -26,11 +61,20 @@ export class ExportService {
         where: { user: { role: "STUDENT" } },
         orderBy: [{ group: { name: "asc" } }, { user: { firstName: "asc" } }],
         select: {
+          ...placeSelect,
           createdAt: true,
-          acceptedAt: true,
           accessMode: true,
-          group: { select: { name: true } },
-          user: { select: { firstName: true, lastName: true, phone: true, username: true, telegramId: true, isBlocked: true, blockedReason: true } },
+          user: {
+            select: {
+              ...placeSelect.user.select,
+              firstName: true,
+              lastName: true,
+              phone: true,
+              username: true,
+              isBlocked: true,
+              blockedReason: true,
+            },
+          },
           parents: { select: { status: true, phone: true, relation: true, parent: { select: { firstName: true, lastName: true } } } },
           contacts: { orderBy: { order: "asc" }, select: { relation: true, name: true, phone: true } },
           _count: { select: { attendance: true } },
@@ -56,24 +100,18 @@ export class ExportService {
       this.prisma.offlinePayment.findMany({
         orderBy: [{ month: "desc" }, { createdAt: "desc" }],
         select: {
-          month: true,
-          periodStart: true,
-          periodEnd: true,
-          paidOn: true,
-          amountUzs: true,
+          ...groupMoneySelect,
           note: true,
-          createdAt: true,
           group: { select: { name: true } },
           markedBy: { select: { firstName: true, lastName: true } },
-          student: { select: { user: { select: { firstName: true, lastName: true } } } },
+          student: { select: { group: { select: { isActive: true } }, user: { select: { firstName: true, lastName: true, isBlocked: true } } } },
         },
       }),
       this.prisma.payment.findMany({
         orderBy: { createdAt: "desc" },
         select: {
-          createdAt: true,
+          ...appMoneySelect,
           method: true,
-          amountUzs: true,
           status: true,
           payerNote: true,
           reviewNote: true,
@@ -94,7 +132,7 @@ export class ExportService {
           reviewedAt: true,
           parent: { select: { firstName: true, lastName: true, username: true } },
           reviewedBy: { select: { firstName: true, lastName: true } },
-          student: { select: { group: { select: { name: true } }, user: { select: { firstName: true, lastName: true } } } },
+          student: { select: { ...placeSelect, user: { select: { ...placeSelect.user.select, firstName: true, lastName: true } } } },
         },
       }),
     ]);
@@ -118,7 +156,7 @@ export class ExportService {
         ],
         rows: students.map((s) => [
           fullName(s.user),
-          s.group?.name ?? "online",
+          place(s),
           s.user.phone,
           s.user.username ? `@${s.user.username}` : "",
           yesNo(s.user.telegramId !== null),
@@ -159,6 +197,7 @@ export class ExportService {
       {
         name: "Naqd toʻlovlar",
         columns: [
+          { header: "Qaysi oy uchun", width: 16 },
           { header: "Davr", width: 16 },
           { header: "Toʻlov sanasi", width: 13 },
           { header: "Kechikish (kun)", width: 11 },
@@ -172,6 +211,7 @@ export class ExportService {
         rows: offline.map((o) => {
           const e = effective(o);
           return [
+            monthLabel(o.month),
             periodLabel(e.start, e.end),
             e.paidOn,
             Math.max(0, daysBetween(e.start, e.paidOn)),
@@ -184,6 +224,7 @@ export class ExportService {
           ];
         }),
       },
+      incomeSheet(offline.map(groupMoney), payments.filter((p) => p.status === "APPROVED").map(appMoney)),
       {
         name: "Ilovadagi toʻlovlar",
         columns: [
@@ -231,7 +272,7 @@ export class ExportService {
           l.phone,
           l.parent.username ? `@${l.parent.username}` : "",
           fullName(l.student.user),
-          l.student.group?.name ?? "online",
+          place(l.student),
           PARENT_STATUS[l.status],
           l.rejectReason,
           fullName(l.reviewedBy),

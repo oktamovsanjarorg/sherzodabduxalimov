@@ -3,10 +3,12 @@ import type { Prisma } from "@onatili/db";
 import { NAME_MATCH_THRESHOLD, nameMatchScore, type AdminParentLink, type ChildView } from "@onatili/shared";
 import { ENV, type Env } from "../config/env";
 import { esc } from "../notify/telegram";
+import { childPlaceOf, childPlaceSelect } from "./child-place";
 import { parentCardFor } from "./parent-card";
 import { StaffNoticeService } from "../notify/staff-notice.service";
 import { NotifyService, type Keyboard } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { GroupInviteService } from "../students/group-invite.service";
 import { StudentsService } from "../students/students.service";
 import { TrashService } from "../trash/trash.service";
 import { StaffService, type TelegramProfile } from "../staff/staff.service";
@@ -47,6 +49,7 @@ export class ParentsService {
     private readonly students: StudentsService,
     private readonly trash: TrashService,
     private readonly notices: StaffNoticeService,
+    private readonly groupInvites: GroupInviteService,
   ) {}
 
   // ---------------- Bot (ichki) ----------------
@@ -57,12 +60,14 @@ export class ParentsService {
     if (!contact.user_id || BigInt(contact.user_id) !== BigInt(from.id)) return { status: "not_own_contact" as const };
     const user = await this.staff.upsertTelegramUser(from);
     const phone = normPhone(contact.phone_number);
+    const invited = await this.groupInvites.invitedTo(user.id);
     // Ustoz shu raqam bilan qo'lda kiritgan o'quvchi bo'lsa: guruh, davomat, to'lovlar shu hisobga o'tadi.
     // Ota-ona (ulanish so'rovi bor) bo'lsa birlashtirilmaydi: ustoz farzandni ota-onasi raqami bilan kiritgan bo'lishi mumkin
     const isParent = (await this.prisma.parentLink.count({ where: { parentId: user.id } })) > 0;
     const merged = isParent ? false : await this.students.claimByPhone(user.id, phone).catch(() => false);
     await this.prisma.user.update({ where: { id: user.id }, data: { phone } });
-    return { status: merged ? ("merged" as const) : ("saved" as const) };
+    const join = invited && (await this.groupInvites.settle(user.id, invited));
+    return { status: merged ? ("merged" as const) : ("saved" as const), ...(join ? { join } : {}) };
   }
 
   /**
@@ -196,9 +201,9 @@ export class ParentsService {
     const links = await this.prisma.parentLink.findMany({
       where: { parentId: userId, status: { in: ["PENDING", "APPROVED"] } },
       orderBy: { createdAt: "asc" },
-      select: { status: true, student: { select: { id: true, user: { select: { firstName: true, lastName: true } }, group: { select: { name: true } } } } },
+      select: { status: true, student: { select: { id: true, ...childPlaceSelect } } },
     });
-    return links.map((l) => ({ id: l.student.id, name: fullName(l.student.user), status: l.status, groupName: l.student.group?.name ?? null }));
+    return links.map((l) => ({ id: l.student.id, name: fullName(l.student.user), status: l.status, ...childPlaceOf(l.student) }));
   }
 
   // ---------------- Admin ----------------

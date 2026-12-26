@@ -19,7 +19,7 @@ export function StaffPage() {
 
   return (
     <>
-      <PageHeader title="Xodimlar" subtitle="Yordamchini Telegram username orqali qoʻshing va qaysi boʻlimlarga kira olishini belgilang." />
+      <PageHeader title="Xodimlar" subtitle="Kim qaysi boʻlimga kira oladi" />
       <AddForm onDone={refresh} />
       {staff.isPending && <Spinner className="text-ink-4" />}
       {staff.isError && <p className="text-sm text-red-600">{errMsg(staff.error)}</p>}

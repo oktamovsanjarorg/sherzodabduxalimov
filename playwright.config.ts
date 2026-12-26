@@ -41,7 +41,7 @@ export default defineConfig({
     {
       // T-04: iPhone (Safari) dvigateli. Telegram iOS'da shu ishlaydi: Chromium bunga kafolat bermaydi
       name: "webkit",
-      testMatch: /\/(smoke|query-cache|greeting|pay|profile|chat|parents|parent-pay|practice|attempt)\.spec\.ts/,
+      testMatch: /\/(smoke|query-cache|greeting|pay|profile|chat|parents|parent-pay|practice|attempt|panel-messages|panel-announce)\.spec\.ts/,
       use: { ...devices["iPhone 14"], launchOptions: {} },
     },
   ],

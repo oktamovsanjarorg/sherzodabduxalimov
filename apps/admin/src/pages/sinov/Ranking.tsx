@@ -43,7 +43,7 @@ export function Ranking() {
                   i < 3 ? <Trophy size={18} className="text-ds-gold" aria-label={`${i + 1}-oʻrin`} /> : <span className="font-[650] text-ds-ink2">{i + 1}</span>
                 }
                 title={r.name}
-                sub={`${r.groupName ?? "online"}, ${r.tests} ta test, eng yaxshisi ${formatScore(r.best)}%, oxirgisi ${formatScore(r.last)}%`}
+                sub={`${r.groupName ? `${r.groupName}, ` : ""}${r.tests} ta test, eng yaxshisi ${formatScore(r.best)}%, oxirgisi ${formatScore(r.last)}%`}
                 value={<Badge tone={tone(r.avgPercent)}>{formatScore(r.avgPercent)}%</Badge>}
               />
             ))}

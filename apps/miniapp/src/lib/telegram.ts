@@ -60,15 +60,11 @@ export const isInTelegram = Boolean(tg?.initData);
 
 /**
  * Ilova foni brendniki, o'quvchining Telegram mavzusidan olinmaydi (aks holda ko'k Telegram'da ilova ham ko'k chiqadi).
- * Telegram'dan faqat kunduzgi/tungi rejim olinadi. Qolgan ranglar index.css'da; page va bar o'sha yerdagi
- * --c-surface va --c-section bilan bir xil bo'lishi shart (Telegram paneli ilova foniga ulanib ketadi).
+ * Telegram'dan faqat kunduzgi/tungi rejim olinadi. Qolgan ranglar index.css'da; bu qiymat o'sha yerdagi --c-surface bilan
+ * bir xil bo'lishi shart: Telegram'ning tepa va pastki paneli ilova foniga ulanib ketadi (pastki menyu shu fonda suzadi).
+ * Xodim admin panelga o'tyapti (staff): Telegram paneli ham boshidanoq admin rangida
  */
-const CHROME = {
-  light: { page: "#e1eae3", bar: "#fdfefd" },
-  dark: { page: "#111418", bar: "#1c2026" },
-  // Xodim admin panelga o'tyapti: Telegram paneli ham boshidanoq admin rangida
-  staff: { page: "#dbe7de", bar: "#ffffff" },
-} as const;
+const CHROME = { light: "#e1eae3", dark: "#111418", staff: "#e1eae3" } as const;
 
 /** index.html qo'ygan belgi: xodim, admin panelga o'tadi */
 let openingAdmin = document.documentElement.dataset.boot === "staff";
@@ -78,13 +74,13 @@ function applyTheme() {
   document.documentElement.dataset.scheme = scheme;
   document.documentElement.dataset.boot = openingAdmin ? "staff" : scheme;
   if (!tg) return;
-  const { page, bar } = CHROME[openingAdmin ? "staff" : scheme];
+  const page = CHROME[openingAdmin ? "staff" : scheme];
   // Tepa panelga aniq rang berish 6.9 dan; eskisida Telegram mavzusidagi rang qoladi
   if (supports("6.1")) {
     tg.setHeaderColor(supports("6.9") ? page : "secondary_bg_color");
     tg.setBackgroundColor(page);
   }
-  if (supports("7.10")) tg.setBottomBarColor?.(bar);
+  if (supports("7.10")) tg.setBottomBarColor?.(page);
 }
 
 /** Admin panelga o'tish boshlandi yoki bekor bo'ldi (xodim emas, o'quvchi ko'rinishi): yuklanish ekrani va Telegram paneli rangi */

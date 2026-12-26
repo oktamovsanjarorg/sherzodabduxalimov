@@ -10,7 +10,12 @@ export interface ChildView {
   name: string;
   status: "PENDING" | "APPROVED" | "REJECTED";
   groupName: string | null;
+  /** Guruhi yo'q, obunaga to'lagan (student-state.ts). Guruhsiz o'quvchi online emas */
+  online: boolean;
 }
+
+/** Farzand ismi ostidagi yozuv */
+export const childPlace = (c: Pick<ChildView, "groupName" | "online">) => (c.groupName ? `${c.groupName} guruhi` : c.online ? "Online oʻquvchi" : "Guruhsiz");
 
 export interface ChildAttendanceRecord {
   date: string;
@@ -57,6 +62,7 @@ export interface ChildDetail {
   id: string;
   name: string;
   groupName: string | null;
+  online: boolean;
   schedule: string | null;
   /** Tepadagi bitta gap: bugungi (yoki oxirgi) dars */
   lesson: ChildLessonLine;

@@ -63,7 +63,7 @@ export function StaffRedirect() {
   // Admin panelning yuklanish ekrani bilan bir xil (yorug' fon, logo): o'tish paytida ekran "sakramaydi"
   if (!stuck && !link.isError) return <LogoLoader screen />;
   return (
-    <div className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-[#dbe7de] p-6 text-center text-[#14302a]">
+    <div className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-[#e1eae3] p-6 text-center text-[#14302a]">
       <p className="text-lg font-extrabold">Admin panelni ochib boʻlmadi</p>
       <p className="text-sm opacity-70">{link.error?.message ?? "Internet sekin yoki uzilgan"}. Botga /admin deb yozib ham kirishingiz mumkin.</p>
       <button

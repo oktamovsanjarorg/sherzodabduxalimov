@@ -47,7 +47,7 @@ export function QuestionsPage() {
     <>
       <PageHeader
         title="Savollar banki"
-        subtitle="Savol bir marta kiritiladi va istalgan testga qoʻshiladi. Savolga mavzu bersangiz, Statistikada oʻquvchilar qaysi mavzuda zaifligi koʻrinadi."
+        subtitle="Savol bir marta kiritiladi, istalgan testga qoʻshiladi"
         actions={
           <button className="btn-primary" onClick={() => setEditing("new")}>
             <Plus size={16} /> Savol qoʻshish

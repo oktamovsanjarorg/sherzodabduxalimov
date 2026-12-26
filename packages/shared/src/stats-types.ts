@@ -1,12 +1,20 @@
 // Ustoz statistikasi va dars jadvali
+import type { MonthIncome } from "./month-income";
 
 /** Oy bo'yicha statistika: GET /admin/stats?month=2026-11 */
 export interface TeacherStats {
   month: string; // "2026-11"
   students: {
+    /** Hammasi, ko'rib chiqilmagani ham */
     total: number;
-    online: number;
+    /** Guruhda */
     offline: number;
+    /** Guruhi yo'q, obunaga to'lagan (obunasi tugagani ham) */
+    online: number;
+    /** Ko'rib chiqilgan, guruhi ham obunasi ham yo'q */
+    noGroup: number;
+    /** Hali ko'rib chiqilmagan */
+    unreviewed: number;
     /** Shu oyda qo'shilganlar */
     newThisMonth: number;
     /** Shu oyda dars ko'rgan, test ishlagan yoki esse yuborganlar */
@@ -50,7 +58,7 @@ export interface TeacherStats {
   /** Oxirgi 8 hafta faolligi (eskidan yangiga) */
   weeks: { start: string; lessons: number; tests: number; essays: number }[];
   /** Faqat egaga (yordamchiga null): oxirgi 6 oy daromadi, so'm */
-  income: { months: { month: string; online: number; offline: number; essays: number }[]; offlineDebtors: number; feeMissing: number } | null;
+  income: { months: MonthIncome[]; offlineDebtors: number; feeMissing: number } | null;
 }
 
 const DAY_PREFIX: [string, number][] = [
@@ -201,8 +209,6 @@ export interface PaymentInsights {
     expectedUzs: number;
     /** Davri shu oyda boshlangan to'lovlar (expectedUzs bilan solishtiriladi) */
     collectedUzs: number;
-    /** Shu oyda qo'lga tushgan pul: to'lov sanasi bo'yicha */
-    receivedUzs: number;
     /** Faqat qarzdorlarning qarzi */
     debtUzs: number;
     /** Guruhlarning oylik summasi kiritilmagan bo'lsa, kutilgan summani hisoblab bo'lmaydi */
@@ -223,11 +229,13 @@ export interface PaymentInsights {
     pendingReceipts: number;
     pendingUzs: number;
   };
-  /** collectedUzs = offline + online obuna + esse. percent: faqat rejadagi qism (offline + obuna) bo'yicha */
+  /** Shu oy tushumi va shu oyda boshqa oylar uchun olingan pul */
+  income: MonthIncome;
+  /** collectedUzs = income.totalUzs (offline + online obuna + esse). percent: faqat rejadagi qism (offline + obuna) bo'yicha */
   total: { expectedUzs: number; collectedUzs: number; plannedCollectedUzs: number; percent: number | null; complete: boolean };
   /** Oy oxirigacha prognoz: hozirgi tushum + kutilayotgan cheklar + qolgan qarzning odatdagi undirilish ulushi */
   forecast: { endOfMonthUzs: number; basis: string; nextMonthExpectedUzs: number };
-  /** Oxirgi 3 oy: kutilgan va tushgan (offline guruhlar bo'yicha) */
-  history: { month: string; expectedUzs: number; collectedUzs: number }[];
+  /** Oxirgi 3 oy: kutilgan va shu oy uchun to'langan (offline guruhlar bo'yicha) */
+  history: { month: string; expectedUzs: number; collectedUzs: number; left: MonthIncome["left"] }[];
   debtors: DebtorRow[];
 }

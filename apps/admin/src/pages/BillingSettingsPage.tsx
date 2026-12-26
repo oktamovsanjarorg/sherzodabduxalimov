@@ -9,7 +9,7 @@ import { useToast } from "../lib/toast";
 export function BillingSettingsPage() {
   return (
     <>
-      <PageHeader title="Tariflar va karta" subtitle="Oʻquvchilar Mini Appʼdagi “Obuna” boʻlimida shu tariflar va karta raqamini koʻradi." />
+      <PageHeader title="Tariflar va karta" subtitle="Oʻquvchi ilovada shu narx va kartani koʻradi" />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 [&>*]:min-w-0">
         <div className="space-y-5">
           <CardForm />

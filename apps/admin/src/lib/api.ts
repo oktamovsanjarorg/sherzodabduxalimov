@@ -7,6 +7,8 @@ import type {
   StaffAddInput,
   StaffList,
   StudentAdvice,
+  StudentSummaryReply,
+  StudentSummaryView,
   PaymentInsights,
   NewcomersResult,
   InboxView,
@@ -28,6 +30,7 @@ import type {
   StudentUpdateInput,
   StudentInfoInput,
   StudentDetail,
+  StudentViewCounts,
   AdminHwEssay,
   AdminEssayStats,
   BackupList,
@@ -41,6 +44,7 @@ import type {
   AdminEssayLogRow,
   EssayStatsPeriod,
   TeacherEssayReviewInput,
+  MonthIncome,
   OfflineLedger,
   FinishedStudent,
   BillingCard,
@@ -51,6 +55,7 @@ import type {
   AdminPassage,
   PassageInput,
   AdminGroup,
+  GroupInvite,
   AdminParentLink,
   AdminUserRow,
   AdminStudent,
@@ -140,11 +145,14 @@ export const api = {
   viewAsSearch: (q: string) => request<ViewAsHit[]>(`/admin/view-as/search?${new URLSearchParams({ q })}`),
   viewAsOpen: (userId: string) => request<ViewAsResponse>("/admin/view-as", json("POST", { userId })),
   appUrl: () => request<{ url: string | null }>("/me/app-url"),
-  users: (q: string) => request<AdminUserRow[]>(`/admin/users?${new URLSearchParams(q ? { q } : {})}`),
+  users: (q: string, role?: AdminUserRow["role"]) =>
+    request<AdminUserRow[]>(`/admin/users?${new URLSearchParams({ ...(q ? { q } : {}), ...(role ? { role } : {}) })}`),
+  /** «Kimlar koʻrinsin?» roʻyxatidagi sonlar */
+  studentViews: () => request<StudentViewCounts>("/admin/students/views"),
   roster: (groupId: string, q: string) =>
     request<RosterRow[]>(`/admin/roster?${new URLSearchParams({ ...(groupId ? { groupId } : {}), ...(q ? { q } : {}) })}`),
   student: (id: string) => request<StudentDetail>(`/admin/students/${id}`),
-  createStudent: (d: StudentNewInput) => request<{ studentId: string }>("/admin/students", json("POST", d)),
+  createStudent: (d: StudentNewInput) => request<{ studentId: string; inviteUrl: string | null }>("/admin/students", json("POST", d)),
   bulkStudents: (groupId: string | null, text: string) =>
     request<{ added: number; skipped: { line: string; reason: string }[] }>("/admin/students/bulk", json("POST", { groupId, text })),
   updateStudent: (id: string, d: StudentUpdateInput) => request<StudentDetail>(`/admin/students/${id}`, json("PATCH", d)),
@@ -156,6 +164,10 @@ export const api = {
   blockStudent: (id: string, blocked: boolean, reason: string | null) =>
     request<StudentDetail>(`/admin/students/${id}/block`, json("POST", { blocked, reason })),
   deleteParentLink: (id: string) => request(`/admin/parent-links/${id}`, json("DELETE")),
+  /** Guruhga taklif havolasi: POST yangisini yaratadi (eskisi ishlamay qoladi), DELETE oʻchiradi */
+  groupInvite: (id: string) => request<GroupInvite>(`/admin/groups/${id}/invite`),
+  resetGroupInvite: (id: string) => request<GroupInvite>(`/admin/groups/${id}/invite`, json("POST")),
+  disableGroupInvite: (id: string) => request<GroupInvite>(`/admin/groups/${id}/invite`, json("DELETE")),
   resetStudentInvite: (id: string) => request<{ inviteUrl: string }>(`/admin/students/${id}/invite`, json("POST")),
   payments: (status: PaymentStatusName) => request<AdminPayment[]>(`/admin/payments?status=${status}`),
   approvePayment: (id: string) => request<{ ok: true; endsAt: string | null }>(`/admin/payments/${id}/approve`, json("POST")),
@@ -208,6 +220,9 @@ export const api = {
   },
   subscriptions: () => request<AdminSubscriptions>("/admin/subscriptions"),
   offlineLedger: (groupId: string, month: string) => request<OfflineLedger>(`/admin/offline-payments?groupId=${groupId}&month=${month}`),
+  /** Shu oy tushumi; groupId berilsa faqat shu guruhniki */
+  monthIncome: (month: string, groupId?: string) =>
+    request<MonthIncome>(`/admin/offline-payments/income?month=${month}${groupId ? `&groupId=${groupId}` : ""}`),
   markOffline: (d: {
     studentId: string;
     month?: string;
@@ -216,6 +231,7 @@ export const api = {
     paidOn?: string;
     amountUzs?: number;
     note?: string | null;
+    confirmed?: boolean;
   }) => request<{ ok: true; lateDays: number }>("/admin/offline-payments", json("PUT", d)),
   offlineNextPeriod: (studentId: string) =>
     request<{
@@ -358,6 +374,8 @@ export const api = {
   paymentInsights: (month: string) => request<PaymentInsights>(`/admin/stats/payments?month=${month}`),
   advisor: () => request<PlatformAdvice>("/admin/advisor"),
   studentAdvisor: (id: string) => request<StudentAdvice>(`/admin/students/${id}/advisor`),
+  studentSummary: (id: string) => request<StudentSummaryView>(`/admin/students/${id}/summary`),
+  askStudentSummary: (id: string) => request<StudentSummaryReply>(`/admin/students/${id}/summary`, json("POST")),
   paymentAi: (month: string) => request<{ text: string; generatedAt: string }>(`/admin/stats/payments/ai?month=${month}`, json("POST")),
   addFollowUp: (d: { studentId: string; month: string; kind: "CALL" | "MESSAGE" | "PROMISE" | "REASON"; note?: string | null; promisedAt?: string | null }) =>
     request<{ id: string }>("/admin/payment-followups", json("POST", d)),

@@ -35,16 +35,16 @@ export type Permission = (typeof PERMISSIONS)[number];
 export const PERMISSION_INFO: Record<Permission, { label: string; hint: string; group: "work" | "money" }> = {
   CONTENT: { label: "Kontent", hint: "Darslar, testlar, savollar banki, videolar", group: "work" },
   ESSAYS: { label: "Esselar", hint: "Esselarni baholash, ovozli izoh, oltin toʻplam", group: "work" },
-  EXTERNAL: { label: "Offline testlar", hint: "Qogʻoz test natijalarini yuklash va xabar yuborish", group: "work" },
+  EXTERNAL: { label: "Testlar", hint: "Qogʻoz test natijalarini yuklash va xabar yuborish", group: "work" },
   STUDENTS: { label: "Oʻquvchilar", hint: "Kiritish, tahrirlash, yangi kelganlarni qabul qilish", group: "work" },
   PARENTS: { label: "Ota-onalar", hint: "Ota-ona soʻrovlarini tasdiqlash yoki rad etish", group: "work" },
   GROUPS: { label: "Guruhlar va davomat", hint: "Guruh tuzish, oʻquvchi qoʻshish, davomat belgilash", group: "work" },
   STATS: { label: "Statistika", hint: "Statistika va «Yordamchi» tavsiyalari", group: "work" },
   STUDENT_ACCESS: { label: "Oʻquvchi kirishi", hint: "Bloklash, bepul ochish/yopish, hisoblarni birlashtirish, botdagi oʻquvchini oʻchirish", group: "money" },
-  PAYMENTS: { label: "Toʻlovlar", hint: "Cheklar, obunalar, offline toʻlovlar, qarzdorlar, daromad", group: "money" },
+  PAYMENTS: { label: "Toʻlovlar", hint: "Cheklar, obunalar, guruh toʻlovlari, qarzdorlar, daromad", group: "money" },
   BILLING: { label: "Tariflar va narxlar", hint: "Tariflar, karta raqami, esse tekshiruvi narxi", group: "money" },
   ANNOUNCE: { label: "Eʼlonlar", hint: "Oʻquvchi va ota-onalarga xabar yuborish", group: "money" },
-  TRASH: { label: "Korzinka", hint: "Oʻchirilganlarni tiklash yoki butunlay oʻchirish", group: "money" },
+  TRASH: { label: "Oʻchirilganlar", hint: "Oʻchirilganlarni tiklash yoki butunlay oʻchirish", group: "money" },
 };
 
 /** Yangi yordamchiga odatiy ruxsatlar: pulsiz kundalik ish (avvalgi «yordamchi» huquqlari) */

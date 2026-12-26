@@ -1,4 +1,5 @@
 import type { AdminToday } from "@onatili/shared";
+import type { NavItem } from "@onatili/ui";
 import {
   BookOpen,
   CalendarCheck,
@@ -17,11 +18,15 @@ import { R } from "../../lib/routes";
 import { can } from "../../lib/session";
 import { useAdminToday } from "../../lib/today-api";
 
+type NavIcon = NavItem<string>["icon"];
+
 export interface PanelLink {
   key: string;
   to: string;
   label: string;
   Icon: LucideIcon;
+  /** Telefondagi pastki menyu belgisi (faqat shu yerda chiqadiganlarda) */
+  glyph?: NavIcon;
   /** Shu boʻlimga tegishli manzillar */
   match: RegExp;
   badge?: number;
@@ -54,11 +59,11 @@ const SETTINGS = /^\/(yana|korish-rejimi|xodimlar|narxlar|ochirilganlar|zaxira|h
  */
 export function usePanelNav(): { tabs: PanelLink[]; side: SideSection[] } {
   const b = navBadges(useAdminToday().data?.todo);
-  const today: PanelLink = { key: "today", to: R.today, label: "Bugun", Icon: House, match: /^\/$/ };
-  const attendance: PanelLink = { key: "attendance", to: R.attendance, label: "Davomat", Icon: CalendarCheck, match: /^\/davomat/ };
-  const grading: PanelLink = { key: "grading", to: R.grading, label: "Baholash", Icon: PenLine, match: /^\/baholash/, badge: b.grading };
-  const payments: PanelLink = { key: "payments", to: R.payments, label: "Toʻlovlar", Icon: Wallet, match: /^\/tolovlar/, badge: b.payments };
-  const students: PanelLink = { key: "students", to: R.students, label: "Oʻquvchilar", Icon: Users, match: /^\/oquvchilar/, badge: b.students };
+  const today: PanelLink = { key: "today", to: R.today, label: "Bugun", Icon: House, glyph: "home", match: /^\/$/ };
+  const attendance: PanelLink = { key: "attendance", to: R.attendance, label: "Davomat", Icon: CalendarCheck, glyph: "attendance", match: /^\/davomat/ };
+  const grading: PanelLink = { key: "grading", to: R.grading, label: "Baholash", Icon: PenLine, glyph: "pen", match: /^\/baholash/, badge: b.grading };
+  const payments: PanelLink = { key: "payments", to: R.payments, label: "Toʻlovlar", Icon: Wallet, glyph: "wallet", match: /^\/tolovlar/, badge: b.payments };
+  const students: PanelLink = { key: "students", to: R.students, label: "Oʻquvchilar", Icon: Users, glyph: "users", match: /^\/oquvchilar/, badge: b.students };
   const messages: PanelLink = { key: "messages", to: R.messages, label: "Xabarlar", Icon: MessageCircle, match: /^\/xabarlar/, badge: b.messages };
 
   const daily = [...only(can("GROUPS"), attendance), ...only(can("ESSAYS"), grading), ...only(can("PAYMENTS"), payments), ...only(can("STUDENTS"), students)];

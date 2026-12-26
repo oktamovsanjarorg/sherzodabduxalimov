@@ -60,7 +60,7 @@ export async function linkChild(
 /** Testda berilgan farzandlar: ro'yxat va har birining to'liq javobi. Kirish haqiqiy (ota-ona hisobi bazada) */
 export async function openAsParent(page: Page, children: ChildDetail[], opts: { path?: string; status?: ChildView["status"] } = {}) {
   const parent = await newParent();
-  const list: ChildView[] = children.map((c) => ({ id: c.id, name: c.name, status: opts.status ?? "APPROVED", groupName: c.groupName }));
+  const list: ChildView[] = children.map((c) => ({ id: c.id, name: c.name, status: opts.status ?? "APPROVED", groupName: c.groupName, online: c.online }));
   await page.clock.setFixedTime(NOW);
   await page.route("**/api/me/children", (route) => route.fulfill({ json: list }));
   await page.route("**/api/me/children/*", (route) => {
@@ -144,6 +144,7 @@ export const DILNOZA: ChildDetail = {
   id: "child-dilnoza",
   name: "Dilnoza Allayarova",
   groupName: "Du-Chor-Ju 14:00",
+  online: false,
   schedule: "Du-Chor-Ju 14:00",
   lesson: { when: "today", date: TODAY, tone: "good", text: "Darsga keldi, baho 5", note: null, monthText: "Dekabrda 8 ta darsdan 7 tasiga kelgan" },
   attendance: { month: { came: 7, total: 8, late: 0, absent: 1, avgGrade: 4.6 }, records: records([5, 5, 0, 4, 5, 4, 5, 4]) },

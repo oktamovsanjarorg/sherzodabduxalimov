@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { STUDENT_TAGS } from "./student-tags";
 
 /** E'lon kimlarga boradi. TEACHER: ega va o'qituvchilar ham olishi mumkin (masalan, xodimlar uchun e'lon) */
 export const ANNOUNCE_ROLES = ["STUDENT", "PARENT", "ASSISTANT"] as const;
@@ -10,6 +11,11 @@ export const ANNOUNCE_ROLE_LABELS: Record<AnnounceRole | "TEACHER", string> = {
   TEACHER: "Ustozlar",
 };
 
+/** Qaysi o'quvchilar (va ularning ota-onalari): guruhda, obunaga to'lagan, guruhi ham obunasi ham yo'q. OFFLINE nomi bazadagi eski e'lonlar uchun saqlangan */
+export const ANNOUNCE_MODES = ["OFFLINE", "ONLINE", "NO_GROUP"] as const;
+export type AnnounceMode = (typeof ANNOUNCE_MODES)[number];
+export const ANNOUNCE_MODE_LABELS: Record<AnnounceMode, string> = { OFFLINE: "Guruhda", ONLINE: "Online", NO_GROUP: "Guruhsiz" };
+
 /** Telegram chegaralari: oddiy xabar 4096, rasm osti matni 1024 belgi */
 export const ANNOUNCE_TEXT_MAX = 4000;
 export const ANNOUNCE_CAPTION_MAX = 1000;
@@ -19,11 +25,10 @@ export const announceAudience = z
     roles: z.array(z.enum(ANNOUNCE_ROLES)).max(3).default([]),
     /** Bo'sh: hamma guruhlar (va guruhsizlar ham) */
     groupIds: z.array(z.string().min(1)).max(100).default([]),
-    /** Bo'sh: online ham, offline ham */
-    modes: z
-      .array(z.enum(["ONLINE", "OFFLINE"]))
-      .max(2)
-      .default([]),
+    /** Bo'sh: hammasi. Holat yuborish paytida guruh va obunadan hisoblanadi */
+    modes: z.array(z.enum(ANNOUNCE_MODES)).max(3).default([]),
+    /** Bo'sh: hammasi. Tanlansa faqat shu belgilardan biri bor o'quvchilar (va ularning ota-onalari) */
+    tags: z.array(z.enum(STUDENT_TAGS)).max(STUDENT_TAGS.length).default([]),
     /** Faqat ustoz qabul qilgan o'quvchilar (botdan o'zi kirgan yangilar kirmaydi) */
     onlyAccepted: z.boolean().default(true),
     /** Qo'lda tanlangan odamlar (filtrdan tashqari qo'shiladi) */
@@ -77,6 +82,8 @@ export interface AnnounceRow {
   title: string | null;
   text: string;
   hasPhoto: boolean;
+  photoFileId: string | null;
+  silent: boolean;
   buttonText: string | null;
   status: AnnounceStatus;
   audience: AnnounceAudience;
@@ -90,9 +97,7 @@ export interface AnnounceRow {
 }
 
 export interface AnnounceDetail extends AnnounceRow {
-  photoFileId: string | null;
   buttonUrl: string | null;
-  silent: boolean;
   /** Telegram'dan qaytarib olsa bo'ladimi (48 soat ichida) */
   canRecall: boolean;
   recipients: {
@@ -115,7 +120,11 @@ export interface AnnouncePreview {
   noTelegram: number;
   byRole: Partial<Record<AnnounceRole | "TEACHER", number>>;
   sample: string[];
+  /** Kimlarga boradi va kim botga kirmagan: ismlar (ko'pi bilan ANNOUNCE_NAMES_MAX, qolgani soni bilan) */
+  names: string[];
+  missing: string[];
 }
+export const ANNOUNCE_NAMES_MAX = 300;
 
 /** Telegram'dan qaytarib olish oynasi (Bot API: 48 soat) */
 export const ANNOUNCE_RECALL_MS = 47 * 3600_000;

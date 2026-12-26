@@ -18,6 +18,7 @@ const E2E_EXTERNAL_CODE = "E2EMOBILE_2026-12-01";
 const ROUTES = [
   "/",
   "/students",
+  "/oquvchilar/korib-chiqish",
   "/attendance",
   "/payments",
   "/payments?tab=SUBS",

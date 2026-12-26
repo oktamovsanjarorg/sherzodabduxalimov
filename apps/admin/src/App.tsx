@@ -33,12 +33,10 @@ const FinancePage = page(() => import("./pages/FinancePage"), "FinancePage");
 const ExternalTestPage = page(() => import("./pages/ExternalTestPage"), "ExternalTestPage");
 const ExternalTestsPage = page(() => import("./pages/ExternalTestsPage"), "ExternalTestsPage");
 const StudentDetailPage = page(() => import("./pages/StudentDetailPage"), "StudentDetailPage");
+const ReviewPage = page(() => import("./pages/ReviewPage"), "ReviewPage");
 const StudentsPage = page(() => import("./pages/StudentsPage"), "StudentsPage");
 const TestEditorPage = page(() => import("./pages/TestEditorPage"), "TestEditorPage");
 const TestsPage = page(() => import("./pages/TestsPage"), "TestsPage");
-const AnnouncementsPage = page(() => import("./pages/AnnouncementsPage"), "AnnouncementsPage");
-const AnnounceComposerPage = page(() => import("./pages/AnnounceComposerPage"), "AnnounceComposerPage");
-const AnnounceDetailPage = page(() => import("./pages/AnnounceDetailPage"), "AnnounceDetailPage");
 
 function RequireAuth({ children }: { children: JSX.Element }) {
   return loadSession() ? children : <Navigate to="/login" replace />;
@@ -72,6 +70,7 @@ export function App() {
         <Route path={R.gradingGroups} element={gated("ESSAYS", <GradingGroups />)} />
         <Route path={R.payments} element={gated("PAYMENTS", <PaymentsPage />)} />
         <Route path={R.students} element={gated("STUDENTS", <StudentsPage />)} />
+        <Route path={R.review} element={gated("STUDENTS", <ReviewPage />)} />
         <Route path={R.student(":id")} element={gated("STUDENTS", <StudentDetailPage />)} />
         <Route path={R.parents} element={gated("PARENTS", <ParentsPage />)} />
         <Route path={R.messages} element={gated("PARENTS", <MessagesPage />)} />
@@ -81,10 +80,10 @@ export function App() {
         <Route path={R.stats} element={gated("STATS", <StatsPage />)} />
         <Route path={R.advisor} element={gated("STATS", <AdvisorPage />)} />
         <Route path={R.finance} element={owner(<FinancePage />)} />
-        <Route path={R.announcements} element={gated("ANNOUNCE", <AnnouncementsPage />)} />
-        <Route path={R.announcementNew} element={gated("ANNOUNCE", <AnnounceComposerPage />)} />
-        <Route path={R.announcementEdit(":id")} element={gated("ANNOUNCE", <AnnounceComposerPage />)} />
-        <Route path={R.announcement(":id")} element={gated("ANNOUNCE", <AnnounceDetailPage />)} />
+        <Route path={R.announcements} element={gated("ANNOUNCE", <MessagesPage />)} />
+        <Route path={R.announcementNew} element={gated("ANNOUNCE", <MessagesPage />)} />
+        <Route path={R.announcementEdit(":id")} element={gated("ANNOUNCE", <MessagesPage />)} />
+        <Route path={R.announcement(":id")} element={gated("ANNOUNCE", <MessagesPage />)} />
         <Route element={gated("CONTENT", <ContentTabs />)}>
           <Route path={R.content} element={<ContentPage />} />
           <Route path={R.lesson(":id")} element={<LessonEditorPage />} />

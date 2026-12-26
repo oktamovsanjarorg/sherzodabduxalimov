@@ -1,4 +1,16 @@
-import { dayWith, defaultPeriodEnd, formatMoney, formatSum, periodEndFor, periodMonths, periodStartInMonth } from "@onatili/shared";
+import {
+  dayWith,
+  defaultPeriodEnd,
+  formatMoney,
+  formatSum,
+  monthName,
+  monthOfYmd,
+  monthTitle,
+  paymentDoubts,
+  periodEndFor,
+  periodMonths,
+  periodStartInMonth,
+} from "@onatili/shared";
 import { Button, cx, DateField, Input, Note, Segment, Sheet, Skeleton } from "@onatili/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
@@ -57,8 +69,31 @@ function usePayForm(info: NextInfo, month?: string) {
   };
   const badRange = !!start && !!end && end < start;
   const tooSmall = sum > 0 && sum < 1000;
-  const bad = !start || !end || !paidOn || badRange || paidOn > today || tooSmall || (!sum && !fee);
-  return { today, fee, sum, start, end, paidOn, months, badRange, tooSmall, bad, ahead: start > today, setEnd, setPaidOn, pickMonths, pickStart, onAmount };
+  const bad = !start || !end || !paidOn || badRange || paidOn > today || (!sum && !fee);
+  // Shubhali joylar taqiqlanmaydi: saqlashdan oldin «Toʻgʻrimi?» deb soʻraladi
+  const doubts = start && end ? paymentDoubts({ amountUzs: sum, start, end, today }) : [];
+  // Oʻtgan oy uchun toʻlov: pul oʻsha oyda olingan boʻlishi mumkin, sana indamay «bugun» boʻlib ketmasin
+  const pastMonth = !!start && monthOfYmd(start) < monthOfYmd(today) ? monthOfYmd(start) : null;
+  return {
+    today,
+    fee,
+    sum,
+    start,
+    end,
+    paidOn,
+    months,
+    badRange,
+    tooSmall,
+    bad,
+    doubts,
+    pastMonth,
+    ahead: start > today,
+    setEnd,
+    setPaidOn,
+    pickMonths,
+    pickStart,
+    onAmount,
+  };
 }
 type PayForm = ReturnType<typeof usePayForm>;
 
@@ -67,6 +102,7 @@ function Form({ studentId, info, month, onClose, onDone }: Props & { info: NextI
   const f = usePayForm(info, month);
   const [method, setMethod] = useState<Method>("Naqd");
   const [comment, setComment] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
   const save = useMutation({
     mutationFn: () =>
       api.markOffline({
@@ -76,6 +112,7 @@ function Form({ studentId, info, month, onClose, onDone }: Props & { info: NextI
         paidOn: f.paidOn,
         amountUzs: f.sum || undefined,
         note: [method, comment?.trim()].filter(Boolean).join(", "),
+        confirmed: f.doubts.length > 0 || undefined,
       }),
     onSuccess: () => {
       toast(info.approvedParents ? "Belgilandi. Ota-onaga xabar yuborildi" : "Belgilandi");
@@ -86,6 +123,8 @@ function Form({ studentId, info, month, onClose, onDone }: Props & { info: NextI
   });
   // Summa bo'sh qoldirilsa server oylik narxni yozadi: tugmada ham shu
   const total = f.sum || f.fee;
+  if (asking)
+    return <Confirm name={info.name} doubts={f.doubts} saving={save.isPending} onYes={() => save.mutate()} onBack={() => setAsking(false)} onClose={onClose} />;
   return (
     <Sheet open onClose={onClose} title={<SheetTitle sub={debtLine(info)}>{info.name}</SheetTitle>}>
       <Period f={f} />
@@ -118,13 +157,54 @@ function Form({ studentId, info, month, onClose, onDone }: Props & { info: NextI
           />
         )}
       </div>
-      <div className="flex flex-col gap-1.5">
-        <DateField inline markToday label="Pul olingan kun" value={f.paidOn} max={f.today} onChange={f.setPaidOn} />
-        <p className="text-ds-sm text-ds-ink2">Oldinroq olgan boʻlsangiz, kunini oʻzgartiring</p>
-      </div>
-      <Button full disabled={save.isPending || f.bad} onClick={() => save.mutate()}>
+      <PaidOn f={f} />
+      <Button full disabled={save.isPending || f.bad} onClick={() => (f.doubts.length ? setAsking(true) : save.mutate())}>
         {total ? `${formatMoney(total)} qabul qilindi` : "Summani yozing"}
       </Button>
+    </Sheet>
+  );
+}
+
+/** Pul olingan kun. Oʻtgan oy uchun toʻlovda ajratib soʻraladi: noyabr puli noyabrda olingan boʻlishi mumkin */
+function PaidOn({ f }: { f: PayForm }) {
+  const field = <DateField inline markToday label="Pul olingan kun" value={f.paidOn} max={f.today} onChange={f.setPaidOn} />;
+  if (!f.pastMonth)
+    return (
+      <div className="flex flex-col gap-1.5">
+        {field}
+        <p className="text-ds-sm text-ds-ink2">Oldinroq olgan boʻlsangiz, kunini oʻzgartiring</p>
+      </div>
+    );
+  return (
+    <div className="flex flex-col gap-2 rounded-ds-card bg-ds-gold-soft p-3.5">
+      <p className="font-semibold text-ds-gold-ink">{monthTitle(f.pastMonth)} uchun pulni qachon oldingiz?</p>
+      {field}
+      {f.paidOn === f.today && (
+        <p className="text-ds-sm text-ds-gold-ink">Hozir bugungi kun turibdi. Pulni {monthName(f.pastMonth)}da olgan boʻlsangiz, oʻsha kunni tanlang.</p>
+      )}
+    </div>
+  );
+}
+
+/** «Toʻgʻrimi?»: juda kichik summa yoki juda uzoq davr. Taqiqlanmaydi, faqat bir marta soʻraladi */
+function Confirm(p: { name: string; doubts: string[]; saving: boolean; onYes: () => void; onBack: () => void; onClose: () => void }) {
+  return (
+    <Sheet open onClose={p.onClose} title={<SheetTitle sub={p.name}>Toʻgʻrimi?</SheetTitle>}>
+      <Note>
+        <ul className="flex flex-col gap-1">
+          {p.doubts.map((d) => (
+            <li key={d}>{d}</li>
+          ))}
+        </ul>
+      </Note>
+      <div className="mt-1 flex flex-col gap-2">
+        <Button full disabled={p.saving} onClick={p.onBack}>
+          Tuzatish
+        </Button>
+        <Button full variant="sec" disabled={p.saving} onClick={p.onYes}>
+          Ha, toʻgʻri
+        </Button>
+      </div>
     </Sheet>
   );
 }

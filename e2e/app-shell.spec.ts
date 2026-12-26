@@ -100,7 +100,7 @@ test("eski manzillar yangi ekranga yo'naltiriladi: parametr va so'rov qatori saq
 });
 
 for (const size of APP_SIZES) {
-  test(`karkas ${size.name}px: menyu pastda, hech narsa chetdan chiqmaydi`, async ({ browser }) => {
+  test(`karkas ${size.name}px: menyu pastda suzadi, hech narsa chetdan chiqmaydi`, async ({ browser }) => {
     const page = await sizedPage(browser, size);
     await withLessons(page);
     await signUpStudent(page, "Ekran");
@@ -117,9 +117,9 @@ for (const size of APP_SIZES) {
       expect(await overflowX(page), name).toBeLessThanOrEqual(0);
       await shot(page, "r04a", `${file}-${size.name}`);
     }
-    // Menyu ekran pastiga yopishgan va bosiladigan joyi kamida 44px
+    // Menyu ekran pastidan 12px yuqorida va bosiladigan joyi kamida 44px
     const box = await nav(page).boundingBox();
-    expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBe(size.height);
+    expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBe(size.height - 12);
     for (const b of await nav(page).getByRole("button").all()) expect((await b.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     await page.context().close();
   });

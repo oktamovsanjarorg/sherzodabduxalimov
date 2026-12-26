@@ -45,15 +45,14 @@ test("Mini App: eski sahifalar hamon Manrope'da, fon yangi tokenda", async ({ pa
   expect(body.bg).toBe("rgb(225, 234, 227)");
 });
 
-test("eski ko'rinish o'zgarmadi: panel hamon o'z shrifti va foni", async ({ page }) => {
+test("panel: eski sahifalar ham yangi shriftda (panel-13), foni o'zining", async ({ page }) => {
   await page.goto("http://127.0.0.1:5181/admin/");
   await page.locator("#root > *").first().waitFor();
   const body = await page.evaluate(() => {
     const s = getComputedStyle(document.body);
     return { font: s.fontFamily, bg: s.backgroundColor };
   });
-  expect(body.font).toContain("Inter");
-  expect(body.font).not.toContain("Onest");
+  expect(body.font).toContain("Onest");
   // Panel foni theme-palette.js dan: ds tokeni (--ds-ground) emas
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--ds-ground").trim())).toBe("225 234 227");
   expect(body.bg).not.toBe("rgba(0, 0, 0, 0)");

@@ -120,12 +120,16 @@ model StudentProfile {
   id              String            @id @default(cuid())
   userId          String            @unique
   user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Ishlatilmaydi: holat guruh va obunadan hisoblanadi (apps/api/src/students/student-state.ts). Avvalgi versiyaga qaytilsa kerak boʻlishi uchun yozib boriladi
   mode            StudyMode         @default(ONLINE)
   groupId         String?
   group           Group?            @relation(fields: [groupId], references: [id], onDelete: SetNull)
   parentLinkCode  String            @unique // ota-ona botga shu kod bilan ulanadi
   /// Qo'lda kiritilgan o'quvchining shaxsiy havolasi (t.me/bot?start=s_<kod>): bosganda Telegram hisobi shu yozuvga bog'lanadi
   inviteCode      String?           @unique
+  /// Guruh havolasi (g_) orqali kelgan, lekin hali guruhga qo'shilmagan: qaysi guruhga taklif qilingan. Guruhga tushgach yoki ustoz hal qilgach bo'shaydi
+  invitedGroupId  String?
+  invitedGroup    Group?            @relation("InvitedGroup", fields: [invitedGroupId], references: [id], onDelete: SetNull)
   /// Ilovaga kirish: AUTO — obuna yoki offline guruh bo'yicha; FREE — ustoz bepul ochib bergan; CLOSED — ustoz yopib qo'ygan
   accessMode      StudentAccess     @default(AUTO)
   followUps       PaymentFollowUp[]
@@ -151,7 +155,20 @@ model StudentProfile {
   attendance      Attendance[]
   offlinePayments OfflinePayment[]
   externalResults ExternalResult[]
+  aiSummary       StudentSummary?
   createdAt       DateTime          @default(now())
+}
+
+/// O'quvchi kartasidagi «AI xulosasi»: ustoz so'raganda yoziladi, har o'quvchida bittasi (yangisi eskisini almashtiradi)
+model StudentSummary {
+  studentId String         @id
+  student   StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  /// Ko'pi bilan 2 gap: holat va nimadan boshlash
+  lines     String[]
+  /// Xulosaga asos bo'lgan natijalar izi: o'zgarmagan bo'lsa AI qayta chaqirilmaydi
+  factsHash String
+  model     String
+  createdAt DateTime       @default(now())
 }
 
 enum StudentAccess {
@@ -216,10 +233,11 @@ model Group {
   schedule        String? // masalan: "Du/Chor/Ju 14:00"
   /// Offline guruhning oylik to'lovi (so'm). To'lovni belgilashda standart summa
   monthlyFeeUzs   Int?
-  /// Guruh havolasi (t.me/bot?start=g_<kod>): o'quvchi bosib, o'zi qo'shiladi. null = havola o'chiq
+  /// Guruh havolasi (t.me/bot?start=g_<kod>). Telefoni ro'yxatda bor o'quvchi o'zi qo'shiladi, qolgani «Ko'rib chiqish»ga tushadi. null = havola o'chiq
   inviteCode      String?          @unique
   isActive        Boolean          @default(true)
   students        StudentProfile[]
+  invited         StudentProfile[] @relation("InvitedGroup")
   attendance      Attendance[]
   offlinePayments OfflinePayment[]
   essayBatches    EssayBatch[]

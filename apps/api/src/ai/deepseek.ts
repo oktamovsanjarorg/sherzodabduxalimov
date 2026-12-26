@@ -47,6 +47,8 @@ export interface DeepSeekOpts {
   apiKey: string;
   model: string;
   effort?: Effort;
+  /** Bitta urinishga vaqt; ekranda kutib turilgan so'rovda qisqa */
+  timeoutMs?: number;
 }
 
 interface ChatBody {
@@ -87,7 +89,7 @@ export async function deepseekJson<S extends z.ZodTypeAny>(
     if (attempt) await sleep(3000);
     let r: { status: number; json: unknown };
     try {
-      r = await chat(opts.apiKey, body, thinking ? 300_000 : 150_000);
+      r = await chat(opts.apiKey, body, opts.timeoutMs ?? (thinking ? 300_000 : 150_000));
     } catch (e) {
       last = e as Error;
       continue;

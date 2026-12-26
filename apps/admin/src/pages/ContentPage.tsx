@@ -29,7 +29,7 @@ export function ContentPage() {
     <>
       <PageHeader
         title="Darslar"
-        subtitle="Kurs → mavzu → dars va mavzu testi. Oʻquvchi faqat nashr qilingan kursdagi nashr qilingan dars va testlarni koʻradi."
+        subtitle="Oʻquvchi faqat nashr qilinganini koʻradi"
         actions={
           <button className="btn-secondary" onClick={() => create.mutate()} disabled={create.isPending}>
             <Plus size={16} /> Kurs qoʻshish

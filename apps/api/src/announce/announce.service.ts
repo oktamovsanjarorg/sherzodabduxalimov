@@ -1,10 +1,20 @@
-import { BadGatewayException, BadRequestException, ConflictException, Inject, Injectable, NotFoundException, OnModuleDestroy } from "@nestjs/common";
+import {
+  BadGatewayException,
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  OnModuleDestroy,
+} from "@nestjs/common";
 import type { Announcement } from "@onatili/db";
 import {
   ANNOUNCE_RECALL_MS,
   announceAudience,
   announceInput,
   announceSendInput,
+  type AnnounceAudience,
   type AnnounceDetail,
   type AnnounceInput,
   type AnnounceRow,
@@ -12,6 +22,7 @@ import {
 } from "@onatili/shared";
 import { Queue } from "bullmq";
 import { parse } from "../admin/zod";
+import { can, type JwtUser } from "../auth/decorators";
 import { ENV, type Env } from "../config/env";
 import { redisConnection } from "../media/queue";
 import { NotifyService } from "../notify/notify.service";
@@ -22,6 +33,8 @@ import { audienceLabel, previewOf, readAudience, resolveAudience } from "./audie
 
 const EMPTY: AnnounceStats = { total: 0, pending: 0, sent: 0, failed: 0, blocked: 0, deleted: 0 };
 const iso = (d: Date | null) => d?.toISOString() ?? null;
+/** Kim qarzdorligi pul ma'lumoti: to'lov ruxsati yo'q yordamchiga na tanlashda, na natijada ochilmaydi */
+const hidesDebtors = (u: JwtUser, a: AnnounceAudience) => a.tags.includes("DEBTOR") && !can(u, "PAYMENTS");
 const PHOTO_MIME = ["image/jpeg", "image/png", "image/webp"];
 
 @Injectable()
@@ -72,6 +85,8 @@ export class AnnounceService implements OnModuleDestroy {
         title: a.title,
         text: a.text,
         hasPhoto: !!a.photoFileId,
+        photoFileId: a.photoFileId,
+        silent: a.silent,
         buttonText: a.buttonText,
         status: a.status,
         audience,
@@ -97,9 +112,10 @@ export class AnnounceService implements OnModuleDestroy {
     return a;
   }
 
-  async detail(id: string): Promise<AnnounceDetail> {
+  async detail(u: JwtUser, id: string): Promise<AnnounceDetail> {
     const a = await this.load(id);
     const [row] = await this.rows([a]);
+    const secret = hidesDebtors(u, row.audience);
     const recipients = await this.prisma.announcementRecipient.findMany({
       where: { announcementId: id },
       include: { user: { select: { firstName: true, lastName: true, username: true } } },
@@ -109,11 +125,9 @@ export class AnnounceService implements OnModuleDestroy {
       a.status === "SENT" && !a.recalledAt && !!a.sentAt && Date.now() - a.sentAt.getTime() < ANNOUNCE_RECALL_MS && row.stats.sent > row.stats.deleted;
     return {
       ...row,
-      photoFileId: a.photoFileId,
       buttonUrl: a.buttonUrl,
-      silent: a.silent,
       canRecall,
-      recipients: recipients.map((r) => ({
+      recipients: (secret ? [] : recipients).map((r) => ({
         id: r.id,
         userId: r.userId,
         name: [r.user.firstName, r.user.lastName].filter(Boolean).join(" "),
@@ -127,8 +141,19 @@ export class AnnounceService implements OnModuleDestroy {
     };
   }
 
-  async preview(body: unknown) {
+  private guard(u: JwtUser, a: AnnounceAudience) {
+    if (hidesDebtors(u, a)) throw new ForbiddenException("Qarzdorlarni tanlash uchun «Toʻlovlar» ruxsati kerak");
+  }
+
+  private input(u: JwtUser, body: unknown) {
+    const d = parse(announceInput, body);
+    this.guard(u, d.audience);
+    return this.data(d);
+  }
+
+  async preview(u: JwtUser, body: unknown) {
     const audience = parse(announceAudience, (body as { audience?: unknown })?.audience ?? body);
+    this.guard(u, audience);
     return previewOf(await resolveAudience(this.prisma, audience));
   }
 
@@ -144,23 +169,23 @@ export class AnnounceService implements OnModuleDestroy {
     };
   }
 
-  async create(authorId: string, body: unknown) {
-    const a = await this.prisma.announcement.create({ data: { ...this.data(parse(announceInput, body)), authorId } });
-    return this.detail(a.id);
+  async create(u: JwtUser, body: unknown) {
+    const a = await this.prisma.announcement.create({ data: { ...this.input(u, body), authorId: u.sub } });
+    return this.detail(u, a.id);
   }
 
-  async update(id: string, body: unknown) {
+  async update(u: JwtUser, id: string, body: unknown) {
     const a = await this.load(id);
     if (a.status === "SENT") throw new ConflictException("Yuborilgan eʼlonni oʻzgartirib boʻlmaydi. Nusxa oling.");
-    await this.prisma.announcement.update({ where: { id }, data: this.data(parse(announceInput, body)) });
-    return this.detail(id);
+    await this.prisma.announcement.update({ where: { id }, data: this.input(u, body) });
+    return this.detail(u, id);
   }
 
-  async duplicate(authorId: string, id: string) {
+  async duplicate(u: JwtUser, id: string) {
     const a = await this.load(id);
     const copy = await this.prisma.announcement.create({
       data: {
-        authorId,
+        authorId: u.sub,
         title: a.title,
         text: a.text,
         photoFileId: a.photoFileId,
@@ -170,7 +195,7 @@ export class AnnounceService implements OnModuleDestroy {
         audience: a.audience ?? {},
       },
     });
-    return this.detail(copy.id);
+    return this.detail(u, copy.id);
   }
 
   async remove(id: string) {
@@ -181,26 +206,28 @@ export class AnnounceService implements OnModuleDestroy {
   }
 
   /** Hozir yoki belgilangan vaqtda yuborish. Rejalashtirilgan vaqtni o'zgartirish ham shu */
-  async send(id: string, body: unknown) {
+  async send(u: JwtUser, id: string, body: unknown) {
     const { scheduledAt } = parse(announceSendInput, body);
     const a = await this.load(id);
     if (a.status === "SENT") throw new ConflictException("Bu eʼlon allaqachon yuborilgan");
     const at = scheduledAt ? new Date(scheduledAt) : new Date();
     if (at.getTime() > Date.now() + 90 * 86_400_000) throw new BadRequestException("Koʻpi bilan 90 kun oldinga rejalashtirish mumkin");
-    const targets = previewOf(await resolveAudience(this.prisma, readAudience(a.audience)));
+    const audience = readAudience(a.audience);
+    this.guard(u, audience);
+    const targets = previewOf(await resolveAudience(this.prisma, audience));
     if (!targets.reachable) throw new BadRequestException("Tanlangan auditoriyada botga ulangan hech kim yoʻq");
     await this.queue.remove(id);
     await this.prisma.announcement.update({ where: { id }, data: { status: "SCHEDULED", scheduledAt: at } });
     await this.queue.add("run", { announcementId: id }, { jobId: id, delay: Math.max(0, at.getTime() - Date.now()) });
-    return this.detail(id);
+    return this.detail(u, id);
   }
 
   /** Rejalashtirilganni bekor qilish: qoralamaga qaytadi */
-  async cancel(id: string) {
+  async cancel(u: JwtUser, id: string) {
     const r = await this.prisma.announcement.updateMany({ where: { id, status: "SCHEDULED" }, data: { status: "DRAFT", scheduledAt: null } });
     if (!r.count) throw new ConflictException("Faqat hali yuborilmagan (rejalashtirilgan) eʼlonni bekor qilish mumkin");
     await this.queue.remove(id);
-    return this.detail(id);
+    return this.detail(u, id);
   }
 
   /** Yuborilmay qolganlarga (xato) qayta urinish */
@@ -212,8 +239,8 @@ export class AnnounceService implements OnModuleDestroy {
   }
 
   /** Yuborilgan xabarlarni hammaning Telegram'idan o'chirish (48 soat ichida) */
-  async recall(id: string) {
-    const d = await this.detail(id);
+  async recall(u: JwtUser, id: string) {
+    const d = await this.detail(u, id);
     if (!d.canRecall) throw new ConflictException("Qaytarib olib boʻlmaydi: Telegram faqat 48 soat ichida oʻchirishga ruxsat beradi");
     const rows = await this.prisma.announcementRecipient.findMany({ where: { announcementId: id, status: "SENT", deletedAt: null, messageId: { not: null } } });
     await this.notify.addBulk(
@@ -230,9 +257,9 @@ export class AnnounceService implements OnModuleDestroy {
   }
 
   /** Sinov: xabar faqat ustozning o'ziga boradi (saqlamasdan) */
-  async test(userId: string, body: unknown) {
-    const d = this.data(parse(announceInput, body));
-    const me = await this.me(userId);
+  async test(u: JwtUser, body: unknown) {
+    const d = this.input(u, body);
+    const me = await this.me(u.sub);
     await this.notify.addBulk([{ name: "send", data: buildJob(d, me.chatId, me.firstName, this.appUrl, "🧪 <i>Sinov — faqat sizga</i>\n\n") }]);
     return { ok: true };
   }

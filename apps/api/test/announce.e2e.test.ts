@@ -126,6 +126,63 @@ describe("E'lonlar (e2e)", () => {
     expect((await req("GET", `/admin/announcements/${a.id}`)).statusCode).toBe(404);
   });
 
+  const preview = async (a: object, headers = H) =>
+    (await req("POST", "/admin/announcements/preview", { audience: { groupIds: [groupId], ...a } }, headers)).json();
+
+  it("ismlar: kimlarga boradi va kim botga kirmagan; faqat ota-onalarda ota-onasi ulanmagan o'quvchi ham aytiladi", async () => {
+    const p = await preview({ roles: ["STUDENT"] });
+    expect(p.names).toEqual(["Ali", "Vali"]);
+    expect(p.missing).toEqual([`${TAG} qo'lda`]);
+    const parents = await preview({ roles: ["PARENT"] });
+    expect(parents).toMatchObject({ reachable: 2, noTelegram: 1, missing: [`${TAG} qo'lda (ota-onasi)`] });
+  });
+
+  it("belgi bo'yicha: ota-onasi yo'q, botga kirmagan, qarzdor; biri mos kelsa yetadi", async () => {
+    const vali = await prisma.studentProfile.findFirstOrThrow({ where: { user: { telegramId: BigInt(TG.s2) } } });
+    expect(await preview({ roles: ["STUDENT"], tags: ["DEBTOR"] })).toMatchObject({ reachable: 0, noTelegram: 0 });
+    // Vali: to'lovi yo'q, ancha oldin boshlagan; ota-onasi rad etilgan
+    await prisma.offlinePayment.deleteMany({ where: { studentId: vali.id } });
+    await prisma.studentProfile.update({ where: { id: vali.id }, data: { startedOn: new Date("2026-01-05"), feeUzs: 300_000 } });
+    await prisma.parentLink.updateMany({ where: { studentId: vali.id }, data: { status: "REJECTED" } });
+    expect((await preview({ roles: ["STUDENT"], tags: ["DEBTOR"] })).names).toEqual(["Vali"]);
+    expect(await preview({ roles: ["STUDENT"], tags: ["NO_PARENT"] })).toMatchObject({ names: ["Vali"], missing: [`${TAG} qo'lda`] });
+    expect(await preview({ roles: ["STUDENT"], tags: ["NOT_ON_BOT"] })).toMatchObject({ reachable: 0, noTelegram: 1 });
+    expect(await preview({ roles: ["STUDENT"], tags: ["DEBTOR", "NOT_ON_BOT"] })).toMatchObject({ reachable: 1, noTelegram: 1 });
+    // To'lashga va'da bergan o'quvchi kunigacha qarzdorlarga kirmaydi
+    const promise = await prisma.paymentFollowUp.create({
+      data: { studentId: vali.id, month: new Date().toISOString().slice(0, 7), kind: "PROMISE", promisedAt: new Date(Date.now() + 5 * 86_400_000) },
+    });
+    expect((await preview({ roles: ["STUDENT"], tags: ["DEBTOR"] })).reachable).toBe(0);
+    await prisma.paymentFollowUp.delete({ where: { id: promise.id } });
+  });
+
+  it("yangi kelgan: faqat ko'rib chiqilmaganlar, odatdagi tanlovga ular kirmaydi", async () => {
+    await prisma.studentProfile.updateMany({ where: { user: { telegramId: BigInt(TG.s1) } }, data: { acceptedAt: null, groupId: null } });
+    const fresh = await preview({ roles: ["STUDENT"], groupIds: [], tags: ["NEW"] });
+    expect(fresh.names).toContain("Ali");
+    expect(fresh.names).not.toContain("Vali");
+    expect((await preview({ roles: ["STUDENT"], groupIds: [] })).names).not.toContain("Ali");
+  });
+
+  it("qarzdorlar pul ma'lumoti: to'lov ruxsati yo'q yordamchi tanlay olmaydi va ismlarini ko'rmaydi", async () => {
+    const debtors = { roles: ["STUDENT"], groupIds: [groupId], tags: ["DEBTOR"] };
+    const mine = (await req("POST", "/admin/announcements", { text: `${TAG} qarz`, audience: debtors })).json();
+    expect(mine.audienceLabel).toContain("qarzdorlar");
+    const fake = { addBulk: async () => [] };
+    await prisma.announcement.update({ where: { id: mine.id }, data: { status: "SCHEDULED" } });
+    expect(await runAnnouncement(prisma, fake as never, undefined, mine.id)).toBe(1);
+
+    await prisma.user.update({ where: { telegramId: BigInt(TG.assistant) }, data: { permissions: ["ANNOUNCE"] } });
+    const helper = (await login(app, TG.assistant, "Yordamchi")).headers;
+    expect((await req("POST", "/admin/announcements/preview", { audience: { ...debtors, tags: [] } }, helper)).statusCode).toBe(200);
+    expect((await req("POST", "/admin/announcements/preview", { audience: debtors }, helper)).statusCode).toBe(403);
+    expect((await req("POST", "/admin/announcements", { text: `${TAG} q`, audience: debtors }, helper)).statusCode).toBe(403);
+    const seen = (await req("GET", `/admin/announcements/${mine.id}`, undefined, helper)).json();
+    expect(seen.stats.total).toBe(1);
+    expect(seen.recipients).toEqual([]);
+    expect((await req("GET", `/admin/announcements/${mine.id}`)).json().recipients).toHaveLength(1);
+  });
+
   it("botga ulangan hech kim bo'lmasa yubormaydi", async () => {
     const g = (await req("POST", "/admin/groups", { name: `${TAG} bo'sh` })).json();
     const a = (await req("POST", "/admin/announcements", { text: `${TAG} bo'sh`, audience: { roles: ["STUDENT"], groupIds: [g.id] } })).json();

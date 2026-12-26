@@ -8,6 +8,19 @@ import plugin from "tailwindcss/plugin";
 import type { Config } from "tailwindcss";
 import { COLORS, cssVars, FONT_SIZE, FONTS, RADIUS } from "./tokens";
 
+/**
+ * Suzuvchi pastki menyu (BottomNav): oʻzi, ostidagi boʻshliq va birgalikda egallagan balandligi. Sahifa oxiri va qotirilgan
+ * tugmalar («Saqlash») `--tabbar-h` dan yuqorida turadi, xavfsiz chet (iPhone chizigʻi) shu ichida.
+ * `--tabbar-hidden`: Telegram baʼzi telefonlarda sahifani koʻrinadigan joydan baland ochadi (Samsung), farqi qoʻshiladi.
+ */
+const TABBAR = {
+  "--tabbar-box": "68px",
+  "--tabbar-hidden": "max(0px, calc(100vh - var(--tg-viewport-stable-height, 100vh)))",
+  "--tabbar-gap": "calc(max(12px, env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px)) + var(--tabbar-hidden))",
+  "--tabbar-h": "calc(var(--tabbar-box) + var(--tabbar-gap))",
+  "--tabbar-shadow": "0 1px 3px rgb(14 28 22 / 0.12), 0 8px 24px rgb(14 28 22 / 0.24)",
+};
+
 const colors = Object.fromEntries(Object.keys(COLORS).map((k) => [k, `rgb(var(--ds-${k}) / <alpha-value>)`]));
 
 export const dsPreset = {
@@ -25,8 +38,9 @@ export const dsPreset = {
   plugins: [
     plugin(({ addBase }) => {
       addBase({
-        ":root": cssVars("light"),
-        '[data-scheme="dark"], .ds-dark': cssVars("dark"),
+        ":root": { ...cssVars("light"), ...TABBAR },
+        ":root[data-keyboard]": { "--tabbar-h": "0px" },
+        '[data-scheme="dark"], .ds-dark': { ...cssVars("dark"), "--tabbar-shadow": "0 0 0 1px rgb(255 255 255 / 0.07), 0 8px 26px rgb(0 0 0 / 0.55)" },
       });
     }),
   ],

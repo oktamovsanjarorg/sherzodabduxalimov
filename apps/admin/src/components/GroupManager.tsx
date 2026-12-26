@@ -1,9 +1,10 @@
 import type { AdminGroup } from "@onatili/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, QrCode, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { EditGroupForm, NewGroupForm, ScheduleHint } from "./GroupForms";
 import { GroupMembers } from "./GroupMembers";
+import { GroupInviteSheet } from "./invite/GroupInvite";
 import { Badge, ConfirmButton, Modal } from "./ui";
 import { api, errMsg } from "../lib/api";
 import { useToast } from "../lib/toast";
@@ -17,6 +18,9 @@ export function GroupManager({ groups, onClose }: { groups: AdminGroup[]; onClos
     for (const k of ["groups", "group-students", "attendance", "dashboard", "roster"]) qc.invalidateQueries({ queryKey: [k] });
   };
   const current = groups.find((g) => g.id === sel);
+  const [inviting, setInviting] = useState(false);
+  // Taklif oynasi shu oynaning oʻrnida ochiladi, yopilsa guruhga qaytadi
+  if (inviting && current) return <GroupInviteSheet group={current} onClose={() => setInviting(false)} />;
 
   return (
     <Modal title="Guruhlar" wide onClose={onClose}>
@@ -49,7 +53,7 @@ export function GroupManager({ groups, onClose }: { groups: AdminGroup[]; onClos
           ) : (
             // key: boshqa guruh tanlansa tahrir formasi va qidiruvlar tozalanadi
             <div key={current.id}>
-              <GroupHeader group={current} refresh={refresh} onDeleted={() => setSel("")} />
+              <GroupHeader group={current} refresh={refresh} onInvite={() => setInviting(true)} onDeleted={() => setSel("")} />
               <GroupMembers groupId={current.id} refresh={refresh} />
             </div>
           )}
@@ -60,7 +64,7 @@ export function GroupManager({ groups, onClose }: { groups: AdminGroup[]; onClos
 }
 
 /** Guruh nomi, jadvali va amallar; «Tahrirlash» bosilsa o'rnida forma ochiladi */
-function GroupHeader({ group, refresh, onDeleted }: { group: AdminGroup; refresh: () => void; onDeleted: () => void }) {
+function GroupHeader({ group, refresh, onInvite, onDeleted }: { group: AdminGroup; refresh: () => void; onInvite: () => void; onDeleted: () => void }) {
   const toast = useToast();
   const [editing, setEditing] = useState(false);
   const toggle = useMutation({
@@ -95,6 +99,11 @@ function GroupHeader({ group, refresh, onDeleted }: { group: AdminGroup; refresh
         {group.schedule && <p className="text-xs text-ink-3 [overflow-wrap:anywhere]">{group.schedule}</p>}
         <ScheduleHint schedule={group.schedule} />
       </div>
+      {group.isActive && (
+        <button className="btn-secondary btn-sm" onClick={onInvite}>
+          <QrCode size={14} /> Taklif (QR)
+        </button>
+      )}
       <button className="btn-secondary btn-sm" onClick={() => setEditing(true)}>
         <Pencil size={14} /> Tahrirlash
       </button>

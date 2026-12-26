@@ -36,6 +36,7 @@ describe("Offline guruh: kirish va oylik to'lov; online obuna eslatmalari (e2e)"
   const month = currentMonth();
   const req = (method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", url: string, payload?: object, headers = H) =>
     app.inject({ method, url: `/api${url}`, headers, payload });
+  const income = async (m = month, group = groupId) => (await req("GET", `/admin/offline-payments/income?groupId=${group}&month=${m}`)).json();
   const jobs = async () => (await queue.getJobs(["waiting", "delayed"])).map((j) => j.data);
 
   beforeAll(async () => {
@@ -99,16 +100,16 @@ describe("Offline guruh: kirish va oylik to'lov; online obuna eslatmalari (e2e)"
     await req("PATCH", `/admin/groups/${groupId}`, { isActive: true });
   });
 
-  it("guruh havolasi olib tashlangan: botdan o'zi qo'shilib, pullik kontentga kira olmaydi", async () => {
-    const join = await app.inject({
-      method: "POST",
-      url: "/api/internal/join-group",
-      headers: { "x-internal-key": internalKey(BOT_TOKEN) },
-      payload: { code: "abcdefgh", from: { id: TG.joiner, first_name: "Yangi" } },
-    });
-    expect(join.statusCode).toBe(404);
-    expect((await req("POST", `/admin/groups/${groupId}/invite`)).statusCode).toBe(404);
-    expect((await req("GET", "/admin/groups")).json().find((g: { id: string }) => g.id === groupId).inviteUrl).toBeUndefined();
+  it("guruh havolasi: raqami ro'yxatda bo'lmagan odam guruhga tushmaydi va pullik kontentga kira olmaydi", async () => {
+    const code = (await req("POST", `/admin/groups/${groupId}/invite`)).json().inviteUrl.split("start=g_")[1];
+    const internal = (path: string, payload: object) =>
+      app.inject({ method: "POST", url: `/api/internal/${path}`, headers: { "x-internal-key": internalKey(BOT_TOKEN) }, payload });
+    const from = { id: TG.joiner, first_name: "Yangi" };
+    expect((await internal("join-group", { code, from })).json().status).toBe("ask_phone");
+    const shared = await internal("user-phone", { from, contact: { phone_number: "998901259999", user_id: TG.joiner } });
+    expect(shared.json()).toMatchObject({ status: "saved", join: { status: "review" } });
+    const joiner = await login(app, TG.joiner, "Yangi", undefined, { withParent: false, accepted: false, paid: false });
+    expect((await req("GET", `/lessons/${lessonId}`, undefined, joiner.headers)).statusCode).toBe(403);
   });
 
   it("to'lov davri o'quvchining o'z sanasidan: kechikish, kesishish va kelajak sanasi", async () => {
@@ -155,13 +156,14 @@ describe("Offline guruh: kirish va oylik to'lov; online obuna eslatmalari (e2e)"
     expect((await req("PATCH", `/admin/offline-payments/groups/${groupId}/fee`, { monthlyFeeUzs: 300000 })).statusCode).toBe(200);
     let l = (await req("GET", `/admin/offline-payments?groupId=${groupId}&month=${month}`)).json();
     // Bittasi 20+ kun oldin boshlagan (qarzdor), ikkinchisi bugun qo'shilgan (muhlat ichida, qarzdor emas)
-    expect(l.totals).toEqual({ students: 2, paid: 0, debtors: 1, waiting: 1, free: 0, noStart: 0, sumUzs: 0, receivedUzs: 0 });
+    expect(l.totals).toEqual({ students: 2, paid: 0, debtors: 1, waiting: 1, free: 0, noStart: 0 });
     expect((await req("GET", `/admin/offline-payments?groupId=${groupId}`, undefined, OFF)).statusCode).toBe(403);
 
     // Summa ko'rsatilmasa guruh summasi olinadi
     expect((await req("PUT", "/admin/offline-payments", { studentId: paidStudentId, month, note: "Naqd" })).statusCode).toBe(200);
     l = (await req("GET", `/admin/offline-payments?groupId=${groupId}&month=${month}`)).json();
-    expect(l.totals).toMatchObject({ students: 2, paid: 1, debtors: 1, waiting: 0, sumUzs: 300000, receivedUzs: 300000 });
+    expect(l.totals).toMatchObject({ students: 2, paid: 1, debtors: 1, waiting: 0 });
+    expect((await income()).totalUzs).toBe(300000);
     expect(l.rows[0].paid).toBeNull(); // qarzdorlar tepada
     expect(l.rows[1].paid).toMatchObject({ amountUzs: 300000, note: "Naqd" });
     expect((await jobs()).some((j) => j.chatId === String(parentTgId(TG.paid)) && j.text.includes("qabul qilindi"))).toBe(true);
@@ -191,10 +193,10 @@ describe("Offline guruh: kirish va oylik to'lov; online obuna eslatmalari (e2e)"
     const g2 = (await req("POST", "/admin/groups", { name: `${TAG} 2-guruh` })).json().id;
     await req("POST", `/admin/groups/${g2}/students`, { studentIds: [paidStudentId] });
     expect((await req("PUT", "/admin/offline-payments", { studentId: paidStudentId, month, amountUzs: 250000, note: "Tuzatildi" })).statusCode).toBe(200);
-    const l1 = (await req("GET", `/admin/offline-payments?groupId=${groupId}&month=${month}`)).json();
     const l2 = (await req("GET", `/admin/offline-payments?groupId=${g2}&month=${month}`)).json();
-    expect(l1.totals.sumUzs).toBe(250000); // to'lov 1-guruhda olingan
-    expect(l2.totals).toMatchObject({ paid: 1, sumUzs: 0 }); // 2-guruhda "to'lagan", lekin summa qayta qo'shilmaydi
+    expect((await income()).totalUzs).toBe(250000); // to'lov 1-guruhda olingan
+    expect(l2.totals.paid).toBe(1); // 2-guruhda "to'lagan", lekin summa qayta qo'shilmaydi
+    expect((await income(month, g2)).totalUzs).toBe(0);
     await req("DELETE", `/admin/groups/${g2}/students/${paidStudentId}`);
     await req("POST", `/admin/groups/${groupId}/students`, { studentIds: [paidStudentId] });
 
@@ -211,9 +213,11 @@ describe("Offline guruh: kirish va oylik to'lov; online obuna eslatmalari (e2e)"
     expect((await req("PUT", "/admin/offline-payments", { ...body, amountUzs: 500000 })).statusCode).toBe(200);
     const now = (await req("GET", `/admin/offline-payments?groupId=${groupId}&month=${month}`)).json();
     const before = (await req("GET", `/admin/offline-payments?groupId=${groupId}&month=${prev}`)).json();
-    expect(now.totals).toMatchObject({ paid: 1, sumUzs: 0 }); // to'lagan, lekin summa bu oyga qayta qo'shilmaydi
-    expect(before.totals).toMatchObject({ paid: 1, sumUzs: 500000, receivedUzs: 0 });
-    expect(now.totals.receivedUzs).toBe(500000); // pul bugun olingan: shu oyning tushumi
+    expect(now.totals.paid).toBe(1);
+    expect(before.totals.paid).toBe(1);
+    // Pul bugun olingan bo'lsa ham o'tgan oyniki: shu oyda faqat izohda ko'rinadi
+    expect(await income()).toMatchObject({ totalUzs: 0, otherMonths: [{ month: prev, amountUzs: 500000 }] });
+    expect(await income(prev)).toMatchObject({ totalUzs: 500000, otherMonths: [] });
     expect((await req("DELETE", `/admin/offline-payments/${paidStudentId}/${prev}`)).statusCode).toBe(200);
   });
 
