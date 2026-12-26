@@ -1,7 +1,7 @@
 import { attentionLine, formatScore, isThisMonth, statsLines, statsMissing, tashkentToday, type TeacherStats } from "@onatili/shared";
-import { Card, CardHead, cx, List, Progress } from "@onatili/ui";
-import type { ReactNode } from "react";
+import { Card, CardHead, cx, Progress } from "@onatili/ui";
 import { LinkRow } from "../../components/LinkRow";
+import { ShortList } from "../../components/ShortList";
 import { R } from "../../lib/routes";
 import { Levels } from "./charts";
 import { IncomeCard } from "./IncomeCard";
@@ -24,11 +24,7 @@ export function StatsOverview({ s, query }: { s: TeacherStats; query: string }) 
         <div className={COLUMN}>
           <Summary s={s} />
           {groups.length > 0 && (
-            <Meters title="Guruhlar davomati" className="order-3">
-              {groups.map((g) => (
-                <Meter key={g.groupId} label={g.name} value={g.rate ?? 0} />
-              ))}
-            </Meters>
+            <Meters title="Guruhlar davomati" className="order-3" rows={groups.map((g) => ({ id: g.groupId, label: g.name, value: g.rate ?? 0 }))} />
           )}
           {s.mocks.attempts > 0 && <Exams mocks={s.mocks} />}
         </div>
@@ -36,11 +32,12 @@ export function StatsOverview({ s, query }: { s: TeacherStats; query: string }) 
           <div className={COLUMN}>
             {s.attention.length > 0 && <Attention rows={s.attention} />}
             {s.tests.weakTopics.length > 0 && (
-              <Meters title="Qiyin mavzular" hint="Toʻgʻri javoblar ulushi" className="order-4">
-                {s.tests.weakTopics.map((t) => (
-                  <Meter key={t.topicId} label={t.title} value={t.correctPercent} />
-                ))}
-              </Meters>
+              <Meters
+                title="Qiyin mavzular"
+                hint="Toʻgʻri javoblar ulushi"
+                className="order-4"
+                rows={s.tests.weakTopics.map((t) => ({ id: t.topicId, label: t.title, value: t.correctPercent }))}
+              />
             )}
             {s.top.length > 0 && <Top rows={s.top} />}
           </div>
@@ -71,12 +68,8 @@ function Summary({ s }: { s: TeacherStats }) {
 function Attention({ rows }: { rows: TeacherStats["attention"] }) {
   return (
     <Card flush className="order-2">
-      <CardHead title="Eʼtibor kerak" className="mb-0 px-4 pt-3.5" />
-      <List>
-        {rows.map((x) => (
-          <LinkRow key={x.userId} to={toStudent(x.studentId)} title={x.name} sub={attentionLine(x)} />
-        ))}
-      </List>
+      <CardHead title="Eʼtibor kerak" className="mb-0 px-4 pt-3.5" right={<span className="text-ds-sm text-ds-ink2">{rows.length} ta</span>} />
+      <ShortList items={rows}>{(x) => <LinkRow key={x.userId} to={toStudent(x.studentId)} title={x.name} sub={attentionLine(x)} />}</ShortList>
     </Card>
   );
 }
@@ -85,8 +78,8 @@ function Top({ rows }: { rows: TeacherStats["top"] }) {
   return (
     <Card flush className="order-6">
       <CardHead title="Eng yaxshi natijalar" className="mb-0 px-4 pt-3.5" />
-      <List>
-        {rows.map((t) => (
+      <ShortList items={rows}>
+        {(t) => (
           <LinkRow
             key={t.userId}
             to={toStudent(t.studentId)}
@@ -94,8 +87,8 @@ function Top({ rows }: { rows: TeacherStats["top"] }) {
             sub={[t.group, `${t.tests} ta test`].filter(Boolean).join(", ")}
             value={`${t.avgPercent}%`}
           />
-        ))}
-      </List>
+        )}
+      </ShortList>
     </Card>
   );
 }
@@ -117,11 +110,19 @@ function Exams({ mocks }: { mocks: TeacherStats["mocks"] }) {
   );
 }
 
-function Meters({ title, hint, className, children }: { title: string; hint?: string; className: string; children: ReactNode }) {
+interface MeterRow {
+  id: string;
+  label: string;
+  value: number;
+}
+
+function Meters({ title, hint, className, rows }: { title: string; hint?: string; className: string; rows: MeterRow[] }) {
   return (
-    <Card className={className}>
-      <CardHead title={title} right={hint && <span className="text-ds-sm text-ds-ink2">{hint}</span>} />
-      <ul className="flex flex-col gap-3.5">{children}</ul>
+    <Card flush className={className}>
+      <CardHead title={title} className="px-4 pt-4" right={hint && <span className="text-ds-sm text-ds-ink2">{hint}</span>} />
+      <ShortList items={rows} className="flex flex-col gap-3.5 px-4 pb-4">
+        {(r) => <Meter key={r.id} label={r.label} value={r.value} />}
+      </ShortList>
     </Card>
   );
 }

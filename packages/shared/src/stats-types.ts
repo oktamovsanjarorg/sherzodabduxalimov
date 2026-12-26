@@ -50,7 +50,7 @@ export interface TeacherStats {
     levels: { code: string; count: number }[];
   };
   essays: { submitted: number; checkedByTeacher: number; checkedByAi: number; avgScore: number | null; waiting: number };
-  /** E'tibor kerak bo'lgan o'quvchilar (eng muhimlari birinchi) */
+  /** E'tibor kerak bo'lgan o'quvchilar (hammasi, eng muhimlari birinchi) */
   attention: {
     userId: string;
     /** O'quvchi sahifasi /students/:studentId */ studentId: string | null;

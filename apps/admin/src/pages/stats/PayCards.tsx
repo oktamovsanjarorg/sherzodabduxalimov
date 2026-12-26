@@ -3,6 +3,7 @@ import { Card, CardHead, cx, List, Row } from "@onatili/ui";
 import { ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { LinkRow } from "../../components/LinkRow";
+import { ShortList } from "../../components/ShortList";
 import { R } from "../../lib/routes";
 import { Legend, MONEY, type Part, Split } from "./MoneyChart";
 
@@ -116,13 +117,13 @@ export function GroupBars({ d, className }: { d: Insights; className?: string })
           ]}
         />
       </div>
-      <ul>
-        {groups.map((g) => (
+      <ShortList items={groups}>
+        {(g) => (
           <li key={g.groupId} className="border-t border-ds-line first:border-t-0">
             <GroupBar g={g} month={d.month} />
           </li>
-        ))}
-      </ul>
+        )}
+      </ShortList>
       <div className="flex flex-col gap-1.5 border-t border-ds-line px-4 py-3.5">
         <p className="flex flex-wrap items-baseline justify-between gap-x-3">
           Jami{" "}

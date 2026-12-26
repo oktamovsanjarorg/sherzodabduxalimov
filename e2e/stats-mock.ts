@@ -224,3 +224,31 @@ export const WITH_EXPENSES: TeacherStats = {
   ...STATS,
   income: STATS.income && { ...STATS.income, expenses: { total: SPENT, months: MONTHS.map((_, i) => (i > 3 ? SPENT : [])) } },
 };
+
+/** Oʻquvchisi va guruhi koʻp ustoz: uzun roʻyxatlar diagrammalarni pastga surib yubormasin */
+export const LONG: TeacherStats = {
+  ...FULL,
+  attendance: { ...STATS.attendance, byGroup: Array.from({ length: 12 }, (_, i) => group(`${i % 2 ? "Se-Pay-Shan" : "Du-Chor-Ju"} ${8 + i}:00`, 95 - i)) },
+  tests: {
+    ...FULL.tests,
+    weakTopics: ["Fonetika", "Sintaksis", "Morfologiya", "Imlo", "Leksika", "Uslub"].map((title, i) => ({
+      topicId: title,
+      title,
+      correctPercent: 31 + i * 3,
+      answers: 20,
+    })),
+  },
+  top: ["Zilola Ergasheva", "Malika Tosheva", "Jasur Aliyev", "Umida Karimova", "Bekzod Rahimov"].map((name, i) => ({
+    ...{ userId: name, studentId: name, name, group: "Du-Chor-Ju 9:00", avgPercent: 96 - i, tests: 3 },
+  })),
+  attention: Array.from({ length: 20 }, (_, i) => {
+    const base = STATS.attention[i % 3];
+    return {
+      userId: `a${i}`,
+      studentId: `a${i}`,
+      name: `${base?.name ?? ""}${i > 2 ? ` ${i + 1}` : ""}`,
+      group: base?.group ?? null,
+      reasons: base?.reasons ?? [],
+    };
+  }),
+};
