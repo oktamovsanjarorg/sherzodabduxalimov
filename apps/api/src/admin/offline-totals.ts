@@ -30,9 +30,10 @@ const total = <T>(xs: T[], f: (x: T) => number) => xs.reduce((t, x) => t + f(x),
 
 /** Offline guruhlar bo'yicha yig'indi: kim qaysi holatda, davr uchun kutilgan va to'langan summa, qarz */
 export function offlineTotals<R extends Row>(groups: GroupFee[], rows: R[], sums: Sums<R>): PaymentInsights["offline"] {
+  const got = (ids: Set<string>) => total(sums.collected, (x) => (x.studentId && ids.has(x.studentId) ? x.amountUzs : 0));
+  const sumOf = (some: R[]) => ({ collectedUzs: got(new Set(some.map((s) => s.id))), debtUzs: total(some, debtOf) });
   const list = groups.map((g) => {
     const mine = rows.filter((s) => s.groupId === g.id);
-    const ids = new Set(mine.map((s) => s.id));
     return {
       groupId: g.id,
       name: g.name,
@@ -44,9 +45,10 @@ export function offlineTotals<R extends Row>(groups: GroupFee[], rows: R[], sums
       waiting: count(mine, "NEW", "DUE"),
       free: count(mine, "FREE"),
       expectedUzs: sums.expected(mine),
-      collectedUzs: total(sums.collected, (x) => (x.studentId && ids.has(x.studentId) ? x.amountUzs : 0)),
+      ...sumOf(mine),
     };
   });
+  const waiting = rows.filter((r) => r.pay.state === "NEW" || r.pay.state === "DUE");
   const free = new Set(rows.filter((r) => r.pay.state === "FREE").map((r) => r.id));
   return {
     groups: list.filter((g) => g.students > 0),
@@ -60,6 +62,13 @@ export function offlineTotals<R extends Row>(groups: GroupFee[], rows: R[], sums
     expectedUzs: total(list, (g) => g.expectedUzs),
     collectedUzs: total(list, (g) => g.collectedUzs),
     debtUzs: total(rows, debtOf),
+    byState: {
+      paid: sumOf(rows.filter((r) => r.pay.state === "PAID" && !isPartial(r))),
+      partial: sumOf(rows.filter(isPartial)),
+      waiting: sumOf(waiting),
+      debtors: sumOf(rows.filter((r) => r.pay.state === "DEBTOR")),
+    },
+    waitingUzs: total(waiting, (r) => r.fee ?? 0),
     feeMissing: rows.filter((s) => s.fee === null).length,
     paidNoAmount: sums.noAmount.filter((x) => !free.has(x.studentId)).length,
   };

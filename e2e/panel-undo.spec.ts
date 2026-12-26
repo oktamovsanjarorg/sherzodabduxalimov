@@ -123,7 +123,7 @@ test("«Toʻladi» va «Pul toʻladi»: pastda «Qaytarish», bosilsa bosilmagan
   const page = await openPanel(browser, { width: 320, height: 640 }, `/oquvchilar/${inGroup.id}?tab=billing`);
   await page.getByRole("button", { name: "Toʻladi", exact: true }).first().click({ timeout: 30_000 });
   const sheet = page.getByRole("dialog");
-  await sheet.getByRole("button", { name: /qabul qilindi/ }).click();
+  await sheet.getByRole("button", { name: "Naqd" }).click();
   await expect(back(page)).toBeVisible();
   // Pastda: barmoq yetadigan joyda, lekin menyuni yopmaydi
   const box = await page.getByRole("status").boundingBox();

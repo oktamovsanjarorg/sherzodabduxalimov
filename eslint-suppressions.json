@@ -48,11 +48,6 @@
       "count": 1
     }
   },
-  "apps/admin/src/pages/PaymentInsights.tsx": {
-    "max-lines": {
-      "count": 1
-    }
-  },
   "apps/admin/src/pages/QuestionsPage.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1

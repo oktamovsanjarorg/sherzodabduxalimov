@@ -6,7 +6,7 @@ import { api, errMsg } from "../../lib/api";
 import { useToast } from "../../lib/toast";
 import { useUndoToast } from "../../lib/undo";
 import { ConfirmButton } from "../ui";
-import { AmountField, digitsOf, Hint, Label } from "./pay-fields";
+import { AmountField, digitsOf, Hint, PayButtons, type PayMethod } from "./pay-fields";
 import { SheetTitle } from "./SheetTitle";
 import { useRestKind } from "./useRestKind";
 
@@ -33,16 +33,12 @@ export function RestSheet(p: Props) {
   );
 }
 
-const METHODS = ["Naqd", "Kartaga"] as const;
-type Method = (typeof METHODS)[number];
-
 function Form({ studentId, info, x, onPick, onClose, onDone }: Props & { info: NextInfo; x: PartialMonth; onPick: (m: string) => void }) {
   const toast = useToast();
   const undoToast = useUndoToast();
   // Oyna kaliti: tugma ikki marta bosilsa ham pul bir marta yoziladi
   const [key] = useState(() => crypto.randomUUID());
   const [amount, setAmount] = useState(String(x.restUzs));
-  const [method, setMethod] = useState<Method>("Naqd");
   const [paidOn, setPaidOn] = useState(info.today);
   const done = () => (onDone(), onClose());
   const sum = Number(amount || 0);
@@ -52,7 +48,7 @@ function Form({ studentId, info, x, onPick, onClose, onDone }: Props & { info: N
     if (!x.confirmed) await api.setRestKind({ studentId, month: x.month, kind: "ASK" });
   };
   const save = useMutation({
-    mutationFn: () => api.payRest({ studentId, month: x.month, amountUzs: sum, paidOn, note: method, key }),
+    mutationFn: (method: PayMethod) => api.payRest({ studentId, month: x.month, amountUzs: sum, paidOn, note: method, key }),
     onSuccess: () => (undoToast("Yozildi", undo, onDone), done()),
     onError: (e) => toast(errMsg(e), "error"),
   });
@@ -79,15 +75,9 @@ function Form({ studentId, info, x, onPick, onClose, onDone }: Props & { info: N
           <Hint>Qolganidan {formatMoney(sum - x.restUzs)} koʻp: tekshiring</Hint>
         ) : null}
       </AmountField>
-      <div className="flex flex-col gap-1.5">
-        <Label>Qanday toʻladi</Label>
-        <Segment label="Qanday toʻladi" value={method} onChange={setMethod} options={METHODS.map((m) => ({ value: m, label: m }))} />
-      </div>
       <DateField inline markToday label="Pul olingan kun" value={paidOn} max={info.today} onChange={setPaidOn} />
       <div className="flex flex-col gap-2">
-        <Button full disabled={busy || sum < 1000 || !paidOn || paidOn > info.today} onClick={() => save.mutate()}>
-          {sum ? `${formatMoney(sum)} qabul qilindi` : "Summani yozing"}
-        </Button>
+        <PayButtons sum={sum} disabled={busy || sum < 1000 || !paidOn || paidOn > info.today} onPay={(m) => save.mutate(m)} />
         {!x.confirmed && (
           <Button full variant="sec" disabled={busy} onClick={() => close("WAIT")}>
             Hali bermadi, kutaman

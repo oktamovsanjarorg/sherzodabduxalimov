@@ -178,9 +178,10 @@ for (const width of [320, 360, 375, 393, 412, 430, 1440])
       await tidy(page);
       await shot(page, `${width}-${scheme}-3`);
       if (width < 768) await page.setViewportSize({ width, height: 800 });
-      await sheet.getByRole("button", { name: /150.000 soʻm qabul qilindi/ }).click();
+      await expect(sheet).toContainText("150 000 soʻm, qanday toʻladi?");
+      await sheet.getByRole("button", { name: "Kartaga" }).click();
       await expect(farruh).toContainText("Yana 50 000 soʻm qoldi");
-      expect(s.sent).toMatchObject([{ studentId: "part", month: "2026-12", amountUzs: 150_000, paidOn: "2026-12-26", note: "Naqd" }]);
+      expect(s.sent).toMatchObject([{ studentId: "part", month: "2026-12", amountUzs: 150_000, paidOn: "2026-12-26", note: "Kartaga" }]);
       await page.context().close();
     });
 
@@ -209,8 +210,12 @@ test("«Toʻladi»: kam summa qancha qolishini aytadi, «Chegirma»da qarz yozil
   await settle(page);
   await tidy(page);
   await shot(page, "toladi");
-  await sheet.getByText("Chegirma", { exact: true }).click();
-  await expect(sheet).toContainText("chegirma, qarz yozilmaydi");
+  // Turi oldindan tanlanmagan; «Chegirma» faqat kam summada chiqadi
+  const method = sheet.getByRole("group", { name: "Qanday toʻladi" });
+  await expect(method.getByRole("button")).toHaveText(["Naqd", "Kartaga", "Chegirma"]);
+  await expect(sheet.getByRole("radio", { name: "Naqd" })).toHaveCount(0);
+  await sheet.getByLabel("Summa (soʻm)").fill("500000");
+  await expect(method.getByRole("button")).toHaveText(["Naqd", "Kartaga"]);
   await sheet.getByRole("button", { name: "Qolganini yozish" }).click();
   await expect(sheet.getByLabel("Summa (soʻm)")).toHaveValue(/150.000/);
   await page.context().close();

@@ -15,7 +15,7 @@ import {
 import { Button, DateField, Input, Note, Segment, Sheet, Skeleton } from "@onatili/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { AmountField, digitsOf, Hint, Label } from "./payments/pay-fields";
+import { AmountField, digitsOf, Hint, Label, PayButtons, type PayMethod } from "./payments/pay-fields";
 import { RestSheet } from "./payments/RestSheet";
 import { SheetTitle } from "./payments/SheetTitle";
 import { api, errMsg } from "../lib/api";
@@ -47,8 +47,6 @@ export function PayDialog(p: Props) {
 }
 
 type NextInfo = Awaited<ReturnType<typeof api.offlineNextPeriod>>;
-const METHODS = ["Naqd", "Kartaga", "Chegirma"] as const;
-type Method = (typeof METHODS)[number];
 
 /** Forma holati va hisobi: davr, summa va oylar soni bir-biriga bog'langan */
 function usePayForm(info: NextInfo, month?: string) {
@@ -78,6 +76,9 @@ function usePayForm(info: NextInfo, month?: string) {
   const bad = !start || !end || !paidOn || badRange || paidOn > today || (!sum && !fee);
   // Shubhali joylar taqiqlanmaydi: saqlashdan oldin «Toʻgʻrimi?» deb soʻraladi
   const doubts = start && end ? paymentDoubts({ amountUzs: sum, start, end, today }) : [];
+  // Server ham aynan shu qoida bilan yozadi: oxirgi oyga pul yetmasa, qolgani kutiladi
+  const last = sum >= 1000 && fee && start && end && !badRange ? paidRows({ start, end, amountUzs: sum, feeUzs: fee, discount: false }).at(-1) : undefined;
+  const left = last?.rest === "WAIT" ? { month: monthOfYmd(last.start), restUzs: (last.priceUzs ?? 0) - last.amountUzs } : null;
   // Oʻtgan oy uchun toʻlov: pul oʻsha oyda olingan boʻlishi mumkin, sana indamay «bugun» boʻlib ketmasin
   const pastMonth = !!start && monthOfYmd(start) < monthOfYmd(today) ? monthOfYmd(start) : null;
   return {
@@ -92,6 +93,7 @@ function usePayForm(info: NextInfo, month?: string) {
     tooSmall,
     bad,
     doubts,
+    left,
     pastMonth,
     ahead: start > today,
     setEnd,
@@ -107,11 +109,10 @@ function Form({ studentId, info, month, onClose, onDone, onRest }: Props & { inf
   const toast = useToast();
   const undoToast = useUndoToast();
   const f = usePayForm(info, month);
-  const [method, setMethod] = useState<Method>("Naqd");
   const [comment, setComment] = useState<string | null>(null);
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState<PayMethod | null>(null);
   const save = useMutation({
-    mutationFn: () =>
+    mutationFn: (method: PayMethod) =>
       api.markOffline({
         studentId,
         periodStart: f.start,
@@ -133,32 +134,32 @@ function Form({ studentId, info, month, onClose, onDone, onRest }: Props & { inf
   // Summa bo'sh qoldirilsa server oylik narxni yozadi: tugmada ham shu
   const total = f.sum || f.fee;
   if (asking)
-    return <Confirm name={info.name} doubts={f.doubts} saving={save.isPending} onYes={() => save.mutate()} onBack={() => setAsking(false)} onClose={onClose} />;
+    return (
+      <Confirm name={info.name} doubts={f.doubts} saving={save.isPending} onYes={() => save.mutate(asking)} onBack={() => setAsking(null)} onClose={onClose} />
+    );
   return (
     <Sheet open onClose={onClose} title={<SheetTitle sub={debtLine(info)}>{info.name}</SheetTitle>}>
       {info.partials.length > 0 && <OldRest info={info} onRest={onRest} />}
       <Period f={f} />
       <AmountField value={f.sum} placeholder={f.fee ? formatSum(f.fee) : "500 000"} onChange={f.onAmount}>
-        <AmountHint f={f} discount={method === "Chegirma"} />
+        <AmountHint f={f} />
       </AmountField>
-      <div className="flex flex-col gap-1.5">
-        <Line label="Qanday toʻladi" action={comment === null ? "Izoh qoʻshish" : undefined} onAction={() => setComment("")} />
-        <Segment label="Qanday toʻladi" value={method} onChange={setMethod} options={METHODS.map((m) => ({ value: m, label: m }))} />
-        {comment !== null && (
-          <Input
-            autoFocus
-            aria-label="Izoh"
-            placeholder="Izoh, masalan: akasi olib keldi"
-            value={comment}
-            maxLength={280}
-            onChange={(e) => setComment(e.target.value)}
-          />
-        )}
-      </div>
       <PaidOn f={f} />
-      <Button full disabled={save.isPending || f.bad} onClick={() => (f.doubts.length ? setAsking(true) : save.mutate())}>
-        {total ? `${formatMoney(total)} qabul qilindi` : "Summani yozing"}
-      </Button>
+      {comment === null ? (
+        <button type="button" onClick={() => setComment("")} className="-my-2 min-h-ds-tap self-start text-ds-sm font-semibold text-ds-brand-ink">
+          Izoh qoʻshish
+        </button>
+      ) : (
+        <Input
+          autoFocus
+          aria-label="Izoh"
+          placeholder="Izoh, masalan: akasi olib keldi"
+          value={comment}
+          maxLength={280}
+          onChange={(e) => setComment(e.target.value)}
+        />
+      )}
+      <PayButtons sum={total} disabled={save.isPending || f.bad} discount={!!f.left} onPay={(m) => (f.doubts.length ? setAsking(m) : save.mutate(m))} />
     </Sheet>
   );
 }
@@ -219,15 +220,13 @@ function OldRest({ info, onRest }: { info: NextInfo; onRest: () => void }) {
   );
 }
 
-function Line({ label, action, onAction, plain }: { label: string; action?: string; onAction: () => void; plain?: boolean }) {
+function Line({ label, action, onAction }: { label: string; action: string; onAction: () => void }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-3">
-      {plain ? <span className="text-ds-sm text-ds-ink2">{label}</span> : <Label>{label}</Label>}
-      {action && (
-        <button type="button" onClick={onAction} className="-my-2.5 min-h-ds-tap text-ds-sm font-semibold text-ds-brand-ink">
-          {action}
-        </button>
-      )}
+      <span className="text-ds-sm text-ds-ink2">{label}</span>
+      <button type="button" onClick={onAction} className="-my-2.5 min-h-ds-tap text-ds-sm font-semibold text-ds-brand-ink">
+        {action}
+      </button>
     </div>
   );
 }
@@ -246,7 +245,6 @@ function Period({ f }: { f: PayForm }) {
       />
       {!editing && (
         <Line
-          plain
           label={f.start && f.end ? `${dayWith(f.start, "", f.today)} – ${dayWith(f.end, "", f.today)}` : "Davr tanlanmagan"}
           action="Sanani oʻzgartirish"
           onAction={() => setEditing(true)}
@@ -278,20 +276,15 @@ function debtLine(info: NextInfo): string {
 }
 
 /** Summa oylikka mos kelmasa: xato summa yozilmasin. Mos kelsa hech narsa yozilmaydi (oylar soni yuqorida turibdi) */
-function AmountHint({ f, discount }: { f: PayForm; discount: boolean }) {
-  const { sum, fee, months } = f;
+function AmountHint({ f }: { f: PayForm }) {
+  const { sum, fee, months, left } = f;
   if (f.tooSmall) return <Hint bad>Summa juda kichik: toʻliq yozing. Bepul oʻqisa, toʻlov kiritmang, narxini «Bepul» qiling.</Hint>;
   if (!sum || !fee) return null;
   const k = sum / fee;
-  // Server ham aynan shu qoida bilan yozadi
-  const rows = f.start && f.end && !f.badRange ? paidRows({ start: f.start, end: f.end, amountUzs: sum, feeUzs: fee, discount }) : [];
-  const last = rows.at(-1);
-  if (last?.rest === "DISCOUNT") return <Hint>Oylikdan kam: chegirma, qarz yozilmaydi</Hint>;
-  if (last?.rest === "WAIT")
+  if (left)
     return (
       <Hint>
-        {monthTitle(monthOfYmd(last.start))} uchun yana {formatMoney((last.priceUzs ?? 0) - last.amountUzs)} qoladi. Kam oladigan boʻlsangiz, «Chegirma»ni
-        tanlang.
+        {monthTitle(left.month)} uchun yana {formatMoney(left.restUzs)} qoladi. Kam oladigan boʻlsangiz, «Chegirma»ni bosing.
       </Hint>
     );
   if (!Number.isInteger(k)) return <Hint>Oylikning {k.toFixed(1).replace(".", ",")} barobari</Hint>;

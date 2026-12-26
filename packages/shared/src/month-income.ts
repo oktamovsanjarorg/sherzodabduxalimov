@@ -77,6 +77,22 @@ export function rangeIncome(range: DateRange, groups: GroupMoney[], app: AppMone
   };
 }
 
+export interface DayMoney {
+  day: string;
+  amountUzs: number;
+}
+/** Davr puli (`rangeIncome` jamiga kirgani) qaysi kuni olingan. list + outsideUzs = totalUzs */
+export function receivedDays(range: DateRange, groups: GroupMoney[], app: AppMoney[]): { list: DayMoney[]; outsideUzs: number } {
+  const all = [
+    ...groups.filter((x) => inRange(moneyDay(x.month, x.receivedOn), range)).map((x) => ({ day: x.receivedOn, amountUzs: x.amountUzs })),
+    ...app.filter((x) => x.kind !== "GROUP" && inRange(x.day, range)),
+  ];
+  const days = new Map<string, number>();
+  for (const x of all) if (x.amountUzs && inRange(x.day, range)) days.set(x.day, (days.get(x.day) ?? 0) + x.amountUzs);
+  const list = [...days].map(([day, amountUzs]) => ({ day, amountUzs })).sort((a, b) => a.day.localeCompare(b.day));
+  return { list, outsideUzs: total(all) - total(list) };
+}
+
 /** "2026-12" -> "dekabr" */
 export const monthName = (month: string) => MONTHS_UZ[Number(month.slice(5, 7)) - 1] ?? month;
 /** "2026-12" -> "Dekabr" */

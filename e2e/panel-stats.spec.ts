@@ -1,119 +1,11 @@
-import {
-  addMonths,
-  type ExpenseRow,
-  type ExpenseSum,
-  monthBounds,
-  type MonthIncome,
-  rangeTitle,
-  tashkentToday,
-  thisMonthRange,
-  type TeacherStats,
-} from "@onatili/shared";
-import { expect, test, type Page } from "@playwright/test";
-import { goTo, openPanel, settle } from "./panel";
+import { addMonths, monthBounds, rangeTitle, type ExpenseRow, type ExpenseSum } from "@onatili/shared";
+import { expect, test } from "@playwright/test";
+import { openPanel, settle } from "./panel";
+import { TODAY, THIS, PREV, money, SPENT, STATS, FULL, crowded, plain, overflow, messy, open, WITH_EXPENSES } from "./stats-mock";
 
 const SHOTS = process.env.SHOTS ?? "e2e/.results/stats";
 
 // Statistika (panel-12, tolov-2): davr tepada tanlanadi, xarajat boʻlsa «Qoʻlingizda qoldi»; bitta ixcham karta, boʻsh kartalar bitta gapda, maʼlumot chiqsa karta qaytadi
-
-const TODAY = tashkentToday();
-const THIS = thisMonthRange(TODAY);
-const PREV = addMonths(THIS.from, -1).slice(0, 7);
-const MONTHS = [5, 4, 3, 2, 1, 0].map((k) => addMonths(THIS.from, -k).slice(0, 7));
-const money = (month: string, groupsUzs: number): MonthIncome => ({
-  month,
-  groupsUzs,
-  onlineUzs: 0,
-  essaysUzs: 0,
-  essaysCount: 0,
-  totalUzs: groupsUzs,
-  otherMonths: [],
-  left: { students: 0, amountUzs: 0 },
-});
-const SPENT: ExpenseSum[] = [
-  { group: "HELPERS", amountUzs: 800_000 },
-  { group: "PARTNER", amountUzs: 500_000 },
-  { group: "RENT", amountUzs: 400_000 },
-];
-const group = (name: string, rate: number | null) => ({ groupId: name, name, lessons: rate === null ? 0 : 12, rate, absent: 9, students: 8 });
-const STATS: TeacherStats = {
-  month: TODAY.slice(0, 7),
-  range: THIS,
-  students: { total: 30, offline: 25, online: 0, noGroup: 5, unreviewed: 0, newThisMonth: 6, active: 9 },
-  attendance: {
-    rate: 91,
-    lessons: 37,
-    present: 269,
-    late: 0,
-    absent: 27,
-    excused: 0,
-    byGroup: [group("Du-Chor-Ju 14:00", 90), group("Du-Chor-Ju 9:00", 92), group("Se-Pay-Shan 16:00", 91), group("Yangi guruh", null)],
-  },
-  tests: { attempts: 0, avgPercent: null, weakTopics: [] },
-  mocks: { attempts: 0, avgTotal: null, levels: [] },
-  essays: { submitted: 11, checkedByTeacher: 1, checkedByAi: 2, avgScore: null, waiting: 17 },
-  attention: [
-    { userId: "u1", studentId: "s1", name: "Dilnoza Allayarova", group: "Du-Chor-Ju 14:00", reasons: ["Bu oy 2 marta kelmadi"] },
-    { userId: "u2", studentId: "s2", name: "Islom Berdiyev", group: "Se-Pay-Shan 16:00", reasons: ["Bu oy 2 marta kelmadi"] },
-    {
-      userId: "u3",
-      studentId: "s3",
-      name: "Nodira Shodmonova",
-      group: "Du-Chor-Ju 14:00",
-      reasons: ["Bu oy 2 marta kelmadi", "Test natijasi past: oʻrtacha 41%"],
-    },
-  ],
-  top: [],
-  weeks: MONTHS.map((_, i) => ({ start: `2026-11-${String(2 + i * 4).padStart(2, "0")}`, lessons: i * 3, tests: i, essays: i * 2 })),
-  income: {
-    total: money(TODAY.slice(0, 7), 3_800_000),
-    months: MONTHS.map((m, i) => money(m, i < 4 ? 0 : i === 4 ? 6_000_000 : 3_800_000)),
-    last6: true,
-    expenses: { total: [], months: MONTHS.map(() => []) },
-    partials: { students: 2, restUzs: 350_000 },
-    offlineDebtors: 6,
-    feeMissing: 0,
-  },
-};
-const FULL: TeacherStats = {
-  ...STATS,
-  students: { ...STATS.students, online: 2, unreviewed: 3 },
-  tests: {
-    attempts: 14,
-    avgPercent: 72,
-    weakTopics: [{ topicId: "t", title: "Fonetika va orfoepiya: unli va undosh tovushlar tasnifi", correctPercent: 38, answers: 21 }],
-  },
-  mocks: { attempts: 3, avgTotal: 52.4, levels: ["A+", "A", "B+", "B", "C+", "C", "—"].map((code, i) => ({ code, count: i % 3 })) },
-  top: [{ userId: "u4", studentId: "s4", name: "Zilola Ergasheva", group: "Du-Chor-Ju 9:00", avgPercent: 94, tests: 3 }],
-};
-
-const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-
-/** Server oʻrniga: soʻralgan davrni qaytaradi, oʻtgan oydan boshlansa ikki oylik son bilan */
-function answer(stats: TeacherStats, q: URLSearchParams): TeacherStats {
-  const from = q.get("from") ?? `${PREV}-01`;
-  if (from === THIS.from || !stats.income) return stats;
-  const months = [money(PREV, 6_000_000), money(TODAY.slice(0, 7), 3_800_000)];
-  const spent = stats.income.expenses?.total ?? [];
-  const twice = spent.map((x) => ({ ...x, amountUzs: x.amountUzs * 2 }));
-  return {
-    ...stats,
-    range: { from, to: q.get("to") ?? TODAY },
-    income: { ...stats.income, last6: false, months, total: money(TODAY.slice(0, 7), 9_800_000), expenses: { total: twice, months: [spent, spent] } },
-  };
-}
-
-async function open(page: Page, stats: TeacherStats) {
-  const asked: string[] = [];
-  await page.route("**/api/admin/stats?**", (r) => {
-    const q = new URL(r.request().url()).searchParams;
-    asked.push(q.toString());
-    return r.fulfill({ json: answer(stats, q) });
-  });
-  await settle(page);
-  await goTo(page, "/statistika");
-  return asked;
-}
 
 for (const width of [320, 360, 375, 393, 412, 430, 1440]) {
   test(`${width}: statistika — ixcham karta, boʻsh kartalar oʻrniga bitta gap`, async ({ browser }) => {
@@ -136,11 +28,30 @@ for (const width of [320, 360, 375, 393, 412, 430, 1440]) {
     await settle(page);
     await expect(page).toHaveURL(/tab=pay/);
     // Faqat son va diagramma: qarzdorlar roʻyxati va tugmalari Toʻlovlarda
-    await expect(main.getByRole("heading", { name: "Guruhlar", exact: true })).toBeVisible();
+    const [paid, who, days] = [page.getByTestId("pay-total"), page.getByTestId("pay-who"), page.getByTestId("pay-days")];
+    await expect
+      .poll(async () => plain(await paid.textContent()))
+      .toBe("Toʻlandi63%3 800 000 soʻm6 000 000 danQoldi2 200 000 soʻmPrognoz, oy oxirigacha6 000 000 soʻm");
+    await expect(who.getByRole("img")).toHaveAttribute("aria-label", "Toʻlagan 7 ta, Qisman 1 ta, Qarzdor 4 ta");
+    expect(plain(await who.textContent())).toContain("Qisman300 000 soʻm toʻlagan, 200 000 qoldi1 ta");
+    await expect(who.getByRole("link", { name: /^Qarzdor/ })).toHaveAttribute("href", new RegExp(`/tolovlar\\?filter=DEBTOR&month=${TODAY.slice(0, 7)}$`));
+    await expect(page.getByTestId("pay-groups")).toContainText("3,8 tushdi, 2,2 qoldi");
+    await expect(page.getByTestId("pay-groups").getByRole("link", { name: /9:00/ })).toHaveAttribute("href", /group=Du-Chor-Ju\+9%3A00.*filter=DEBTOR/);
+    await expect(main.getByRole("heading", { name: /Oldingi oylar|Online obunalar/ })).toHaveCount(0);
+    expect(plain(await days.textContent())).toContain("Eng koʻpi 8-");
+    // Ustun bosilsa oʻsha kun, qayta bosilsa qaytadi
+    const bar = days.locator("[data-day='14'] > span").last();
+    for (const text of [": 500 000 soʻm", "Eng koʻpi"]) {
+      await bar.scrollIntoViewIfNeeded();
+      const box = await bar.boundingBox();
+      await page.mouse.click((box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + 4);
+      await expect.poll(async () => plain(await days.textContent())).toContain(text);
+    }
+    expect(await messy(page)).toEqual([]);
     await expect(main.getByRole("button", { name: /eslat|Toʻladi|Sababi|Qoʻngʻiroq/ })).toHaveCount(0);
     await expect(main).not.toContainText(/offline/i);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
-    await page.screenshot({ path: `${SHOTS}/tolov-${width}.png` });
+    await page.screenshot({ path: `${SHOTS}/tolov-${width}.png`, fullPage: true });
     await page.context().close();
   });
 }
@@ -157,12 +68,6 @@ test("statistika: maʼlumot chiqsa kartalar qaytadi", async ({ browser }) => {
   await page.context().close();
 });
 
-const plain = (t: string | null) => (t ?? "").replace(/[\u00a0\s]+/g, " ");
-const WITH_EXPENSES: TeacherStats = {
-  ...STATS,
-  income: STATS.income && { ...STATS.income, expenses: { total: SPENT, months: MONTHS.map((_, i) => (i > 3 ? SPENT : [])) } },
-};
-
 for (const width of [320, 360, 375, 393, 412, 430, 1440]) {
   test(`${width}: davr tanlanadi, «Qoʻlingizda qoldi» shu davrdan`, async ({ browser }) => {
     const page = await openPanel(browser, { width, height: width === 1440 ? 900 : 844 });
@@ -173,6 +78,9 @@ for (const width of [320, 360, 375, 393, 412, 430, 1440]) {
     await expect(main).toContainText(rangeTitle(THIS, TODAY));
     await expect.poll(async () => plain(await detail.textContent())).toContain("Ijara− 400 000 soʻmQoʻlingizda qoldi2 100 000 soʻm");
     await expect(main).toContainText("Oxirgi 6 oy");
+    const card = page.getByTestId("stats-income");
+    await expect(card.getByRole("link", { name: /^Kim toʻlagan/ })).toContainText("12 tadan 7 tasi toʻlagan2,2 mln qoldi");
+    expect(await messy(page)).toEqual([]);
     await shot("shu-oy");
 
     await main.getByRole("radio", { name: "Boshqa davr" }).click();
@@ -196,7 +104,10 @@ for (const width of [320, 360, 375, 393, 412, 430, 1440]) {
     await shot("tanlangan");
 
     // Ustun bosilsa oʻsha oy, qayta bosilsa butun davr
-    const bar = page.getByTestId("stats-income").getByRole("button", { name: /Guruhlar \(oylik\)/ });
+    const bar = page.getByTestId("stats-income").getByRole("button", { name: /: jami/ });
+    expect(plain(await bar.first().getAttribute("aria-label"))).toMatch(/jami 6 000 000 soʻm, xarajat 1 700 000 soʻm, qoʻlda qolgani 4 300 000 soʻm$/);
+    await expect(bar.first()).toHaveText("6 mln1,74,3");
+    expect(await messy(page)).toEqual([]);
     await bar.first().dispatchEvent("click");
     await expect(detail).toContainText(rangeTitle({ from: `${PREV}-01`, to: monthBounds(PREV).end }, TODAY));
     await bar.first().dispatchEvent("click");
@@ -214,6 +125,32 @@ for (const width of [320, 360, 375, 393, 412, 430, 1440]) {
     await expect(detail).toContainText(title);
     await main.getByRole("radio", { name: "Shu oy" }).click();
     await expect(detail).toContainText(rangeTitle(THIS, TODAY));
+    await page.context().close();
+  });
+}
+
+for (const width of [320, 360, 393, 430, 1440]) {
+  test(`${width}: koʻp oy, katta sonlar, koʻp guruh: hech narsa kesilmaydi`, async ({ browser }) => {
+    const page = await openPanel(browser, { width, height: 844 });
+    const many = Array.from({ length: 14 }, (_, i) => money(addMonths(THIS.from, i - 13).slice(0, 7), i === 3 ? 0 : 61_400_000 + ((i * 5) % 9) * 6_350_000));
+    const base = STATS.income;
+    const income = base && {
+      ...base,
+      months: many,
+      last6: false,
+      expenses: { total: SPENT, months: many.map((_, i) => (i === 5 ? [{ ...SPENT[0], amountUzs: 99_000_000 } as ExpenseSum] : SPENT)) },
+    };
+    await open(page, { ...STATS, income }, crowded());
+    await expect(page.getByTestId("stats-income").getByRole("button", { name: /: jami/ })).toHaveCount(14);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    expect(await messy(page)).toEqual([]);
+    await page.getByTestId("stats-income").screenshot({ path: `${SHOTS}/kop-oy-${width}.png` });
+    await page.getByRole("main").getByRole("radio", { name: "Toʻlovlar tahlili" }).click();
+    await expect(page.getByTestId("pay-online")).toBeVisible();
+    await settle(page);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    expect(await messy(page)).toEqual([]);
+    await page.screenshot({ path: `${SHOTS}/kop-tahlil-${width}.png`, fullPage: true });
     await page.context().close();
   });
 }
