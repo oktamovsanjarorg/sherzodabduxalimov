@@ -1,11 +1,21 @@
 import type { ChildDetail, MyExternalResult } from "@onatili/shared";
 import { Card, CardHead, fmtScore, Grade, List, Row } from "@onatili/ui";
+import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { AppLink } from "../../components/AppLink";
 import { dayMonth, ymdOfIso } from "../../lib/dates";
 import { P } from "../../lib/routes";
 
-const withDay = (title: string, at: string | null) => (at ? `${title}, ${dayMonth(ymdOfIso(at))}` : title);
+/** Tor ekranda «6-» va «dekabr» ikki qatorga ajralmasin */
+const Whole = ({ children }: { children: ReactNode }) => <span className="whitespace-nowrap">{children}</span>;
+const withDay = (title: string, at: string | null) =>
+  at ? (
+    <>
+      {title}, <Whole>{dayMonth(ymdOfIso(at))}</Whole>
+    </>
+  ) : (
+    title
+  );
 
 /** Eʼlon qilingan sinov: daraja, nom va sana, oʻrin, ball. Bosilsa natija ochiladi */
 export function TestRow({ test }: { test: MyExternalResult }) {
@@ -14,7 +24,12 @@ export function TestRow({ test }: { test: MyExternalResult }) {
     <Row
       icon={test.grade ? <Grade value={test.grade} /> : undefined}
       title={withDay(test.title, test.takenAt)}
-      sub={`${test.testOnly ? "Test qismi, " : ""}${test.participants} kishidan ${test.rank}-oʻrin`}
+      sub={
+        <>
+          {test.testOnly && "Test qismi, "}
+          {test.participants} kishidan <Whole>{test.rank}-oʻrin</Whole>
+        </>
+      }
       value={test.scaledScore !== null ? fmtScore(test.scaledScore) : `${Math.round(test.percent)}%`}
       chevron
       onClick={() => navigate(P.test(test.id))}

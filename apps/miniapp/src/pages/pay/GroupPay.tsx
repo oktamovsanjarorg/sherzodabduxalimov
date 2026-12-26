@@ -1,13 +1,12 @@
-import { formatMoney, formatSum, payStatusText, rejectedText, type BillingView, type MyOfflineBilling, type PaidPeriod } from "@onatili/shared";
-import { Button, Card, CardHead, List, Note, Row } from "@onatili/ui";
+import { formatMoney, payStatusText, rejectedText, type BillingView, type MyOfflineBilling } from "@onatili/shared";
+import { Button, Card, CardHead, Note } from "@onatili/ui";
 import { compressImage } from "@onatili/ui/image";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { PageFoot } from "../../components/InnerPage";
 import { api } from "../../lib/api";
-import { dayMonth } from "../../lib/dates";
 import { hapticResult } from "../../lib/telegram";
-import { CheckedPayments, PayNote, PayStatus, PendingReceipt, sendError, TransferCard } from "./PayParts";
+import { CheckedPayments, PayNote, PayStatus, PendingReceipt, Periods, sendError, TransferCard } from "./PayParts";
 import { ReceiptButton } from "./ReceiptButton";
 
 /** «Du-Chor-Ju 9:00 guruhi, oyiga 350 000 soʻm» */
@@ -31,31 +30,6 @@ function SendReceipt() {
       {send.isError && <Note tone="bad">{sendError(send.error)}</Note>}
       <ReceiptButton onPick={(f) => send.mutate(f)} busy={send.isPending} />
     </PageFoot>
-  );
-}
-
-/** Toʻlangan davrlar: qaysi kundan qaysi kungacha */
-function Periods({ rows }: { rows: PaidPeriod[] }) {
-  if (!rows.length) return null;
-  return (
-    <Card flush data-testid="pay-history">
-      <CardHead title="Toʻlovlar tarixi" className="!mb-0 px-4 pb-1 pt-4" />
-      <List>
-        {rows.map((h) => (
-          <Row
-            key={h.start}
-            title={
-              // Tor ekranda «10-» va «dekabr» ikki qatorga ajralmasin
-              <>
-                <span className="whitespace-nowrap">{dayMonth(h.start)} –</span> <span className="whitespace-nowrap">{dayMonth(h.end)}</span>
-              </>
-            }
-            sub={`${dayMonth(h.paidOn)} kuni toʻlangan`}
-            value={`${formatSum(h.amountUzs)} soʻm`}
-          />
-        ))}
-      </List>
-    </Card>
   );
 }
 

@@ -1,4 +1,4 @@
-import { ESSAY_RUBRIC, formatSum, type ChildDetail, type ChildEssay } from "@onatili/shared";
+import { ESSAY_RUBRIC, formatSum, type ChildDetail, type ChildEssay, type PaymentNoticeInput } from "@onatili/shared";
 import { fmtScore, type AttendanceDay, type Band } from "@onatili/ui";
 import { dayMonth, nearDay, weekdayName, ymdOfIso } from "../../lib/dates";
 
@@ -57,16 +57,20 @@ export function aiLine(name: string, ai: readonly ChildEssay[]): string {
   return ai.length === 2 ? `${head}: taxminiy ball ${two}.` : `${head}: oxirgi ikkitasida taxminiy ball ${two}.`;
 }
 
-/** Toʻlov holati bitta gapda; maʼlumot boʻlmasa null */
-export function paymentLine(p: ChildDetail["payments"]): { title: string; sub: string | null; overdue: boolean } | null {
+/** Toʻlov muddati tugagan (oʻquvchi ilovasidagi eslatma bilan bir xil hisob). Toʻlovi joyida boʻlsa null: ogohlantirish yoʻq */
+export function owedPayment({ offline: off }: ChildDetail["payments"]): PaymentNoticeInput | null {
+  if (off?.level !== "due" && off?.level !== "overdue") return null;
+  return { level: off.level, feeUzs: off.feeUzs, coveredUntil: off.coveredUntil, daysLeft: null };
+}
+
+/** Toʻlovi joyida boʻlganda holat bitta gapda; maʼlumot boʻlmasa null */
+export function paymentLine(p: ChildDetail["payments"]): { title: string; sub: string | null } | null {
   const off = p.offline;
   if (off) {
-    const fee = off.feeUzs ? `Oyiga ${formatSum(off.feeUzs)} soʻm` : null;
-    if (off.feeUzs === 0) return { title: "Bepul oʻqiydi", sub: "Oylik toʻlov yoʻq", overdue: false };
-    if (off.overdueDays) return { title: `Toʻlov ${off.overdueDays} kun kechikdi`, sub: fee, overdue: true };
-    if (off.coveredUntil) return { title: `Toʻlov ${dayMonth(off.coveredUntil)}gacha toʻlangan`, sub: fee, overdue: false };
-    return { title: "Toʻlov hali kiritilmagan", sub: fee, overdue: false };
+    if (off.feeUzs === 0) return { title: "Bepul oʻqiydi", sub: "Oylik toʻlov yoʻq" };
+    const sub = off.feeUzs ? `Oyiga ${formatSum(off.feeUzs)} soʻm` : null;
+    return { title: off.coveredUntil ? `Toʻlov ${dayMonth(off.coveredUntil)}gacha toʻlangan` : "Toʻlov hali kiritilmagan", sub };
   }
-  if (p.subscription) return { title: `Online obuna ${dayMonth(ymdOfIso(p.subscription.endsAt))}gacha`, sub: p.subscription.planName, overdue: false };
+  if (p.subscription) return { title: `Online obuna ${dayMonth(ymdOfIso(p.subscription.endsAt))}gacha`, sub: p.subscription.planName };
   return null;
 }

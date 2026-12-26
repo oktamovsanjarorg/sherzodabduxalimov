@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { ChildDetail } from "@onatili/shared";
-import { APP_SIZES, overflowX, shot, sizedPage } from "./app";
+import { APP_SIZES, boxOf, overflowX, shot, sizedPage } from "./app";
 import { ABSENT, aiEssay, DILNOZA, linkChild, newParent, openAsParent, prisma } from "./parent";
 import { openAsTelegram } from "./telegram";
 
@@ -27,7 +27,7 @@ test("haqiqiy API: bugungi dars, bo'sh holatlar, davomat sahifasi", async ({ pag
   await expect(strip.locator("[data-status=absent]")).toHaveCount(1);
   await expect(page.getByTestId("child-essay")).toContainText("Hali esse yoʻq.");
   await expect(page.getByTestId("child-tests")).toContainText("Hali sinov natijasi yoʻq.");
-  await expect(page.getByTestId("child-payment")).toHaveAttribute("data-overdue", "false");
+  await expect(page.getByTestId("child-payment")).toHaveAttribute("data-level", "none");
 
   await hero(page).getByRole("button", { name: "Davomatni ochish" }).click();
   await expect.poll(() => path(page)).toBe("/davomat");
@@ -80,10 +80,13 @@ test("e'tibor kerak: kelmagan kuni qizil blok va «Ustozga yozish», kechikkan t
   await expect(hero(page).getByRole("img")).toHaveCount(0);
   const pay = page.getByTestId("child-payment");
   await expect(pay).toHaveCount(1);
-  await expect(pay).toHaveAttribute("data-overdue", "true");
+  await expect(pay).toHaveAttribute("data-level", "overdue");
   await expect(pay).toHaveRole("alert");
-  await expect(pay).toContainText("Toʻlov 6 kun kechikdi. Oyiga 350 000 soʻm.");
-  await pay.getByRole("link", { name: "Qanday toʻlash" }).click();
+  await expect(pay).toContainText("350 000 soʻm toʻlashingiz kerak");
+  await expect(pay).toContainText("Toʻlov muddati 5-dekabrda tugagan");
+  // Eng tepada: dars blokidan ham yuqorida
+  expect((await boxOf(pay)).y).toBeLessThan((await boxOf(hero(page))).y);
+  await pay.getByRole("button", { name: "Karta raqamini koʻrish" }).click();
   await expect.poll(() => path(page)).toBe("/tolov");
   await page.goBack();
   await hero(page).getByRole("button", { name: "Ustozga yozish" }).click();
@@ -153,10 +156,10 @@ test("ichki sahifalar: yozma ishlar (AI qalamda, matnda), sinovlar, to'lov va ka
   await expect.poll(() => path(page)).toBe("/tolov");
   const pay = page.getByTestId("child-payment-page");
   await expect(pay).toContainText("Toʻlov 4-yanvargacha toʻlangan");
-  await expect(pay.getByTestId("child-pay-how")).toContainText("8600 1234 1234 1234");
-  await expect(pay.getByTestId("child-pay-how")).toContainText("Ustoz Ustozov");
-  await expect(pay.getByTestId("child-pay-history")).toContainText("5-dekabr kuni toʻlangan");
-  await expect(pay.getByTestId("child-pay-history")).toContainText("350 000 soʻm");
+  await expect(pay.getByTestId("pay-card")).toContainText("8600 1234 1234 1234");
+  await expect(pay.getByTestId("pay-card")).toContainText("Ustoz Ustozov");
+  await expect(pay.getByTestId("pay-history")).toContainText("5-dekabr kuni toʻlangan");
+  await expect(pay.getByTestId("pay-history")).toContainText("350 000 soʻm");
 });
 
 test("eski manzillar: bot tugmasi /external/:id va /profile yangi manzilga o'tadi", async ({ page }) => {

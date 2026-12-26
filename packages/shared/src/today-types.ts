@@ -151,8 +151,10 @@ const MONTHS_LOC = ["Yanvarda", "Fevralda", "Martda", "Aprelda", "Mayda", "Iyund
 /** 2026-12-10 -> «10-dekabrda» */
 const onDay = (ymd: string) => `${Number(ymd.slice(8, 10))}-${(MONTHS_LOC[Number(ymd.slice(5, 7)) - 1] ?? "").toLowerCase()}`;
 
-/** "Bugun"dagi to'lov eslatmasi: qancha (title) va qachongacha (sub). level "none" bo'lsa null */
-export function paymentText(p: Pick<TodayPayment, "level" | "feeUzs" | "coveredUntil" | "daysLeft">): { title: string; sub: string } | null {
+export type PaymentNoticeInput = Pick<TodayPayment, "level" | "feeUzs" | "coveredUntil" | "daysLeft">;
+
+/** To'lov eslatmasi (o'quvchi va ota-onada bir xil gap): qancha (title) va qachongacha (sub). level "none" bo'lsa null */
+export function paymentText(p: PaymentNoticeInput): { title: string; sub: string } | null {
   if (p.level === "none") return null;
   const title = p.feeUzs ? `${formatSum(p.feeUzs)} soʻm toʻlashingiz kerak` : "Oylik toʻlovni toʻlashingiz kerak";
   const day = p.coveredUntil ? onDay(p.coveredUntil) : null;

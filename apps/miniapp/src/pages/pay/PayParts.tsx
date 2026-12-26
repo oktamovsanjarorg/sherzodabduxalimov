@@ -1,4 +1,4 @@
-import { formatCard, formatSum, type BillingCard, type MyPayment, type PayStatusText, reasonText, tashkentToday } from "@onatili/shared";
+import { formatCard, formatSum, type BillingCard, type MyPayment, type PaidPeriod, type PayStatusText, reasonText, tashkentToday } from "@onatili/shared";
 import { Button, Card, CardHead, List, Note, Row, Tag } from "@onatili/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Clock } from "lucide-react";
@@ -104,6 +104,31 @@ export function PendingReceipt({ p, children }: { p: MyPayment; children: ReactN
       >
         Chekni bekor qilish
       </Button>
+    </Card>
+  );
+}
+
+/** Toʻlangan davrlar: qaysi kundan qaysi kungacha (oʻquvchi va ota-ona ilovasida bitta) */
+export function Periods({ rows }: { rows: PaidPeriod[] }) {
+  if (!rows.length) return null;
+  return (
+    <Card flush data-testid="pay-history">
+      <CardHead title="Toʻlovlar tarixi" className="!mb-0 px-4 pb-1 pt-4" />
+      <List>
+        {rows.map((h) => (
+          <Row
+            key={h.start}
+            title={
+              // Tor ekranda «10-» va «dekabr» ikki qatorga ajralmasin
+              <>
+                <span className="whitespace-nowrap">{dayMonth(h.start)} –</span> <span className="whitespace-nowrap">{dayMonth(h.end)}</span>
+              </>
+            }
+            sub={`${dayMonth(h.paidOn)} kuni toʻlangan`}
+            value={`${formatSum(h.amountUzs)} soʻm`}
+          />
+        ))}
+      </List>
     </Card>
   );
 }
