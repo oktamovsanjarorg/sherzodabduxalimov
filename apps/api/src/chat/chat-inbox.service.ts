@@ -1,5 +1,6 @@
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { STAFF_ROLES, type ChatListQuery, type ChatThread } from "@onatili/shared";
+import { AbsenceService } from "../absence/absence.service";
 import { fullName } from "../advisor/facts";
 import { ENV, type Env } from "../config/env";
 import { downloadTelegramFile } from "../notify/telegram";
@@ -24,7 +25,9 @@ export interface BotInboxBody {
 
 export type BotInboxReply =
   /** sent: xodim javobi yetkazildi; ack/ok: ota-ona xabari ustozga ketdi (ack — «yetkazildi» deyish kerak) */
-  { status: "sent"; name: string } | { status: "ack" | "ok" | "skip" | "unsupported" | "gone" };
+  | { status: "sent"; name: string }
+  | { /** «Nega kelmadi?»ga yozgan javobi */ status: "reason"; text: string }
+  | { status: "ack" | "ok" | "skip" | "unsupported" | "gone" };
 
 const MIME: Record<string, string> = { photo: "image/jpeg", voice: "audio/ogg", audio: "audio/mpeg", video: "video/mp4", document: "application/octet-stream" };
 
@@ -34,6 +37,7 @@ export class ChatInboxService {
     @Inject(ENV) private readonly env: Env,
     private readonly prisma: PrismaService,
     private readonly chat: ChatService,
+    private readonly absence: AbsenceService,
   ) {}
 
   /** Botga kelgan har qanday xabar (boshqa ishlovchilar olmagani): ota-ona/o'quvchi xabari yoki ustozning Reply'i */
@@ -57,6 +61,10 @@ export class ChatInboxService {
     if (user.isBlocked) return { status: "skip" };
     if (b.unsupported) return { status: "unsupported" };
     if (!b.text?.trim() && !b.media) return { status: "skip" };
+    if (b.text && !b.media) {
+      const reason = await this.absence.takeText(b.telegramId, user.id, b.text);
+      if (reason?.status === "saved") return { status: "reason", text: reason.text };
+    }
     const receipt = !!b.media && (b.media.kind === "photo" || !!b.image) && (await this.paysForGroup(user.id));
     const r = await this.chat.receive(user.id, { text: b.text, media: b.media, copy, receipt }, "bot");
     return { status: r.ack ? "ack" : "ok" };

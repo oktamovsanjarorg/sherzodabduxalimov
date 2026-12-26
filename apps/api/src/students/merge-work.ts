@@ -19,8 +19,18 @@ export async function moveStudentWork(tx: Prisma.TransactionClient, ph: Side, re
   await tx.essay.updateMany({ where: { userId: ph.userId }, data: { userId: real.userId } });
   await tx.externalResult.updateMany({ where: { studentId: ph.studentId }, data: { studentId: real.studentId } });
   await tx.paymentFollowUp.updateMany({ where: { studentId: ph.studentId }, data: { studentId: real.studentId } });
+  await moveAbsenceNotices(tx, ph, real);
   await moveStudentInfo(tx, ph, real);
   return graded;
+}
+
+/** Oldindan aytilgan kunlar; ikkalasida bir kun bo'lsa haqiqiy hisobdagisi qoladi */
+async function moveAbsenceNotices(tx: Prisma.TransactionClient, ph: Side, real: Side) {
+  const own = await tx.absenceNotice.findMany({ where: { studentId: real.studentId }, select: { date: true } });
+  await tx.absenceNotice.updateMany({
+    where: { studentId: ph.studentId, date: { notIn: own.map((n) => n.date) } },
+    data: { studentId: real.studentId },
+  });
 }
 
 /** Ustoz qo'lda kiritgan qo'shimcha ma'lumot va ota-ona raqamlari; bo'sh joylar haqiqiy hisobdagini o'chirmaydi */

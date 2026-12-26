@@ -1,3 +1,4 @@
+import type { AbsenceAhead, AbsenceReason } from "./absence";
 import type { AttendanceStatusName } from "./attendance-types";
 import type { PaidPeriod } from "./billing-types";
 import type { MyExternalResult } from "./external-types";
@@ -22,6 +23,8 @@ export interface ChildAttendanceRecord {
   status: AttendanceStatusName;
   grade: number | null;
   note: string | null;
+  /** Kelmagan kunning sababi. Eski serverda yo'q */
+  reason?: AbsenceReason | null;
 }
 
 /** Esse natijasi. source "ai": AI taxmini, ustoz hali ko'rmagan (yakuniy baho emas) */
@@ -78,6 +81,8 @@ export interface ChildDetail {
   pendingTests: { id: string; title: string; takenAt: string | null }[];
   essays: ChildEssay[];
   payments: ChildPayments;
+  /** Darsga kelmasligini oldindan aytish. Guruhsizda va eski serverda yo'q */
+  absence?: AbsenceAhead | null;
   highlights: ChildHighlight[];
 }
 
@@ -101,7 +106,9 @@ export function childHighlights(d: Pick<ChildDetail, "attendance" | "tests" | "p
     if (r.status !== "ABSENT") break;
     absentRow++;
   }
-  if (absentRow >= 2) out.push({ tone: "bad", text: `Oxirgi ${absentRow} darsga sababsiz kelmadi` });
+  // Bittasining sababi aytilgan bo'lsa ham «sababsiz» deyilmaydi
+  const told = recs.slice(0, absentRow).some((r) => r.reason);
+  if (absentRow >= 2) out.push({ tone: "bad", text: `Oxirgi ${absentRow} darsga ${told ? "" : "sababsiz "}kelmadi` });
   else if (absentRow === 1 && recs[0] && recs[0].date >= daysAgo(today, 7)) out.push({ tone: "warn", text: "Oxirgi darsga kelmadi" });
   const late = recs.slice(0, 5).filter((r) => r.status === "LATE").length;
   if (late >= 3) out.push({ tone: "warn", text: `Oxirgi 5 darsning ${late} tasiga kechikib keldi` });

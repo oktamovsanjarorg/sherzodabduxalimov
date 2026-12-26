@@ -1,5 +1,6 @@
 import { childPlace, tashkentToday, type ChildView } from "@onatili/shared";
 import { Card, ErrorState, PageHead, Skeleton } from "@onatili/ui";
+import { AbsenceCard } from "../../components/AbsenceCard";
 import { firstName } from "./childText";
 import { EssayCard } from "./EssayCard";
 import { LessonHero } from "./LessonHero";
@@ -27,6 +28,7 @@ export function ChildToday({ child }: { child: ChildView }) {
             <PaymentCard child={d} place="top" />
             {/* Guruhi yoʻq oʻquvchida dars yoʻq: blok chiqmaydi */}
             {(d.groupName || d.attendance.records.length > 0) && <LessonHero child={d} today={today} />}
+            {d.absence && <AbsenceCard ahead={d.absence} today={today} child={{ id: d.id, name: firstName(d.name) }} queryKey={["child", id]} />}
           </div>
           <div className="flex min-w-0 flex-col gap-3">
             <EssayCard child={d} today={today} />

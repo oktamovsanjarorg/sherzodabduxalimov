@@ -22,6 +22,7 @@ import {
   type InboxView,
   type DuplicateRow,
 } from "@onatili/shared";
+import { reasonOf } from "../absence/reason";
 import { randomBytes } from "node:crypto";
 import { AccessService, isFullAccess } from "../access/access.service";
 import { ENV, type Env } from "../config/env";
@@ -767,6 +768,7 @@ export class StudentsService {
           status: a.status,
           grade: a.grade,
           note: a.note,
+          reason: reasonOf(a),
           groupName: a.group?.name ?? null,
         })),
       },

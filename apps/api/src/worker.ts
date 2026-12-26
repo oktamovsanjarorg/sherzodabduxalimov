@@ -6,6 +6,7 @@ import { PrismaClient } from "@onatili/db";
 import { Queue, Worker } from "bullmq";
 import { essayAi as essayAiSetup, gptOnly } from "./ai/essay/setup";
 import { ESSAY_AI_QUEUE, type AnyEssayAiJob, createEssayAiQueue } from "./ai/queue";
+import { runAbsenceAsks } from "./absence/ask-runner";
 import { runSubscriptionReminders } from "./billing/reminders";
 import { isPaused, ownerAlerts, PauseGate, pauseOnAccountError, watchEssayAi, watchOpenaiBalance } from "./essays/ai-pause";
 import { gradeEssayJob, markEssayFailed } from "./essays/ai-runner";
@@ -212,6 +213,22 @@ const cron = new Worker(
 );
 cron.on("failed", (_job, err) => console.error("[cron] xato:", err.message));
 
+/** «Nega kelmadi?»: har daqiqada vaqti kelganlar yuboriladi (belgilangandan 5 daqiqa keyin, javobsizlariga ertasi kuni bir marta) */
+const ABSENCE_QUEUE = "absence-ask";
+const absenceQueue = new Queue(ABSENCE_QUEUE, { prefix: env.QUEUE_PREFIX, connection: redisConnection(env.REDIS_URL) });
+void absenceQueue
+  .upsertJobScheduler("absence-ask", { every: 60_000 }, { name: "ask", opts: { removeOnComplete: 20, removeOnFail: 50 } })
+  .catch((e) => console.error("[absence] rejalashtirib boʻlmadi:", e.message));
+const absence = new Worker(
+  ABSENCE_QUEUE,
+  async () => {
+    const r = await runAbsenceAsks(prisma, (jobs) => notifyQueue.addBulk(jobs));
+    if (r.first || r.again) console.log(`[absence] sababi soʻraldi: ${r.first} ta, qayta: ${r.again} ta`);
+  },
+  { connection: redisConnection(env.REDIS_URL), prefix: env.QUEUE_PREFIX, concurrency: 1 },
+);
+absence.on("failed", (_job, err) => console.error("[absence] xato:", err.message));
+
 /** Esse varoqlari (faqat MEDIA_DIR/essays ichidan; offline test essesi essays/external da) */
 async function essayImages(paths: string[]) {
   const root = resolve(env.MEDIA_DIR, "essays");
@@ -307,6 +324,8 @@ const shutdown = async () => {
   await announcer.close();
   await essayAi.close();
   await essayQueue.close();
+  await absence.close();
+  await absenceQueue.close();
   await cron.close();
   await cronQueue.close();
   await notifyQueue.close();

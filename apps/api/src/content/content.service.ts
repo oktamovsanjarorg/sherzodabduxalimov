@@ -1,5 +1,6 @@
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { type CourseView, type LessonDetail, type LessonVideo, type StudentStats, type TestSummary } from "@onatili/shared";
+import { reasonOf, reasonSelect } from "../absence/reason";
 import { AccessService } from "../access/access.service";
 import type { JwtUser } from "../auth/decorators";
 import { ENV, type Env } from "../config/env";
@@ -241,10 +242,16 @@ export class ContentService {
       where: { userId: user.sub },
       include: {
         group: { select: { name: true, schedule: true } },
-        attendance: { orderBy: { date: "desc" }, take: 90, select: { date: true, status: true, grade: true, note: true } },
+        attendance: { orderBy: { date: "desc" }, take: 90, select: { date: true, status: true, grade: true, note: true, ...reasonSelect } },
       },
     });
-    const records = (sp?.attendance ?? []).map((a) => ({ date: a.date.toISOString().slice(0, 10), status: a.status, grade: a.grade, note: a.note }));
+    const records = (sp?.attendance ?? []).map((a) => ({
+      date: a.date.toISOString().slice(0, 10),
+      status: a.status,
+      grade: a.grade,
+      note: a.note,
+      reason: reasonOf(a),
+    }));
     const counts = { PRESENT: 0, LATE: 0, ABSENT: 0, EXCUSED: 0 } as Record<string, number>;
     for (const r of records) counts[r.status]++;
     return {

@@ -1,4 +1,4 @@
-import { ATTENDANCE_LABELS, type AttendanceStatusName, type StudentDetail } from "@onatili/shared";
+import { absenceLine, ATTENDANCE_LABELS, type AttendanceStatusName, type StudentDetail } from "@onatili/shared";
 import { fmtDate, fmtDateTime } from "../../lib/format";
 import { Badge } from "../ui";
 import { Section } from "./shared";
@@ -43,7 +43,11 @@ function Attendance({ s }: { s: StudentDetail }) {
               <Badge tone={ATT_TONE[a.status]}>{ATTENDANCE_LABELS[a.status]}</Badge>
             </span>
             {a.grade && <span className="shrink-0 text-xs font-bold text-ink-2">{a.grade}/5</span>}
-            {a.note && <span className="min-w-0 flex-1 truncate text-xs text-ink-3">{a.note}</span>}
+            {(a.note || a.status === "ABSENT" || a.reason) && (
+              <span className="min-w-0 flex-1 text-xs text-ink-3 [overflow-wrap:anywhere]">
+                {a.status === "ABSENT" || a.status === "EXCUSED" ? absenceLine(a) : a.note}
+              </span>
+            )}
           </div>
         ))}
       </div>

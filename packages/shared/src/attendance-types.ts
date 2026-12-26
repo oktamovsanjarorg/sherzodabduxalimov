@@ -1,6 +1,7 @@
 import { z } from "zod";
+import type { AbsenceReason } from "./absence";
 
-/** Eski yozuvlar uchun (LATE/EXCUSED endi belgilanmaydi, migratsiyada PRESENT/ABSENT + izohga o'tgan) */
+/** LATE faqat eski yozuvlarda. EXCUSED ni ustoz belgilamaydi: kelmasligi oldindan aytilgan bo'lsa server o'zi qo'yadi (absence.ts) */
 export const ATTENDANCE_STATUSES = ["PRESENT", "LATE", "ABSENT", "EXCUSED"] as const;
 /** Ustoz belgilaydigan holatlar */
 export const ATTENDANCE_MARKS = ["PRESENT", "ABSENT"] as const;
@@ -45,7 +46,8 @@ export const attendanceSaveInput = z.object({
 export type AttendanceSaveInput = z.infer<typeof attendanceSaveInput>;
 
 export const attendanceNotifyInput = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Sana YYYY-MM-DD boʻlishi kerak") });
-export type AttendanceNotifyResult = { notified: number; students: number; withoutParent: number };
+/** asking: shuncha kelmagan o'quvchining sababini bot so'raydi (bir necha daqiqadan keyin) */
+export type AttendanceNotifyResult = { notified: number; students: number; withoutParent: number; asking?: number };
 
 export interface AdminParentInfo {
   linkId: string;
@@ -102,6 +104,8 @@ export interface AttendanceDay {
     status: AttendanceStatusName | null;
     grade: number | null;
     note: string | null;
+    /** Kelmagan bo'lsa sababi; status null bo'lsa — oldindan aytilgan (davomatda «Sababli» bo'lib turadi) */
+    reason?: AbsenceReason | null;
     notifiedAt: string | null;
   }[];
 }

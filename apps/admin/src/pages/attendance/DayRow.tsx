@@ -3,6 +3,7 @@ import type { Mark } from "./marks";
 
 const BTN =
   "grid h-11 w-11 flex-none place-items-center rounded-ds-ctl outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-brand-ink";
+const NAME = "flex min-h-11 min-w-0 flex-1 flex-col justify-center text-left";
 const Tick = () => (
   <svg
     width="20"
@@ -38,17 +39,23 @@ const Cross = () => (
 export function DayRow({
   name,
   mark,
+  excused,
+  absentSub,
   onToggle,
   onOpen,
   onKey,
 }: {
   name: string;
   mark: Mark;
+  /** Kelmasligi oldindan aytilgan */
+  excused: boolean;
+  /** Kelmagan boʻlsa ism tagida: sababi. Ustoz yozmaydi, bot soʻraydi */
+  absentSub: string;
   onToggle: (present: boolean) => void;
   onOpen: () => void;
   onKey: (e: KeyboardEvent<HTMLDivElement>) => void;
 }) {
-  const sub = mark.note || (mark.present ? "" : "Sabab yozish");
+  const title = <span className="truncate font-[550]">{name}</span>;
   return (
     <li className="border-t border-ds-line first:border-t-0">
       <div
@@ -58,10 +65,17 @@ export function DayRow({
         onKeyDown={onKey}
         className="flex min-h-[52px] items-center gap-1.5 px-3 py-1 outline-none focus-visible:bg-ds-soft focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ds-brand"
       >
-        <button type="button" onClick={onOpen} className="flex min-h-11 min-w-0 flex-1 flex-col justify-center text-left" aria-label={`${name}: baho va izoh`}>
-          <span className="truncate font-[550]">{name}</span>
-          {sub ? <span className={`truncate text-ds-sm ${mark.present ? "text-ds-ink2" : "text-ds-pen"}`}>{sub}</span> : null}
-        </button>
+        {mark.present ? (
+          <button type="button" onClick={onOpen} className={NAME} aria-label={`${name}: baho va izoh`}>
+            {title}
+            {mark.note ? <span className="truncate text-ds-sm text-ds-ink2">{mark.note}</span> : null}
+          </button>
+        ) : (
+          <div className={NAME}>
+            {title}
+            <span className="line-clamp-2 text-ds-sm text-ds-ink2 [overflow-wrap:anywhere]">{absentSub}</span>
+          </div>
+        )}
         {mark.present ? (
           <button
             type="button"
@@ -71,9 +85,7 @@ export function DayRow({
           >
             {mark.grade ?? "baho"}
           </button>
-        ) : (
-          <span className="w-11 flex-none" />
-        )}
+        ) : null}
         <button
           type="button"
           aria-pressed={mark.present}
@@ -88,7 +100,7 @@ export function DayRow({
           aria-pressed={!mark.present}
           aria-label="Kelmadi"
           onClick={() => onToggle(false)}
-          className={`${BTN} ${mark.present ? "bg-ds-well text-ds-ink2" : "bg-ds-pen text-white"}`}
+          className={`${BTN} ${mark.present ? "bg-ds-well text-ds-ink2" : excused ? "bg-ds-ink2 text-white" : "bg-ds-pen text-white"}`}
         >
           <Cross />
         </button>

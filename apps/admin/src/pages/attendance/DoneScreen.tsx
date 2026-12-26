@@ -1,11 +1,11 @@
-import type { AttendanceNotifyResult } from "@onatili/shared";
+import { quietUntil, type AttendanceNotifyResult } from "@onatili/shared";
 import { Button, Card, CardHead, Hero, List, Note, PageHead, Row } from "@onatili/ui";
 import { Phone } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { LinkRow } from "../../components/LinkRow";
 import { R } from "../../lib/routes";
-import { hasParent, type DayRow, type Mark } from "./marks";
+import { absentSub, hasParent, isExcused, type DayRow, type Mark } from "./marks";
 
 const PREVIEW = 8;
 
@@ -42,9 +42,16 @@ export function DoneScreen({
             ? "Xabar yuborilmadi: keyinroq «Yuborish» tugmasini bosing."
             : sent?.students
               ? `${sent.students} ota-onaga xabar yuborildi.`
-              : "Yuboriladigan xabar yoʻq."}{" "}
+              : sent?.asking
+                ? ""
+                : "Yuboriladigan xabar yoʻq."}{" "}
           {noParent.length ? `${noParent.length} oʻquvchida ota-ona ulanmagan.` : "Hammasida ota-ona ulangan."}
         </p>
+        {sent?.asking ? (
+          <p className="text-ds-sm opacity-85">
+            {sent.asking} kelmaganning sababini bot {quietUntil() ? "ertalab" : "5 daqiqadan keyin"} soʻraydi. Adashgan boʻlsangiz, hozir tuzating.
+          </p>
+        ) : null}
       </Hero>
       {absent.length > 0 && (
         <Card flush>
@@ -56,7 +63,7 @@ export function DoneScreen({
               <Row
                 key={r.student.studentId}
                 title={r.student.name}
-                sub={marks[r.student.studentId]?.note || undefined}
+                sub={isExcused(r) || r.reason ? absentSub(r) : undefined}
                 value={
                   r.student.phone ? (
                     <a
