@@ -65,7 +65,7 @@ describe("R-03: o'quvchi «Bugun», esse bandlari, mavzular, ota-onaga dars gapi
     await prisma.attendance.create({ data: { groupId, studentId, date: dateCol(today), status: "PRESENT", grade: 5, note: "Faol qatnashdi" } });
     const t = await todayView();
     expect(t.group).toEqual({ name: GROUPS[0], schedule: "Har kuni 00:00" });
-    expect(t.lastLesson).toEqual({ date: today, status: "PRESENT", grade: 5, note: "Faol qatnashdi" });
+    expect(t.lastLesson).toEqual({ date: today, status: "PRESENT", grade: 5, note: "Faol qatnashdi", reason: null });
   });
 
   it("to'lov muddati: 3 kun qolganda ogohlantirish, kechiksa qizil", async () => {

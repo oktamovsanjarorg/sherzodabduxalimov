@@ -1,5 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { ESSAY_MAX_SCORE, paymentNotice, tashkentToday, type MyToday, type TodayMain, type TodayPayment, type TodayResult } from "@onatili/shared";
+import { absenceAhead } from "../absence/ahead";
+import { reasonOf, reasonSelect } from "../absence/reason";
 import { listedLessons, listedTests } from "../content/visible";
 import { defaultMonthlyFee } from "../billing/fee";
 import { ymdOf } from "../billing/offline-period";
@@ -18,7 +20,7 @@ const profileSelect = {
   id: true,
   ...payStateSelect,
   group: { select: { name: true, schedule: true, isActive: true, monthlyFeeUzs: true } },
-  attendance: { orderBy: { date: "desc" as const }, take: 1, select: { groupId: true, date: true, status: true, grade: true, note: true } },
+  attendance: { orderBy: { date: "desc" as const }, take: 1, select: { groupId: true, date: true, status: true, grade: true, note: true, ...reasonSelect } },
 };
 
 /** Natija ochilgan payt: umumiy natija keyin yuborilsa, u yana «yangi» bo'lib chiqadi */
@@ -38,7 +40,7 @@ export class TodayService {
   async today(userId: string): Promise<MyToday> {
     const date = tashkentToday();
     const sp = await this.prisma.studentProfile.findUnique({ where: { userId }, select: profileSelect });
-    const [cfg, own, tests, lastLesson, payment, lessons, publishedTests] = await Promise.all([
+    const [cfg, own, tests, lastLesson, payment, lessons, publishedTests, absence] = await Promise.all([
       this.essays.config(userId),
       this.ownEssays(userId),
       sp ? this.testResults(sp.id) : [],
@@ -47,6 +49,7 @@ export class TodayService {
       this.prisma.lesson.count({ where: listedLessons }),
       // Yashirin kursdagi yoki savolsiz test sanalmaydi: "Mashq" boʻsh ochilmasin
       this.prisma.test.count({ where: listedTests }),
+      sp?.group?.isActive ? absenceAhead(this.prisma, sp, "STUDENT") : null,
     ]);
     const dayStart = new Date(`${date}T00:00:00+05:00`);
     // O'zi bugun yuborganlari (qoralama va ustoz kiritgani emas)
@@ -63,6 +66,7 @@ export class TodayService {
         trialUsed: cfg.aiTrialUsed,
       },
       lastLesson,
+      absence,
       results: results.slice(0, RESULTS),
       payment,
       hasLessons: lessons + publishedTests > 0,
@@ -144,7 +148,7 @@ export class TodayService {
     if (!a) return null;
     // Butun guruhga qo'yilgan «1» baho emas, belgi (ota-ona ko'rinishi bilan bir xil)
     const marks = a.grade === 1 ? await markOnlyDays(this.prisma, [a]) : new Set<string>();
-    return { date: ymdOf(a.date), status: a.status, grade: marks.has(markKey(a)) ? null : a.grade, note: a.note };
+    return { date: ymdOf(a.date), status: a.status, grade: marks.has(markKey(a)) ? null : a.grade, note: a.note, reason: reasonOf(a) };
   }
 
   private async payment(sp: Profile, groupFee: number | null, today: string): Promise<TodayPayment> {
@@ -155,5 +159,5 @@ export class TodayService {
 }
 
 type Profile = Parameters<typeof payStateOf>[0];
-type Lesson = { groupId: string; date: Date; status: NonNullable<MyToday["lastLesson"]>["status"]; grade: number | null; note: string | null };
+type Lesson = Parameters<typeof reasonOf>[0] & { groupId: string; date: Date; grade: number | null; note: string | null };
 type OwnEssay = Awaited<ReturnType<TodayService["ownEssays"]>>[number];

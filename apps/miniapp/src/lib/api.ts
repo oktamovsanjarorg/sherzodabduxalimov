@@ -1,4 +1,7 @@
 import type {
+  AbsenceAhead,
+  AbsenceNoticeInput,
+  AbsenceReason,
   MyExternalResult,
   MyExternalResultDetail,
   CreateEssayInput,
@@ -53,7 +56,7 @@ export interface MyAttempt {
 export interface MyAttendance {
   group: { name: string; schedule: string | null } | null;
   counts: Record<"PRESENT" | "LATE" | "ABSENT" | "EXCUSED", number>;
-  records: { date: string; status: "PRESENT" | "LATE" | "ABSENT" | "EXCUSED"; grade: number | null; note: string | null }[];
+  records: { date: string; status: "PRESENT" | "LATE" | "ABSENT" | "EXCUSED"; grade: number | null; note: string | null; reason?: AbsenceReason | null }[];
 }
 
 export class ApiError extends Error {
@@ -174,6 +177,9 @@ export const api = {
     if (!res.ok) throw new ApiError(res.status, "Rasmni yuklab boʻlmadi");
     return URL.createObjectURL(await res.blob());
   },
+  /** Darsga kelmasligini oldindan aytish; studentId: ota-ona qaysi farzandi haqida */
+  tellAbsence: (d: AbsenceNoticeInput) => post<{ absence: AbsenceAhead | null }>("/me/absence", d),
+  cancelAbsence: (id: string) => request<{ absence: AbsenceAhead | null }>(`/me/absence/${id}`, { method: "DELETE" }),
   myAttendance: () => request<MyAttendance>("/me/attendance"),
 
   courses: () => request<CourseView[]>("/courses"),

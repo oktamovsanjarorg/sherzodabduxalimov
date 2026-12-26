@@ -201,7 +201,7 @@ describe("Ota-ona va davomat (e2e)", () => {
 
     // Yuborish: faqat tasdiqlangan ona (rad etilgan "ota"ga emas)
     const sent = (await req("POST", `/admin/groups/${group.id}/attendance/notify`, { date: today })).json();
-    expect(sent).toEqual({ notified: 1, students: 1, withoutParent: 0 });
+    expect(sent).toEqual({ notified: 1, students: 1, withoutParent: 0, asking: 0 });
     j = await jobs();
     expect(j).toHaveLength(1);
     expect(j[0]).toMatchObject({ chatId: String(TG.mom) });
@@ -225,11 +225,9 @@ describe("Ota-ona va davomat (e2e)", () => {
     expect(changed.changed).toBe(1);
     expect(await jobs()).toHaveLength(0);
     expect((await prisma.attendance.findFirstOrThrow({ where: { studentId } })).grade).toBeNull(); // kelmaganga baho yo'q
-    expect((await req("POST", `/admin/groups/${group.id}/attendance/notify`, { date: today })).json().notified).toBe(1);
-    j = await jobs();
-    expect(j[0].text).toContain("Tuzatish");
-    expect(j[0].text).toContain("kelmadi");
-    expect(j[0].text).toContain("Kasal");
+    // «Kelmadi» darhol ketmaydi: bir necha daqiqadan keyin bot sababini so'raydi (absence.e2e.test.ts)
+    expect((await req("POST", `/admin/groups/${group.id}/attendance/notify`, { date: today })).json()).toMatchObject({ notified: 0, asking: 1 });
+    expect(await jobs()).toHaveLength(0);
 
     const month = (await req("GET", `/admin/groups/${group.id}/attendance/month?month=${today.slice(0, 7)}`)).json();
     expect(month.days).toEqual([today]);

@@ -1,4 +1,4 @@
-import type { AttendanceStatusName, MyToday } from "@onatili/shared";
+import { absenceWord, type AttendanceStatusName, type MyToday } from "@onatili/shared";
 import { AttendanceStrip, Card, CardHead, type AttendanceDay } from "@onatili/ui";
 import { useQuery } from "@tanstack/react-query";
 import { AppLink } from "../../components/AppLink";
@@ -35,7 +35,7 @@ export function LessonCard({ lesson, today }: { lesson: NonNullable<MyToday["las
   const near = nearDay(lesson.date, today);
   const when = near === "bugun" ? "Bugun" : near === "kecha" ? "Kecha" : "Oxirgi darsga";
   const grade = lesson.grade && came(lesson.status) ? `, baho ${lesson.grade}` : "";
-  const extra = lesson.note ? `Ustoz izohi: ${lesson.note}` : monthLine(records, today);
+  const extra = lesson.reason ? `Sababi: ${absenceWord(lesson.reason)}.` : lesson.note ? `Ustoz izohi: ${lesson.note}` : monthLine(records, today);
   return (
     <Card data-testid="today-lesson">
       <CardHead title="Oxirgi dars" right={<AppLink to={R.attendance}>Davomat</AppLink>} />

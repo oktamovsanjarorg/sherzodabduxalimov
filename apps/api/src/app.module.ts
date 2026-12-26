@@ -7,6 +7,7 @@ import { BillingModule } from "./billing/billing.module";
 import { EssaysModule } from "./essays/essays.module";
 import { StudentsModule } from "./students/students.module";
 import { VoiceModule } from "./voice/voice.module";
+import { AbsenceModule } from "./absence/absence.module";
 import { AttendanceModule } from "./attendance/attendance.module";
 import { NotifyModule } from "./notify/notify.module";
 import { ParentsModule } from "./parents/parents.module";
@@ -61,6 +62,7 @@ export class AppModule {
         NotifyModule,
         ParentsModule,
         ViewAsModule,
+        AbsenceModule,
         AttendanceModule,
         BillingModule,
         EssaysModule,

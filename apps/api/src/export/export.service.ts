@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import type { Prisma } from "@onatili/db";
 import {
   ATTENDANCE_LABELS,
+  absenceSaid,
   ledgerStatus,
   monthIncome,
   tashkentToday,
@@ -14,6 +15,7 @@ import {
 } from "@onatili/shared";
 import { appMoney, appMoneySelect, groupMoney, receiptTitle } from "../billing/month-income";
 import { defaultMonthlyFee } from "../billing/fee";
+import { reasonOf, reasonSelect } from "../absence/reason";
 import { payStateOf, payStateSelect, studentFee } from "../billing/offline-state";
 import { PrismaService } from "../prisma/prisma.service";
 import { paidSubscription, stateOf, stateSelect } from "../students/student-state";
@@ -27,6 +29,12 @@ const PARENT_STATUS: Record<string, string> = { PENDING: "kutilmoqda", APPROVED:
 const PAY_STATUS: Record<string, string> = { PENDING: "kutilmoqda", APPROVED: "tasdiqlangan", REJECTED: "rad etilgan" };
 const payStatus = (p: { status: PaymentStatusName; reviewNote: string | null }) => (revokedReason(p) ? "bekor qilingan" : (PAY_STATUS[p.status] ?? p.status));
 const ACCESS: Record<string, string> = { AUTO: "avtomatik", FREE: "bepul ochiq", CLOSED: "yopiq" };
+
+/** Kelmaganning sababi: «Kasal, onasi aytdi» */
+const reasonNote = (a: Parameters<typeof reasonOf>[0]) => {
+  const r = reasonOf(a);
+  return r && absenceSaid(r);
+};
 
 /** «Guruh» ustuni: guruh nomi, bo'lmasa holati (Online, Guruhsiz, Koʻrib chiqilmagan) */
 const placeSelect = {
@@ -112,6 +120,7 @@ export class ExportService {
           status: true,
           grade: true,
           note: true,
+          ...reasonSelect,
           notifiedAt: true,
           group: { select: { name: true } },
           markedBy: { select: { firstName: true, lastName: true } },
@@ -206,7 +215,7 @@ export class ExportService {
           fullName(a.student.user),
           ATTENDANCE_LABELS[a.status as keyof typeof ATTENDANCE_LABELS] ?? a.status,
           a.grade,
-          a.note,
+          [reasonNote(a), a.note].filter(Boolean).join(". ") || null,
           fullName(a.markedBy),
           dt(a.notifiedAt),
         ]),

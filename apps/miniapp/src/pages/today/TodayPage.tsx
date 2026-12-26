@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import { useMeSync } from "../../lib/useMeSync";
 import { useAuth } from "../../store/auth";
+import { AbsenceCard } from "../../components/AbsenceCard";
 import { LessonCard } from "./LessonCard";
 import { PaymentNote } from "./PaymentNote";
 import { ResultsCard } from "./ResultsCard";
@@ -49,6 +50,7 @@ export function TodayPage() {
           </div>
           <div className="flex min-w-0 flex-col gap-3">
             {t.lastLesson && <LessonCard lesson={t.lastLesson} today={t.date} />}
+            {t.absence && <AbsenceCard ahead={t.absence} today={t.date} queryKey={["today"]} />}
             {(results.length > 0 || t.group) && <ResultsCard results={results} today={t.date} />}
           </div>
         </div>

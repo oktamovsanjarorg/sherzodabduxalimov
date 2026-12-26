@@ -1,4 +1,4 @@
-import type { AttendanceNotifyResult } from "@onatili/shared";
+import { tashkentToday, type AttendanceNotifyResult } from "@onatili/shared";
 import { Button, Foot, Kbd, Note, Search, Sheet, Skeleton, TextLink } from "@onatili/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
@@ -8,7 +8,24 @@ import { useToast } from "../../lib/toast";
 import { DayRow } from "./DayRow";
 import { DoneScreen } from "./DoneScreen";
 import { MarkSheet } from "./MarkSheet";
-import { dayState, DEFAULT_MARK, saveItems, toMark, type Mark } from "./marks";
+import { absentSub, dayState, DEFAULT_MARK, isExcused, saveItems, toMark, type DayRow as Row, type Mark } from "./marks";
+
+/** Hech kim belgilanmagan: adashib saqlab yuborilmasin */
+function ConfirmAll({ open, total, onClose, onYes }: { open: boolean; total: number; onClose: () => void; onYes: () => void }) {
+  return (
+    <Sheet open={open} onClose={onClose} title="Hamma keldimi?">
+      <p className="text-ds-ink2">
+        Hech kim «kelmadi» deb belgilanmadi va baho qoʻyilmadi. {total} oʻquvchining hammasi «keldi» deb saqlanadi va ota-onalarga yuboriladi.
+      </p>
+      <Button full onClick={onYes}>
+        Ha, hamma keldi
+      </Button>
+      <Button full variant="sec" onClick={onClose}>
+        Qaytish
+      </Button>
+    </Sheet>
+  );
+}
 
 /** Kunlik davomat (maket panel-03): hamma «keldi» deb turadi, ustoz kelmaganlarni belgilaydi; bitta tugma saqlaydi va ota-onaga yuboradi */
 export function DayView({ groupId, date, title }: { groupId: string; date: string; title: string }) {
@@ -26,9 +43,15 @@ export function DayView({ groupId, date, title }: { groupId: string; date: strin
   }, [day.data]);
 
   const rows = useMemo(() => day.data?.rows ?? [], [day.data]);
-  const st = useMemo(() => dayState(rows, marks), [rows, marks]);
+  const st = useMemo(() => dayState(rows, marks, date === tashkentToday()), [rows, marks, date]);
   const get = (id: string) => marks[id] ?? DEFAULT_MARK;
-  const patch = (id: string, p: Partial<Mark>) => setMarks((m) => ({ ...m, [id]: { ...get(id), ...p, ...(p.present === false ? { grade: null } : {}) } }));
+  const patch = (id: string, p: Partial<Mark>) => setMarks((m) => ({ ...m, [id]: { ...get(id), ...p } }));
+  /** Adashib bosib qaytarilsa asl holatiga keladi. Kelmaganga baho va izoh yozilmaydi: sababini bot soʻraydi */
+  const toggle = (r: Row, present: boolean) => {
+    if (get(r.student.studentId).present === present) return;
+    const saved = toMark(r);
+    patch(r.student.studentId, saved.present === present ? saved : { present, grade: null, note: "" });
+  };
 
   const save = useMutation({
     mutationFn: async () => {
@@ -47,7 +70,7 @@ export function DayView({ groupId, date, title }: { groupId: string; date: strin
     onError: (e) => toast(errMsg(e), "error"),
   });
   // Belgilamay saqlab yuborish xavfi: yangi kunda hech narsa o'zgartirilmagan bo'lsa tasdiq so'raladi
-  const submit = () => (st.isNew && st.changed === 0 ? setConfirm(true) : save.mutate());
+  const submit = () => (st.isNew && st.changed === 0 && !rows.some(isExcused) ? setConfirm(true) : save.mutate());
   const nothing = !st.isNew && st.changed === 0 && st.unsent === 0;
 
   useEffect(() => {
@@ -68,8 +91,9 @@ export function DayView({ groupId, date, title }: { groupId: string; date: strin
 
   const absent = rows.filter((r) => !get(r.student.studentId).present).length;
   const visible = rows.filter((r) => matches(q, r.student.name, r.student.username, r.student.phone));
-  const onKey = (id: string) => (e: KeyboardEvent<HTMLDivElement>) => {
+  const onKey = (r: Row) => (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.target !== e.currentTarget || e.ctrlKey || e.metaKey) return;
+    const id = r.student.studentId;
     const li = e.currentTarget.closest("li");
     const go = (el: Element | null | undefined) => (el?.querySelector("[data-row]") as HTMLElement | null)?.focus();
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -77,7 +101,7 @@ export function DayView({ groupId, date, title }: { groupId: string; date: strin
       go(e.key === "ArrowDown" ? li?.nextElementSibling : li?.previousElementSibling);
     } else if (e.key === " ") {
       e.preventDefault();
-      patch(id, { present: !get(id).present });
+      toggle(r, !get(id).present);
     } else if (/^[1-5]$/.test(e.key) && get(id).present) {
       patch(id, { grade: get(id).grade === Number(e.key) ? null : Number(e.key) });
     }
@@ -122,9 +146,11 @@ export function DayView({ groupId, date, title }: { groupId: string; date: strin
                 key={id}
                 name={r.student.name}
                 mark={get(id)}
-                onToggle={(present) => patch(id, { present })}
+                excused={isExcused(r)}
+                absentSub={absentSub(r)}
+                onToggle={(present) => toggle(r, present)}
                 onOpen={() => setOpen(id)}
-                onKey={onKey(id)}
+                onKey={onKey(r)}
               />
             );
           })}
@@ -139,7 +165,7 @@ export function DayView({ groupId, date, title }: { groupId: string; date: strin
           <Kbd>↑</Kbd>
           <Kbd>↓</Kbd> qator <Kbd>Probel</Kbd> keldi/kelmadi <Kbd>1</Kbd>–<Kbd>5</Kbd> baho <Kbd>Ctrl</Kbd>+<Kbd>Enter</Kbd> saqlash
         </p>
-        <p className="text-center text-ds-xs text-ds-ink2 lg:hidden">Hamma «keldi»: faqat kelmaganlarni belgilang</p>
+        <p className="text-center text-ds-xs text-ds-ink2 lg:hidden">Faqat kelmaganlarni belgilang. Sababini bot soʻraydi</p>
       </Foot>
       {openRow && (
         <MarkSheet
@@ -149,23 +175,15 @@ export function DayView({ groupId, date, title }: { groupId: string; date: strin
           onDone={(m) => (patch(open as string, m), setOpen(null))}
         />
       )}
-      <Sheet open={confirm} onClose={() => setConfirm(false)} title="Hamma keldimi?">
-        <p className="text-ds-ink2">
-          Hech kim «kelmadi» deb belgilanmadi va baho qoʻyilmadi. {rows.length} oʻquvchining hammasi «keldi» deb saqlanadi va ota-onalarga yuboriladi.
-        </p>
-        <Button
-          full
-          onClick={() => {
-            setConfirm(false);
-            save.mutate();
-          }}
-        >
-          Ha, hamma keldi
-        </Button>
-        <Button full variant="sec" onClick={() => setConfirm(false)}>
-          Qaytish
-        </Button>
-      </Sheet>
+      <ConfirmAll
+        open={confirm}
+        total={rows.length}
+        onClose={() => setConfirm(false)}
+        onYes={() => {
+          setConfirm(false);
+          save.mutate();
+        }}
+      />
     </div>
   );
 }

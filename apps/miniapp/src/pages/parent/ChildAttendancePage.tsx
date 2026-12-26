@@ -1,4 +1,4 @@
-import type { ChildDetail } from "@onatili/shared";
+import { absenceWord, type ChildDetail } from "@onatili/shared";
 import { AttendanceStrip, Card, List, Row, Tag } from "@onatili/ui";
 import { weekdayDate } from "../../lib/dates";
 import { ChildSubPage, EmptyCard } from "./ChildSubPage";
@@ -6,10 +6,10 @@ import { came, stripDays } from "./childText";
 
 type Rec = ChildDetail["attendance"]["records"][number];
 
-/** Ikki holat: keldi yoki kelmadi. «Kechikdi» va «sababli» izoh sifatida yoziladi (PLAN, 8-qaror) */
+/** Ikki holat: keldi yoki kelmadi. «Kechikdi», «sababli» va kelmaganining sababi ostida yoziladi (PLAN, 8-qaror) */
 export function DayRow({ r }: { r: Rec }) {
   const word = r.status === "LATE" ? "Kechikib keldi" : r.status === "EXCUSED" ? "Sababli" : null;
-  const sub = [word, r.note].filter(Boolean).join(". ");
+  const sub = [word, r.reason && absenceWord(r.reason), r.note].filter(Boolean).join(". ");
   const value = came(r.status) ? r.grade ? `Baho ${r.grade}` : "Keldi" : <Tag tone={r.status === "ABSENT" ? "bad" : "mute"}>Kelmadi</Tag>;
   return <Row title={weekdayDate(r.date)} sub={sub || undefined} value={value} />;
 }

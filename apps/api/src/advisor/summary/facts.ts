@@ -26,7 +26,7 @@ const profileSelect = () => ({
   contacts: { select: { name: true } },
   parents: { select: { parent: { select: { firstName: true, lastName: true } } } },
   user: { select: { id: true, firstName: true, lastName: true, username: true, lastAppAt: true } },
-  attendance: { where: { date: { gte: dateDaysAgo(30) } }, select: { status: true } },
+  attendance: { where: { date: { gte: dateDaysAgo(30) } }, select: { status: true, reasonKind: true } },
 });
 
 /** Maktab va manzildagi umumiy so'zlar o'zi hech kimni bildirmaydi: shu so'zli mavzu tushib qolmasin */
@@ -79,6 +79,7 @@ export async function summaryFacts(prisma: PrismaService, studentId: string) {
   const reviews = essays.map((e) => ({ at: e.createdAt, r: e.reviews.find((r) => r.source === "TEACHER") ?? e.reviews[0] }));
   const mistake = essayFacts(reviews.flatMap((x) => (x.r ? [x.r] : []))).mistakes[0];
   const count = (st: string) => sp.attendance.filter((a) => a.status === st).length;
+  const told = sp.attendance.filter((a) => a.status === "ABSENT" && a.reasonKind).length;
   const idle = !u.lastAppAt || Date.now() - u.lastAppAt.getTime() >= IDLE_DAYS * DAY;
 
   const facts = {
@@ -102,7 +103,13 @@ export async function summaryFacts(prisma: PrismaService, studentId: string) {
     ilovadagi_testlar: {
       yangisidan_eskisiga: tests.map((a) => ({ sana: a.finishedAt ? day(a.finishedAt) : null, foiz: pct(a.score ?? 0, a.maxScore ?? 0) })),
     },
-    oxirgi_30_kun_davomati: { darslar: sp.attendance.length, sababsiz_kelmagan: count("ABSENT"), sababli_kelmagan: count("EXCUSED"), kechikkan: count("LATE") },
+    oxirgi_30_kun_davomati: {
+      darslar: sp.attendance.length,
+      sababsiz_kelmagan: count("ABSENT") - told,
+      ...(told ? { kelmagan_va_sababini_keyin_aytgan: told } : {}),
+      sababli_kelmagan: count("EXCUSED"),
+      kechikkan: count("LATE"),
+    },
     ilova: { korgan_darslari: lessons, ...(idle ? { oxirgi_kirgani: u.lastAppAt ? day(u.lastAppAt) : "hali kirmagan" } : {}) },
   };
   return {

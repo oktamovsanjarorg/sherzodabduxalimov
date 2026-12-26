@@ -1,3 +1,4 @@
+import type { AbsenceAhead, AbsenceReason } from "./absence";
 import type { AttendanceStatusName } from "./attendance-types";
 import { ESSAY_RUBRIC, type EssayCriterionKey } from "./essay-types";
 import type { OfflinePayState } from "./offline-status";
@@ -192,7 +193,9 @@ export interface MyToday {
     trialUsed: boolean;
   };
   /** Oxirgi dars: keldi, baho, izoh. Guruhsiz o'quvchida null */
-  lastLesson: { date: string; status: AttendanceStatusName; grade: number | null; note: string | null } | null;
+  lastLesson: { date: string; status: AttendanceStatusName; grade: number | null; note: string | null; reason?: AbsenceReason | null } | null;
+  /** Darsga kelmasligini oldindan aytish. Guruhsizda va eski serverda yo'q */
+  absence?: AbsenceAhead | null;
   /** Oxirgi natijalar (sinov va baholangan esse), eng yangisi birinchi */
   results: TodayResult[];
   /** Faqat guruh o'quvchisida */

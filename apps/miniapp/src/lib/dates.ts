@@ -29,3 +29,12 @@ export const fmtMonth = (ym: string) => {
   const m = MONTHS[Number(ym.slice(5, 7)) - 1] ?? "";
   return m.charAt(0).toUpperCase() + m.slice(1);
 };
+
+const WEEKDAYS_SHORT = ["Yak", "Du", "Se", "Chor", "Pay", "Ju", "Shan"];
+
+/** Tugmaga sigʻadigan yaqin kun: «Bugun», «Ertaga» yoki «Du, 28-dek» */
+export function shortDay(ymd: string, today: string): string {
+  if (ymd === today) return "Bugun";
+  if (ymd === addDays(today, 1)) return "Ertaga";
+  return `${WEEKDAYS_SHORT[new Date(`${ymd}T00:00:00Z`).getUTCDay()]}, ${Number(ymd.slice(8, 10))}-${(MONTHS[Number(ymd.slice(5, 7)) - 1] ?? "").slice(0, 3)}`;
+}

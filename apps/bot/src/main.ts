@@ -2,6 +2,7 @@ import { Agent } from "node:https";
 import { studentNameInput } from "@onatili/shared";
 import { internalKey } from "@onatili/shared/server";
 import { Bot, type Context, InlineKeyboard, Keyboard } from "grammy";
+import { registerAbsence } from "./absence";
 import { groupPhoneReply, type JoinOutcome, startGroupInvite } from "./group-invite";
 import { registerInbox } from "./inbox";
 import { registerTypedPhone } from "./typed-phone";
@@ -308,6 +309,9 @@ bot.callbackQuery(/^me:(st|pa)$/, async (ctx) => {
     { parse_mode: "HTML" },
   );
 });
+
+// Ota-ona va o'quvchi: «Nega kelmadi?» tugmalari
+registerAbsence(bot, internal, (e) => redact(e));
 
 // Ustoz: /navbat va xabarlardagi tugmalar
 registerStaff(bot, internal, (e) => redact(e));

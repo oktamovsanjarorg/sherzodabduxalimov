@@ -23,6 +23,7 @@ function mediaOf(m: NonNullable<Context["message"]>): Media | null | "unsupporte
 const ANSWERS: Record<string, string> = {
   ack: "✅ Xabaringiz ustozga yetkazildi. Javob shu chatga keladi.",
   unsupported: "Iltimos, matn, rasm, ovozli xabar yoki fayl yuboring.",
+  reason: "✅ Rahmat, sababi ustozga koʻrinadi.",
   gone: "Bu xabar topilmadi: javobni admin paneldagi «Xabarlar» boʻlimidan yozing.",
 };
 

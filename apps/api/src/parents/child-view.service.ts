@@ -9,6 +9,8 @@ import {
   type ChildPayments,
   type ChildView,
 } from "@onatili/shared";
+import { absenceAhead } from "../absence/ahead";
+import { reasonOf, reasonSelect, speakerOf, speakerSelect } from "../absence/reason";
 import { fullName } from "../advisor/facts";
 import type { JwtUser } from "../auth/decorators";
 import { defaultMonthlyFee } from "../billing/fee";
@@ -38,12 +40,13 @@ export class ChildViewService {
   async detail(user: JwtUser, studentId: string): Promise<ChildDetail> {
     if (!canPreviewParents(user)) await this.assertParent(user.sub, studentId);
     const sp = await this.studentFor(studentId);
-    const [attendance, tests, pending, essays, payments] = await Promise.all([
+    const [attendance, tests, pending, essays, payments, absence] = await Promise.all([
       this.attendance(studentId),
       this.externalStudent.forStudent(studentId, 20, { publishedOnly: true }),
       pendingTests(this.prisma, studentId),
       childEssays(this.prisma, studentId, sp.userId),
       this.payments(studentId, sp),
+      absenceAhead(this.prisma, sp, speakerOf(sp, user.sub)),
     ]);
     const base = { attendance, tests, essays, payments };
     // Toshkent bo'yicha hozirgi daqiqa: dars boshlanganmi yo'qmi
@@ -57,6 +60,7 @@ export class ChildViewService {
       ...base,
       lesson,
       pendingTests: pending,
+      absence,
       highlights: childHighlights(base, tashkentToday()),
     };
   }
@@ -85,7 +89,11 @@ export class ChildViewService {
       where: { id: studentId },
       select: {
         ...childPlaceSelect,
+        id: true,
         userId: true,
+        user: { select: { ...childPlaceSelect.user.select, id: true } },
+        contacts: speakerSelect.contacts,
+        parents: speakerSelect.parents,
         startedOn: true,
         feeUzs: true,
         group: { select: { name: true, schedule: true, monthlyFeeUzs: true } },
@@ -100,7 +108,7 @@ export class ChildViewService {
       where: { studentId },
       orderBy: { date: "desc" },
       take: 60,
-      select: { groupId: true, date: true, status: true, grade: true, note: true },
+      select: { groupId: true, date: true, status: true, grade: true, note: true, ...reasonSelect },
     });
     const marks = await markOnlyDays(this.prisma, rows);
     const records = rows.map((a) => ({
@@ -108,6 +116,7 @@ export class ChildViewService {
       status: a.status,
       grade: marks.has(markKey(a)) ? null : a.grade,
       note: a.note,
+      reason: reasonOf(a),
     }));
     const since = ymdOf(new Date(Date.now() - 30 * DAY));
     // Sababli kelmagan kun hisobga kirmaydi

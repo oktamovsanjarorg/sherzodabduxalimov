@@ -1,4 +1,4 @@
-import { ESSAY_RUBRIC, formatSum, type ChildDetail, type ChildEssay, type PaymentNoticeInput } from "@onatili/shared";
+import { absenceWord, ESSAY_RUBRIC, formatSum, type ChildDetail, type ChildEssay, type PaymentNoticeInput } from "@onatili/shared";
 import { fmtScore, type AttendanceDay, type Band } from "@onatili/ui";
 import { dayMonth, nearDay, weekdayName, ymdOfIso } from "../../lib/dates";
 
@@ -21,7 +21,8 @@ export function lessonDay(lesson: Lesson, today: string): string | null {
 
 /** Kelmagan kun: shu oyda nechanchi marta va nima qilish kerakligi */
 export function absentLine(records: readonly Record_[], date: string | null, today: string): string {
-  const ask = "Sababini ustozga yozing.";
+  const reason = records.find((r) => r.date === date)?.reason;
+  const ask = reason ? `Sababi: ${absenceWord(reason)}.` : "Sababini ustozga yozing.";
   if (!date || date.slice(0, 7) !== today.slice(0, 7)) return ask;
   const n = records.filter((r) => r.status === "ABSENT" && r.date.slice(0, 7) === date.slice(0, 7) && r.date <= date).length;
   if (n < 2) return ask;

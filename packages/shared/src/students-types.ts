@@ -1,5 +1,6 @@
 import type { PayRest } from "./pay-rest";
 import { z } from "zod";
+import type { AbsenceReason } from "./absence";
 import type { AttendanceStatusName } from "./attendance-types";
 import type { PaymentStatusName } from "./billing-types";
 import type { OfflinePayState } from "./offline-status";
@@ -78,7 +79,14 @@ export interface StudentDetail extends RosterRow {
   info: StudentInfo;
   attendance: {
     counts: Record<AttendanceStatusName, number>;
-    recent: { date: string; status: AttendanceStatusName; grade: number | null; note: string | null; groupName: string | null }[];
+    recent: {
+      date: string;
+      status: AttendanceStatusName;
+      grade: number | null;
+      note: string | null;
+      reason?: AbsenceReason | null;
+      groupName: string | null;
+    }[];
   };
   /** Faqat egaga (yordamchiga null) */
   billing: {
