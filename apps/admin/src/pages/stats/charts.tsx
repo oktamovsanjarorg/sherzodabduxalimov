@@ -82,9 +82,9 @@ export function Columns({ series, data, format, rest = data.length - 1, detail }
         {data.map((d, i) => (
           <span
             key={d.key}
-            className={`min-w-0 flex-1 text-center ${step > 1 ? "whitespace-nowrap" : "truncate"} text-ds-xs ${i === sel ? "font-[650] text-ds-ink" : "text-ds-ink2"}`}
+            className={`flex min-w-0 flex-1 justify-center whitespace-nowrap text-ds-xs ${i === sel ? "font-[650] text-ds-ink" : "text-ds-ink2"}`}
           >
-            {(data.length - 1 - i) % step === 0 ? <Label text={d.label} /> : ""}
+            {(data.length - 1 - i) % step === 0 ? <Label text={d.label} skip={(data.length - 1 - i) % 2 === 1} /> : ""}
           </span>
         ))}
       </div>
@@ -101,13 +101,13 @@ export function Columns({ series, data, format, rest = data.length - 1, detail }
   );
 }
 
-/** Oy nomi tor telefonda uch harf: «sent…» boʻlib kesilmasin */
-function Label({ text }: { text: string }) {
-  if (text.length < 6) return text;
+/** Tor telefonda oy nomi uch harf, hafta sanasi esa bittadan oralatib: «sent…», «02…» boʻlib kesilmasin */
+function Label({ text, skip }: { text: string; skip: boolean }) {
+  if (/\d/.test(text)) return <span className={skip ? "max-[374px]:hidden" : undefined}>{text}</span>;
   return (
     <>
       <span className="max-[374px]:hidden">{text}</span>
-      <span className="hidden max-[374px]:inline">{text.slice(0, 3)}</span>
+      <span className="hidden max-[374px]:inline">{text.length < 5 ? text : text.slice(0, 3)}</span>
     </>
   );
 }
