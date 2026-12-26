@@ -55,6 +55,20 @@ describe("Yangiliklar: deploy'dan keyin ustozlarga bir marta (e2e)", () => {
     expect(sent).toEqual([releaseNoteText(latest)]);
   });
 
+  it("yuborilganini qayta belgilash bazada xato bermaydi (ON CONFLICT DO NOTHING)", async () => {
+    const logged = new PrismaClient({ log: [{ emit: "event", level: "query" }] });
+    const queries: string[] = [];
+    logged.$on("query", (q) => queries.push(q.query));
+    try {
+      expect(await announceReleaseNotes(logged, async () => true, notes)).toBe(0);
+    } finally {
+      await logged.$disconnect();
+    }
+    const inserts = queries.filter((q) => q.startsWith("INSERT"));
+    expect(inserts).toHaveLength(notes.length);
+    for (const q of inserts) expect(q).toContain("ON CONFLICT DO NOTHING");
+  });
+
   it("yangiliklar ro'yxati: id takrorlanmaydi, matn Telegram chegarasidan qisqa", () => {
     expect(new Set(RELEASE_NOTES.map((n) => n.id)).size).toBe(RELEASE_NOTES.length);
     for (const n of RELEASE_NOTES) expect(releaseNoteText(n).length).toBeLessThan(4000);

@@ -1,4 +1,5 @@
-import { Prisma, type PrismaClient } from "@onatili/db";
+import type { PrismaClient } from "@onatili/db";
+import { claimSetting } from "../common/claim-setting";
 import { ESSAY_AI_PAUSED } from "@onatili/shared";
 import { type Queue, UnrecoverableError } from "bullmq";
 import { AiAccountError, accountReason } from "../ai/account";
@@ -67,12 +68,7 @@ export function ownerAlerts(prisma: PrismaClient, send: (chatId: string, text: s
     async send(provider, kind, text) {
       // Tugagani aytilgan bo'lsa, «oz qoldi» ortiqcha
       if (kind === "low" && (await prisma.appSetting.count({ where: { key: alertKey(provider, "empty") } }))) return false;
-      try {
-        await prisma.appSetting.create({ data: { key: alertKey(provider, kind), value: { sentAt: new Date().toISOString() } } });
-      } catch (e) {
-        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return false; // allaqachon yuborilgan
-        throw e;
-      }
+      if (!(await claimSetting(prisma, alertKey(provider, kind), { sentAt: new Date().toISOString() }))) return false; // allaqachon yuborilgan
       const owners = await prisma.user.findMany({ where: { role: "TEACHER", isBlocked: false, telegramId: { not: null } }, select: { telegramId: true } });
       for (const o of owners) await send(String(o.telegramId), text);
       return true;
