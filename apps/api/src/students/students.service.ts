@@ -856,10 +856,10 @@ export class StudentsService {
   async claimByPhone(userId: string, phone: string) {
     const key = phoneKey(phone);
     if (key.length < 9) return false;
-    const rows = await this.prisma.user.findMany({ where: { telegramId: null, role: "STUDENT", phone: { endsWith: key }, id: { not: userId } } });
-    // Raqam to'liq mos (davlat kodi bilan) va bitta yozuvniki bo'lsin: aks holda kimligini ustoz hal qiladi
+    const rows = await this.prisma.user.findMany({ where: { role: "STUDENT", phone: { endsWith: key }, id: { not: userId } } });
+    // Raqam to'liq mos (davlat kodi bilan) va bitta o'quvchiniki bo'lsin (Telegram'ga ulangani ham sanaladi): aks holda ustoz hal qiladi
     const [placeholder, second] = rows.filter((r) => normUzPhone(r.phone) === normUzPhone(phone));
-    if (!placeholder || second) return false;
+    if (!placeholder || second || placeholder.telegramId !== null) return false;
     const me = await this.prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
     if (me?.role !== "STUDENT") return false;
     // via: "phone" — ilova keyin "Bu sizmisiz?" deb so'raydi (claim-check.ts): raqam boshqa odamniki bo'lishi mumkin
@@ -902,13 +902,14 @@ export class StudentsService {
       await tx.payment.updateMany({ where: { userId: ph.id }, data: { userId: real.id } });
 
       // Ustoz qo'ygan kirish rejimi (ochiq/yopiq) va blok ham ko'chadi
+      const place = await mergedPlace(tx, ps, rs);
       await tx.studentProfile.update({
         where: { id: rs.id },
         data: {
-          ...(await mergedPlace(tx, ps, rs)),
+          ...place,
           acceptedAt: rs.acceptedAt ?? ps.acceptedAt ?? new Date(), // ustoz o'zi kiritgan yozuv: ko'rib chiqilgan
           feeUzs: ps.feeUzs ?? rs.feeUzs,
-          ...((ps.groupId ?? rs.groupId) ? notFinished : ps.finishedAt ? { finishedAt: ps.finishedAt, finishedGroupId: ps.finishedGroupId } : {}),
+          ...(place.groupId ? notFinished : ps.finishedAt ? { finishedAt: ps.finishedAt, finishedGroupId: ps.finishedGroupId } : {}),
           ...(ps.accessMode !== "AUTO" ? { accessMode: ps.accessMode } : {}),
         },
       });

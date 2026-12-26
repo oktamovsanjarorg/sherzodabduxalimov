@@ -4,7 +4,7 @@ import { ATTENDANCE_LABELS, daysBetween, monthIncome, monthLabel, periodLabel, p
 import { appMoney, appMoneySelect, groupMoney, groupMoneySelect } from "../billing/month-income";
 import { effective } from "../billing/offline-period";
 import { PrismaService } from "../prisma/prisma.service";
-import { paidSubscription, stateOf } from "../students/student-state";
+import { paidSubscription, stateOf, stateSelect } from "../students/student-state";
 import { buildXlsx, type Sheet } from "./xlsx";
 
 const fullName = (u: { firstName: string; lastName: string | null } | null | undefined) => (u ? [u.firstName, u.lastName].filter(Boolean).join(" ") : "");
@@ -17,6 +17,15 @@ const yesNo = (b: boolean) => (b ? "ha" : "yoʻq");
 const PARENT_STATUS: Record<string, string> = { PENDING: "kutilmoqda", APPROVED: "tasdiqlangan", REJECTED: "rad etilgan" };
 const PAY_STATUS: Record<string, string> = { PENDING: "kutilmoqda", APPROVED: "tasdiqlangan", REJECTED: "rad etilgan" };
 const ACCESS: Record<string, string> = { AUTO: "avtomatik", FREE: "bepul ochiq", CLOSED: "yopiq" };
+
+/** «Guruh» ustuni: guruh nomi, bo'lmasa holati (Online, Guruhsiz, Koʻrib chiqilmagan) */
+const placeSelect = {
+  ...stateSelect,
+  group: { select: { name: true } },
+  user: { select: { telegramId: true, subscriptions: { where: paidSubscription, take: 1, select: { id: true } } } },
+} satisfies Prisma.StudentProfileSelect;
+const place = (s: Prisma.StudentProfileGetPayload<{ select: typeof placeSelect }>) =>
+  placeLabel({ group: s.group, state: stateOf(s, s.user.telegramId, s.user.subscriptions.length > 0) });
 
 /** Oylar tushumi: panel (To'lovlar, Statistika) bilan bir xil hisob */
 function incomeSheet(groups: GroupMoney[], app: AppMoney[]): Sheet {
@@ -40,15 +49,6 @@ function incomeSheet(groups: GroupMoney[], app: AppMoney[]): Sheet {
     rows: cells,
   };
 }
-/** «Guruh» ustuni: guruh nomi, bo'lmasa holati (Online, Guruhsiz, Koʻrib chiqilmagan) */
-const placeSelect = {
-  groupId: true,
-  acceptedAt: true,
-  group: { select: { name: true } },
-  user: { select: { telegramId: true, subscriptions: { where: paidSubscription, take: 1, select: { id: true } } } },
-} satisfies Prisma.StudentProfileSelect;
-const place = (s: Prisma.StudentProfileGetPayload<{ select: typeof placeSelect }>) =>
-  placeLabel({ group: s.group, state: stateOf(s, s.user.telegramId, s.user.subscriptions.length > 0) });
 
 /** Admin paneldan yuklab olinadigan hamma asosiy ma'lumot: bitta Excel fayl, har bo'lim alohida varaqda */
 @Injectable()

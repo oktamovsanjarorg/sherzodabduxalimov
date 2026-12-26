@@ -19,6 +19,7 @@ const TG = {
   removed: 900004006,
   fresh: 900004007,
   refunded: 900004008,
+  finished: 900004009,
 };
 type Who = Exclude<keyof typeof TG, "owner">;
 /** Kutilgan holat: qo'lda kiritilgan (typed) o'quvchi ham guruhsiz */
@@ -31,6 +32,7 @@ const EXPECTED: Record<Who | "typed", StudentState> = {
   refunded: "NO_GROUP",
   typed: "NO_GROUP",
   fresh: "NEW",
+  finished: "FINISHED",
 };
 
 async function cleanup() {
@@ -78,6 +80,8 @@ describe("Online va Guruhsiz: holat guruh va obunadan hisoblanadi (e2e)", () => 
     await subscribe("online", -1, 29, "ACTIVE");
     await subscribe("ended", -60, -30, "EXPIRED");
     await subscribe("refunded", -1, 29, "CANCELLED");
+    await subscribe("finished", -1, 29, "ACTIVE"); // obunasi bor, lekin o'qishni tugatgan: online emas
+    await prisma.studentProfile.update({ where: { id: ids.finished }, data: { finishedAt: new Date() } });
     await subscribe("fresh", -1, 29, "ACTIVE"); // to'lagan, lekin hali ko'rib chiqilmagan
   });
   afterAll(async () => {
@@ -101,7 +105,7 @@ describe("Online va Guruhsiz: holat guruh va obunadan hisoblanadi (e2e)", () => 
     expect(await listed("none")).toEqual(["none", "refunded", "removed", "typed"]);
     expect(await listed(groupId)).toEqual(["group"]);
     expect(await listed("all")).toEqual(["ended", "group", "none", "online", "refunded", "removed", "typed"]);
-    expect(await listed("bot")).toEqual(["ended", "fresh", "group", "none", "online", "refunded", "removed"]);
+    expect(await listed("bot")).toEqual(["ended", "finished", "fresh", "group", "none", "online", "refunded", "removed"]);
   });
 
   it("sonlar ro'yxat bilan bir xil: barcha = guruhlar + online + guruhsiz", async () => {
@@ -153,6 +157,7 @@ describe("Online va Guruhsiz: holat guruh va obunadan hisoblanadi (e2e)", () => 
   it("ota-ona ko'rinishi: online faqat obunasi bor farzandga yoziladi", async () => {
     const child = async (who: Who) => (await req("GET", `/me/children/${ids[who]}`)).json();
     expect(await child("online")).toMatchObject({ groupName: null, online: true });
+    expect(await child("finished")).toMatchObject({ groupName: null, online: false });
     expect(await child("none")).toMatchObject({ groupName: null, online: false });
     expect(await child("group")).toMatchObject({ groupName: `${TAG} guruh`, online: false });
   });
