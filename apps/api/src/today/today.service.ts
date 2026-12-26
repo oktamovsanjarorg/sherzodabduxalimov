@@ -150,7 +150,7 @@ export class TodayService {
   private async payment(sp: Profile, groupFee: number | null, today: string): Promise<TodayPayment> {
     const fee = studentFee(sp.feeUzs, groupFee, await defaultMonthlyFee(this.prisma));
     const st = payStateOf(sp, fee, today);
-    return { state: st.state, feeUzs: fee, coveredUntil: st.coveredUntil, ...paymentNotice(st, today) };
+    return { state: st.state, feeUzs: fee, coveredUntil: st.coveredUntil, ...paymentNotice(st, today), restUzs: st.restUzs };
   }
 }
 

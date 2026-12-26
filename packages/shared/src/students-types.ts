@@ -1,3 +1,4 @@
+import type { PayRest } from "./pay-rest";
 import { z } from "zod";
 import type { AttendanceStatusName } from "./attendance-types";
 import type { PaymentStatusName } from "./billing-types";
@@ -70,7 +71,16 @@ export interface StudentDetail extends RosterRow {
   /** Faqat egaga (yordamchiga null) */
   billing: {
     /** paymentMonth: to'lovning o'z oyi (bekor qilish shu bilan); period: "05.11 – 04.12" */
-    offlineMonths: { month: string; paid: boolean; amountUzs: number | null; note: string | null; paymentMonth: string | null; period: string | null }[];
+    offlineMonths: {
+      month: string;
+      paid: boolean;
+      amountUzs: number | null;
+      note: string | null;
+      paymentMonth: string | null;
+      period: string | null;
+      /** Oyning bir qismi to'lanmagan bo'lsa qolgani */
+      rest: PayRest | null;
+    }[];
     /** Guruhning oylik summasi (kiritilmagan bo'lsa null: to'lovda summani yozish kerak) */
     groupFeeUzs: number | null;
     /** O'quvchining o'z narxi: null — guruhniki, 0 — bepul */

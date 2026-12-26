@@ -1,19 +1,20 @@
 import type { Prisma, PrismaClient } from "@onatili/db";
-import { addDays, monthBounds, offlinePayState, tashkentToday } from "@onatili/shared";
+import { addDays, currentMonth, monthBounds, monthOfYmd, offlinePayState, restTotal, tashkentToday } from "@onatili/shared";
 import { effectiveFee } from "./fee";
-import { coverage, dateCol, type PayRecord, ymdOf } from "./offline-period";
+import { type MoneyRecord, moneySelect, partialMonths } from "./offline-money";
+import { coverage, dateCol, ymdOf } from "./offline-period";
 
 /** To'lov holatini hisoblash uchun o'quvchidan o'qiladigan ustunlar */
 export const payStateSelect = {
   startedOn: true,
   feeUzs: true,
-  offlinePayments: { orderBy: { month: "desc" }, take: 24, select: { month: true, periodStart: true, periodEnd: true, paidOn: true, createdAt: true } },
+  offlinePayments: { orderBy: { month: "desc" }, take: 24, select: moneySelect },
 } satisfies Prisma.StudentProfileSelect;
 
 export interface PayStudent {
   startedOn: Date | null;
   feeUzs: number | null;
-  offlinePayments: PayRecord[];
+  offlinePayments: MoneyRecord[];
 }
 
 /**
@@ -44,7 +45,13 @@ export function payStateOf(s: PayStudent, feeUzs: number | null, ref = tashkentT
   const pay = offlinePayState({ coveredUntil: cov.coveredUntil, startedOn, feeUzs }, ref);
   // Bugungi holatda oldindan to'langan oylar ham kiradi: ikki oyga to'laganga «3 kun qoldi, toʻlang» deyilmaydi
   const ahead = pay.state === "PAID" && ref === tashkentToday();
-  return { ...cov, coveredUntil: ahead ? cov.paidThrough : cov.coveredUntil, ...pay, startedOn };
+  // Qisman to'langan oylar: o'tgan oy hisobotida faqat shu oygacha bo'lganlari
+  const upTo = monthOfYmd(ref);
+  const partials = partialMonths(
+    s.offlinePayments.filter((p) => upTo === currentMonth() || p.month <= upTo),
+    feeUzs,
+  );
+  return { ...cov, coveredUntil: ahead ? cov.paidThrough : cov.coveredUntil, ...pay, startedOn, partials, restUzs: restTotal(partials) };
 }
 
 /**

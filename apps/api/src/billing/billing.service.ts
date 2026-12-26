@@ -164,7 +164,9 @@ export class BillingService {
   /** Oxirgi guruh cheki rad etilgan va undan keyin to'lov belgilanmagan (masalan, naqd to'lamagan) */
   private async stillRejected(userId: string, p: { status: PaymentStatusName; updatedAt: Date } | undefined) {
     if (p?.status !== "REJECTED") return false;
-    return !(await this.prisma.offlinePayment.count({ where: { student: { userId }, createdAt: { gt: p.updatedAt } } }));
+    return !(await this.prisma.offlinePayment.count({
+      where: { student: { userId }, OR: [{ createdAt: { gt: p.updatedAt } }, { parts: { some: { createdAt: { gt: p.updatedAt } } } }] },
+    }));
   }
 
   async submit(userId: string, target: { planId?: string; essayId?: string; group?: boolean }, payerNote: string | null, body: unknown): Promise<MyPayment> {

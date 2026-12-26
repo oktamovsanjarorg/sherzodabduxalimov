@@ -1,10 +1,10 @@
-import { debtMonths, type OfflinePayState, type PaymentInsights } from "@onatili/shared";
+import { debtMonths, type OfflinePayState, type PartialMonth, type PaymentInsights } from "@onatili/shared";
 
 interface Row {
   id: string;
   groupId: string | null;
   fee: number | null;
-  pay: { state: OfflinePayState; days: number };
+  pay: { state: OfflinePayState; days: number; restUzs: number; partials: PartialMonth[] };
 }
 interface GroupFee {
   id: string;
@@ -17,8 +17,10 @@ interface Pay {
   amountUzs: number;
 }
 
-/** Qarz: o'quvchining narxi × to'lanmagan oylar */
-export const debtOf = (s: Row) => (s.pay.state === "DEBTOR" ? (s.fee ?? 0) * debtMonths(s.pay.days) : 0);
+/** Qarz: o'quvchining narxi × to'lanmagan oylar + qisman to'langan oylardan qolgani */
+export const debtOf = (s: Row) => (s.pay.state === "DEBTOR" ? (s.fee ?? 0) * debtMonths(s.pay.days) : 0) + s.pay.restUzs;
+/** Muddati bor, lekin qaysidir oyning bir qismi to'lanmagan (To'lovlardagi «Qisman») */
+export const isPartial = (r: Row) => r.pay.state === "PAID" && r.pay.partials.length > 0;
 
 const count = (rows: Row[], ...st: OfflinePayState[]) => rows.filter((r) => st.includes(r.pay.state)).length;
 const total = <T>(xs: T[], f: (x: T) => number) => xs.reduce((t, x) => t + f(x), 0);
@@ -34,7 +36,8 @@ export function offlineTotals(groups: GroupFee[], rows: Row[], pays: Pay[], mont
       name: g.name,
       feeUzs: g.monthlyFeeUzs,
       students: mine.length,
-      paid: count(mine, "PAID"),
+      paid: count(mine, "PAID") - mine.filter(isPartial).length,
+      partial: mine.filter(isPartial).length,
       debtors: count(mine, "DEBTOR"),
       waiting: count(mine, "NEW", "DUE"),
       free: count(mine, "FREE"),
@@ -46,7 +49,8 @@ export function offlineTotals(groups: GroupFee[], rows: Row[], pays: Pay[], mont
   return {
     groups: list.filter((g) => g.students > 0),
     students: rows.length,
-    paid: count(rows, "PAID"),
+    paid: count(rows, "PAID") - rows.filter(isPartial).length,
+    partial: rows.filter(isPartial).length,
     debtors: count(rows, "DEBTOR"),
     waiting: count(rows, "NEW", "DUE"),
     free: free.size,

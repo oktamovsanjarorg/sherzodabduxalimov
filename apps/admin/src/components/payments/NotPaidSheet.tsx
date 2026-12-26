@@ -1,4 +1,16 @@
-import { addDays, currentMonth, dayWith, formatDay, formatMoney, formatPhone, owedLabel, tashkentToday, WEEKDAYS_UZ } from "@onatili/shared";
+import {
+  addDays,
+  alsoRest,
+  currentMonth,
+  dayWith,
+  formatDay,
+  formatMoney,
+  formatPhone,
+  owedLabel,
+  restTotal,
+  tashkentToday,
+  WEEKDAYS_UZ,
+} from "@onatili/shared";
 import { Button, Calendar, Chevron, cx, Sheet } from "@onatili/ui";
 import { useMutation } from "@tanstack/react-query";
 import { CalendarCheck, Phone, UserX, type LucideIcon } from "lucide-react";
@@ -24,13 +36,14 @@ export function NotPaidSheet(p: Props) {
   return <Menu {...p} onPromise={() => setStep("promise")} onFinish={() => setStep("finish")} />;
 }
 
-const owedSum = (r: LedgerItem) => (r.feeUzs ? formatMoney(r.feeUzs * owedLabel(r).months) : null);
+const owedSum = (r: LedgerItem, restUzs = 0) => (r.feeUzs ? formatMoney(r.feeUzs * owedLabel(r).months + restUzs) : null);
 
 function Menu({ r, onClose, onPromise, onFinish }: Props & { onPromise: () => void; onFinish: () => void }) {
   const navigate = useNavigate();
   const sum = owedSum(r);
+  const sub = [`${owedLabel(r).what} ${sum ? `${sum} ` : ""}toʻlamagan`, alsoRest(restTotal(r.partials))].filter(Boolean).join(". ");
   return (
-    <Sheet open onClose={onClose} title={<SheetTitle sub={`${owedLabel(r).what} ${sum ? `${sum} ` : ""}toʻlamagan`}>{r.name}</SheetTitle>}>
+    <Sheet open onClose={onClose} title={<SheetTitle sub={sub}>{r.name}</SheetTitle>}>
       <div className="-mx-4 flex flex-col">
         <MenuRow
           Icon={CalendarCheck}
@@ -95,7 +108,7 @@ function PromiseStep({ r, onClose, onDone }: Props) {
     },
     onError: (e) => toast(errMsg(e), "error"),
   });
-  const sum = owedSum(r);
+  const sum = owedSum(r, restTotal(r.partials));
   return (
     <Sheet open onClose={onClose} title={<SheetTitle sub={`${r.name}${sum ? `, ${sum}` : ""}`}>Qaysi kuni toʻlaydi?</SheetTitle>}>
       <div role="radiogroup" aria-label="Toʻlov kuni" className="grid grid-cols-2 gap-2.5">

@@ -4,14 +4,16 @@ import type { StudentDetail } from "./students-types";
 
 // Panel, o'quvchi kartasining sof mantiqi (ko'rinishsiz)
 
-/** To'lashi kerak bo'lgan pul. DUE: muddati o'tgan, lekin muhlat ichida; DEBTOR: muhlat ham o'tgan */
+/** To'lashi kerak bo'lgan pul. DUE: muddati o'tgan, lekin muhlat ichida; DEBTOR: muhlat ham o'tgan; REST: oyning bir qismi qolgan */
 export interface StudentDebt {
-  state: "DUE" | "DEBTOR";
+  state: "DUE" | "DEBTOR" | "REST";
   /** null: guruhga oylik narx yozilmagan */
   amountUzs: number | null;
   /** Oxirgi to'langan davr oxiri (YYYY-MM-DD); hech to'lamagan bo'lsa null */
   coveredUntil: string | null;
   startedOn: string | null;
+  /** amountUzs ichidan: qisman to'langan oylardan qolgani */
+  restUzs: number;
 }
 
 /** Gap ichidagi sana: «10-dekabr», boshqa yil bo'lsa «2025-yil 10-dekabr» */
@@ -24,7 +26,9 @@ function dayInText(ymd: string, today?: string): string {
 
 export function debtText(d: StudentDebt, today?: string): { title: string; sub: string } {
   const title = d.amountUzs ? `${formatMoney(d.amountUzs)} toʻlashi kerak` : "Oylik toʻlovni toʻlashi kerak";
-  if (d.coveredUntil) return { title, sub: `Toʻlov muddati ${dayInText(d.coveredUntil, today)}da tugagan` };
+  if (d.state === "REST") return { title: `Yana ${formatMoney(d.restUzs)} qoldi`, sub: "Oyning bir qismini toʻlagan" };
+  const rest = d.restUzs ? `, ${formatMoney(d.restUzs)}i oldingi oydan qolgan` : "";
+  if (d.coveredUntil) return { title, sub: `Toʻlov muddati ${dayInText(d.coveredUntil, today)}da tugagan${rest}` };
   return { title, sub: d.startedOn ? `Oʻqishni ${dayInText(d.startedOn, today)}da boshlagan, hali toʻlamagan` : "Hali toʻlamagan" };
 }
 

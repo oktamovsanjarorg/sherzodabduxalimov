@@ -5,6 +5,8 @@ import {
   grantSubscriptionInput,
   groupFeeInput,
   offlinePaymentInput,
+  offlineRestInput,
+  offlineRestKindInput,
   paymentRejectInput,
   planInput,
   remindInput,
@@ -19,6 +21,7 @@ import { StudentFinishService } from "./finish.service";
 import { OfflineMarkService } from "./offline-mark.service";
 import { OfflineBillingService } from "./offline.service";
 import { OfflineReminderService } from "./offline-reminder.service";
+import { OfflineRestService } from "./offline-rest.service";
 
 /** O'quvchi: tariflar, karta, chek yuborish */
 @Controller("billing")
@@ -128,6 +131,7 @@ export class AdminOfflineBillingController {
   constructor(
     private readonly svc: OfflineBillingService,
     private readonly marks: OfflineMarkService,
+    private readonly rest: OfflineRestService,
     private readonly reminder: OfflineReminderService,
     private readonly finisher: StudentFinishService,
   ) {}
@@ -148,6 +152,17 @@ export class AdminOfflineBillingController {
 
   @Put() mark(@CurrentUser() u: JwtUser, @Body() b: unknown) {
     return this.marks.mark(u.sub, parse(offlinePaymentInput, b));
+  }
+
+  /** Oyning qolgan puli (yoki uning bir qismi) */
+  @Post("rest") @HttpCode(200) payRest(@CurrentUser() u: JwtUser, @Body() b: unknown) {
+    return this.rest.pay(u.sub, parse(offlineRestInput, b));
+  }
+
+  /** Qisman to'langan oy: qolgani kutiladi (WAIT) yoki chegirma edi (DISCOUNT) */
+  @Post("rest-kind") @HttpCode(200) restKind(@CurrentUser() u: JwtUser, @Body() b: unknown) {
+    const d = parse(offlineRestKindInput, b);
+    return this.rest.setKind(u.sub, d.studentId, d.month, d.kind);
   }
 
   /** whole=1: endigina bosilgan «Toʻladi»ni qaytarish (2–3 oylik boʻlsa hamma oyi); aks holda faqat shu oy */

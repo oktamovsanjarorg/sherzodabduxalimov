@@ -124,7 +124,7 @@ export function Periods({ rows }: { rows: PaidPeriod[] }) {
                 <span className="whitespace-nowrap">{dayMonth(h.start)} –</span> <span className="whitespace-nowrap">{dayMonth(h.end)}</span>
               </>
             }
-            sub={`${dayMonth(h.paidOn)} kuni toʻlangan`}
+            sub={h.restUzs ? `Yana ${formatSum(h.restUzs)} soʻm qoldi` : `${dayMonth(h.paidOn)} kuni toʻlangan`}
             value={`${formatSum(h.amountUzs)} soʻm`}
           />
         ))}

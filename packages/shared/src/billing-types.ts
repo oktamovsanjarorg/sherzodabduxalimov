@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { OfflinePayState, PaymentPromise } from "./offline-status";
+import type { PartialMonth } from "./pay-rest";
 import { YMD_RE } from "./period";
 import type { TodayPayment } from "./today-types";
 
@@ -173,7 +174,11 @@ export interface OfflineLedgerRow {
     paidOn: string;
     /** To'lov davr boshidan necha kun keyin qilingan (0: o'z vaqtida) */
     lateDays: number;
+    /** Bo'lib berilgan bo'lsa har bir pul (eskisi birinchi). Bitta bo'lsa ham bitta qator; amountUzs — jami */
+    parts: { amountUzs: number; paidOn: string }[];
   } | null;
+  /** Bir qismi to'langan oylar, eng eskisi birinchi */
+  partials: PartialMonth[];
   /** Oxirgi to'langan davr qaysi sanagacha (YYYY-MM-DD); hech to'lamagan bo'lsa null */
   coveredUntil: string | null;
   /** Davr tugaganiga necha kun bo'ldi (qarzdor bo'lsa); to'lagan yoki hech to'lamagan bo'lsa null */
@@ -213,7 +218,7 @@ export interface OfflineLedger {
   month: string;
   rows: OfflineLedgerRow[];
   /** waiting: yangi va muddati kelganlar (muhlat ichida). Pul yig'indisi bu yerda emas: MonthIncome */
-  totals: { students: number; paid: number; debtors: number; waiting: number; free: number; noStart: number };
+  totals: { students: number; paid: number; partial: number; debtors: number; waiting: number; free: number; noStart: number };
   /** Shu oy uchun qarzdorlarga oxirgi eslatma qachon yuborilgan */
   lastReminderAt: string | null;
 }
@@ -231,6 +236,8 @@ export const offlinePaymentInput = z
     paidOn: z.string().regex(YMD_RE, "Sana YYYY-MM-DD koʻrinishida boʻlishi kerak").optional(),
     amountUzs: z.coerce.number().int().min(0).max(100_000_000).optional(),
     note: z.string().trim().max(300).nullable().default(null),
+    /** Chegirma: narxdan kam bo'lsa ham qarz yozilmaydi. Berilmasa izohdan («Chegirma, ...») aniqlanadi */
+    discount: z.boolean().optional(),
     /** Ustoz «Toʻgʻrimi?» savoliga «Ha» degan: juda kichik summa ham qabul qilinadi */
     confirmed: z.boolean().optional(),
   })
@@ -239,6 +246,23 @@ export const offlinePaymentInput = z
   .refine((d) => d.confirmed || d.amountUzs === undefined || d.amountUzs === 0 || d.amountUzs >= 1000, {
     message: "Summa juda kichik: soʻmda toʻliq yozing (masalan, 500 000)",
   });
+
+const studentMonth = { studentId: z.string().min(1), month: z.string().regex(MONTH_RE, "Oy YYYY-MM koʻrinishida boʻlishi kerak") };
+
+/** Qisman to'langan oyning qolgan puli */
+export const offlineRestInput = z.object({
+  ...studentMonth,
+  amountUzs: z.number().int().min(1000, "Summa juda kichik: soʻmda toʻliq yozing (masalan, 200 000)").max(100_000_000),
+  paidOn: z.string().regex(YMD_RE, "Sana YYYY-MM-DD koʻrinishida boʻlishi kerak").optional(),
+  note: z.string().trim().max(300).nullable().default(null),
+  /** Ochilgan oynaning kaliti: tugma ikki marta bosilsa pul bir marta yoziladi */
+  key: z.string().min(8).max(80),
+});
+export type OfflineRestInput = z.input<typeof offlineRestInput>;
+
+/** ASK: «Chegirma edi» qaytarildi, eski yozuv yana «aytilmagan» holatiga o'tadi */
+export const offlineRestKindInput = z.object({ ...studentMonth, kind: z.enum(["WAIT", "DISCOUNT", "ASK"]) });
+export type OfflineRestKindInput = z.input<typeof offlineRestKindInput>;
 
 export const groupFeeInput = z.object({ monthlyFeeUzs: z.coerce.number().int().min(0).max(100_000_000).nullable() });
 
@@ -278,4 +302,6 @@ export interface PaidPeriod {
   end: string;
   amountUzs: number;
   paidOn: string;
+  /** Shu davrdan hali qolgan pul (ustoz kutayotgan bo'lsa) */
+  restUzs?: number;
 }

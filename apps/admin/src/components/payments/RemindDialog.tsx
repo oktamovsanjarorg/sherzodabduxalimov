@@ -1,4 +1,4 @@
-import { canRemind, currentMonth, shortDate, type OfflineLedgerRow } from "@onatili/shared";
+import { alsoRest, canRemindRest, currentMonth, formatMoney, restTotal, shortDate, type OfflineLedgerRow } from "@onatili/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell } from "lucide-react";
 import { useState } from "react";
@@ -6,7 +6,7 @@ import { api, errMsg } from "../../lib/api";
 import { useToast } from "../../lib/toast";
 import { Modal, Spinner } from "../ui";
 
-/** Eslatmadan oldin: kimlarga borishi ko'rinadi, ustoz keraksizini olib tashlaydi. Faqat bugungi qarzdorlar, vaʼda berganlarsiz */
+/** Eslatmadan oldin: kimlarga borishi ko'rinadi, ustoz keraksizini olib tashlaydi. Bugungi qarzdorlar (vaʼda berganlarsiz) va qolgan puli kutilayotganlar */
 export function RemindDialog({ groupId, onClose }: { groupId: string; onClose: () => void }) {
   const month = currentMonth();
   const ledger = useQuery({ queryKey: ["offline-ledger", groupId, month], queryFn: () => api.offlineLedger(groupId, month) });
@@ -17,10 +17,18 @@ export function RemindDialog({ groupId, onClose }: { groupId: string; onClose: (
       ) : ledger.isError ? (
         <p className="text-sm font-semibold text-red-600">{errMsg(ledger.error)}</p>
       ) : (
-        <Picker groupId={groupId} rows={ledger.data.rows.filter(canRemind)} onClose={onClose} />
+        <Picker groupId={groupId} rows={ledger.data.rows.filter(canRemindRest)} onClose={onClose} />
       )}
     </Modal>
   );
+}
+
+/** Eslatma matnidagi bilan bir xil: muddati oʻtgan yoki faqat qolgani */
+function owes(r: OfflineLedgerRow): string {
+  const rest = restTotal(r.partials);
+  if (r.state === "PAID") return `Yana ${formatMoney(rest)} qoldi`;
+  const main = `${r.coveredUntil ? `${shortDate(r.coveredUntil)} gacha toʻlagan` : "Hali toʻlamagan"} · ${r.days} kun oʻtdi`;
+  return rest ? `${main} · ${alsoRest(rest)}` : main;
 }
 
 function Picker({ groupId, rows, onClose }: { groupId: string; rows: OfflineLedgerRow[]; onClose: () => void }) {
@@ -40,7 +48,7 @@ function Picker({ groupId, rows, onClose }: { groupId: string; rows: OfflineLedg
         chosen.map((r) => r.studentId),
       ),
     onSuccess: (r) => {
-      toast(`${r.students} ta qarzdorga eslatma yuborildi (${r.messages} ta xabar)`);
+      toast(`${r.students} ta oʻquvchiga eslatma yuborildi (${r.messages} ta xabar)`);
       void qc.invalidateQueries({ queryKey: ["offline-ledger"] });
       void qc.invalidateQueries({ queryKey: ["payment-insights"] });
       onClose();
@@ -60,7 +68,7 @@ function Picker({ groupId, rows, onClose }: { groupId: string; rows: OfflineLedg
             <span className="min-w-0 flex-1">
               <span className="block break-words text-sm font-semibold">{r.name}</span>
               <span className="block text-xs text-ink-3">
-                {r.coveredUntil ? `${shortDate(r.coveredUntil)} gacha toʻlagan` : "Hali toʻlamagan"} · {r.days} kun oʻtdi
+                {owes(r)}
                 {!r.approvedParents && " · ota-ona ulanmagan"}
               </span>
             </span>

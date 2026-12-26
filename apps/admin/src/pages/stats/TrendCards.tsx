@@ -63,6 +63,15 @@ export function IncomeCard({ income, month }: { income: NonNullable<TeacherStats
         {income.offlineDebtors > 0 && (
           <LinkRow to={R.payments} title="Qarzdorlar" sub={monthTitleOf(month)} value={<span className="text-ds-pen">{income.offlineDebtors} ta</span>} />
         )}
+        {/* Eski serverda partials yoʻq */}
+        {!!income.partials?.students && (
+          <LinkRow
+            to={`${R.payments}?filter=PARTIAL`}
+            title="Qisman toʻlaganlar"
+            sub={income.partials.restUzs ? `Yana ${formatSum(income.partials.restUzs)} soʻm qoldi` : "Oyning bir qismini toʻlagan"}
+            value={<span className="text-ds-gold">{income.partials.students} ta</span>}
+          />
+        )}
       </List>
     </Card>
   );

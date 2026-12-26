@@ -33,6 +33,7 @@ import { TrashService } from "../trash/trash.service";
 import { defaultMonthlyFee, effectiveFee } from "../billing/fee";
 import { notFinished } from "../billing/finished";
 import { receiptTitle } from "../billing/month-income";
+import { paymentRest } from "../billing/offline-money";
 import { effective, monthPayment, paidNowWhere } from "../billing/offline-period";
 import { fillStartedOn, payStateOf, payStateSelect } from "../billing/offline-state";
 import { NotifyService, type Keyboard } from "../notify/notify.service";
@@ -699,7 +700,7 @@ export class StudentsService {
     const [attendance, counts, offline, payments, lessons, attempts, essays, opened] = await Promise.all([
       this.prisma.attendance.findMany({ where: { studentId }, orderBy: { date: "desc" }, take: 30, include: { group: { select: { name: true } } } }),
       this.prisma.attendance.groupBy({ by: ["status"], where: { studentId }, _count: true }),
-      isTeacher ? this.prisma.offlinePayment.findMany({ where: { studentId }, orderBy: { month: "desc" }, take: 24 }) : Promise.resolve([]),
+      isTeacher ? this.prisma.offlinePayment.findMany({ where: { studentId }, ...payStateSelect.offlinePayments }) : Promise.resolve([]),
       isTeacher
         ? this.prisma.payment.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: 10, include: { plan: { select: { name: true } } } })
         : Promise.resolve([]),
@@ -787,6 +788,7 @@ export class StudentsService {
                       note: p?.note ?? null,
                       paymentMonth: p?.month ?? null,
                       period: e ? periodLabel(e.start, e.end) : null,
+                      rest: p ? paymentRest(p, sp.feeUzs ?? groupFeeUzs) : null,
                     };
                   })
               : [],

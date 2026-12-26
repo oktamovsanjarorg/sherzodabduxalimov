@@ -1,28 +1,30 @@
 import type { Prisma, PrismaClient } from "@onatili/db";
 import { addDays, currentMonth, monthBounds, monthIncome, type AppMoney, type GroupMoney, type MonthIncome } from "@onatili/shared";
-import { dateCol, effective, type PayRecord } from "./offline-period";
+import { type MoneyRecord, moneyParts, moneySelect } from "./offline-money";
+import { dateCol } from "./offline-period";
 
 type Db = Pick<PrismaClient, "offlinePayment" | "payment">;
 
 /** Tushumga kerakli ustunlar. Excel ham shu bilan o'qiydi */
 export const groupMoneySelect = {
-  month: true,
-  periodStart: true,
-  periodEnd: true,
-  paidOn: true,
-  createdAt: true,
-  amountUzs: true,
+  ...moneySelect,
+  studentId: true,
   student: { select: { group: { select: { isActive: true } }, user: { select: { isBlocked: true } } } },
 } satisfies Prisma.OfflinePaymentSelect;
-type GroupPayment = PayRecord & { amountUzs: number; student: { group: { isActive: boolean } | null; user: { isBlocked: boolean } } };
+type GroupPayment = MoneyRecord & {
+  studentId: string;
+  student: { group: { isActive: boolean } | null; user: { isBlocked: boolean } };
+};
 
-/** Bazadagi yozuv -> umumiy hisob (`monthIncome`) kutadigan ko'rinish. Excel ham shu ikkisidan foydalanadi */
-export const groupMoney = (p: GroupPayment): GroupMoney => ({
-  month: p.month,
-  receivedOn: effective(p).paidOn,
-  amountUzs: p.amountUzs,
-  studying: !!p.student.group?.isActive && !p.student.user.isBlocked,
-});
+/** Bazadagi yozuv (bo'lib berilgan bo'lsa har bir pul alohida) -> umumiy hisob (`monthIncome`) kutadigan ko'rinish. Excel ham shu ikkisidan foydalanadi */
+export const groupMoney = (p: GroupPayment): GroupMoney[] =>
+  moneyParts(p).map((x) => ({
+    month: p.month,
+    receivedOn: x.paidOn,
+    amountUzs: x.amountUzs,
+    studying: !!p.student.group?.isActive && !p.student.user.isBlocked,
+    studentId: p.studentId,
+  }));
 /** Ilovadagi chek nima uchun: tarif nomi, guruh oyligi yoki esse */
 export const receiptTitle = (p: { plan: { name: string } | null; isGroupFee: boolean }) => p.plan?.name ?? (p.isGroupFee ? "Oylik toʻlov" : "Esse tekshiruvi");
 export const appMoneySelect = { createdAt: true, amountUzs: true, planId: true, isGroupFee: true } satisfies Prisma.PaymentSelect;
@@ -43,13 +45,18 @@ export async function loadIncome(prisma: Db, months: string[], groupId?: string)
       where: {
         ...(groupId ? { groupId } : {}),
         // Shu oylar uchun to'langan yoki shu oylarda olingan (eski yozuvda olingan kun yo'q: kiritilgan kun)
-        OR: [{ month: { in: months } }, { paidOn: { gte: dateCol(from), lte: dateCol(to) } }, { paidOn: null, createdAt }],
+        OR: [
+          { month: { in: months } },
+          { paidOn: { gte: dateCol(from), lte: dateCol(to) } },
+          { paidOn: null, createdAt },
+          { parts: { some: { paidOn: { gte: dateCol(from), lte: dateCol(to) } } } },
+        ],
       },
       select: groupMoneySelect,
     }),
     groupId ? [] : prisma.payment.findMany({ where: { status: "APPROVED", createdAt }, select: appMoneySelect }),
   ]);
-  const g = groups.map(groupMoney);
+  const g = groups.flatMap(groupMoney);
   const a = app.map(appMoney);
   return months.map((m) => monthIncome(m, g, a));
 }

@@ -76,6 +76,7 @@ model User {
   attendanceMarked       Attendance[]            @relation("AttendanceMarker")
   externalTestsImported  ExternalTest[]          @relation("ExternalTestImporter")
   offlinePaymentsMarked  OfflinePayment[]        @relation("OfflinePaymentMarker")
+  offlineParts           OfflinePaymentPart[]    @relation("OfflinePartMarker")
   voiceNotes             VoiceNote[]             @relation("VoiceAuthor")
   lessonProgress         LessonProgress[]
   auditLogs              AuditLog[]
@@ -678,26 +679,58 @@ enum FollowUpKind {
 }
 
 model OfflinePayment {
-  id          String         @id @default(cuid())
+  id          String               @id @default(cuid())
   studentId   String
-  student     StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  student     StudentProfile       @relation(fields: [studentId], references: [id], onDelete: Cascade)
   groupId     String?
-  group       Group?         @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  group       Group?               @relation(fields: [groupId], references: [id], onDelete: SetNull)
   month       String // "2026-11"
   amountUzs   Int
   note        String?
   markedById  String?
-  markedBy    User?          @relation("OfflinePaymentMarker", fields: [markedById], references: [id], onDelete: SetNull)
+  markedBy    User?                @relation("OfflinePaymentMarker", fields: [markedById], references: [id], onDelete: SetNull)
   /// To'lov davri: o'quvchining o'z sanasidan (05.11 – 04.12). null: eski yozuv, butun `month` oyi
-  periodStart DateTime?      @db.Date
-  periodEnd   DateTime?      @db.Date
+  periodStart DateTime?            @db.Date
+  periodEnd   DateTime?            @db.Date
   /// To'lov qabul qilingan kun (kechikkanini bilish uchun). null: eski yozuv, createdAt kuni
-  paidOn      DateTime?      @db.Date
-  createdAt   DateTime       @default(now())
+  paidOn      DateTime?            @db.Date
+  createdAt   DateTime             @default(now())
+  /// Shu davrning yozilgan paytdagi narxi. null: eski yozuv (narx hozirgi narxdan chamalanadi) yoki davr to'liq oy emas
+  priceUzs    Int?
+  /// Summa narxdan kam bo'lsa: qolgani kutilyaptimi yoki chegirmami. null: to'liq to'langan yoki eski yozuv (ustoz hali aytmagan)
+  rest        OfflineRest?
+  /// Pul qaysi chekdan: "payment:<id>" (ilovadan) yoki "chat:<id>" (botga yuborilgan rasm)
+  receiptKey  String?
+  /// Bir oyga ikki va undan ko'p marta pul berilgan bo'lsa, har biri shu yerda (yig'indisi = amountUzs). Bir marta bo'lsa bo'sh
+  parts       OfflinePaymentPart[]
 
   @@unique([studentId, month])
   @@index([groupId, month])
   @@index([studentId, periodEnd])
+}
+
+/// Oyning bir qismi to'langan: WAIT — qolgani kutilyapti (qarz), DISCOUNT — chegirma, qarz yo'q
+enum OfflineRest {
+  WAIT
+  DISCOUNT
+}
+
+/// Bir oy uchun bo'lib berilgan pulning bittasi: qancha va qachon
+model OfflinePaymentPart {
+  id         String         @id @default(cuid())
+  paymentId  String
+  payment    OfflinePayment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  amountUzs  Int
+  paidOn     DateTime       @db.Date
+  note       String?
+  markedById String?
+  markedBy   User?          @relation("OfflinePartMarker", fields: [markedById], references: [id], onDelete: SetNull)
+  receiptKey String?
+  /// Tugma ikki marta bosilsa pul ikki marta yozilmasin: panel har oynaga bitta kalit beradi
+  clientKey  String?        @unique
+  createdAt  DateTime       @default(now())
+
+  @@index([paymentId])
 }
 
 enum VoiceStatus {
@@ -835,90 +868,90 @@ enum ExternalSource {
 
 /// CSV orqali import qilingan test: natijalari tahlil qilinadi
 model ExternalTest {
-  id            String           @id @default(cuid())
-  source        ExternalSource
+  id               String           @id @default(cuid())
+  source           ExternalSource
   /// CSV fayldan olingan kod
-  code          String
-  title         String
-  subject       String?
-  questionCount Int
+  code             String
+  title            String
+  subject          String?
+  questionCount    Int
   /// Bo'limlar: [{title, fromQ, toQ, questions?}]; questions bo'lsa oraliq o'rniga shu savollar
-  sections      Json             @default("[]")
+  sections         Json             @default("[]")
   /// Milliy sertifikat: Rasch tahlili {calibrated, n, items: [{q, b, w, correctPct}]}; boshqa testlarda null
-  rasch         Json?
+  rasch            Json?
   /// Test o'tkazilgan payt (birinchi topshirish)
-  takenAt       DateTime?
-  importedById  String?
-  importedBy    User?            @relation("ExternalTestImporter", fields: [importedById], references: [id], onDelete: SetNull)
+  takenAt          DateTime?
+  importedById     String?
+  importedBy       User?            @relation("ExternalTestImporter", fields: [importedById], references: [id], onDelete: SetNull)
   /// O'quvchi va ota-onalarga "natija tayyor" xabari oxirgi marta yuborilgan payt
-  notifiedAt    DateTime?
+  notifiedAt       DateTime?
   /// Natijalar o'quvchi va ota-onaga ochilgan payt («Xabar yuborish» bosilganda). null: faqat xodimlar ko'radi
-  publishedAt   DateTime?
+  publishedAt      DateTime?
   /// Yozma ish bali va umumiy natija ochilgan payt (test qismidan keyin alohida). null: o'quvchi faqat test qismini ko'radi
   essayPublishedAt DateTime?
   /// Yozma ish mavzusi (vaziyat matni): offline esseni AI tekshirishi uchun
-  essayPrompt   String?
+  essayPrompt      String?
   /// Skaner eksportidagi kalit: har savol to'g'ri harfi ("" harfsiz savol). Eski importlarda bo'sh
-  answerKey     String[]         @default([])
+  answerKey        String[]         @default([])
   /// Ustoz keyin o'zgartirgan kalit: {"25": "B", "30": "annul"}. Qayta importda tozalanadi (fayl asosiy)
-  keyEdits      Json             @default("{}")
+  keyEdits         Json             @default("{}")
   /// «AI ham baholasin»: varoq yuklangach AI o'zi taxminiy baho beradi (mavzu yozilgan bo'lsa). Yakuniy ball baribir ustozniki
-  essayAi       Boolean          @default(false)
-  results       ExternalResult[]
-  createdAt     DateTime         @default(now())
-  updatedAt     DateTime         @updatedAt
+  essayAi          Boolean          @default(false)
+  results          ExternalResult[]
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
 
   @@unique([source, code])
 }
 
 model ExternalResult {
-  id          String          @id @default(cuid())
-  testId      String
-  test        ExternalTest    @relation(fields: [testId], references: [id], onDelete: Cascade)
+  id              String          @id @default(cuid())
+  testId          String
+  test            ExternalTest    @relation(fields: [testId], references: [id], onDelete: Cascade)
   /// Bu platformadagi o'quvchi. Topilmasa null: ustoz qo'lda bog'laydi
-  studentId   String?
-  student     StudentProfile? @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  studentId       String?
+  student         StudentProfile? @relation(fields: [studentId], references: [id], onDelete: SetNull)
   /// Qatorni qayta importda topish kaliti: "name:<ism>"
-  key         String
-  name        String
-  username    String?
+  key             String
+  name            String
+  username        String?
   /// Qo'lda bog'langan: qayta importda avtomatik moslash uni almashtirmaydi
-  manualMatch Boolean         @default(false)
+  manualMatch     Boolean         @default(false)
   /// «Ro'yxatda yo'q (begona)»: sinovga tashqaridan kelgan odam. Bazaga qo'shilmaydi, bog'lanmagan deb sanalmaydi, xabar bormaydi
-  outsider    Boolean         @default(false)
-  correct     Int
-  wrong       Int
-  blank       Int
-  score       Float
-  maxScore    Float
-  percent     Float
+  outsider        Boolean         @default(false)
+  correct         Int
+  wrong           Int
+  blank           Int
+  score           Float
+  maxScore        Float
+  percent         Float
   /// Umumiy ball: esse bo'lsa (test + esse75)/2, bo'lmasa test qismi
-  scaledScore Float?
-  grade       String?
+  scaledScore     Float?
+  grade           String?
   /// Milliy sertifikat: test qismi T-ball (0..75)
-  testScore   Float?
+  testScore       Float?
   /// Yozma ish 24 ballik mezon bo'yicha (ustoz kiritadi; qayta importda saqlanadi)
-  essayScore  Float?
+  essayScore      Float?
   /// Bo'limlar: [{title, fromQ, toQ, questions?, correct, wrong, blank, raw, max, percent, points?}]
-  sections    Json            @default("[]")
+  sections        Json            @default("[]")
   /// Har savol bitta harf: c to'g'ri, w xato, b bo'sh, v bekor, p qisman, - yo'q
-  answers     String
+  answers         String
   /// Skaner bergan asl baho (c/w/b): kalit o'zgarsa javoblar shundan qayta hisoblanadi
-  scanAnswers String?
+  scanAnswers     String?
   /// O'quvchi belgilagan harflar, har savolga bittadan ("" belgilanmagan)
-  choices     String[]        @default([])
-  submittedAt DateTime?
-  durationSec Int?
+  choices         String[]        @default([])
+  submittedAt     DateTime?
+  durationSec     Int?
   /// "Natija tayyor" xabari shu o'quvchi (va ota-onasi)ga yuborilgan payt
-  notifiedAt  DateTime?
+  notifiedAt      DateTime?
   /// Yozma ish (umumiy natija) xabari yuborilgan payt
   essayNotifiedAt DateTime?
   /// Qog'ozdagi esse rasmi va AI taxminiy bahosi
-  essay       ExternalEssay?
+  essay           ExternalEssay?
   /// Ustozning esse bo'yicha ovozli izohi
-  voice       VoiceNote?
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
+  voice           VoiceNote?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
 
   @@unique([testId, key])
   @@index([studentId])

@@ -49,10 +49,13 @@ export interface PaymentPromise {
 }
 
 type PromiseRow = { state: OfflinePayState; promise: PaymentPromise | null };
-/** To'lovlar ro'yxatidagi bo'lim. Va'dasi ochiq turgan o'quvchi qarzdorlar orasida emas, va'dasini buzgani esa qarzdor */
-export type LedgerBucket = "DEBTOR" | "PROMISED" | "WAITING" | "NO_START" | "PAID" | "FREE";
+type PartialRow = PromiseRow & { partials?: readonly { restUzs: number; confirmed: boolean }[] };
+/** To'lovlar ro'yxatidagi bo'lim. Va'dasi ochiq turgan o'quvchi qarzdorlar orasida emas, va'dasini buzgani esa qarzdor.
+ * PARTIAL: muddati bor, lekin qaysidir oyning bir qismi to'lanmagan */
+export type LedgerBucket = "DEBTOR" | "PROMISED" | "WAITING" | "NO_START" | "PARTIAL" | "PAID" | "FREE";
 
-export function ledgerBucket(r: PromiseRow): LedgerBucket {
+export function ledgerBucket(r: PartialRow): LedgerBucket {
+  if (r.state === "PAID" && r.partials?.length) return "PARTIAL";
   if (r.state === "PAID" || r.state === "FREE") return r.state;
   if (r.promise) return r.promise.broken ? "DEBTOR" : "PROMISED";
   return r.state === "NEW" || r.state === "DUE" ? "WAITING" : r.state;
@@ -60,6 +63,9 @@ export function ledgerBucket(r: PromiseRow): LedgerBucket {
 
 /** Bot eslatmasi kimga boradi: qarzdor, va'da qilgan kuni hali kelmaganlardan tashqari (muhlat ichidagiga ham bormaydi) */
 export const canRemind = (r: PromiseRow) => r.state === "DEBTOR" && (!r.promise || r.promise.broken);
+
+/** Eslatma oynasi: qarzdorlar va qolgan puli kutilayotganlar. Ustoz aytmagan eski qoldiqqa eslatma bormaydi */
+export const canRemindRest = (r: PartialRow) => canRemind(r) || (r.state === "PAID" && !!r.partials?.some((x) => x.confirmed));
 
 /**
  * Qarz necha oylik. Keyingi oy ham birinchisi kabi muhlatdan keyin qo'shiladi: aks holda yangi oyi kecha boshlangan o'quvchi

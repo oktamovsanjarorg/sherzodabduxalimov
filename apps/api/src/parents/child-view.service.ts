@@ -12,8 +12,9 @@ import {
 import { fullName } from "../advisor/facts";
 import type { JwtUser } from "../auth/decorators";
 import { defaultMonthlyFee } from "../billing/fee";
-import { effective, ymdOf } from "../billing/offline-period";
-import { payStateOf, studentFee } from "../billing/offline-state";
+import { ymdOf } from "../billing/offline-period";
+import { payStateOf, payStateSelect, studentFee } from "../billing/offline-state";
+import { paidPeriod } from "../billing/offline.service";
 import { ExternalStudentService } from "../external/external-student.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { userSearchWhere } from "../users/user-search";
@@ -133,7 +134,7 @@ export class ChildViewService {
     });
     const subscription = sub ? { planName: sub.plan.name, endsAt: sub.endsAt.toISOString() } : null;
     if (!group) return { offline: null, subscription };
-    const pays = await this.prisma.offlinePayment.findMany({ where: { studentId }, orderBy: { month: "desc" }, take: 12 });
+    const pays = await this.prisma.offlinePayment.findMany({ where: { studentId }, ...payStateSelect.offlinePayments, take: 12 });
     const fee = studentFee(feeUzs, group.monthlyFeeUzs, await defaultMonthlyFee(this.prisma));
     const st = payStateOf({ startedOn, feeUzs, offlinePayments: pays }, fee);
     return {
@@ -143,7 +144,8 @@ export class ChildViewService {
         // Hech to'lamagan o'quvchida «kechikkan» deyilmaydi: ustoz to'lovni hali kiritmagan bo'lishi mumkin
         overdueDays: st.state === "DEBTOR" ? st.overdueDays : null,
         level: st.coveredUntil ? paymentNotice(st, tashkentToday()).level : "none",
-        history: pays.map((p) => ({ ...effective(p), amountUzs: p.amountUzs })).sort((a, b) => b.end.localeCompare(a.end)),
+        restUzs: st.restUzs,
+        history: pays.map((p) => paidPeriod(p, fee)).sort((a, b) => b.end.localeCompare(a.end)),
       },
       subscription,
     };

@@ -274,10 +274,13 @@ export class StatsController {
       select: { ...payStateSelect, group: { select: { monthlyFeeUzs: true } } },
     });
     const defaultFee = await defaultMonthlyFee(this.prisma);
+    const states = students.map((s) => payStateOf(s, studentFee(s.feeUzs, s.group?.monthlyFeeUzs, defaultFee), ref));
+    const partials = states.filter((p) => p.state === "PAID" && p.partials.length > 0);
     return {
       months: await loadIncome(this.prisma, months),
       // To'lovlar sahifasi bilan bir xil qoida: muhlatdagi, yangi va bepul o'quvchi qarzdor emas
-      offlineDebtors: students.filter((s) => payStateOf(s, studentFee(s.feeUzs, s.group?.monthlyFeeUzs, defaultFee), ref).state === "DEBTOR").length,
+      offlineDebtors: states.filter((p) => p.state === "DEBTOR").length,
+      partials: { students: partials.length, restUzs: partials.reduce((t, p) => t + p.restUzs, 0) },
       feeMissing: defaultFee ? 0 : students.filter((s) => !s.group?.monthlyFeeUzs).length,
     };
   }

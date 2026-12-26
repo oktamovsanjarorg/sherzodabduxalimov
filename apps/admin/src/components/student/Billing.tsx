@@ -1,4 +1,4 @@
-import { formatSum, monthLabel, type StudentDetail } from "@onatili/shared";
+import { formatMoney, formatSum, monthLabel, type StudentDetail } from "@onatili/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { RotateCcw } from "lucide-react";
 import { useState } from "react";
@@ -8,6 +8,7 @@ import { fmtDate } from "../../lib/format";
 import { useToast } from "../../lib/toast";
 import { PayDialog } from "../PayDialog";
 import { FeeDialog } from "../payments/FeeDialog";
+import { RestSheet } from "../payments/RestSheet";
 import { PayStateBadge } from "../payments/PayStateBadge";
 import { Badge, ConfirmButton } from "../ui";
 import { PlanModal } from "./PlanModal";
@@ -27,6 +28,7 @@ export function StudentBilling({ s }: { s: StudentDetail }) {
   const qc = useQueryClient();
   const b = s.billing!;
   const [paying, setPaying] = useState<string | null>(null);
+  const [rest, setRest] = useState<string | null>(null);
   const [pricing, setPricing] = useState(false);
   const [planning, setPlanning] = useState(false);
   const refreshAll = () => {
@@ -81,6 +83,11 @@ export function StudentBilling({ s }: { s: StudentDetail }) {
                         </Badge>
                       </span>
                       {m.period && <span className="shrink-0 whitespace-nowrap text-[11px] text-ink-3">{m.period}</span>}
+                      {m.rest && (
+                        <button className="btn-secondary btn-sm" onClick={() => setRest(m.paymentMonth ?? m.month)}>
+                          Yana {formatMoney(m.rest.restUzs)} qoldi
+                        </button>
+                      )}
                       <ConfirmButton label="Qaytarilsinmi?" className="btn-ghost btn-sm text-ink-3" onConfirm={() => unmark.mutate(m.paymentMonth ?? m.month)}>
                         <RotateCcw size={14} /> Qaytarish
                       </ConfirmButton>
@@ -101,6 +108,7 @@ export function StudentBilling({ s }: { s: StudentDetail }) {
               ))}
             </div>
             <p className="mt-1 text-xs text-ink-3">«Toʻladi»da davr (oʻquvchining oʻz sanasidan) va pul olingan kun tanlanadi.</p>
+            {rest && <RestSheet studentId={s.studentId} month={rest} onClose={() => setRest(null)} onDone={refreshAll} />}
             {paying && <PayDialog studentId={s.studentId} month={paying} onClose={() => setPaying(null)} onDone={refreshAll} />}
           </div>
         )}

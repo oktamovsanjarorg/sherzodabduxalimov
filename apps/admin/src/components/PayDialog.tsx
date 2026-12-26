@@ -6,14 +6,17 @@ import {
   monthName,
   monthOfYmd,
   monthTitle,
+  paidRows,
   paymentDoubts,
   periodEndFor,
   periodMonths,
   periodStartInMonth,
 } from "@onatili/shared";
-import { Button, cx, DateField, Input, Note, Segment, Sheet, Skeleton } from "@onatili/ui";
+import { Button, DateField, Input, Note, Segment, Sheet, Skeleton } from "@onatili/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
+import { AmountField, digitsOf, Hint, Label } from "./payments/pay-fields";
+import { RestSheet } from "./payments/RestSheet";
 import { SheetTitle } from "./payments/SheetTitle";
 import { api, errMsg } from "../lib/api";
 import { useToast } from "../lib/toast";
@@ -32,7 +35,9 @@ interface Props {
  */
 export function PayDialog(p: Props) {
   const info = useQuery({ queryKey: ["offline-next", p.studentId], queryFn: () => api.offlineNextPeriod(p.studentId), gcTime: 0 });
-  if (info.data) return <Form {...p} info={info.data} />;
+  const [rest, setRest] = useState(false);
+  if (rest) return <RestSheet studentId={p.studentId} onClose={p.onClose} onDone={p.onDone} />;
+  if (info.data) return <Form {...p} info={info.data} onRest={() => setRest(true)} />;
   return (
     <Sheet open onClose={p.onClose} title={<SheetTitle>Toʻlov</SheetTitle>}>
       {info.isError ? <Note tone="bad">{errMsg(info.error)}</Note> : <Skeleton className="h-72 w-full" />}
@@ -62,7 +67,7 @@ function usePayForm(info: NextInfo, month?: string) {
   const pickStart = (d: string) => (setStart(d), setEnd(periodEndFor(d, months ?? 1)));
   // Summa oylikka karrali bo'lsa (masalan, 1 000 000 = 2 oy), davr ham shuncha oyga cho'ziladi
   const onAmount = (v: string) => {
-    const digits = v.replace(/\D/g, "").slice(0, 9);
+    const digits = digitsOf(v);
     setAmount(digits);
     const n = fee ? Number(digits) / fee : 0;
     if (start && Number.isInteger(n) && n >= 1 && n <= 12) setEnd(periodEndFor(start, n));
@@ -97,7 +102,7 @@ function usePayForm(info: NextInfo, month?: string) {
 }
 type PayForm = ReturnType<typeof usePayForm>;
 
-function Form({ studentId, info, month, onClose, onDone }: Props & { info: NextInfo }) {
+function Form({ studentId, info, month, onClose, onDone, onRest }: Props & { info: NextInfo; onRest: () => void }) {
   const toast = useToast();
   const f = usePayForm(info, month);
   const [method, setMethod] = useState<Method>("Naqd");
@@ -127,22 +132,11 @@ function Form({ studentId, info, month, onClose, onDone }: Props & { info: NextI
     return <Confirm name={info.name} doubts={f.doubts} saving={save.isPending} onYes={() => save.mutate()} onBack={() => setAsking(false)} onClose={onClose} />;
   return (
     <Sheet open onClose={onClose} title={<SheetTitle sub={debtLine(info)}>{info.name}</SheetTitle>}>
+      {info.partials.length > 0 && <OldRest info={info} onRest={onRest} />}
       <Period f={f} />
-      <label className="flex flex-col gap-1.5">
-        <Label>Summa</Label>
-        <span className="relative">
-          <Input
-            className="!pr-16 font-ds-serif !text-[24px] font-semibold !leading-tight"
-            inputMode="numeric"
-            aria-label="Summa (soʻm)"
-            value={f.sum ? formatSum(f.sum) : ""}
-            placeholder={f.fee ? formatSum(f.fee) : "500 000"}
-            onChange={(e) => f.onAmount(e.target.value)}
-          />
-          <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-ds-ink2">soʻm</span>
-        </span>
-        <AmountHint f={f} />
-      </label>
+      <AmountField value={f.sum} placeholder={f.fee ? formatSum(f.fee) : "500 000"} onChange={f.onAmount}>
+        <AmountHint f={f} discount={method === "Chegirma"} />
+      </AmountField>
       <div className="flex flex-col gap-1.5">
         <Line label="Qanday toʻladi" action={comment === null ? "Izoh qoʻshish" : undefined} onAction={() => setComment("")} />
         <Segment label="Qanday toʻladi" value={method} onChange={setMethod} options={METHODS.map((m) => ({ value: m, label: m }))} />
@@ -209,7 +203,17 @@ function Confirm(p: { name: string; doubts: string[]; saving: boolean; onYes: ()
   );
 }
 
-const Label = ({ children }: { children: ReactNode }) => <span className="text-ds-sm font-semibold text-ds-ink2">{children}</span>;
+/** Oldingi oyning qolgani bor: pul oʻsha uchun boʻlsa, yangi oyga yozilib ketmasin */
+function OldRest({ info, onRest }: { info: NextInfo; onRest: () => void }) {
+  return (
+    <Note>
+      <p>{info.partials.map((x) => `${monthTitle(x.month)}dan ${formatMoney(x.restUzs)}`).join(", ")} qolgan.</p>
+      <button type="button" onClick={onRest} className="-mb-2 min-h-ds-tap font-semibold text-ds-brand-ink">
+        Qolganini yozish
+      </button>
+    </Note>
+  );
+}
 
 function Line({ label, action, onAction, plain }: { label: string; action?: string; onAction: () => void; plain?: boolean }) {
   return (
@@ -270,12 +274,22 @@ function debtLine(info: NextInfo): string {
 }
 
 /** Summa oylikka mos kelmasa: xato summa yozilmasin. Mos kelsa hech narsa yozilmaydi (oylar soni yuqorida turibdi) */
-function AmountHint({ f }: { f: PayForm }) {
+function AmountHint({ f, discount }: { f: PayForm; discount: boolean }) {
   const { sum, fee, months } = f;
   if (f.tooSmall) return <Hint bad>Summa juda kichik: toʻliq yozing. Bepul oʻqisa, toʻlov kiritmang, narxini «Bepul» qiling.</Hint>;
   if (!sum || !fee) return null;
   const k = sum / fee;
-  if (k < 1) return <Hint>Oylikdan kam ({Math.round(k * 100)}%): qisman toʻlov</Hint>;
+  // Server ham aynan shu qoida bilan yozadi
+  const rows = f.start && f.end && !f.badRange ? paidRows({ start: f.start, end: f.end, amountUzs: sum, feeUzs: fee, discount }) : [];
+  const last = rows.at(-1);
+  if (last?.rest === "DISCOUNT") return <Hint>Oylikdan kam: chegirma, qarz yozilmaydi</Hint>;
+  if (last?.rest === "WAIT")
+    return (
+      <Hint>
+        {monthTitle(monthOfYmd(last.start))} uchun yana {formatMoney((last.priceUzs ?? 0) - last.amountUzs)} qoladi. Kam oladigan boʻlsangiz, «Chegirma»ni
+        tanlang.
+      </Hint>
+    );
   if (!Number.isInteger(k)) return <Hint>Oylikning {k.toFixed(1).replace(".", ",")} barobari</Hint>;
   return months !== k ? (
     <Hint>
@@ -283,7 +297,3 @@ function AmountHint({ f }: { f: PayForm }) {
     </Hint>
   ) : null;
 }
-
-const Hint = ({ bad, children }: { bad?: boolean; children: ReactNode }) => (
-  <span className={cx("text-ds-sm", bad ? "text-ds-pen" : "text-ds-gold")}>{children}</span>
-);
