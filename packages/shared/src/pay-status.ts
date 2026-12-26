@@ -13,7 +13,7 @@ export interface PayStatusText {
 }
 
 /** Oldindan toʻlangan (hali boshlanmagan) davrlar ham hisobga olinadi: ular uzluksiz davom etsa, sana suriladi */
-export function paidThrough(coveredUntil: string, history: readonly PaidPeriod[]): string {
+export function paidThrough(coveredUntil: string, history: readonly Pick<PaidPeriod, "start" | "end">[]): string {
   return [...history]
     .sort((a, b) => a.start.localeCompare(b.start))
     .reduce((until, p) => (p.end > until && p.start <= addDays(until, 1) ? p.end : until), coveredUntil);

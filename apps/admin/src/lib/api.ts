@@ -245,7 +245,9 @@ export const api = {
       feeUzs: number | null;
       hasGroup: boolean;
     }>(`/admin/offline-payments/student/${studentId}`),
-  unmarkOffline: (studentId: string, month: string) => request(`/admin/offline-payments/${studentId}/${month}`, json("DELETE")),
+  /** whole: endigina bosilgan «Toʻladi»ni qaytarish, 2–3 oylik boʻlsa hamma oyi */
+  unmarkOffline: (studentId: string, month: string, whole = false) =>
+    request(`/admin/offline-payments/${studentId}/${month}${whole ? "?whole=1" : ""}`, json("DELETE")),
   setGroupFee: (groupId: string, monthlyFeeUzs: number | null) => request(`/admin/offline-payments/groups/${groupId}/fee`, json("PATCH", { monthlyFeeUzs })),
   setStudentFee: (studentId: string, feeUzs: number | null) => request(`/admin/offline-payments/students/${studentId}/fee`, json("PATCH", { feeUzs })),
   finishedStudents: () => request<FinishedStudent[]>("/admin/offline-payments/finished"),

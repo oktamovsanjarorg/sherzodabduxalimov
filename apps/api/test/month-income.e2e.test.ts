@@ -80,17 +80,18 @@ describe("oy tushumi: pul oʻz oyida, hamma joyda bir xil (e2e)", () => {
     expect((await income(mon(1))).totalUzs).toBe(500_000);
   });
 
-  it("3 oylik toʻlov: butun pul boshlangan oyda bir marta, keyingi ikki oyda yoʻq", async () => {
+  it("3 oylik toʻlov: har oyda oʻz ulushi, jami bir marta", async () => {
     expect((await pay("three", first(0), 3, 1_500_000)).statusCode).toBe(200);
-    expect((await income()).totalUzs).toBe(1_500_000);
-    expect((await income(mon(1))).totalUzs).toBe(500_000); // faqat oldindan toʻlagani
-    expect((await income(mon(2))).totalUzs).toBe(0);
+    expect((await income()).totalUzs).toBe(500_000);
+    expect((await income(mon(1))).totalUzs).toBe(1_000_000); // oldindan toʻlagani bilan
+    expect((await income(mon(2))).totalUzs).toBe(500_000);
+    expect((await income(mon(3))).totalUzs).toBe(0);
   });
 
   it("chegirma: haqiqatda olingan summa qoʻshiladi, guruh narxi emas", async () => {
     await req("PATCH", `/admin/offline-payments/students/${id.discount}/fee`, { feeUzs: 300_000 });
     expect((await pay("discount", first(0), 1)).statusCode).toBe(200); // summa yozilmasa oʻquvchining oʻz narxi
-    expect((await income()).totalUzs).toBe(1_800_000);
+    expect((await income()).totalUzs).toBe(800_000);
   });
 
   it("chek orqali toʻlov bir marta sanaladi: oylik yozuvi bor, online obunaga qoʻshilmaydi", async () => {
@@ -99,7 +100,7 @@ describe("oy tushumi: pul oʻz oyida, hamma joyda bir xil (e2e)", () => {
     expect(sent.statusCode).toBe(201);
     const p = await prisma.payment.findFirstOrThrow({ where: { user: { telegramId: BigInt(TG.receipt) }, status: "PENDING" } });
     expect((await req("POST", `/admin/payments/${p.id}/approve`)).statusCode).toBe(200);
-    expect((await income()).totalUzs).toBe(2_300_000);
+    expect((await income()).totalUzs).toBe(1_300_000);
     const after = await income(month, "");
     expect(after.totalUzs - before.totalUzs).toBe(500_000);
     expect(after.onlineUzs).toBe(before.onlineUzs);
@@ -121,7 +122,7 @@ describe("oy tushumi: pul oʻz oyida, hamma joyda bir xil (e2e)", () => {
   it("juda kichik summa faqat tasdiqlansa yoziladi; notoʻgʻri oy 400", async () => {
     expect((await pay("late", first(0), 1, 1)).statusCode).toBe(400);
     expect((await pay("late", first(0), 1, 1, { confirmed: true })).statusCode).toBe(200);
-    expect((await income()).totalUzs).toBe(2_300_001);
+    expect((await income()).totalUzs).toBe(1_300_001);
     expect((await req("GET", "/admin/offline-payments/income?month=2026-13")).statusCode).toBe(400);
   });
 });

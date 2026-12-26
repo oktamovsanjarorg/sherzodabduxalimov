@@ -16,6 +16,7 @@ import { CurrentUser, Roles, type JwtUser, Perm } from "../auth/decorators";
 import { parse } from "../admin/zod";
 import { BillingService } from "./billing.service";
 import { StudentFinishService } from "./finish.service";
+import { OfflineMarkService } from "./offline-mark.service";
 import { OfflineBillingService } from "./offline.service";
 import { OfflineReminderService } from "./offline-reminder.service";
 
@@ -126,6 +127,7 @@ export class AdminBillingController {
 export class AdminOfflineBillingController {
   constructor(
     private readonly svc: OfflineBillingService,
+    private readonly marks: OfflineMarkService,
     private readonly reminder: OfflineReminderService,
     private readonly finisher: StudentFinishService,
   ) {}
@@ -145,11 +147,17 @@ export class AdminOfflineBillingController {
   }
 
   @Put() mark(@CurrentUser() u: JwtUser, @Body() b: unknown) {
-    return this.svc.mark(u.sub, parse(offlinePaymentInput, b));
+    return this.marks.mark(u.sub, parse(offlinePaymentInput, b));
   }
 
-  @Delete(":studentId/:month") unmark(@CurrentUser() u: JwtUser, @Param("studentId") studentId: string, @Param("month") month: string) {
-    return this.svc.unmark(u.sub, studentId, month);
+  /** whole=1: endigina bosilgan «Toʻladi»ni qaytarish (2–3 oylik boʻlsa hamma oyi); aks holda faqat shu oy */
+  @Delete(":studentId/:month") unmark(
+    @CurrentUser() u: JwtUser,
+    @Param("studentId") studentId: string,
+    @Param("month") month: string,
+    @Query("whole") whole?: string,
+  ) {
+    return this.marks.unmark(u.sub, studentId, month, whole === "1");
   }
 
   @Patch("groups/:id/fee") fee(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() b: unknown) {

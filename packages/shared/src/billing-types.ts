@@ -153,6 +153,8 @@ export const currentMonth = (now = new Date()) => new Date(now.getTime() + 5 * 3
 
 export interface OfflineLedgerRow {
   studentId: string;
+  /** false: shu guruhda to'lagan, hozir unda emas (boshqa guruhga o'tgan yoki ketgan) */
+  inGroup: boolean;
   name: string;
   username: string | null;
   phone: string | null;
