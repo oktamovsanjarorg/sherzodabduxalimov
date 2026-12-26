@@ -44,6 +44,17 @@ describe("Yangiliklar: deploy'dan keyin ustozlarga bir marta (e2e)", () => {
     expect(sent).toEqual([]);
   });
 
+  it("yangi yozuv qo'shilganda faqat o'zi ketadi: eskilari yuborilgan, worker qayta yonsa ham bitta xabar", async () => {
+    const [latest, ...older] = RELEASE_NOTES.map((n) => ({ ...n, id: `e2e-${n.id}` }));
+    await prisma.appSetting.createMany({ data: older.map((n) => ({ key: `release-note:${n.id}`, value: {} })) });
+    const sent: string[] = [];
+    const send = async (chatId: string, text: string) => chatId === String(TG.teacher) && sent.push(text);
+    // Bir nechta worker birdan yonsa ham
+    await Promise.all([1, 2, 3].map(() => announceReleaseNotes(prisma, send, [latest, ...older])));
+    await announceReleaseNotes(prisma, send, [latest, ...older]);
+    expect(sent).toEqual([releaseNoteText(latest)]);
+  });
+
   it("yangiliklar ro'yxati: id takrorlanmaydi, matn Telegram chegarasidan qisqa", () => {
     expect(new Set(RELEASE_NOTES.map((n) => n.id)).size).toBe(RELEASE_NOTES.length);
     for (const n of RELEASE_NOTES) expect(releaseNoteText(n).length).toBeLessThan(4000);
