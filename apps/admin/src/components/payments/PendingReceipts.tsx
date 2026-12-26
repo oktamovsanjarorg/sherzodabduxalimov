@@ -5,6 +5,7 @@ import { useState } from "react";
 import { api, errMsg } from "../../lib/api";
 import { fmtDate } from "../../lib/format";
 import { useToast } from "../../lib/toast";
+import { useUndoToast } from "../../lib/undo";
 import { ChatReceiptRow } from "./ChatReceiptRow";
 import { Receipt } from "./Receipt";
 import { RejectModal } from "./RejectModal";
@@ -50,6 +51,7 @@ const approvedText = (p: AdminPayment, endsAt: string | null) => {
 
 function ReceiptRow({ p }: { p: AdminPayment }) {
   const toast = useToast();
+  const undoToast = useUndoToast();
   const qc = useQueryClient();
   const refreshLedger = useLedgerRefresh();
   const [rejecting, setRejecting] = useState(false);
@@ -60,7 +62,7 @@ function ReceiptRow({ p }: { p: AdminPayment }) {
   };
   const approve = useMutation({
     mutationFn: () => api.approvePayment(p.id),
-    onSuccess: (r) => (toast(approvedText(p, r.endsAt)), done()),
+    onSuccess: (r) => (undoToast(approvedText(p, r.endsAt), () => api.undoPayment(p.id), done), done()),
     onError: (e) => toast(errMsg(e), "error"),
   });
   const thumb = "h-[186px] w-[136px] flex-none max-[359px]:h-[150px] max-[359px]:w-[104px]";

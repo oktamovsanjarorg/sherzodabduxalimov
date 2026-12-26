@@ -52,6 +52,18 @@ export interface StudentInfo {
   contacts: StudentContactView[];
 }
 
+/** Ilovadagi to'lov: chek yoki qo'lda yozilgan obuna */
+export interface StudentAppPayment {
+  id: string;
+  title: string;
+  kind: "PLAN" | "GROUP" | "ESSAY";
+  amountUzs: number;
+  status: PaymentStatusName;
+  /** Bekor qilingan bo'lsa sababi */
+  revoked: string | null;
+  createdAt: string;
+}
+
 export interface StudentDetail extends RosterRow {
   createdAt: string;
   blockedReason: string | null;
@@ -88,7 +100,9 @@ export interface StudentDetail extends RosterRow {
     /** To'lashi kerak bo'lgan pul (guruh o'quvchisi, muddati o'tgan bo'lsa) */
     debt: StudentDebt | null;
     subscription: { planName: string; endsAt: string } | null;
-    payments: { id: string; title: string; amountUzs: number; status: PaymentStatusName; createdAt: string }[];
+    payments: StudentAppPayment[];
+    /** Ustoz bekor qilgan guruh to'lovlari (oxirgilari): yozuv Korzinkada, iz shu yerda qoladi */
+    cancelledMonths: { month: string; amountUzs: number; at: string }[];
   } | null;
   /** Offline test natijalari (CSV orqali import qilingan) */
   externalResults: import("./external-types").MyExternalResult[];

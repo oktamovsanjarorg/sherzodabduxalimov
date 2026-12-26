@@ -11,6 +11,8 @@ import { FeeDialog } from "../payments/FeeDialog";
 import { RestSheet } from "../payments/RestSheet";
 import { PayStateBadge } from "../payments/PayStateBadge";
 import { Badge, ConfirmButton } from "../ui";
+import { useLedgerRefresh } from "../payments/useLedger";
+import { AppPayments, CancelledMonths } from "./AppPayments";
 import { PlanModal } from "./PlanModal";
 import { Section } from "./shared";
 
@@ -31,17 +33,14 @@ export function StudentBilling({ s }: { s: StudentDetail }) {
   const [rest, setRest] = useState<string | null>(null);
   const [pricing, setPricing] = useState(false);
   const [planning, setPlanning] = useState(false);
+  const refreshLedger = useLedgerRefresh();
   const refreshAll = () => {
-    qc.invalidateQueries({ queryKey: ["student", s.studentId] });
-    qc.invalidateQueries({ queryKey: ["roster"] });
+    for (const key of ["subscriptions", "payments", "dashboard"]) void qc.invalidateQueries({ queryKey: [key] });
+    refreshLedger();
   };
   const unmark = useMutation({
     mutationFn: (month: string) => api.unmarkOffline(s.studentId, month), // to'lovning o'z oyi: davr boshqa oydan boshlangan bo'lishi mumkin
-    onSuccess: () => {
-      toast("Toʻlov belgisi olib tashlandi");
-      qc.invalidateQueries({ queryKey: ["student", s.studentId] });
-      qc.invalidateQueries({ queryKey: ["roster"] });
-    },
+    onSuccess: () => (toast("Toʻlov bekor qilindi"), refreshAll()),
     onError: (e) => toast(errMsg(e), "error"),
   });
   return (
@@ -88,8 +87,13 @@ export function StudentBilling({ s }: { s: StudentDetail }) {
                           Yana {formatMoney(m.rest.restUzs)} qoldi
                         </button>
                       )}
-                      <ConfirmButton label="Qaytarilsinmi?" className="btn-ghost btn-sm text-ink-3" onConfirm={() => unmark.mutate(m.paymentMonth ?? m.month)}>
-                        <RotateCcw size={14} /> Qaytarish
+                      <ConfirmButton
+                        label="Bekor qilinsinmi?"
+                        title="Toʻlovni bekor qilish"
+                        className="btn-ghost btn-sm -mr-2 ml-auto text-red-600"
+                        onConfirm={() => unmark.mutate(m.paymentMonth ?? m.month)}
+                      >
+                        <RotateCcw size={14} /> Bekor qilish
                       </ConfirmButton>
                     </>
                   ) : b.ownFeeUzs === 0 ? (
@@ -134,26 +138,8 @@ export function StudentBilling({ s }: { s: StudentDetail }) {
             </p>
           )}
         </div>
-        {b.payments.length > 0 && (
-          <div>
-            <p className="label">Chek orqali toʻlovlar</p>
-            <div className="divide-y divide-line">
-              {b.payments.map((p) => (
-                <div key={p.id} className="flex items-center gap-2 py-1.5 text-sm">
-                  <span className="w-24 shrink-0 text-ink-3">{date(p.createdAt)}</span>
-                  <span className="min-w-0 flex-1 truncate">
-                    {p.title} · {formatSum(p.amountUzs)} soʻm
-                  </span>
-                  <span className="shrink-0 whitespace-nowrap">
-                    <Badge tone={p.status === "APPROVED" ? "green" : p.status === "PENDING" ? "amber" : "red"}>
-                      {p.status === "APPROVED" ? "tasdiqlangan" : p.status === "PENDING" ? "kutilmoqda" : "rad etilgan"}
-                    </Badge>
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        <AppPayments s={s} payments={b.payments} onDone={refreshAll} />
+        <CancelledMonths list={b.cancelledMonths} />
       </div>
     </Section>
   );

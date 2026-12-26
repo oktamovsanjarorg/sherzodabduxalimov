@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MONTHS_UZ } from "./format";
 import type { OfflinePayState, PaymentPromise } from "./offline-status";
 import type { PartialMonth } from "./pay-rest";
 import { YMD_RE } from "./period";
@@ -88,6 +89,8 @@ export interface AdminSubscription {
   endsAt: string;
   status: "ACTIVE" | "EXPIRED" | "CANCELLED";
   method: PaymentMethodName | null;
+  /** Haqiqiy chek bilan ochilgan: bekor qilganda puli ham bekor bo'ladimi, so'raladi */
+  asksMoney: boolean;
 }
 
 export interface AdminPlan extends PlanView {
@@ -116,6 +119,26 @@ export const billingSettingsInput = z.object({
   note: z.string().trim().max(300).nullable().default(null),
 });
 export type BillingSettingsInput = z.infer<typeof billingSettingsInput>;
+
+/** Ustoz tasdiqlangan to'lovni bekor qilgani: yozuv o'chmaydi, REJECTED va izohi shundan boshlanadi */
+const REVOKED = "Bekor qilindi: ";
+export const DEFAULT_REVOKE_REASON = "Xato bosildi";
+export const revokeNote = (reason: string) => `${REVOKED}${reason}`;
+/** Bekor qilish sababi; to'lov bekor qilinmagan (chek rad etilgan yoki kutilmoqda) bo'lsa null */
+export const revokedReason = (p: { status: PaymentStatusName; reviewNote: string | null }) =>
+  p.status === "REJECTED" && p.reviewNote?.startsWith(REVOKED) ? p.reviewNote.slice(REVOKED.length) : null;
+
+/** Bekor qilishda sabab shart emas */
+export const paymentRevokeInput = z.object({
+  reason: z
+    .string()
+    .trim()
+    .max(300)
+    .nullish()
+    .transform((s) => s || DEFAULT_REVOKE_REASON),
+});
+/** money: obuna haqiqiy chek bilan ochilgan bo'lsa, puli ham bekor qilinsinmi. Qo'lda yozilgan pul doim birga bekor bo'ladi */
+export const subscriptionCancelInput = z.object({ money: z.boolean().default(false) });
 
 export const paymentRejectInput = z.object({ reason: z.string().trim().min(3, "Sababini yozing").max(300) });
 
@@ -146,9 +169,8 @@ export const formatScore = (n: number) => String(Math.round(n * 10) / 10).replac
 // ===================== Offline guruh to'lovlari =====================
 
 export const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
-const UZ_MONTHS = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"];
 /** "2026-11" -> "noyabr 2026" */
-export const monthLabel = (m: string) => `${UZ_MONTHS[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
+export const monthLabel = (m: string) => `${MONTHS_UZ[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
 /** Toshkent vaqti bo'yicha joriy oy: "2026-11" */
 export const currentMonth = (now = new Date()) => new Date(now.getTime() + 5 * 3600_000).toISOString().slice(0, 7);
 

@@ -1,8 +1,20 @@
 import { Injectable } from "@nestjs/common";
 import type { Prisma } from "@onatili/db";
-import { ATTENDANCE_LABELS, monthIncome, monthLabel, placeLabel, type AppMoney, type GroupMoney } from "@onatili/shared";
+import {
+  ATTENDANCE_LABELS,
+  ledgerStatus,
+  monthIncome,
+  tashkentToday,
+  monthLabel,
+  placeLabel,
+  revokedReason,
+  type AppMoney,
+  type GroupMoney,
+  type PaymentStatusName,
+} from "@onatili/shared";
 import { appMoney, appMoneySelect, groupMoney, receiptTitle } from "../billing/month-income";
 import { defaultMonthlyFee } from "../billing/fee";
+import { payStateOf, payStateSelect, studentFee } from "../billing/offline-state";
 import { PrismaService } from "../prisma/prisma.service";
 import { paidSubscription, stateOf, stateSelect } from "../students/student-state";
 import { dt, fullName, offlineSheet, offlineSheetSelect } from "./offline-sheet";
@@ -13,6 +25,7 @@ const day = (d: Date) => d.toISOString().slice(0, 10);
 const yesNo = (b: boolean) => (b ? "ha" : "yoʻq");
 const PARENT_STATUS: Record<string, string> = { PENDING: "kutilmoqda", APPROVED: "tasdiqlangan", REJECTED: "rad etilgan" };
 const PAY_STATUS: Record<string, string> = { PENDING: "kutilmoqda", APPROVED: "tasdiqlangan", REJECTED: "rad etilgan" };
+const payStatus = (p: { status: PaymentStatusName; reviewNote: string | null }) => (revokedReason(p) ? "bekor qilingan" : (PAY_STATUS[p.status] ?? p.status));
 const ACCESS: Record<string, string> = { AUTO: "avtomatik", FREE: "bepul ochiq", CLOSED: "yopiq" };
 
 /** «Guruh» ustuni: guruh nomi, bo'lmasa holati (Online, Guruhsiz, Koʻrib chiqilmagan) */
@@ -23,6 +36,17 @@ const placeSelect = {
 } satisfies Prisma.StudentProfileSelect;
 const place = (s: Prisma.StudentProfileGetPayload<{ select: typeof placeSelect }>) =>
   placeLabel({ group: s.group, state: stateOf(s, s.user.telegramId, s.user.subscriptions.length > 0) });
+
+const studentPlace = {
+  ...placeSelect,
+  ...payStateSelect,
+  group: { select: { name: true, isActive: true, monthlyFeeUzs: true } },
+} satisfies Prisma.StudentProfileSelect;
+/** «31-oktabrdan qarzdor, 56 kun»: panel bilan bir xil gap. Guruhda bo'lmasa bo'sh */
+function payText(s: Prisma.StudentProfileGetPayload<{ select: typeof studentPlace }>, defaultFee: number | null): string {
+  if (!s.group?.isActive) return "";
+  return ledgerStatus({ ...payStateOf(s, studentFee(s.feeUzs, s.group.monthlyFeeUzs, defaultFee)), promise: null }, tashkentToday()).text;
+}
 
 /** Oylar tushumi: panel (To'lovlar, Statistika) bilan bir xil hisob */
 function incomeSheet(groups: GroupMoney[], app: AppMoney[]): Sheet {
@@ -58,7 +82,7 @@ export class ExportService {
         where: { user: { role: "STUDENT" } },
         orderBy: [{ group: { name: "asc" } }, { user: { firstName: "asc" } }],
         select: {
-          ...placeSelect,
+          ...studentPlace,
           createdAt: true,
           accessMode: true,
           user: {
@@ -144,6 +168,7 @@ export class ExportService {
           { header: "Ilovaga kirish", width: 13 },
           { header: "Bloklangan", width: 24 },
           { header: "Qoʻshilgan", width: 17 },
+          { header: "Oylik toʻlovi", width: 32 },
         ],
         rows: students.map((s) => [
           fullName(s.user),
@@ -160,6 +185,7 @@ export class ExportService {
           ACCESS[s.accessMode] ?? s.accessMode,
           s.user.isBlocked ? `ha${s.user.blockedReason ? `: ${s.user.blockedReason}` : ""}` : "",
           dt(s.createdAt),
+          payText(s, defaultFee),
         ]),
       },
       {
@@ -208,7 +234,7 @@ export class ExportService {
           receiptTitle(p),
           p.method === "MANUAL" ? "karta" : p.method.toLowerCase(),
           p.amountUzs,
-          PAY_STATUS[p.status] ?? p.status,
+          payStatus(p),
           p.payerNote,
           fullName(p.reviewedBy),
           p.reviewNote,

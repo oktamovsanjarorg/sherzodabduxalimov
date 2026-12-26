@@ -1,5 +1,7 @@
 import { formatDay, formatMoney, MONTHS_UZ } from "./format";
+import { debtSince } from "./ledger-status";
 import { type ContactRelation, phoneKey } from "./student-contacts";
+import { tashkentToday } from "./period";
 import type { StudentDetail } from "./students-types";
 
 // Panel, o'quvchi kartasining sof mantiqi (ko'rinishsiz)
@@ -28,6 +30,8 @@ export function debtText(d: StudentDebt, today?: string): { title: string; sub: 
   const title = d.amountUzs ? `${formatMoney(d.amountUzs)} toʻlashi kerak` : "Oylik toʻlovni toʻlashi kerak";
   if (d.state === "REST") return { title: `Yana ${formatMoney(d.restUzs)} qoldi`, sub: "Oyning bir qismini toʻlagan" };
   const rest = d.restUzs ? `, ${formatMoney(d.restUzs)}i oldingi oydan qolgan` : "";
+  const from = d.coveredUntil ?? d.startedOn;
+  if (d.state === "DEBTOR" && from) return { title, sub: `${debtSince(from, today ?? tashkentToday())}${rest}` };
   if (d.coveredUntil) return { title, sub: `Toʻlov muddati ${dayInText(d.coveredUntil, today)}da tugagan${rest}` };
   return { title, sub: d.startedOn ? `Oʻqishni ${dayInText(d.startedOn, today)}da boshlagan, hali toʻlamagan` : "Hali toʻlamagan" };
 }

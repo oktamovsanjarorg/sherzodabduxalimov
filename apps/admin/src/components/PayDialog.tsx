@@ -20,6 +20,7 @@ import { RestSheet } from "./payments/RestSheet";
 import { SheetTitle } from "./payments/SheetTitle";
 import { api, errMsg } from "../lib/api";
 import { useToast } from "../lib/toast";
+import { useUndoToast } from "../lib/undo";
 
 interface Props {
   studentId: string;
@@ -104,6 +105,7 @@ type PayForm = ReturnType<typeof usePayForm>;
 
 function Form({ studentId, info, month, onClose, onDone, onRest }: Props & { info: NextInfo; onRest: () => void }) {
   const toast = useToast();
+  const undoToast = useUndoToast();
   const f = usePayForm(info, month);
   const [method, setMethod] = useState<Method>("Naqd");
   const [comment, setComment] = useState<string | null>(null);
@@ -119,8 +121,10 @@ function Form({ studentId, info, month, onClose, onDone, onRest }: Props & { inf
         note: [method, comment?.trim()].filter(Boolean).join(", "),
         confirmed: f.doubts.length > 0 || undefined,
       }),
-    onSuccess: () => {
-      toast(info.approvedParents ? "Belgilandi. Ota-onaga xabar yuborildi" : "Belgilandi");
+    onSuccess: (r) => {
+      // Tahrir boʻlsa («created» emas) qaytarish oldingi toʻlovni oʻchirib yuborardi
+      if (r.created) undoToast("Yozildi", () => api.unmarkOffline(studentId, monthOfYmd(f.start), true), onDone);
+      else toast("Saqlandi");
       onDone();
       onClose();
     },

@@ -175,7 +175,9 @@ export const api = {
   payments: (status: PaymentStatusName) => request<AdminPayment[]>(`/admin/payments?status=${status}`),
   approvePayment: (id: string) => request<{ ok: true; endsAt: string | null }>(`/admin/payments/${id}/approve`, json("POST")),
   rejectPayment: (id: string, reason: string) => request(`/admin/payments/${id}/reject`, json("POST", { reason })),
-  revokePayment: (id: string, reason: string) => request(`/admin/payments/${id}/revoke`, json("POST", { reason })),
+  /** «Qaytarish»: endigina tasdiqlangan yoki yozilgani xuddi bosilmagandek boʻladi */
+  undoPayment: (id: string) => request(`/admin/payments/${id}/undo`, json("POST")),
+  revokePayment: (id: string, reason?: string) => request(`/admin/payments/${id}/revoke`, json("POST", { reason })),
   /** Yuklash uchun 2 daqiqalik imzolangan havola (blob emas). bot: fayl botga ham yuboriladi */
   downloadLink: (kind: string, id = "") => request<{ url: string; bot: boolean }>("/admin/downloads/link", json("POST", { kind, id })),
   backups: () => request<BackupList>("/admin/backups"),
@@ -235,7 +237,7 @@ export const api = {
     amountUzs?: number;
     note?: string | null;
     confirmed?: boolean;
-  }) => request<{ ok: true; lateDays: number }>("/admin/offline-payments", json("PUT", d)),
+  }) => request<{ ok: true; lateDays: number; created: boolean }>("/admin/offline-payments", json("PUT", d)),
   offlineNextPeriod: (studentId: string) =>
     request<{
       /** Server bo'yicha bugun (Toshkent) */
@@ -263,8 +265,9 @@ export const api = {
   remindDebtors: (groupId: string, studentIds: string[]) =>
     request<{ students: number; messages: number }>("/admin/offline-payments/remind", json("POST", { groupId, studentIds })),
   grantSubscription: (d: { userId: string; planId: string; note: string | null }) =>
-    request<{ ok: true; endsAt: string }>("/admin/subscriptions", json("POST", d)),
-  cancelSubscription: (id: string) => request(`/admin/subscriptions/${id}/cancel`, json("POST")),
+    request<{ ok: true; endsAt: string; paymentId: string }>("/admin/subscriptions", json("POST", d)),
+  /** money: haqiqiy chekning puli ham bekor qilinsinmi. Qoʻlda yozilgan pul doim birga bekor boʻladi */
+  cancelSubscription: (id: string, money = false) => request<{ ok: true; money: boolean }>(`/admin/subscriptions/${id}/cancel`, json("POST", { money })),
   saveHwAnnotations: (id: string, a: EssayAnnotations) =>
     request<{ ok: true; counts: Record<string, number> }>(`/admin/hw-essays/${id}/annotations`, json("PUT", a)),
   saveMockMarks: (attemptId: string, questionId: string, marks: TextMark[]) =>

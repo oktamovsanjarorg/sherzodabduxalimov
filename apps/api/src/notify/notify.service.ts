@@ -30,7 +30,12 @@ export interface NotifyJob {
   chatLogged?: boolean;
   /** Hujjat (Excel va h.k.): worker uni sendDocument bilan yuboradi, text — izoh. Fayl base64 */
   document?: { name: string; base64: string };
+  /** «Qaytarish» muddati tugaguncha kutadigan xabar: shu kalit bilan bekor qilinadi (release) */
+  hold?: string;
 }
+
+/** Pul yozilgach «Qaytarish» mumkin bo'lgan vaqt (panelda 1 daqiqa). Xabar shundan keyin ketadi: adashib bosilganini hech kim bilmaydi */
+export const HOLD_MS = 65_000;
 
 /** Telegram Bot API: hujjat 50 MB gacha. Navbat (Redis) xotirasi uchun bizda qattiqroq chegara */
 export const TG_DOC_MAX = 50 * 1024 * 1024;
@@ -65,6 +70,25 @@ export class NotifyService implements OnModuleDestroy {
   async send(chatId: bigint | string | null, text: string, attendanceId?: string) {
     if (chatId === null) return null;
     return this.queue.add("send", { chatId: String(chatId), text, attendanceId });
+  }
+  /** Pul haqidagi xabar: darrov emas, HOLD_MS dan keyin. path berilsa ostida ilova tugmasi */
+  async sendHeld(hold: string, chatId: bigint | string | null, text: string, open?: { path: string; label: string }) {
+    if (chatId === null) return null;
+    const button = open && this.appUrl ? { text: open.label, webAppUrl: `${this.appUrl}${open.path}` } : undefined;
+    return this.queue.add("send", { chatId: String(chatId), text, button, hold }, { delay: HOLD_MS });
+  }
+  /** Pul qaytarildi: hali ketmagan xabarlari olib tashlanadi. false: xabar allaqachon yuborilgan (yoki bo'lmagan) */
+  async release(hold: string): Promise<boolean> {
+    const mine = (await this.queue.getDelayed()).filter((j) => j?.data.hold === hold);
+    const gone = await Promise.all(
+      mine.map((j) =>
+        j.remove().then(
+          () => true,
+          () => false, // shu zahoti yuborilyapti
+        ),
+      ),
+    );
+    return gone.some(Boolean);
   }
   /** O'quvchiga xabar va ostida ilovaning kerakli sahifasini ochadigan tugma (MINIAPP_URL bo'lmasa tugmasiz) */
   async sendApp(chatId: bigint | string | null, text: string, path: string, label = "Ilovada koʻrish") {

@@ -3,6 +3,7 @@ import { AdminBillingController, AdminOfflineBillingController, BillingControlle
 import { BillingService } from "./billing.service";
 import { ChatReceiptController } from "./chat-receipt.controller";
 import { ChatReceiptService } from "./chat-receipt.service";
+import { PaymentCancelService } from "./payment-cancel.service";
 import { StudentFinishService } from "./finish.service";
 import { GroupReceiptService } from "./group-receipt.service";
 import { OfflineMarkService } from "./offline-mark.service";
@@ -13,6 +14,7 @@ import { OfflineReminderService } from "./offline-reminder.service";
 @Module({
   controllers: [BillingController, AdminBillingController, AdminOfflineBillingController, ChatReceiptController],
   providers: [
+    PaymentCancelService,
     BillingService,
     ChatReceiptService,
     GroupReceiptService,

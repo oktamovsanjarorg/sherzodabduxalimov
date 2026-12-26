@@ -1,11 +1,18 @@
 import type { OfflineLedgerRow } from "./billing-types";
 import { dayWith, MONTHS_UZ } from "./format";
+import { daysBetween } from "./period";
 import { debtMonths, ledgerBucket, type LedgerBucket } from "./offline-status";
 
 type StatusRow = Pick<OfflineLedgerRow, "state" | "promise" | "coveredUntil" | "startedOn">;
 export type StatusTone = "bad" | "warn" | "ok" | "mute";
 
-/** To'lovlar ro'yxatidagi bitta gap: «10-dekabrdan qarzdor», «28-dekabrda toʻlaydi», «24-dekabrda toʻlamadi» */
+/** «31-oktabrdan qarzdor, 56 kun»: To'lovlar, o'quvchi kartasi, «Toʻlamadi» oynasi va Excel'da bir xil. «56 kun» bo'linmaydi */
+export function debtSince(from: string, today: string): string {
+  const days = daysBetween(from, today);
+  return days > 0 ? `${dayWith(from, "dan", today)} qarzdor, ${days}\u00a0kun` : "Bugundan qarzdor";
+}
+
+/** To'lovlar ro'yxatidagi bitta gap: «10-dekabrdan qarzdor, 16 kun», «28-dekabrda toʻlaydi», «24-dekabrda toʻlamadi» */
 export function ledgerStatus(r: StatusRow, today: string): { text: string; tone: StatusTone } {
   if (r.promise && r.state !== "PAID" && r.state !== "FREE")
     return r.promise.broken
@@ -15,7 +22,7 @@ export function ledgerStatus(r: StatusRow, today: string): { text: string; tone:
   if (r.state === "FREE") return { text: "Bepul oʻqiydi", tone: "mute" };
   if (!from || r.state === "NO_START") return { text: "Boshlagan sanasi yoʻq", tone: "warn" };
   if (r.state === "PAID") return { text: `${dayWith(from, "gacha", today)} toʻlagan`, tone: "ok" };
-  if (r.state === "DEBTOR") return { text: `${dayWith(from, "dan", today)} qarzdor`, tone: "bad" };
+  if (r.state === "DEBTOR") return { text: debtSince(from, today), tone: "bad" };
   if (r.state === "DUE") return { text: `Muddati ${dayWith(from, "da", today)} tugagan`, tone: "warn" };
   return { text: `${dayWith(from, "da", today)} ${from > today ? "boshlaydi" : "boshlagan"}`, tone: "mute" };
 }

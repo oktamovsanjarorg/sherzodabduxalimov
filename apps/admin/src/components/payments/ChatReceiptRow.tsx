@@ -21,7 +21,7 @@ export function ChatReceiptRow({ r }: { r: ChatReceiptView }) {
     mutationFn: () => receiptApi.accept(r.id, f.lines ?? []),
     onSuccess: ({ already }) => {
       if (already) toast("Bu chek allaqachon yozilgan");
-      else toast(`${formatMoney(f.sum)} yozildi`, "ok", { label: "Bekor qilish", onClick: () => back.mutate("undo") });
+      else toast(`${formatMoney(f.sum)} yozildi`, "ok", { label: "Qaytarish", onClick: () => back.mutate("undo") });
       refresh();
     },
     onError: (e) => (toast(errMsg(e), "error"), refresh()),

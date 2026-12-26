@@ -339,19 +339,19 @@ export class BillingService {
     await this.audit(actorId, "payment.approve", "Payment", id, sub ? { subscriptionId: sub.id, endsAt: sub.endsAt } : { essayId: payment.essayId });
     await this.notices.clear("pay", id, "✅ Toʻlov tasdiqlandi");
     if (!sub) {
-      await this.notify.sendApp(
+      await this.notify.sendHeld(
+        `pay:${id}`,
         payment.user.telegramId,
         `✅ <b>Toʻlovingiz tasdiqlandi</b>\nEsse «${esc(payment.essay?.prompt.slice(0, 80) ?? "")}» ustozga yuborildi. Tekshirilgach bot orqali xabar keladi.`,
-        `/essays/${payment.essayId}`,
-        "Esseni koʻrish",
+        { path: `/essays/${payment.essayId}`, label: "Esseni koʻrish" },
       );
       return { ok: true, endsAt: null };
     }
-    await this.notify.sendApp(
+    await this.notify.sendHeld(
+      `pay:${id}`,
       payment.user.telegramId,
       `✅ <b>Toʻlovingiz tasdiqlandi</b>\n${esc(payment.plan!.name)} · ${formatSum(payment.amountUzs)} soʻm\nObuna <b>${fmtDate(sub.endsAt)}</b> gacha faol. Barcha darslar va testlar ochildi!`,
-      "/",
-      "Ilovani ochish",
+      { path: "/", label: "Ilovani ochish" },
     );
     return { ok: true, endsAt: sub.endsAt.toISOString() };
   }
@@ -367,7 +367,10 @@ export class BillingService {
     }
     await this.notices.clear("pay", p.id, "✅ Toʻlov tasdiqlandi");
     const u = await this.prisma.user.findUniqueOrThrow({ where: { id: p.userId }, select: { telegramId: true } });
-    await this.notify.sendApp(u.telegramId, `✅ <b>Toʻlovingiz tasdiqlandi</b>\n${formatSum(p.amountUzs)} soʻm. Rahmat!`, "/subscribe", "Toʻlovlar");
+    await this.notify.sendHeld(`pay:${p.id}`, u.telegramId, `✅ <b>Toʻlovingiz tasdiqlandi</b>\n${formatSum(p.amountUzs)} soʻm. Rahmat!`, {
+      path: "/subscribe",
+      label: "Toʻlovlar",
+    });
     return { ok: true, endsAt: null };
   }
 
@@ -403,9 +406,9 @@ export class BillingService {
     ]);
     if (!user || user.role !== "STUDENT") throw new NotFoundException("Oʻquvchi topilmadi");
     if (!plan) throw new NotFoundException("Tarif topilmadi");
-    const sub = await this.prisma.$transaction(async (tx) => {
+    const { sub, paymentId } = await this.prisma.$transaction(async (tx) => {
       const sub = await this.extend(tx, userId, planId, plan.durationDays);
-      await tx.payment.create({
+      const pay = await tx.payment.create({
         data: {
           userId,
           planId,
@@ -417,16 +420,16 @@ export class BillingService {
           subscriptionId: sub.id,
         },
       });
-      return sub;
+      return { sub, paymentId: pay.id };
     });
     await this.audit(actorId, "subscription.grant", "Subscription", sub.id, { userId, planId, note });
-    await this.notify.sendApp(
+    await this.notify.sendHeld(
+      `pay:${paymentId}`,
       user.telegramId,
       `✅ <b>Obuna faollashtirildi</b>\n${esc(plan.name)} · <b>${fmtDate(sub.endsAt)}</b> gacha. Barcha darslar va testlar ochildi!`,
-      "/",
-      "Ilovani ochish",
+      { path: "/", label: "Ilovani ochish" },
     );
-    return { ok: true, endsAt: sub.endsAt.toISOString() };
+    return { ok: true, endsAt: sub.endsAt.toISOString(), paymentId };
   }
 
   async subscriptions(): Promise<AdminSubscriptions> {
@@ -434,7 +437,7 @@ export class BillingService {
     const include = {
       user: { select: { id: true, firstName: true, lastName: true, username: true, phone: true, student: { select: finishedSelect } } },
       plan: { select: { name: true } },
-      payment: { select: { method: true } },
+      payment: { select: { method: true, status: true, receiptUrl: true } },
     } satisfies Prisma.SubscriptionInclude;
     const [active, ended] = await Promise.all([
       this.prisma.subscription.findMany({ where: { status: "ACTIVE", endsAt: { gt: now } }, orderBy: { endsAt: "asc" }, include, take: 500 }),
@@ -457,70 +460,9 @@ export class BillingService {
       endsAt: s.endsAt.toISOString(),
       status: s.status,
       method: s.payment?.method ?? null,
+      asksMoney: s.payment?.status === "APPROVED" && !!s.payment.receiptUrl,
     });
     return { active: active.map(map), lapsed: lapsed.map(map) };
-  }
-
-  /**
-   * Obunani bekor qiladi. Undan keyin navbatda turgan (uzaytirilgan, to'langan) obunalar bekor qilingan
-   * qismning qolgan muddatiga oldinga suriladi: aks holda o'quvchi to'lagan obunasi boshlanguncha kirolmay qoladi.
-   */
-  async cancelSubscription(actorId: string, id: string) {
-    await this.prisma.$transaction(async (tx) => {
-      if (!(await this.cancelSubTx(tx, id))) throw new NotFoundException("Faol obuna topilmadi");
-    });
-    await this.audit(actorId, "subscription.cancel", "Subscription", id);
-    return { ok: true };
-  }
-
-  /**
-   * Tasdiqlangan to'lovni bekor qiladi (xato tasdiqlangan yoki pul qaytarilgan).
-   * Obuna to'lovi: unga bog'langan obuna yopiladi. Esse to'lovi: esse hali tekshirilmagan bo'lsa navbatdan chiqadi.
-   */
-  async revoke(actorId: string, id: string, reason: string) {
-    const p = await this.prisma.$transaction(async (tx) => {
-      const { count } = await tx.payment.updateMany({
-        where: { id, status: "APPROVED" },
-        data: { status: "REJECTED", reviewedById: actorId, reviewNote: `Bekor qilindi: ${reason}` },
-      });
-      if (!count) {
-        throw (await tx.payment.count({ where: { id } }))
-          ? new ConflictException("Faqat tasdiqlangan toʻlovni bekor qilish mumkin")
-          : new NotFoundException("Toʻlov topilmadi");
-      }
-      const p = await tx.payment.findUniqueOrThrow({ where: { id }, include: { plan: true, user: { select: { telegramId: true } } } });
-      if (p.subscriptionId) await this.cancelSubTx(tx, p.subscriptionId);
-      if (p.essayId) await tx.essay.updateMany({ where: { id: p.essayId, status: "SUBMITTED" }, data: { status: "AWAITING_PAYMENT" } });
-      return p;
-    });
-    if (p.isGroupFee) await this.groupReceipt.revoke(actorId, p);
-    await this.audit(actorId, "payment.revoke", "Payment", id, { reason, subscriptionId: p.subscriptionId, essayId: p.essayId });
-    await this.notify.sendApp(
-      p.user.telegramId,
-      `↩️ <b>Toʻlov bekor qilindi</b>\n${p.plan ? esc(p.plan.name) : p.isGroupFee ? "Oylik toʻlov" : "Esse tekshiruvi"} · ${formatSum(p.amountUzs)} soʻm\nSabab: ${esc(reason)}\n\nSavol boʻlsa, ustozga murojaat qiling.`,
-      "/subscribe",
-      "Toʻlov va obuna",
-    );
-    return { ok: true };
-  }
-
-  /**
-   * Obunani yopadi. Undan keyin navbatda turgan (uzaytirilgan) obunalar bekor qilingan qismning
-   * qolgan muddatiga oldinga suriladi. Faol obuna bo'lmasa false.
-   */
-  private async cancelSubTx(tx: Tx, id: string) {
-    const sub = await tx.subscription.findUnique({ where: { id } });
-    if (!sub || sub.status !== "ACTIVE") return false;
-    await tx.subscription.update({ where: { id }, data: { status: "CANCELLED" } });
-    const shift = sub.endsAt.getTime() - Math.max(sub.startsAt.getTime(), Date.now());
-    if (shift <= 0) return true;
-    const later = await tx.subscription.findMany({ where: { userId: sub.userId, status: "ACTIVE", id: { not: id }, startsAt: { gte: sub.endsAt } } });
-    for (const l of later)
-      await tx.subscription.update({
-        where: { id: l.id },
-        data: { startsAt: new Date(l.startsAt.getTime() - shift), endsAt: new Date(l.endsAt.getTime() - shift) },
-      });
-    return true;
   }
 
   // ---------------- Yordamchilar ----------------

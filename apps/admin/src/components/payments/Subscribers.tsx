@@ -1,5 +1,5 @@
 import type { AdminSubscription } from "@onatili/shared";
-import { Chips } from "@onatili/ui";
+import { Button, Chips, Sheet } from "@onatili/ui";
 import { LogoLoader } from "@onatili/ui/loader";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -8,18 +8,21 @@ import { fmtDate as date } from "../../lib/format";
 import { matches } from "../../lib/search";
 import { useToast } from "../../lib/toast";
 import { Badge, ConfirmButton, Empty } from "../ui";
+import { SheetTitle } from "./SheetTitle";
 
 /** Online obunalar: faol, tugayotgan va uzaytirmaganlar */
 export function Subscribers({ q, onClearSearch }: { q: string; onClearSearch: () => void }) {
   const toast = useToast();
   const qc = useQueryClient();
   const [view, setView] = useState<"all" | "soon" | "lapsed">("all");
+  const [asking, setAsking] = useState<AdminSubscription | null>(null);
   const subs = useQuery({ queryKey: ["subscriptions"], queryFn: api.subscriptions });
   const cancel = useMutation({
-    mutationFn: (id: string) => api.cancelSubscription(id),
-    onSuccess: () => {
-      toast("Obuna bekor qilindi");
-      qc.invalidateQueries({ queryKey: ["subscriptions"] });
+    mutationFn: (d: { id: string; money?: boolean }) => api.cancelSubscription(d.id, d.money),
+    onSuccess: (r) => {
+      toast(r.money ? "Obuna va toʻlovi bekor qilindi" : "Obuna bekor qilindi");
+      setAsking(null);
+      for (const key of ["subscriptions", "payments", "stats", "payment-insights", "month-income"]) void qc.invalidateQueries({ queryKey: [key] });
     },
     onError: (e) => toast(errMsg(e), "error"),
   });
@@ -99,15 +102,37 @@ export function Subscribers({ q, onClearSearch }: { q: string; onClearSearch: ()
                     {new Date(s.startsAt).getTime() > Date.now() ? `${date(s.startsAt)} dan ` : ""}
                     {date(s.endsAt)} gacha
                   </Badge>
-                  <ConfirmButton label="Obuna bekor qilinsinmi?" onConfirm={() => cancel.mutate(s.id)}>
-                    Bekor qilish
-                  </ConfirmButton>
+                  {s.asksMoney ? (
+                    <button className="btn-danger btn-sm" onClick={() => setAsking(s)}>
+                      Bekor qilish
+                    </button>
+                  ) : (
+                    <ConfirmButton label="Obuna bekor qilinsinmi?" onConfirm={() => cancel.mutate({ id: s.id })}>
+                      Bekor qilish
+                    </ConfirmButton>
+                  )}
                 </>
               )}
             </div>
           ))}
         </div>
       )}
+      {asking && <AskMoney s={asking} busy={cancel.isPending} onPick={(money) => cancel.mutate({ id: asking.id, money })} onClose={() => setAsking(null)} />}
     </>
+  );
+}
+
+/** Obuna haqiqiy chek bilan ochilgan: pul qaytarilganmi, yo faqat obuna yopiladimi, ustoz aytadi */
+function AskMoney(p: { s: AdminSubscription; busy: boolean; onPick: (money: boolean) => void; onClose: () => void }) {
+  return (
+    <Sheet open onClose={p.onClose} title={<SheetTitle sub={`${p.s.student.name}, ${p.s.planName}`}>Puli ham bekor qilinsinmi?</SheetTitle>}>
+      <Button full variant="danger" disabled={p.busy} onClick={() => p.onPick(true)}>
+        Ha, puli ham
+      </Button>
+      <Button full variant="sec" disabled={p.busy} onClick={() => p.onPick(false)}>
+        Yoʻq, faqat obuna yopilsin
+      </Button>
+      <p className="text-center text-ds-sm text-ds-ink2">«Puli ham»: toʻlov «bekor qilingan» boʻladi va tushumdan chiqadi</p>
+    </Sheet>
   );
 }

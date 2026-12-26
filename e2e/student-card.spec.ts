@@ -109,7 +109,7 @@ test("Umumiy: qarz, qoʻngʻiroq, qatorlar; Davomat, Ota-ona, Faollik qatordan o
   const page = await openCard(browser, 390, `/oquvchilar/${full}`);
   await expect(page.getByRole("radio")).toHaveText(["Umumiy", "Natijalar", "Toʻlov", "Sozlash"]);
   await expect(page.getByText(/350\s000\ssoʻm toʻlashi kerak/)).toBeVisible();
-  await expect(page.getByText(/Toʻlov muddati \d+-\S+da tugagan/)).toBeVisible();
+  await expect(page.getByText(/\d+-\S+dan qarzdor, \d+\skun/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Oʻquvchiga" })).toHaveAttribute("href", "tel:+998900001003");
   await expect(page.getByRole("link", { name: "Otasiga" })).toHaveAttribute("href", "tel:+998900002003");
   await expect(row(page, "Davomat")).toContainText("30 kunda 1 marta kelmagan");

@@ -3,6 +3,7 @@ import {
   alsoRest,
   currentMonth,
   dayWith,
+  debtSince,
   formatDay,
   formatMoney,
   formatPhone,
@@ -41,7 +42,9 @@ const owedSum = (r: LedgerItem, restUzs = 0) => (r.feeUzs ? formatMoney(r.feeUzs
 function Menu({ r, onClose, onPromise, onFinish }: Props & { onPromise: () => void; onFinish: () => void }) {
   const navigate = useNavigate();
   const sum = owedSum(r);
-  const sub = [`${owedLabel(r).what} ${sum ? `${sum} ` : ""}toʻlamagan`, alsoRest(restTotal(r.partials))].filter(Boolean).join(". ");
+  const from = r.coveredUntil ?? r.startedOn;
+  const since = r.state === "DEBTOR" && from ? debtSince(from, tashkentToday()) : null;
+  const sub = [`${owedLabel(r).what} ${sum ? `${sum} ` : ""}toʻlamagan`, since, alsoRest(restTotal(r.partials))].filter(Boolean).join(". ");
   return (
     <Sheet open onClose={onClose} title={<SheetTitle sub={sub}>{r.name}</SheetTitle>}>
       <div className="-mx-4 flex flex-col">
