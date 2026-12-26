@@ -62,13 +62,13 @@ export function OfflineLedgerView({ month, receiptsOpen }: { month: string; rece
   const all = l.ledger?.rows ?? [];
   const count = (f: Filter) => (f === "FINISHED" ? l.finished.length : all.filter((r) => inFilter(r, f)).length);
   const hint = filter === "PARTIAL" && all.some((r) => r.partials.some((x) => !x.confirmed)) ? OLD_REST : HINTS[filter];
-  const receipts = <PendingReceipts className={showReceipts ? undefined : "lg:hidden"} />;
+  const receipts = <PendingReceipts bot className={showReceipts ? undefined : "lg:hidden"} />;
 
   if (l.error) return <Note tone="bad">{errMsg(l.error)}</Note>;
   if (!l.groupsPending && !l.active.length)
     return (
       <>
-        <PendingReceipts />
+        <PendingReceipts bot />
         <Note>Faol guruh yoʻq. Guruhlarni «Davomat» boʻlimida yarating va oʻquvchilarni qoʻshing.</Note>
       </>
     );

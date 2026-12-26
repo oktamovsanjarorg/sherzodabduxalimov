@@ -5,6 +5,7 @@ import { overdueStudents } from "../../billing/overdue";
 import { PrismaService } from "../../prisma/prisma.service";
 import { attendanceTodo } from "../attendance-todo";
 import { gradingQueue, gradingWaiting } from "./grading-queue";
+import { waitingReceipts } from "../../billing/chat-receipt-link";
 import { todayLessons } from "./today-lessons";
 
 const DAY = 86_400_000;
@@ -20,7 +21,7 @@ export class AdminTodayController {
     const pay = can(u, "PAYMENTS");
     const [overduePayments, receipts, newStudents, parentRequests, waitingMessages, grading, lessons, todo, mine] = await Promise.all([
       pay ? this.overduePayments() : null,
-      pay ? this.prisma.payment.count({ where: { status: "PENDING" } }) : null,
+      pay ? waitingReceipts(this.prisma) : null,
       can(u, "STUDENTS")
         ? this.prisma.studentProfile.count({ where: { acceptedAt: null, user: { role: "STUDENT", isBlocked: false, telegramId: { not: null } } } })
         : null,

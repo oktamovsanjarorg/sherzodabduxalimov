@@ -5,22 +5,33 @@ import { useState } from "react";
 import { api, errMsg } from "../../lib/api";
 import { fmtDate } from "../../lib/format";
 import { useToast } from "../../lib/toast";
+import { ChatReceiptRow } from "./ChatReceiptRow";
 import { Receipt } from "./Receipt";
 import { RejectModal } from "./RejectModal";
+import { useChatReceipts } from "./useChatReceipts";
 import { useLedgerRefresh } from "./useLedger";
 
 export const usePendingReceipts = () => useQuery({ queryKey: ["payments", "PENDING"], queryFn: () => api.payments("PENDING"), refetchInterval: 15_000 });
 
-/** Tekshirilmagan cheklar (guruh oʻquvchisi va online obuna), eng eskisi birinchi. `className`: kompyuterda yigʻib qoʻyish uchun */
-export function PendingReceipts({ className }: { className?: string }) {
+/**
+ * Tekshirilmagan cheklar: ilovadan yuborilgani (guruh oʻquvchisi va online obuna), eng eskisi birinchi. `bot`: botga yuborilgani ham
+ * (faqat «Guruhlar»da: ular guruh oyligi). `className`: kompyuterda yigʻib qoʻyish uchun
+ */
+export function PendingReceipts({ className, bot = false }: { className?: string; bot?: boolean }) {
   const list = usePendingReceipts().data ?? [];
-  if (!list.length) return null;
+  const chat = useChatReceipts("PENDING", bot).data ?? [];
+  const fromBot = bot ? chat : [];
+  const count = list.length + fromBot.length;
+  if (!count) return null;
   return (
     <Card flush className={className} aria-label="Tekshiriladigan cheklar">
-      <h2 className="px-4 pb-2 pt-3.5 text-ds-h2 font-[650]">{list.length} ta chek kutmoqda</h2>
+      <h2 className="px-4 pb-2 pt-3.5 text-ds-h2 font-[650]">{count} ta chek kutmoqda</h2>
       <ul className="grid lg:grid-cols-2">
         {list.map((p) => (
           <ReceiptRow key={p.id} p={p} />
+        ))}
+        {fromBot.map((r) => (
+          <ChatReceiptRow key={r.id} r={r} />
         ))}
       </ul>
     </Card>

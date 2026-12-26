@@ -5,6 +5,7 @@ import { fullName } from "../common/full-name";
 import { NotifyService } from "../notify/notify.service";
 import { esc } from "../notify/telegram";
 import { PrismaService } from "../prisma/prisma.service";
+import { reopenChatReceipt } from "./chat-receipt-link";
 import { defaultMonthlyFee } from "./fee";
 import { paymentRest } from "./offline-money";
 import { dateCol, effective } from "./offline-period";
@@ -47,7 +48,8 @@ export class OfflineRestService {
     private readonly notify: NotifyService,
   ) {}
 
-  async pay(actorId: string, d: RestInput) {
+  /** guard: to'lov bilan bitta tranzaksiyada (chekni band qilish) */
+  async pay(actorId: string, d: RestInput, guard?: (tx: Tx) => Promise<void>) {
     const today = tashkentToday();
     const paidOn = d.paidOn ?? today;
     if (paidOn > today) throw new BadRequestException("Toʻlov sanasi kelajakda boʻlishi mumkin emas");
@@ -55,6 +57,7 @@ export class OfflineRestService {
       const p = await this.locked(tx, { studentId_month: { studentId: d.studentId, month: d.month } });
       // Shu oynadan allaqachon yozilgan (ikki marta bosilgan yoki tarmoq qayta yuborgan)
       if (p.parts.some((x) => x.clientKey === d.key)) return null;
+      await guard?.(tx);
       const rest = paymentRest(p, await this.fee(p));
       if (!rest) throw new ConflictException("Bu oy toʻliq toʻlangan. Sahifani yangilang");
       const part = { paymentId: p.id, amountUzs: d.amountUzs, paidOn: dateCol(paidOn), note: d.note, markedById: actorId };
@@ -106,9 +109,12 @@ export class OfflineRestService {
       const amountUzs = p.amountUzs - gone.amountUzs;
       // Bitta pul qoldi: yozuvning o'ziga qaytadi, bo'laklar kerak emas
       const single = kept.length === 1 && one ? { paidOn: one.paidOn, note: one.note, markedById: one.markedById, receiptKey: one.receiptKey } : {};
+      // Birinchi pul olindi, keyingilari qoldi: yozuvning o'zida eski chek belgisi qolmasin
+      const receiptKey = gone.receiptKey && p.receiptKey === gone.receiptKey ? null : undefined;
       if (kept.length === 1) await tx.offlinePaymentPart.deleteMany({ where: { paymentId } });
       const rest = p.priceUzs && p.priceUzs > amountUzs ? ("WAIT" as const) : null;
-      await tx.offlinePayment.update({ where: { id: paymentId }, data: { amountUzs, rest, ...single } });
+      await tx.offlinePayment.update({ where: { id: paymentId }, data: { amountUzs, rest, receiptKey, ...single } });
+      await reopenChatReceipt(tx, gone.receiptKey);
       return { p, gone };
     });
     if (r) await this.audit(actorId, "offline.rest-undo", r.p, { amountUzs: r.gone.amountUzs, paidOn: r.gone.paidOn, note: r.gone.note });

@@ -16,6 +16,8 @@ export interface ChatContent {
   text?: string | null;
   media?: ChatMedia | null;
   copy?: { fromChatId: string; messageId: number };
+  /** Rasm chek bo'lishi mumkin: To'lovlarda ham ko'rsatiladi */
+  receipt?: boolean;
 }
 
 /** Bir soatda shundan ko'p xabar yozilsa saqlanadi, lekin ustozga har biri alohida yuborilmaydi */
@@ -103,7 +105,15 @@ export class ChatService {
       this.prisma.chatMessage.findFirst({ where: { userId, direction: "IN", via }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }),
     ]);
     const msg = await this.prisma.chatMessage.create({
-      data: { userId, direction: "IN", text, mediaKind: c.media?.kind ?? null, mediaFileId: c.media?.fileId ?? null, via },
+      data: {
+        userId,
+        direction: "IN",
+        text,
+        mediaKind: c.media?.kind ?? null,
+        mediaFileId: c.media?.fileId ?? null,
+        via,
+        ...(c.receipt ? { receipt: { create: {} } } : {}),
+      },
     });
     if (recent < HOURLY_LIMIT) await this.alertTeachers(msg, c);
     return { id: msg.id, ack: !last || Date.now() - last.createdAt.getTime() > ACK_GAP_MS };

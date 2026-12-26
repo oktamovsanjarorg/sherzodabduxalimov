@@ -20,6 +20,7 @@ import { NotifyService } from "../notify/notify.service";
 import { esc } from "../notify/telegram";
 import { PrismaService } from "../prisma/prisma.service";
 import { TrashService } from "../trash/trash.service";
+import { reopenChatReceipt } from "./chat-receipt-link";
 import { defaultMonthlyFee } from "./fee";
 import { dateCol, effective } from "./offline-period";
 import { studentFee } from "./offline-state";
@@ -38,6 +39,12 @@ export interface MarkInput {
   /** Chek yuborilgan paytdagi oylik narx: keyin oshirilgan bo'lsa ham o'quvchi eski narxda to'lagan */
   feeUzs?: number;
   receiptKey?: string;
+}
+interface MarkOptions {
+  /** Chek tasdiqlanganda: shu davrga to'lov yozilgan bo'lsa ustidan yozilmaydi, xato qaytadi */
+  onlyNew?: boolean;
+  /** To'lov bilan bitta tranzaksiyada bajariladi; xato bersa to'lov ham yozilmaydi */
+  guard?: (tx: Prisma.TransactionClient) => Promise<void>;
 }
 
 const studentSelect = {
@@ -67,8 +74,7 @@ export class OfflineMarkService {
     private readonly rest: OfflineRestService,
   ) {}
 
-  /** onlyNew: chek tasdiqlanganda. Shu davrga to'lov yozilgan bo'lsa ustidan yozilmaydi, xato qaytadi */
-  async mark(actorId: string, d: MarkInput, { onlyNew = false } = {}) {
+  async mark(actorId: string, d: MarkInput, { onlyNew = false, guard }: MarkOptions = {}) {
     const s = await this.prisma.studentProfile.findUnique({ where: { id: d.studentId }, select: studentSelect });
     if (!s) throw new NotFoundException("Oʻquvchi topilmadi");
     const { existing, start, end, paidOn } = this.period(s, d);
@@ -84,7 +90,7 @@ export class OfflineMarkService {
     // Bir necha oylik to'lov: har oyga alohida yozuv, pul o'z oyining tushumiga qo'shiladi
     const rows = paidRows({ start, end, amountUzs, feeUzs, discount: d.discount ?? isDiscountNote(d.note) });
     const data = rows.map((x) => this.row(x, actorId, d, paidOn));
-    const { created, id } = await this.save(d.studentId, s.group?.id ?? existing?.groupId ?? null, data, onlyNew);
+    const { created, id } = await this.save(d.studentId, s.group?.id ?? existing?.groupId ?? null, data, { onlyNew, guard });
     // T-11: ikki marta bosish / ikki xodim bir vaqtda. Yozuvni faqat bittasi yaratadi va ota-onaga xabar faqat o'sha yuboradi
     const first = !existing && created > 0;
 
@@ -148,9 +154,10 @@ export class OfflineMarkService {
   }
 
   /** Yo'g'i yaratiladi (bir xil vaqt bilan), bori yangilanadi. Hammasi birga: oylarning yarmi yozilib qolmaydi */
-  private save(studentId: string, groupId: string | null, rows: Data[], onlyNew: boolean) {
+  private save(studentId: string, groupId: string | null, rows: Data[], { onlyNew, guard }: MarkOptions) {
     const createdAt = new Date();
     return this.prisma.$transaction(async (tx) => {
+      await guard?.(tx);
       const { count } = await tx.offlinePayment.createMany({ data: rows.map((r) => ({ ...r, studentId, groupId, createdAt })), skipDuplicates: true });
       if (onlyNew && count < rows.length) throw new ConflictException("Bu davr uchun toʻlov hozirgina belgilandi. Avval uni tekshiring");
       let id = "";
@@ -209,6 +216,7 @@ export class OfflineMarkService {
   private async toTrash(actorId: string, studentId: string, name: string, x: OfflinePayment) {
     const title = `${name} — ${x.month} toʻlovi${x.amountUzs ? ` (${formatSum(x.amountUzs)} soʻm)` : ""}`;
     await this.trash.remove({ kind: "OFFLINE_PAYMENT", id: x.id, title, actorId });
+    await reopenChatReceipt(this.prisma, x.receiptKey);
     await this.prisma.auditLog.create({
       data: { actorId, action: "offline.unpaid", entity: "StudentProfile", entityId: studentId, meta: { month: x.month, amountUzs: x.amountUzs } },
     });
