@@ -8,12 +8,13 @@ import { api } from "../../lib/api";
  */
 export function useGroupOptions({ empty = "Guruhsiz", keep }: { empty?: string; keep?: { id: string; name: string } | null } = {}) {
   const groups = useQuery({ queryKey: ["groups"], queryFn: api.groups });
-  // Roʻyxat kelguncha ham oʻz guruhi koʻrinsin
-  const list = groups.data?.filter((g) => g.isActive || g.id === keep?.id) ?? (keep ? [keep] : []);
+  const list = groups.data?.filter((g) => g.isActive || g.id === keep?.id) ?? [];
+  // Roʻyxat kelguncha ham oʻz guruhi koʻrinsin. Kaliti bir xil: roʻyxat kelganda <option> almashsa, brauzer tanlovni «Guruhsiz»ga tashlaydi
+  const shown = keep && !list.some((g) => g.id === keep.id) ? [keep, ...list] : list;
   return (
     <>
       <option value="">{empty}</option>
-      {list.map((g) => (
+      {shown.map((g) => (
         <option key={g.id} value={g.id}>
           {g.name}
         </option>

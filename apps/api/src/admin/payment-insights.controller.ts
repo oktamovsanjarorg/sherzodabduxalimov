@@ -336,7 +336,7 @@ Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
     const usedRate = rate ?? 0.8;
     const endOfMonthUzs = isCurrent ? Math.round(collectedUzs + online.pendingUzs + offlineLeft * usedRate) : collectedUzs;
     const basis = isCurrent
-      ? `Shu oy uchun toʻlangan ${formatSum(collectedUzs)} soʻm + kutilayotgan cheklar ${formatSum(online.pendingUzs)} soʻm + offline qarzning ${Math.round(usedRate * 100)}% i (${rate === null ? "taxminiy ulush: oldingi oylar maʼlumoti yoʻq" : "oxirgi 3 oyda shuncha undirilgan"})`
+      ? `Shu oy uchun toʻlangan ${formatSum(collectedUzs)} soʻm + kutilayotgan cheklar ${formatSum(online.pendingUzs)} soʻm + guruhlar qarzining ${Math.round(usedRate * 100)}% i (${rate === null ? "taxminiy ulush: oldingi oylar maʼlumoti yoʻq" : "oxirgi 3 oyda shuncha undirilgan"})`
       : "Oʻtgan oy: shu oy uchun toʻlangan summa";
     const basisFull = off.feeMissing ? `${basis}. Diqqat: ${off.feeMissing} oʻquvchining guruhida oylik summa kiritilmagan — ular hisobga olinmadi` : basis;
     const nextFrom = to;

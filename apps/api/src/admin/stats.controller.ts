@@ -142,7 +142,7 @@ export class StatsController {
     for (const s of students) {
       const reasons: string[] = [];
       const absent = s.student ? (absentBy.get(s.student.id) ?? 0) : 0;
-      if (absent >= 2) reasons.push(`Bu oy ${absent} marta darsga kelmadi`);
+      if (absent >= 2) reasons.push(`Bu oy ${absent} marta kelmadi`);
       const avg = userAvg(s.id);
       if (avg !== null && avg < 50 && (perUser.get(s.id)?.length ?? 0) >= 2) reasons.push(`Test natijasi past: oʻrtacha ${avg}%`);
       const noLessons = !(s.student?.groupId && s.student.group?.isActive);

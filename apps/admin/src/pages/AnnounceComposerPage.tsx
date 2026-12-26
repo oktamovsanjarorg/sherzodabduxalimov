@@ -152,7 +152,7 @@ export function AnnounceComposerPage() {
     <>
       <PageHeader
         title={id ? "Eʼlonni tahrirlash" : "Yangi eʼlon"}
-        subtitle="Xabar bot orqali har kimning Telegramʼiga boradi"
+        subtitle="Bot orqali har kimning Telegramʼiga boradi"
         actions={<div className="hidden gap-2 md:flex">{actions()}</div>}
       />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">

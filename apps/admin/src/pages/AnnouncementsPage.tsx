@@ -32,7 +32,7 @@ export function AnnouncementsPage() {
     <>
       <PageHeader
         title="Eʼlonlar"
-        subtitle="Oʻquvchilar, ota-onalar yoki xodimlarga bot orqali xabar: guruh boʻyicha, vaqt belgilab, natijasini kuzatib"
+        subtitle="Bot orqali oʻquvchi va ota-onalarga xabar"
         actions={
           <Link to="/announcements/new" className="btn-primary">
             <Plus size={16} /> Yangi eʼlon

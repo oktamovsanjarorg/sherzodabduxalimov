@@ -11,7 +11,7 @@ import { useChunks } from "../lib/chunks";
 import { R } from "../lib/routes";
 import { can } from "../lib/session";
 import { filterNewcomers, NO_FILTER, REVIEW_VIEW, type ReviewTab, useDuplicates, useNewcomers, useParentRequests } from "../lib/students";
-import { LinkCard } from "./ParentsPage";
+import { LinkCard } from "../components/parents/LinkCard";
 
 type NewcomerTab = keyof typeof REVIEW_VIEW;
 const isNewcomerTab = (t: ReviewTab): t is NewcomerTab => t in REVIEW_VIEW;

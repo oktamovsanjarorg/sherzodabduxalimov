@@ -1,8 +1,9 @@
-import { currentMonth, monthLabel } from "@onatili/shared";
-import { Button, IconButton, PageHead, Search, Segment } from "@onatili/ui";
-import { ChevronLeft, ChevronRight, Gift } from "lucide-react";
+import { currentMonth } from "@onatili/shared";
+import { Button, PageHead, Search, Segment } from "@onatili/ui";
+import { Gift } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { MonthNav, monthTitleOf } from "../components/MonthNav";
 import { GrantModal } from "../components/payments/GrantModal";
 import { PaymentList } from "../components/payments/PaymentCard";
 import { PendingReceipts } from "../components/payments/PendingReceipts";
@@ -13,13 +14,6 @@ import { OfflineLedgerView } from "./OfflineLedger";
 type Tab = "OFFLINE" | "SUBS" | "HISTORY";
 const TABS: Tab[] = ["OFFLINE", "SUBS", "HISTORY"];
 const SUB: Record<Exclude<Tab, "OFFLINE">, string> = { SUBS: "Ilova obunasini kartaga toʻlaganlar", HISTORY: "Tasdiqlangan va rad etilgan cheklar" };
-
-const shiftMonth = (m: string, by: number) => {
-  const d = new Date(`${m}-15T00:00:00Z`);
-  d.setUTCMonth(d.getUTCMonth() + by);
-  return d.toISOString().slice(0, 7);
-};
-const title = (m: string) => monthLabel(m).replace(/^./, (c) => c.toUpperCase());
 
 export function PaymentsPage() {
   const [params, setParams] = useSearchParams();
@@ -33,7 +27,7 @@ export function PaymentsPage() {
     <div className="flex flex-col gap-3 font-ds text-ds-base text-ds-ink antialiased [font-variant-numeric:tabular-nums] md:gap-4">
       <PageHead
         title="Toʻlovlar"
-        sub={tab === "OFFLINE" ? title(month) : SUB[tab]}
+        sub={tab === "OFFLINE" ? monthTitleOf(month) : SUB[tab]}
         right={tab === "OFFLINE" && <MonthNav month={month} onChange={setMonth} />}
       />
       <Segment
@@ -56,21 +50,6 @@ export function PaymentsPage() {
         </>
       )}
       {granting && <GrantModal onClose={() => setGranting(false)} />}
-    </div>
-  );
-}
-
-function MonthNav({ month, onChange }: { month: string; onChange: (m: string) => void }) {
-  return (
-    <div className="flex gap-1.5">
-      <IconButton fill label="Oldingi oy" className="!bg-ds-paper" onClick={() => onChange(shiftMonth(month, -1))}>
-        <ChevronLeft size={20} aria-hidden="true" />
-      </IconButton>
-      {month !== currentMonth() && (
-        <IconButton fill label="Keyingi oy" className="!bg-ds-paper" onClick={() => onChange(shiftMonth(month, 1))}>
-          <ChevronRight size={20} aria-hidden="true" />
-        </IconButton>
-      )}
     </div>
   );
 }

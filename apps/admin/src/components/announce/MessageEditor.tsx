@@ -100,8 +100,7 @@ export function MessageEditor({
           onChange={(e) => onText(e.target.value)}
         />
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="text-ink-3">**qalin**, __kursiv__, ~~oʻchirilgan~~, `kod`</span>
+      <div className="text-right text-xs">
         <span className={text.length > max ? "font-bold text-red-600" : "text-ink-3"}>
           {text.length} / {max}
           {photo && text.length > max && " — rasm bilan Telegram koʻpi bilan 1000 belgi koʻrsatadi"}

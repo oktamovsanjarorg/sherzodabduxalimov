@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appUseLine, attendanceLine, debtText, parentLine, relationOf, studentCalls } from "./student-card";
+import { appUseLine, attendanceLine, debtText, parentLine, relationOf, studentCalls, parentOfLine } from "./student-card";
 
 const TODAY = "2026-12-25";
 const link = (relation: string | null, phone: string | null, status: "PENDING" | "APPROVED" | "REJECTED" = "APPROVED") => ({
@@ -63,5 +63,15 @@ describe("oʻquvchi kartasi", () => {
     expect(appUseLine({ lessonsCompleted: 0, testsTaken: 0, averagePercent: null })).toBe("Hali dars koʻrmagan va test ishlamagan");
     expect(appUseLine({ lessonsCompleted: 4, testsTaken: 0, averagePercent: null })).toBe("4 ta dars koʻrgan, test ishlamagan");
     expect(appUseLine({ lessonsCompleted: 4, testsTaken: 2, averagePercent: 64 })).toBe("4 ta dars koʻrgan, 2 ta test ishlagan, oʻrtacha 64%");
+  });
+});
+
+describe("parentOfLine", () => {
+  const student = { name: "Kamola Hamidova", groupName: "Du-Chor-Ju 14:00" };
+  it("kim kimning ota-onasi bitta gapda", () => {
+    expect(parentOfLine("ona", student)).toBe("Kamola Hamidovaning onasi, Du-Chor-Ju 14:00");
+    expect(parentOfLine("Dadasi", student)).toBe("Kamola Hamidovaning otasi, Du-Chor-Ju 14:00");
+    expect(parentOfLine(null, { ...student, groupName: null })).toBe("Kamola Hamidovaning ota-onasi");
+    expect(parentOfLine("amaki", { ...student, groupName: null })).toBe("Kamola Hamidovaning yaqini");
   });
 });

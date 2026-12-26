@@ -6,7 +6,6 @@ import { Field, Input, Search, Textarea } from "../components/Field";
 import { Card, CardHead } from "../components/layout";
 import { Sheet } from "../components/Sheet";
 import { EmptyState, ErrorState } from "../components/States";
-import { IconBars, IconHome, IconPen, IconUser } from "./icons";
 
 const SEG = [
   { value: "all", label: "Hammasi" },
@@ -21,10 +20,10 @@ const CHIPS = [
   { value: "10a", label: "10-A guruh" },
 ] as const;
 const NAV = [
-  { key: "today", label: "Bugun", icon: <IconHome /> },
-  { key: "essay", label: "Esse", icon: <IconPen />, badge: 2 },
-  { key: "results", label: "Natijalar", icon: <IconBars /> },
-  { key: "profile", label: "Profil", icon: <IconUser /> },
+  { key: "today", label: "Bugun", icon: "home" },
+  { key: "essay", label: "Esse", icon: "pen", badge: 2 },
+  { key: "results", label: "Natijalar", icon: "chart" },
+  { key: "profile", label: "Profil", icon: "user" },
 ] as const;
 
 function Fields() {

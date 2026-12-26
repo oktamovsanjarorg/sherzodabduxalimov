@@ -1,7 +1,7 @@
 import { PrismaClient } from "@onatili/db";
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
-import { goTo, openPanel, settle } from "./panel";
+import { goTo, openPanel, SAFE, settle } from "./panel";
 import { newTgId } from "./telegram";
 
 // Panel karkasi: chet boʻshligʻi ikki marta qoʻshilmaydi (telefonda 12–14px, eski sahifalarda koʻpi bilan 16px),
@@ -62,14 +62,15 @@ const NEW = () => [
   "/baholash/ish/essay/yoq",
   "/maslahat",
   "/yana",
+  "/statistika",
+  "/statistika?tab=pay",
+  "/ota-onalar",
 ];
 const OLD = () => [
   "/tolovlar",
   "/oquvchilar",
   `/oquvchilar/${studentId}`,
-  "/ota-onalar",
   "/sinovlar",
-  "/statistika",
   "/hisob-kitob",
   "/elonlar",
   "/elonlar/yangi",
@@ -123,16 +124,16 @@ function edges(page: Page): Promise<Edges> {
   });
 }
 
-/** Pastki menyu: ekran tagida, ustini hech narsa yopmagan; sahifa oxirigacha surilganda oxirgi qator menyudan yuqorida */
+/** Pastki menyu: ekran tagidan xavfsiz chetcha yuqorida suzadi, ustini hech narsa yopmagan; sahifa oxirigacha surilganda oxirgi qator menyudan yuqorida */
 async function tabBar(page: Page): Promise<string[]> {
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await page.waitForTimeout(120);
-  return page.evaluate(() => {
+  return page.evaluate((gap) => {
     const out: string[] = [];
     const nav = [...document.querySelectorAll<HTMLElement>("nav[aria-label='Asosiy menyu']")].find((n) => n.getBoundingClientRect().height > 0);
     if (!nav) return ["pastki menyu yoʻq"];
     const box = nav.parentElement?.getBoundingClientRect() ?? nav.getBoundingClientRect();
-    if (Math.abs(box.bottom - window.innerHeight) > 1) out.push(`menyu ekran tagida emas: ${box.bottom} / ${window.innerHeight}`);
+    if (Math.abs(window.innerHeight - box.bottom - gap) > 1) out.push(`menyu ostida ${window.innerHeight - box.bottom}px, kutilgani ${gap}`);
     const tabs = [...nav.querySelectorAll("button")];
     if (tabs.length !== 5) out.push(`tablar soni ${tabs.length}`);
     for (const b of tabs) {
@@ -165,7 +166,7 @@ async function tabBar(page: Page): Promise<string[]> {
     }
     if (last > limit + 0.5) out.push(`oxirgi qator ${Math.round(last - limit)}px pastda qolgan`);
     return out;
-  });
+  }, SAFE.bottom);
 }
 
 const slug = (path: string) =>

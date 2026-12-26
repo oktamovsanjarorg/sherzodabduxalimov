@@ -112,13 +112,13 @@ function DeleteEntry({ id, graded, onDone }: { id: string; graded: boolean; onDo
   const m = useMutation({
     mutationFn: () => entryApi.remove(id),
     onSuccess: (r) => {
-      toast(r.trashed ? "Esse korzinkaga olindi: 30 kun ichida tiklash mumkin" : "Esse oʻchirildi");
+      toast(r.trashed ? "Esse oʻchirildi. «Oʻchirilganlar»dan 30 kun ichida tiklash mumkin" : "Esse oʻchirildi");
       for (const key of ["essay-log", "essay-batch", "essay-batches", "trash"]) qc.invalidateQueries({ queryKey: [key] });
       onDone();
     },
     onError: (e) => toast(errMsg(e), "error"),
   });
-  const label = graded ? "Esse korzinkaga olinsinmi? Oʻquvchi uni endi koʻrmaydi" : "Esse oʻchirilsinmi?";
+  const label = graded ? "Esse oʻchirilsinmi? Oʻquvchi uni endi koʻrmaydi" : "Esse oʻchirilsinmi?";
   return (
     <ConfirmButton className="btn-ghost text-red-600" label={label} onConfirm={() => m.mutate()}>
       {m.isPending ? <Spinner /> : <Trash2 size={15} />} Esseni oʻchirish
