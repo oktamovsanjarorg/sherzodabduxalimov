@@ -135,7 +135,9 @@ for (const width of [320, 360, 375, 393, 412, 430, 1440]) {
     await main.getByRole("radio", { name: "Toʻlovlar tahlili" }).click();
     await settle(page);
     await expect(page).toHaveURL(/tab=pay/);
-    await expect(main).toContainText("Qarzdorlar (");
+    // Faqat son va diagramma: qarzdorlar roʻyxati va tugmalari Toʻlovlarda
+    await expect(main.getByRole("heading", { name: "Guruhlar", exact: true })).toBeVisible();
+    await expect(main.getByRole("button", { name: /eslat|Toʻladi|Sababi|Qoʻngʻiroq/ })).toHaveCount(0);
     await expect(main).not.toContainText(/offline/i);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.screenshot({ path: `${SHOTS}/tolov-${width}.png` });

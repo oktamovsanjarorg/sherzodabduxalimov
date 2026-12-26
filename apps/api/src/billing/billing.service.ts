@@ -435,7 +435,7 @@ export class BillingService {
   async subscriptions(): Promise<AdminSubscriptions> {
     const now = new Date();
     const include = {
-      user: { select: { id: true, firstName: true, lastName: true, username: true, phone: true, student: { select: finishedSelect } } },
+      user: { select: { id: true, firstName: true, lastName: true, username: true, phone: true, student: { select: { id: true, ...finishedSelect } } } },
       plan: { select: { name: true } },
       payment: { select: { method: true, status: true, receiptUrl: true } },
     } satisfies Prisma.SubscriptionInclude;
@@ -454,7 +454,7 @@ export class BillingService {
     const lapsed = ended.filter((s) => !activeUsers.has(s.userId) && !endedWithStudy(s, s.user.student) && !seen.has(s.userId) && seen.add(s.userId));
     const map = (s: (typeof active)[number]): AdminSubscription => ({
       id: s.id,
-      student: { id: s.user.id, name: fullName(s.user), username: s.user.username, phone: s.user.phone },
+      student: { id: s.user.id, studentId: s.user.student?.id ?? null, name: fullName(s.user), username: s.user.username, phone: s.user.phone },
       planName: s.plan.name,
       startsAt: s.startsAt.toISOString(),
       endsAt: s.endsAt.toISOString(),

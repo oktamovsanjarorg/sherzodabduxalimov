@@ -1,4 +1,4 @@
-import type { AdminSubscription } from "@onatili/shared";
+import { type AdminSubscription, dayWith, tashkentToday } from "@onatili/shared";
 import { Button, Chips, Sheet } from "@onatili/ui";
 import { LogoLoader } from "@onatili/ui/loader";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -8,13 +8,25 @@ import { fmtDate as date } from "../../lib/format";
 import { matches } from "../../lib/search";
 import { useToast } from "../../lib/toast";
 import { Badge, ConfirmButton, Empty } from "../ui";
+import { type Debtor, NotPaidSheet } from "./NotPaidSheet";
 import { SheetTitle } from "./SheetTitle";
+
+const lapsedDebtor = (s: AdminSubscription): Debtor => ({
+  studentId: s.student.studentId ?? "",
+  name: s.student.name,
+  phone: s.student.phone,
+  owes: [`${s.planName}: obunasi ${dayWith(tashkentToday(Date.parse(s.endsAt)), "da")} tugagan`],
+  sum: null,
+  lastPromise: null,
+  inGroup: false,
+});
 
 /** Online obunalar: faol, tugayotgan va uzaytirmaganlar */
 export function Subscribers({ q, onClearSearch }: { q: string; onClearSearch: () => void }) {
   const toast = useToast();
   const qc = useQueryClient();
   const [view, setView] = useState<"all" | "soon" | "lapsed">("all");
+  const [notPaid, setNotPaid] = useState<Debtor | null>(null);
   const [asking, setAsking] = useState<AdminSubscription | null>(null);
   const subs = useQuery({ queryKey: ["subscriptions"], queryFn: api.subscriptions });
   const cancel = useMutation({
@@ -95,7 +107,14 @@ export function Subscribers({ q, onClearSearch }: { q: string; onClearSearch: ()
                 </p>
               </div>
               {view === "lapsed" ? (
-                <Badge tone="red">{date(s.endsAt)} da tugagan</Badge>
+                <>
+                  <Badge tone="red">{date(s.endsAt)} da tugagan</Badge>
+                  {s.student.studentId && (
+                    <Button size="sm" variant="sec" onClick={() => setNotPaid(lapsedDebtor(s))}>
+                      Toʻlamadi
+                    </Button>
+                  )}
+                </>
               ) : (
                 <>
                   <Badge tone={new Date(s.endsAt).getTime() < soon ? "amber" : "green"}>
@@ -117,6 +136,7 @@ export function Subscribers({ q, onClearSearch }: { q: string; onClearSearch: ()
           ))}
         </div>
       )}
+      {notPaid && <NotPaidSheet who={notPaid} onClose={() => setNotPaid(null)} onDone={() => void qc.invalidateQueries({ queryKey: ["follow-ups"] })} />}
       {asking && <AskMoney s={asking} busy={cancel.isPending} onPick={(money) => cancel.mutate({ id: asking.id, money })} onClose={() => setAsking(null)} />}
     </>
   );

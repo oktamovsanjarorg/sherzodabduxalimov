@@ -83,7 +83,8 @@ export interface AdminSubscriptions {
 
 export interface AdminSubscription {
   id: string;
-  student: { id: string; name: string; username: string | null; phone: string | null };
+  /** studentId: o'quvchi kartasi (id — foydalanuvchi) */
+  student: { id: string; studentId: string | null; name: string; username: string | null; phone: string | null };
   planName: string;
   startsAt: string;
   endsAt: string;
@@ -222,7 +223,7 @@ export interface OfflineLedgerRow {
   promise: PaymentPromise | null;
 }
 
-/** O'qishni tugatgan o'quvchi: guruhdan chiqqan, qaytarish mumkin */
+/** Arxivdagi o'quvchi (ketgan yoki o'qishni tugatgan): guruhdan chiqqan, qaytarish mumkin */
 export interface FinishedStudent {
   studentId: string;
   name: string;

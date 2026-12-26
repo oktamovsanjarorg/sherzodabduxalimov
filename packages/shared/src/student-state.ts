@@ -10,7 +10,7 @@ export interface StudentStateFacts {
   subscribed: boolean;
   /** Ustoz ko'rib chiqqan yoki o'zi qo'lda kiritgan */
   reviewed: boolean;
-  /** O'qishni tugatgan deb belgilangan */
+  /** Arxivda: ketgan yoki o'qishni tugatgan */
   finished?: boolean;
 }
 
@@ -27,7 +27,7 @@ export const STUDENT_STATE_LABELS: Record<StudentState, string> = {
   GROUP: "Guruhda",
   ONLINE: "Online",
   NO_GROUP: "Guruhsiz",
-  FINISHED: "Tugatgan",
+  FINISHED: "Arxivda",
 };
 
 /** Ro'yxat va kartadagi yozuv: guruhi bo'lsa nomi, bo'lmasa holati */

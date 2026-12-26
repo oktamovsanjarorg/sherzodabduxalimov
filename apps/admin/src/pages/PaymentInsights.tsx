@@ -1,6 +1,4 @@
 import {
-  currentMonth,
-  FOLLOW_UP_LABELS,
   formatSum,
   incomePartsLine,
   leftLine,
@@ -10,26 +8,23 @@ import {
   rangeMonths,
   rangeTitle,
   tashkentToday,
-  type DebtorRow,
   type PaymentInsights as Insights,
 } from "@onatili/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, BellRing, Bot, Check, ChevronRight, MessageSquare, Phone, Sparkles, TrendingUp, Wallet, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronRight, Sparkles, TrendingUp, Wallet } from "lucide-react";
 import { Fragment, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Badge, Spinner } from "../components/ui";
-import { PayDialog } from "../components/PayDialog";
-import { RestSheet } from "../components/payments/RestSheet";
-import { RemindDialog } from "../components/payments/RemindDialog";
+import { Spinner } from "../components/ui";
 import { AiText } from "../components/AiText";
 import { api, errMsg } from "../lib/api";
-import { fmtDate, fmtShortDateTime } from "../lib/format";
+import { R } from "../lib/routes";
+import { fmtShortDateTime } from "../lib/format";
 import { useToast } from "../lib/toast";
 
 const S1 = "#0d9488"; // tushgan
 const sum = (n: number) => `${formatSum(n)} soʻm`;
 
-/** To'lovlar tahlili: kim to'lashi kerak edi, tanlangan davr uchun qancha to'landi, prognoz, kim to'lamayapti va ular bilan ishlash */
+/** To'lovlar tahlili: kim to'lashi kerak edi, tanlangan davr uchun qancha to'landi, prognoz, kim qancha qarz. Faqat son: qarzdorlar bilan ishlash To'lovlarda (Sanjar qarori, 2026-12-26) */
 export function PaymentInsightsView({ d, query }: { d: Insights; query: string }) {
   // Bitta oyda oy nomi bilan, uzunroq yoki yarim oyda «shu davr»
   const oneMonth = d.whole && rangeMonths(d.range).length === 1;
@@ -144,50 +139,7 @@ export function PaymentInsightsView({ d, query }: { d: Insights; query: string }
           </ul>
         </Card>
       )}
-
-      <Card
-        title={`Qarzdorlar (${d.debtors.length})`}
-        hint="Eng uzoq qarzdorlar birinchi. Kim bilan gaplashganingizni yozib boring — keyingi safar koʻrinadi, AI ham hisobga oladi"
-      >
-        {d.debtors.length === 0 ? (
-          <Calm text="Qarzdor yoʻq 🎉" />
-        ) : (
-          <ul className="divide-y divide-line">
-            {d.debtors.map((x) => (
-              <Debtor key={`${x.kind}-${x.studentId}`} x={x} month={d.month} during={during} />
-            ))}
-          </ul>
-        )}
-      </Card>
-      {d.partials.length > 0 && <Partials rows={d.partials} />}
     </div>
-  );
-}
-
-/** Muddati bor, lekin oyning bir qismi qolgan: Toʻlovlardagi «Qisman» bilan bir xil son */
-function Partials({ rows }: { rows: DebtorRow[] }) {
-  const qc = useQueryClient();
-  const [open, setOpen] = useState<string | null>(null);
-  const refresh = () => void qc.invalidateQueries({ queryKey: ["payment-insights"] });
-  return (
-    <Card title={`Qisman toʻlaganlar (${rows.length})`} hint="Oyning bir qismini toʻlagan, qolgani kutilyapti">
-      <ul className="divide-y divide-line">
-        {rows.map((x) => (
-          <li key={x.studentId} className="flex items-center gap-3 py-3">
-            <Link to={`/students/${x.studentId}`} className="min-w-0 flex-1">
-              <p className="break-words font-bold">{x.name}</p>
-              <p className="text-xs text-ink-3">
-                {x.where ?? "Guruhda"}, yana {sum(x.amountUzs)} qoldi
-              </p>
-            </Link>
-            <button className="btn-primary btn-sm" onClick={() => setOpen(x.studentId)}>
-              Qolgani
-            </button>
-          </li>
-        ))}
-      </ul>
-      {open && <RestSheet studentId={open} onClose={() => setOpen(null)} onDone={refresh} />}
-    </Card>
   );
 }
 
@@ -302,168 +254,19 @@ function Headline({ d }: { d: Insights }) {
   );
 }
 
+/** Bosilsa Toʻlovlarda shu guruh ochiladi: eslatish va «Toʻladi» oʻsha yerda */
 function GroupLine({ g, month }: { g: Insights["offline"]["groups"][number]; month: string }) {
-  const [reminding, setReminding] = useState(false);
   return (
     <li>
-      <Progress label={`${g.name} · ${g.paid}/${g.students} toʻlagan`} got={g.collectedUzs} of={g.expectedUzs} />
-      <div className="mt-1 flex flex-wrap items-center gap-3 text-xs">
-        <span className="text-ink-3">{g.feeUzs ? `Oylik: ${sum(g.feeUzs)}` : "Oylik summa kiritilmagan"}</span>
-        {g.waiting > 0 && <span className="text-ink-3">{g.waiting} tasi kutilmoqda</span>}
-        {g.debtors > 0 && month === currentMonth() && (
-          <button className="tap inline-flex items-center gap-1 font-bold text-brand hover:underline" onClick={() => setReminding(true)}>
-            <BellRing size={13} /> {g.debtors} qarzdorga eslatish
-          </button>
-        )}
-        {reminding && <RemindDialog groupId={g.groupId} onClose={() => setReminding(false)} />}
-      </div>
-    </li>
-  );
-}
-
-function Debtor({ x, month, during }: { x: DebtorRow; month: string; during: string }) {
-  const toast = useToast();
-  const qc = useQueryClient();
-  const [form, setForm] = useState<null | "CALL" | "PROMISE" | "REASON">(null);
-  const [note, setNote] = useState("");
-  const [date, setDate] = useState("");
-  const refresh = () => {
-    qc.invalidateQueries({ queryKey: ["payment-insights"] });
-    qc.invalidateQueries({ queryKey: ["stats"] });
-  };
-  const add = useMutation({
-    mutationFn: () => api.addFollowUp({ studentId: x.studentId, month, kind: form!, note: note.trim() || null, promisedAt: form === "PROMISE" ? date : null }),
-    onSuccess: () => {
-      toast("Yozib qoʻyildi");
-      setForm(null);
-      setNote("");
-      setDate("");
-      refresh();
-    },
-    onError: (e) => toast(errMsg(e), "error"),
-  });
-  const [paying, setPaying] = useState(false);
-  const del = useMutation({ mutationFn: (id: string) => api.removeFollowUp(id), onSuccess: refresh, onError: (e) => toast(errMsg(e), "error") });
-  const promise = x.followUps.find((f) => f.kind === "PROMISE");
-  const promiseLate = promise?.promisedAt && promise.promisedAt < new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 10);
-
-  return (
-    <li className="py-3">
-      <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
-        <Link to={`/students/${x.studentId}`} className="min-w-0 flex-1 basis-56">
-          <p className="flex items-center gap-1 font-bold">
-            {x.name} <ChevronRight size={14} className="text-ink-5" />
-          </p>
-          <p className="text-xs text-ink-3">
-            {x.where ?? (x.kind === "OFFLINE" ? "Guruhda" : "Online")}, {x.amountUzs ? sum(x.amountUzs) : "oylik summa kiritilmagan"}
-          </p>
-        </Link>
-        <div className="flex flex-wrap items-center gap-1">
-          <Badge tone={x.overdue.days > 14 ? "red" : "amber"}>
-            {x.kind === "OFFLINE" ? `toʻlov kunidan ${x.overdue.days} kun oʻtdi` : `obuna tugaganiga ${x.overdue.days} kun`}
-          </Badge>
-          {x.attended !== null && x.attended > 0 && <Badge tone="blue">darsga {x.attended} marta keldi</Badge>}
-          {x.attended === 0 && <Badge>{during.toLowerCase()}da darsga kelmagan</Badge>}
-          {x.idleDays !== null && x.idleDays >= 7 && <Badge>{x.idleDays} kundan beri ilovaga kirmagan</Badge>}
-          {x.pendingReceipt && <Badge tone="green">chek yubordi — tasdiqlang</Badge>}
-          {promise && (
-            <Badge tone={promiseLate ? "red" : "green"}>{promiseLate ? "vaʼda muddati oʻtdi" : `${fmtDate(promise.promisedAt!)} gacha toʻlaydi`}</Badge>
-          )}
-        </div>
-      </div>
-
-      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-        {x.parent ? (
-          <span className="text-ink-2">
-            Ota-ona: <b>{x.parent.name}</b>{" "}
-            {x.parent.phone && (
-              <a href={`tel:${x.parent.phone}`} className="inline-flex items-center gap-0.5 font-bold text-brand">
-                <Phone size={12} /> {x.parent.phone}
-              </a>
-            )}
-          </span>
-        ) : (
-          <span className="text-amber-700">Ota-ona ulanmagan</span>
-        )}
-        {x.phone && (
-          <a href={`tel:${x.phone}`} className="inline-flex items-center gap-0.5 font-bold text-ink-2">
-            <Phone size={12} /> oʻquvchi {x.phone}
-          </a>
-        )}
-      </div>
-
-      {x.followUps.length > 0 && (
-        <ul className="mt-2 space-y-1 border-l-2 border-line pl-3">
-          {x.followUps.map((f) => (
-            <li key={f.id} className="flex items-start gap-2 text-xs text-ink-2">
-              {f.kind === "BOT" ? <Bot size={13} className="mt-px shrink-0 text-ink-4" /> : <MessageSquare size={13} className="mt-px shrink-0 text-ink-4" />}
-              <span className="min-w-0 flex-1">
-                <b>{FOLLOW_UP_LABELS[f.kind]}</b>
-                {f.promisedAt ? ` (${fmtDate(f.promisedAt)} gacha)` : ""}
-                {f.note ? `: ${f.note}` : ""}{" "}
-                <span className="text-ink-4">
-                  · {fmtShortDateTime(f.createdAt)}
-                  {f.by ? ` · ${f.by}` : ""}
-                </span>
-              </span>
-              {f.kind !== "BOT" && (
-                <button className="text-ink-5 hover:text-red-600" aria-label="Oʻchirish" onClick={() => del.mutate(f.id)}>
-                  <X size={13} />
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {form ? (
-        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-surface-2 p-2">
-          <b className="text-xs">{FOLLOW_UP_LABELS[form]}:</b>
-          {form === "PROMISE" && <input type="date" className="input h-8 w-40" value={date} onChange={(e) => setDate(e.target.value)} />}
-          <input
-            className="input h-8 min-w-0 flex-1 basis-48"
-            placeholder={
-              form === "REASON" ? "Masalan: oilaviy qiyinchilik, keyingi oy toʻlaydi" : form === "CALL" ? "Nima dedi? (ixtiyoriy)" : "Izoh (ixtiyoriy)"
-            }
-            value={note}
-            maxLength={500}
-            onChange={(e) => setNote(e.target.value)}
-          />
-          <button
-            className="btn-primary btn-sm h-8"
-            disabled={add.isPending || (form === "PROMISE" && !date) || (form === "REASON" && !note.trim())}
-            onClick={() => add.mutate()}
-          >
-            <Check size={14} /> Saqlash
-          </button>
-          <button className="btn-ghost btn-sm h-8" onClick={() => setForm(null)}>
-            Yopish
-          </button>
-        </div>
-      ) : (
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          <button className="btn-secondary btn-sm h-8" onClick={() => setForm("CALL")}>
-            <Phone size={13} /> Qoʻngʻiroq qildim
-          </button>
-          <button className="btn-secondary btn-sm h-8" onClick={() => setForm("PROMISE")}>
-            Vaʼda berdi
-          </button>
-          <button className="btn-secondary btn-sm h-8" onClick={() => setForm("REASON")}>
-            Sababi
-          </button>
-          {x.kind === "OFFLINE" && (
-            <button className="btn-primary btn-sm h-8" onClick={() => setPaying(true)}>
-              <Check size={13} /> Toʻladi
-            </button>
-          )}
-          {x.kind === "ONLINE" && (
-            <Link to="/payments?tab=SUBS" className="btn-secondary btn-sm h-8">
-              Obuna berish
-            </Link>
-          )}
-        </div>
-      )}
-      {paying && <PayDialog studentId={x.studentId} onClose={() => setPaying(false)} onDone={refresh} />}
+      <Link to={R.paymentsOf({ group: g.groupId, month, filter: g.debtors ? "DEBTOR" : "ALL" })} className="block">
+        <Progress label={`${g.name} · ${g.paid}/${g.students} toʻlagan`} got={g.collectedUzs} of={g.expectedUzs} />
+        <span className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-ink-3">
+          <span>{g.feeUzs ? `Oylik: ${sum(g.feeUzs)}` : "Oylik summa kiritilmagan"}</span>
+          {g.waiting > 0 && <span>{g.waiting} tasi kutilmoqda</span>}
+          {g.debtors > 0 && <span className="font-semibold text-red-700">{g.debtors} qarzdor</span>}
+          <ChevronRight size={15} aria-hidden="true" className="ml-auto text-ink-4" />
+        </span>
+      </Link>
     </li>
   );
 }

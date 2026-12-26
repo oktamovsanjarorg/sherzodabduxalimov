@@ -14,6 +14,8 @@ export const R = {
   gradingTests: "/baholash/sinov",
   gradingGroups: "/baholash/guruh",
   payments: "/tolovlar",
+  /** Guruhlar boʻlimi: holati, guruhi va oyi tanlangan holda (Statistikadagi qatorlar shuni ochadi) */
+  paymentsOf: (p: { filter?: string; group?: string; month?: string }) => `/tolovlar?${new URLSearchParams(p).toString()}`,
   students: "/oquvchilar",
   /** Roʻyxatdagi tanlov: guruh id'si, online, none, parents, bot */
   studentsOf: (view: string) => `/oquvchilar?group=${encodeURIComponent(view)}`,

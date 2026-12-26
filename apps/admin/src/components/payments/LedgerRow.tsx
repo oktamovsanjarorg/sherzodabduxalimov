@@ -200,7 +200,7 @@ function RowButtons({
   );
 }
 
-/** «Tugatgan» roʻyxati qatori: oldingi guruhi va qaytarish */
+/** «Arxiv» roʻyxati qatori: oldingi guruhi va qaytarish */
 export function FinishedRow({ s, onChanged }: { s: FinishedStudent; onChanged: () => void }) {
   const toast = useToast();
   const restore = useMutation({
@@ -214,7 +214,7 @@ export function FinishedRow({ s, onChanged }: { s: FinishedStudent; onChanged: (
       name={s.name}
       group={s.groupName ?? "Guruhi oʻchirilgan"}
       phone={s.phone}
-      status={<span className="text-ds-ink2">{dayWith(tashkentToday(new Date(s.finishedAt).getTime()), "da")} tugatgan</span>}
+      status={<span className="text-ds-ink2">{dayWith(tashkentToday(new Date(s.finishedAt).getTime()), "da")} arxivga oʻtgan</span>}
     >
       <Button size="sm" variant="sec" disabled={restore.isPending} onClick={() => restore.mutate()}>
         Qaytarish

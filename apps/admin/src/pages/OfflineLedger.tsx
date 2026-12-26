@@ -6,7 +6,7 @@ import { FeeDialog } from "../components/payments/FeeDialog";
 import { GroupTools } from "../components/payments/GroupTools";
 import { FinishedRow, LedgerHead, LedgerRow } from "../components/payments/LedgerRow";
 import { LedgerTotals } from "../components/payments/LedgerTotals";
-import { NotPaidSheet } from "../components/payments/NotPaidSheet";
+import { debtorOf, NotPaidSheet } from "../components/payments/NotPaidSheet";
 import { PendingReceipts } from "../components/payments/PendingReceipts";
 import { ALL_GROUPS, useLedger, useLedgerRefresh, type LedgerItem } from "../components/payments/useLedger";
 import { RestSheet } from "../components/payments/RestSheet";
@@ -19,7 +19,7 @@ type Filter = "DEBTOR" | "PROMISED" | "FINISHED" | "ALL" | "PAID" | "PARTIAL" | 
 const FILTERS: [Filter, string][] = [
   ["DEBTOR", "Qarzdor"],
   ["PROMISED", "Vaʼda bergan"],
-  ["FINISHED", "Tugatgan"],
+  ["FINISHED", "Arxiv"],
   ["ALL", "Hammasi"],
   ["PAID", "Toʻlagan"],
   ["PARTIAL", "Qisman"],
@@ -30,7 +30,7 @@ const FILTERS: [Filter, string][] = [
 const EMPTY: Record<Filter, string> = {
   DEBTOR: "Qarzdor yoʻq",
   PROMISED: "Toʻlashga vaʼda bergan oʻquvchi yoʻq",
-  FINISHED: "Oʻqishni tugatgan oʻquvchi yoʻq",
+  FINISHED: "Arxiv boʻsh. «Toʻlamadi» → «Ketgan» bosilgan oʻquvchi shu yerga oʻtadi",
   ALL: "Guruhda oʻquvchi yoʻq. «Oʻquvchilar» boʻlimidan qoʻshing",
   PAID: "Hali hech kim toʻlamagan",
   PARTIAL: "Oyning bir qismini toʻlagan oʻquvchi yoʻq",
@@ -39,20 +39,22 @@ const EMPTY: Record<Filter, string> = {
   FREE: "Bepul oʻqiydigan oʻquvchi yoʻq",
 };
 const HINTS: Partial<Record<Filter, string>> = {
+  FINISHED: "Ketgan va oʻqishni tugatganlar. Davomati, natijasi va toʻlovlari saqlanadi.",
   WAITING: "Yangi yoki muddati endi tugaganlar: 5 kun muhlat bor, hali qarzdor emas.",
   NO_START: "Boshlagan sanasi yoʻq, qarzini hisoblab boʻlmaydi. Tugmadagi sana davomatdagi birinchi darsi.",
   FREE: "Oylik narxi 0: qarzdorlarga qoʻshilmaydi, eslatma bormaydi.",
 };
 const OLD_REST = "Avval narxdan kam yozilganlar ham shu yerda. Chegirma boʻlgan boʻlsa «Chegirma edi»ni bosing. Bosmaguningizcha ularga eslatma bormaydi.";
 type Dialog = { kind: "pay" | "notPaid" | "fee" | "rest"; r: LedgerItem } | null;
+const filterParam = (raw: string | null): Filter => FILTERS.find(([f]) => f === raw)?.[0] ?? "DEBTOR";
 /** «Qisman»da qaysidir oyining qolgani bor hamma: muddati oʻtib, qarzdor boʻlgani ham */
 const inFilter = (r: LedgerItem, f: Filter) => (f === "PARTIAL" ? r.partials.length > 0 : f === "ALL" || r.bucket === f);
 
-/** Guruhlarning oylik toʻlovlari: qarzdorlar birinchi, vaʼda berganlar ular ostida, tugatganlar alohida filtrda */
+/** Guruhlarning oylik toʻlovlari: qarzdorlar birinchi, vaʼda berganlar ular ostida, arxiv alohida filtrda */
 export function OfflineLedgerView({ month, receiptsOpen }: { month: string; receiptsOpen: boolean }) {
   // ?group= : Yordamchidagi «Qarzdorlar ro'yxati» havolasi shu guruhni ochadi
   const [groupId, setGroupId] = useState(() => new URLSearchParams(window.location.search).get("group") ?? ALL_GROUPS);
-  const [filter, setFilter] = useState<Filter>(() => (new URLSearchParams(window.location.search).get("filter") === "PARTIAL" ? "PARTIAL" : "DEBTOR"));
+  const [filter, setFilter] = useState<Filter>(() => filterParam(new URLSearchParams(window.location.search).get("filter")));
   const [q, setQ] = useState("");
   const [showReceipts, setShowReceipts] = useState(receiptsOpen);
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -105,7 +107,7 @@ export function OfflineLedgerView({ month, receiptsOpen }: { month: string; rece
       )}
       {dialog?.kind === "pay" && <PayDialog studentId={dialog.r.studentId} onClose={() => setDialog(null)} onDone={refresh} />}
       {dialog?.kind === "rest" && <RestSheet studentId={dialog.r.studentId} onClose={() => setDialog(null)} onDone={refresh} />}
-      {dialog?.kind === "notPaid" && <NotPaidSheet r={dialog.r} onClose={() => setDialog(null)} onDone={refresh} />}
+      {dialog?.kind === "notPaid" && <NotPaidSheet who={debtorOf(dialog.r)} onClose={() => setDialog(null)} onDone={refresh} />}
       {dialog?.kind === "fee" && (
         <FeeDialog
           studentId={dialog.r.studentId}

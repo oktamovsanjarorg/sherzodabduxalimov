@@ -15,7 +15,7 @@ export function GroupTools({ ledger, remindable, onSaved }: { ledger: OfflineLed
       {remindable > 0 && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Button size="sm" variant="sec" className="!bg-ds-paper" onClick={() => setReminding(true)}>
-            <Bell size={17} aria-hidden="true" /> Qarzdorlarga eslatma
+            <Bell size={17} aria-hidden="true" /> {remindable} qarzdorga eslatish
           </Button>
           {ledger.lastReminderAt && <span className="text-ds-sm text-ds-ink2">Oxirgisi: {formatWhen(new Date(ledger.lastReminderAt).getTime())}</span>}
         </div>
