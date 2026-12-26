@@ -13,6 +13,7 @@ const inboxBody = z.object({
   messageId: z.number().int().positive(),
   text: z.string().max(5000).nullish(),
   media: z.object({ kind: z.enum(CHAT_MEDIA_KINDS), fileId: z.string().min(1).max(300) }).nullish(),
+  image: z.boolean().optional(),
   replyTo: z.number().int().positive().nullish(),
   unsupported: z.boolean().optional(),
 });

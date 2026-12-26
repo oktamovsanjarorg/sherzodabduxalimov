@@ -38,6 +38,7 @@ export function registerInbox(bot: Bot, internal: Internal, redact: (e: unknown)
         messageId: m.message_id,
         text: m.text ?? m.caption ?? null,
         media: media === "unsupported" ? null : media,
+        image: !!m.photo || !!m.document?.mime_type?.startsWith("image/"),
         replyTo: m.reply_to_message?.message_id ?? null,
         unsupported: media === "unsupported",
       });

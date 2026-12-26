@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ImageOff, Maximize2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
+import { receiptApi } from "../../lib/receipt-api";
 import { Spinner } from "../ui";
 
 /** Chek toʻliq ekranda. Bosish yoki Esc yopadi */
@@ -33,11 +34,11 @@ function ReceiptFull({ src, onClose }: { src: string; onClose: () => void }) {
   );
 }
 
-/** Chek rasmi: summa va sanasi ochmasdan oʻqiladi, bosilsa toʻliq ochiladi. Oʻlchami `className` bilan */
-export function Receipt({ id, className }: { id: string; className: string }) {
+/** Chek rasmi: summa va sanasi ochmasdan oʻqiladi, bosilsa toʻliq ochiladi. Oʻlchami `className` bilan. `bot`: botga yuborilgani */
+export function Receipt({ id, className, bot = false }: { id: string; className: string; bot?: boolean }) {
   const [open, setOpen] = useState(false);
   // blob: URL keshda qoladi (qayta ochilganda qayta yuklanmaydi). Rasm kichik, xotira muammo emas.
-  const img = useQuery({ queryKey: ["receipt", id], queryFn: () => api.receipt(id), staleTime: Infinity, gcTime: 10 * 60_000 });
+  const img = useQuery({ queryKey: ["receipt", id], queryFn: () => (bot ? receiptApi.image(id) : api.receipt(id)), staleTime: Infinity, gcTime: 10 * 60_000 });
   const box = cx("rounded-ds-ctl border border-ds-line bg-ds-mute", className);
   if (!img.data)
     return (

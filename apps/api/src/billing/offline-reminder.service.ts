@@ -4,6 +4,7 @@ import { canRemindRest, currentMonth, formatCard, formatSum, monthLabel, periodL
 import { NotifyService } from "../notify/notify.service";
 import { esc } from "../notify/telegram";
 import { PrismaService } from "../prisma/prisma.service";
+import { sentChatReceipt } from "./chat-receipt-link";
 import { OfflineBillingService } from "./offline.service";
 
 /** Bir guruh uchun eslatmalar orasidagi eng kam vaqt: ota-onalarni bezovta qilmaslik uchun */
@@ -35,7 +36,7 @@ export class OfflineReminderService {
     if (!rows.size) throw new ConflictException("Eslatma yuboriladigan qarzdor yoʻq");
     // Cheki ustozda tasdiq kutayotgan o'quvchiga ham bormaydi: u pulini yuborgan
     const debtors = await this.prisma.studentProfile.findMany({
-      where: { id: { in: [...rows.keys()] }, groupId, user: { payments: { none: { status: "PENDING", isGroupFee: true } } } },
+      where: { id: { in: [...rows.keys()] }, groupId, user: { payments: { none: { status: "PENDING", isGroupFee: true } } }, NOT: sentChatReceipt },
       select: debtorSelect,
     });
     if (!debtors.length) throw new ConflictException("Hammasining cheki tekshiruvda: avval kelgan cheklarni koʻrib chiqing");

@@ -15,6 +15,8 @@ export interface BotInboxBody {
   messageId: number;
   text?: string | null;
   media?: ChatMedia | null;
+  /** Rasm: oddiy yoki fayl qilib yuborilgan */
+  image?: boolean;
   replyTo?: number | null;
   /** Stiker, dumaloq video va h.k.: saqlanmaydi */
   unsupported?: boolean;
@@ -55,8 +57,15 @@ export class ChatInboxService {
     if (user.isBlocked) return { status: "skip" };
     if (b.unsupported) return { status: "unsupported" };
     if (!b.text?.trim() && !b.media) return { status: "skip" };
-    const r = await this.chat.receive(user.id, { text: b.text, media: b.media, copy }, "bot");
+    const receipt = !!b.media && (b.media.kind === "photo" || !!b.image) && (await this.paysForGroup(user.id));
+    const r = await this.chat.receive(user.id, { text: b.text, media: b.media, copy, receipt }, "bot");
     return { status: r.ack ? "ack" : "ok" };
+  }
+
+  /** Rasmi chek bo'lishi mumkin: ota-ona yoki guruhda o'qiydigan o'quvchi. Online o'quvchi chekni ilovadan yuboradi */
+  private async paysForGroup(userId: string) {
+    const where = { id: userId, OR: [{ parentLinks: { some: { status: { not: "REJECTED" as const } } } }, { student: { group: { isActive: true } } }] };
+    return (await this.prisma.user.count({ where })) > 0;
   }
 
   /** Admin: suhbatlar ro'yxati (chat-list.ts) */

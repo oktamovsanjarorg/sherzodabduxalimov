@@ -67,6 +67,7 @@ model User {
   student                StudentProfile?
   parentLinks            ParentLink[]            @relation("ParentOf")
   parentLinksReviewed    ParentLink[]            @relation("ParentLinkReviewer")
+  chatReceiptsReviewed   ChatReceipt[]
   attempts               Attempt[]
   essays                 Essay[]
   essayReviews           EssayReview[]           @relation("Reviewer")
@@ -1143,10 +1144,31 @@ model ChatMessage {
   /// Muammo: xabar yetkazilmadi (botni bloklagan), bot xatosi. Ustoz «Muammolar» filtrida ko'radi
   problem     Boolean       @default(false)
   createdAt   DateTime      @default(now())
+  receipt     ChatReceipt?
 
   @@index([userId, createdAt])
   @@index([direction, handledAt])
   @@index([problem, createdAt])
+}
+
+/// Botga rasm bo'lib kelgan, chek bo'lishi mumkin bo'lgan xabar: To'lovlar tepasida ko'rib chiqiladi. Yozilgan to'lovda receiptKey = "chat:<id>"
+model ChatReceipt {
+  id           String            @id @default(cuid())
+  messageId    String            @unique
+  message      ChatMessage       @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  status       ChatReceiptStatus @default(PENDING)
+  reviewedById String?
+  reviewedBy   User?             @relation(fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt   DateTime?
+  createdAt    DateTime          @default(now())
+
+  @@index([status, createdAt])
+}
+
+enum ChatReceiptStatus {
+  PENDING
+  ACCEPTED
+  DISMISSED
 }
 
 /// Har bir AI so'rovi qancha token ishlatdi (provayder javobidagi usage). Narx ko'rsatishda sozlamadagi narxdan hisoblanadi

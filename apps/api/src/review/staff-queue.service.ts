@@ -3,6 +3,7 @@ import type { Keyboard } from "../notify/notify.service";
 import { staffCardHtml } from "../notify/rich";
 import { ParentsService } from "../parents/parents.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { waitingReceipts } from "../billing/chat-receipt-link";
 import { StudentsService } from "../students/students.service";
 
 /** Botdagi /navbat ko'rinishi: bitta xabar, tahrirlanib boradi */
@@ -39,7 +40,7 @@ export class StaffQueueService {
 
   /** Jadval: nechta va qanaqa so'rov kutyapti. note: yuqorida qisqa holat ("Hammasi ko'rib chiqildi") */
   async summary(note?: string): Promise<QueueView> {
-    const [items, pays] = await Promise.all([this.items(), this.prisma.payment.count({ where: { status: "PENDING" } })]);
+    const [items, pays] = await Promise.all([this.items(), waitingReceipts(this.prisma)]);
     const st = items.filter((i) => i.kind === "st").length;
     const pl = items.length - st;
     const payText = pays ? `${pays} · admin panelda` : "0";

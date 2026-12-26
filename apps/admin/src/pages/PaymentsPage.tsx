@@ -4,10 +4,13 @@ import { Gift } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { MonthNav, monthTitleOf } from "../components/MonthNav";
+import { ChatReceiptHistory } from "../components/payments/ChatReceiptHistory";
 import { GrantModal } from "../components/payments/GrantModal";
 import { PaymentList } from "../components/payments/PaymentCard";
 import { PendingReceipts } from "../components/payments/PendingReceipts";
 import { Subscribers } from "../components/payments/Subscribers";
+import { useChatReceipts } from "../components/payments/useChatReceipts";
+import { matches } from "../lib/search";
 import { OfflineLedgerView } from "./OfflineLedger";
 
 // R-12: uch bo'lim. Kutilayotgan cheklar (guruh va online) har doim tepada; tarix (tasdiqlangan/rad etilgan) alohida
@@ -72,6 +75,8 @@ function SubsTab({ onGrant }: { onGrant: () => void }) {
 function HistoryTab({ rejected }: { rejected: boolean }) {
   const [status, setStatus] = useState<"APPROVED" | "REJECTED">(rejected ? "REJECTED" : "APPROVED");
   const [q, setQ] = useState("");
+  const chat = useChatReceipts(status === "APPROVED" ? "ACCEPTED" : "DISMISSED").data ?? [];
+  const fromBot = chat.filter((r) => matches(q, r.from.name, r.from.note, r.text, r.reviewedBy, ...r.payments.flatMap((p) => [p.name, p.amountUzs])));
   return (
     <div>
       <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -87,7 +92,8 @@ function HistoryTab({ rejected }: { rejected: boolean }) {
           ]}
         />
       </div>
-      <PaymentList status={status} q={q} onClearSearch={() => setQ("")} />
+      <ChatReceiptHistory list={fromBot} />
+      <PaymentList status={status} q={q} more={fromBot.length > 0} onClearSearch={() => setQ("")} />
     </div>
   );
 }

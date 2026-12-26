@@ -13,9 +13,18 @@ import { RejectModal } from "./RejectModal";
 const date = fmtDate;
 const dateTime = fmtShortDateTime;
 
-export function PaymentList({ status, q, onClearSearch }: { status: Exclude<PaymentStatusName, "PENDING">; q: string; onClearSearch: () => void }) {
+interface ListProps {
+  status: Exclude<PaymentStatusName, "PENDING">;
+  q: string;
+  /** Tepada botdan kelgan cheklar koʻrinib turibdi: «Roʻyxat boʻsh» deyilmaydi */
+  more: boolean;
+  onClearSearch: () => void;
+}
+
+export function PaymentList({ status, q, more, onClearSearch }: ListProps) {
   const list = useQuery({ queryKey: ["payments", status], queryFn: () => api.payments(status) });
   if (list.isPending) return <LogoLoader small className="py-24" />;
+  if (more && !list.data?.length) return null;
   if (!list.data?.length) return <Empty Icon={ReceiptIcon} title="Roʻyxat boʻsh" />;
 
   const needle = q.trim().toLowerCase();
@@ -43,7 +52,7 @@ export function PaymentList({ status, q, onClearSearch }: { status: Exclude<Paym
           {filtered.length} / {list.data.length} ta toʻlov topildi
         </p>
       )}
-      {!filtered.length ? (
+      {!filtered.length && more ? null : !filtered.length ? (
         <Empty
           title="Toʻlov topilmadi"
           hint={`«${q.trim()}» soʻrovi boʻyicha hech qanday toʻlov topilmadi`}

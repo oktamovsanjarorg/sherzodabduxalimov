@@ -1,6 +1,7 @@
 import { Controller, Get } from "@nestjs/common";
 import { CurrentUser, Roles, type JwtUser, can } from "../auth/decorators";
 import { PrismaService } from "../prisma/prisma.service";
+import { waitingReceipts } from "../billing/chat-receipt-link";
 import { attendanceTodo } from "./attendance-todo";
 
 export interface AdminDashboard {
@@ -43,7 +44,7 @@ export class DashboardController {
         where: { question: { type: "ESSAY" }, points: null, textAnswer: { not: null }, attempt: { status: { in: ["SUBMITTED", "EXPIRED"] } } },
       }),
       this.prisma.essay.count({ where: { mode: "TEACHER", status: "SUBMITTED" } }),
-      this.prisma.payment.count({ where: { status: "PENDING" } }),
+      waitingReceipts(this.prisma),
       this.prisma.subscription.groupBy({ by: ["userId"], where: { status: "ACTIVE", endsAt: { gt: now } }, _max: { endsAt: true } }),
     ]);
     const expiringSubscriptions = subEnds.filter((g) => g._max.endsAt! <= new Date(now.getTime() + 7 * 86_400_000)).length;

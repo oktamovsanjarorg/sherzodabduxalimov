@@ -39,6 +39,7 @@ import { CurrentUser, type JwtUser, Perm } from "../auth/decorators";
 import { ENV, type Env } from "../config/env";
 import { PrismaService } from "../prisma/prisma.service";
 import { defaultMonthlyFee, effectiveFee } from "../billing/fee";
+import { sentChatReceipt } from "../billing/chat-receipt-link";
 import { loadMoney } from "../billing/month-income";
 import { payStateOf, payStateSelect, studentFee, studyingIn } from "../billing/offline-state";
 import { debtOf, isPartial, offlineTotals } from "./offline-totals";
@@ -217,6 +218,8 @@ Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
     const { online, lapsed, renewedUsers, pendingUsers } = await loadOnline(p, subRange, offUserIds, income.onlineUzs);
 
     // ---------- qarzdorlar ----------
+    const botReceipts = await p.studentProfile.findMany({ where: sentChatReceipt, select: { id: true } });
+    const sent = new Set(botReceipts.map((s) => s.id));
     const offDebtors = offRows.filter((s) => s.pay.state === "DEBTOR");
     const offPartials = offRows.filter((s) => isPartial(s) && s.pay.restUzs > 0);
     const studentIds = [
@@ -256,7 +259,7 @@ Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
       attended: came.get(s.id) ?? 0,
       idleDays: null,
       parent: parentOf(s.parents),
-      pendingReceipt: pendingUsers.has(s.user.id),
+      pendingReceipt: pendingUsers.has(s.user.id) || sent.has(s.id),
       followUps: fuOf(s.id),
     });
     // Qisman to'laganda: birinchi qolgan oy boshlanganidan beri o'tgan kun

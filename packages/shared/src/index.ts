@@ -44,6 +44,7 @@ export * from "./external-share";
 export * from "./text-search";
 export * from "./uz";
 export * from "./import-file";
+export * from "./chat-receipt";
 export * from "./chat-types";
 export * from "./parent-types";
 export * from "./today-types";

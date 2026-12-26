@@ -4,13 +4,14 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import { api, errMsg } from "../../lib/api";
 import { usePendingReceipts } from "./PendingReceipts";
+import { useChatReceipts } from "./useChatReceipts";
 import { ALL_GROUPS } from "./useLedger";
 
 const NUM = "font-ds-serif text-[24px] font-semibold leading-tight";
 
 /** Shu oy uchun toʻlangan pul; kompyuterda yonida qarzdorlar va kutayotgan cheklar soni (bosilsa cheklar ochiladi) */
 export function LedgerTotals(p: { groupId: string; month: string; ready: boolean; debtors: number; open: boolean; onReceipts: () => void }) {
-  const waiting = usePendingReceipts().data?.length ?? 0;
+  const waiting = (usePendingReceipts().data?.length ?? 0) + (useChatReceipts().data?.length ?? 0);
   return (
     <div className="grid gap-3 lg:grid-cols-3 lg:gap-4">
       <IncomeCard month={p.month} groupId={p.groupId} />

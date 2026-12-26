@@ -2,6 +2,7 @@
  * Platforma bo'yicha tavsiyalar: faqat bazadagi faktlardan, har biri «nega» va «nima qilish» bilan.
  * Chegara qiymatlar (50%, 3 marta, 14 kun) ustoz amaliyotidan: o'zgarsa shu yerda.
  */
+import { waitingReceipts } from "../billing/chat-receipt-link";
 import { formatScore, sectionScore, sortAdvice, type Advice, type ExternalRasch, type ExternalSection, type PlatformAdvice } from "@onatili/shared";
 import { Prisma } from "@onatili/db";
 import { finishedSelect, isFinished } from "../billing/finished";
@@ -206,7 +207,7 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
       why: "Ota-ona ulanmasa, davomat, natija va toʻlov eslatmalari ularga bormaydi. Ota-onalar majlisida havolani tarqatish eng tez yoʻl.",
       action: { label: "Oʻquvchilar", to: "/students" },
     });
-  const receipts = await prisma.payment.count({ where: { status: "PENDING", receiptUrl: { not: null } } });
+  const receipts = await waitingReceipts(prisma);
   if (receipts)
     add({
       key: "payments:receipts",
