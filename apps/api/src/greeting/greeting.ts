@@ -1,4 +1,5 @@
-import { Prisma, type PrismaClient } from "@onatili/db";
+import type { PrismaClient } from "@onatili/db";
+import { claimSetting } from "../common/claim-setting";
 
 /**
  * Bir martalik tabrik daftari: faqat bitta ustozga, faqat shu kunlarda. Panelda birinchi kirganida ochiladi, shu kuni ertalab bot ham eslatadi.
@@ -34,12 +35,7 @@ export async function sendGreeting(prisma: PrismaClient, send: Send, appUrl?: st
   if (now < GREETING.botFrom || now >= GREETING.botTo || (await has(prisma, SEEN_KEY))) return false;
   const user = await prisma.user.findFirst({ where: { id: GREETING.userId, isBlocked: false, telegramId: { not: null } }, select: { telegramId: true } });
   if (!user) return false;
-  try {
-    await prisma.appSetting.create({ data: { key: BOT_KEY, value: { sentAt: now.toISOString() } } });
-  } catch (e) {
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return false; // allaqachon yuborilgan
-    throw e;
-  }
+  if (!(await claimSetting(prisma, BOT_KEY, { sentAt: now.toISOString() }))) return false; // allaqachon yuborilgan
   try {
     await send(String(user.telegramId), TEXT, appUrl ? { text: "Daftarni ochish", webAppUrl: appUrl } : undefined);
   } catch (e) {

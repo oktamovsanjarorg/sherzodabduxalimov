@@ -1,6 +1,7 @@
 import { Controller, Get, Module, Post } from "@nestjs/common";
 import type { GreetingView } from "@onatili/shared";
 import { CurrentUser, type JwtUser, Roles } from "../auth/decorators";
+import { claimSetting } from "../common/claim-setting";
 import { PrismaService } from "../prisma/prisma.service";
 import { greetingOpen, SEEN_KEY } from "./greeting";
 
@@ -21,8 +22,7 @@ export class GreetingController {
 
   /** Oxirigacha o'qildi: boshqa qurilmada ham qayta chiqmaydi. Boshqa egada (namuna ko'rish) hech narsa yozilmaydi */
   @Post("seen") async seen(@CurrentUser() u: JwtUser) {
-    if (await greetingOpen(this.prisma, u.sub))
-      await this.prisma.appSetting.upsert({ where: { key: SEEN_KEY }, create: { key: SEEN_KEY, value: { at: new Date().toISOString() } }, update: {} });
+    if (await greetingOpen(this.prisma, u.sub)) await claimSetting(this.prisma, SEEN_KEY, { at: new Date().toISOString() });
     return { ok: true };
   }
 }
