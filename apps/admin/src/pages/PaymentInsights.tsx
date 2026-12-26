@@ -7,16 +7,17 @@ import {
   monthLabel,
   monthTitle,
   otherMonthsLine,
+  rangeMonths,
+  rangeTitle,
+  tashkentToday,
   type DebtorRow,
   type PaymentInsights as Insights,
 } from "@onatili/shared";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, BellRing, Bot, Check, ChevronRight, MessageSquare, Phone, Sparkles, TrendingUp, Wallet, X } from "lucide-react";
 import { Fragment, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Badge, Spinner } from "../components/ui";
-import { LogoLoader } from "@onatili/ui/loader";
-import { monthTitleOf } from "../components/MonthNav";
 import { PayDialog } from "../components/PayDialog";
 import { RestSheet } from "../components/payments/RestSheet";
 import { RemindDialog } from "../components/payments/RemindDialog";
@@ -28,30 +29,31 @@ import { useToast } from "../lib/toast";
 const S1 = "#0d9488"; // tushgan
 const sum = (n: number) => `${formatSum(n)} soʻm`;
 
-/** To'lovlar tahlili: kim to'lashi kerak edi, shu oy uchun qancha to'landi, prognoz, kim to'lamayapti va ular bilan ishlash */
-export function PaymentInsightsView({ month }: { month: string }) {
-  const q = useQuery({ queryKey: ["payment-insights", month], queryFn: () => api.paymentInsights(month) });
-  if (q.isPending) return <LogoLoader small className="py-24" />;
-  if (q.isError) return <p className="text-sm text-red-600">{errMsg(q.error)}</p>;
-  const d = q.data;
+/** To'lovlar tahlili: kim to'lashi kerak edi, tanlangan davr uchun qancha to'landi, prognoz, kim to'lamayapti va ular bilan ishlash */
+export function PaymentInsightsView({ d, query }: { d: Insights; query: string }) {
+  // Bitta oyda oy nomi bilan, uzunroq yoki yarim oyda «shu davr»
+  const oneMonth = d.whole && rangeMonths(d.range).length === 1;
+  const during = oneMonth ? "Shu oy" : "Shu davr";
   return (
     <div className="space-y-5">
       {d.offline.feeMissing > 0 && <FeeMissing d={d} />}
       <Headline d={d} />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi
-          label="Shu oy uchun kerak"
-          value={d.total.expectedUzs || d.total.complete ? sum(d.total.expectedUzs) : "—"}
+          label={`${during} uchun kerak`}
+          value={d.whole && (d.total.expectedUzs || d.total.complete) ? sum(d.total.expectedUzs) : "—"}
           hint={
-            d.total.complete
-              ? `Guruhlar ${sum(d.offline.expectedUzs)}, online obuna ${sum(d.online.expectedUzs)}`
-              : `${d.offline.feeMissing} oʻquvchi hisobga olinmadi: guruh summasi kiritilmagan`
+            !d.whole
+              ? "Oylik butun oy uchun olinadi: toʻliq oylar tanlansa koʻrinadi"
+              : d.total.complete
+                ? `Guruhlar ${sum(d.offline.expectedUzs)}, online obuna ${sum(d.online.expectedUzs)}`
+                : `${d.offline.feeMissing} oʻquvchi hisobga olinmadi: guruh summasi kiritilmagan`
           }
         />
         <Kpi
-          label={`${monthTitle(d.month)} uchun toʻlangan`}
+          label={`${oneMonth ? monthTitle(d.month) : "Shu davr"} uchun toʻlangan`}
           value={sum(d.total.collectedUzs)}
-          hint={[incomePartsLine(d.income), otherMonthsLine(d.income)].filter(Boolean).join(". ")}
+          hint={[incomePartsLine(d.income), otherMonthsLine(d.income, oneMonth ? undefined : "Bu davrda")].filter(Boolean).join(". ")}
           strong
         />
         <Kpi
@@ -60,7 +62,9 @@ export function PaymentInsightsView({ month }: { month: string }) {
           hint={`${d.debtors.length} ta qarzdor${d.partials.length ? `, ${d.partials.length} ta qisman toʻlagan` : ""}${d.total.complete ? "" : " · summasi nomaʼlumlar qoʻshilmagan"}`}
           warn
         />
-        <Kpi label="Prognoz: oy oxiriga" value={sum(d.forecast.endOfMonthUzs)} hint={`Keyingi oy kutilmoqda: ${sum(d.forecast.nextMonthExpectedUzs)}`} />
+        {d.forecast && (
+          <Kpi label="Prognoz: oy oxiriga" value={sum(d.forecast.endOfMonthUzs)} hint={`Keyingi oy kutilmoqda: ${sum(d.forecast.nextMonthExpectedUzs)}`} />
+        )}
       </div>
       {d.offline.paidNoAmount > 0 && (
         <p className="-mt-2 flex items-start gap-1.5 text-xs text-amber-700">
@@ -68,15 +72,17 @@ export function PaymentInsightsView({ month }: { month: string }) {
           «Qaytarish» qilib, summa bilan qayta belgilang.
         </p>
       )}
-      <p className="-mt-2 text-xs text-ink-3">
-        <TrendingUp size={12} className="mr-1 inline" />
-        Prognoz qanday hisoblandi: {d.forecast.basis}.
-      </p>
+      {d.forecast && (
+        <p className="-mt-2 text-xs text-ink-3">
+          <TrendingUp size={12} className="mr-1 inline" />
+          Prognoz qanday hisoblandi: {d.forecast.basis}.
+        </p>
+      )}
 
-      <AiReport month={d.month} />
+      <AiReport key={query} query={query} />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <Card title="Guruhlar" hint="Davri shu oyda boshlangan toʻlovlar: nechtasi toʻlagan va qancha">
+        <Card title="Guruhlar" hint={`${during} uchun toʻlovlar: nechtasi toʻlagan va qancha`}>
           {d.offline.groups.length === 0 ? (
             <Calm text="Faol guruh yoʻq" />
           ) : (
@@ -103,7 +109,7 @@ export function PaymentInsightsView({ month }: { month: string }) {
             </p>
           )}
         </Card>
-        <Card title="Online obunalar" hint="Shu oyda muddati tugaydigan obunalar: uzaytirildimi?">
+        <Card title="Online obunalar" hint={`${during}da muddati tugaydigan obunalar: uzaytirildimi?`}>
           <div className="grid grid-cols-3 gap-2 text-center">
             <Mini label="Muddati tugaydi" value={d.online.due} />
             <Mini label="Uzaytirdi" value={d.online.renewed} />
@@ -114,22 +120,24 @@ export function PaymentInsightsView({ month }: { month: string }) {
               <AlertTriangle size={15} /> {d.online.pendingReceipts} ta chek tasdiqlanishini kutmoqda ({sum(d.online.pendingUzs)})
             </Link>
           )}
-          <p className="mt-3 text-xs text-ink-3">Shu oy obunalardan tushgan (yangi va uzaytirilgan): {sum(d.online.collectedUzs)}</p>
+          <p className="mt-3 text-xs text-ink-3">
+            {during}da obunalardan tushgan (yangi va uzaytirilgan): {sum(d.online.collectedUzs)}
+          </p>
           <p className="mt-1 text-xs text-ink-3">
             Esse tekshiruvi: {d.essays.count} ta · {sum(d.essays.collectedUzs)}
           </p>
         </Card>
       </div>
 
-      {d.history.some((h) => h.expectedUzs > 0) && (
+      {d.history.some((h) => (h.expectedUzs ?? 0) > 0 || (!oneMonth && h.collectedUzs > 0)) && (
         <Card
-          title="Oldingi oylar (guruhlar)"
-          hint="Shu oy uchun qancha toʻlanishi kerak edi va qancha toʻlandi. Kerakli summa taxminiy: hozirgi guruh tarkibi va narxi boʻyicha"
+          title={rangeMonths(d.range).length > 1 ? "Oylar (guruhlar)" : "Oldingi oylar (guruhlar)"}
+          hint="Har oy uchun qancha toʻlanishi kerak edi va qancha toʻlandi. Kerakli summa taxminiy: hozirgi guruh tarkibi va narxi boʻyicha"
         >
           <ul className="space-y-3">
             {d.history.map((h) => (
               <li key={h.month}>
-                <Progress label={monthLabel(h.month)} got={h.collectedUzs} of={h.expectedUzs} />
+                <Progress label={monthLabel(h.month)} got={h.collectedUzs} of={h.expectedUzs ?? 0} />
                 {leftLine(h) && <p className="mt-1 text-xs text-ink-3">{leftLine(h)}</p>}
               </li>
             ))}
@@ -146,7 +154,7 @@ export function PaymentInsightsView({ month }: { month: string }) {
         ) : (
           <ul className="divide-y divide-line">
             {d.debtors.map((x) => (
-              <Debtor key={`${x.kind}-${x.studentId}`} x={x} month={d.month} />
+              <Debtor key={`${x.kind}-${x.studentId}`} x={x} month={d.month} during={during} />
             ))}
           </ul>
         )}
@@ -260,10 +268,12 @@ function Headline({ d }: { d: Insights }) {
     );
   const pct = d.total.percent ?? 0;
   const planned = d.total.plannedCollectedUzs;
+  // Oyning qancha qismi oʻtgani faqat joriy oyda maʼnoli
+  const running = !!d.forecast && d.day < d.daysInMonth;
   const timePct = Math.round((d.day / d.daysInMonth) * 100);
   return (
     <section className="card p-4 sm:p-5">
-      <p className="text-[12px] font-semibold text-ink-4">{monthTitleOf(d.month)}</p>
+      <p className="text-[12px] font-semibold text-ink-4">{rangeTitle(d.range, tashkentToday())}</p>
       <p className="mt-1 text-lg font-bold leading-snug sm:text-xl">
         {parts.length
           ? parts.map((p, i) => (
@@ -272,7 +282,7 @@ function Headline({ d }: { d: Insights }) {
                 {p}
               </Fragment>
             ))
-          : "Bu oy toʻlashi kerak boʻlgan oʻquvchi yoʻq"}
+          : "Bu davrda toʻlashi kerak boʻlgan oʻquvchi yoʻq"}
         .
       </p>
       {d.total.expectedUzs > 0 && (
@@ -280,13 +290,11 @@ function Headline({ d }: { d: Insights }) {
           <div className="relative h-3 overflow-hidden rounded-full bg-surface-3">
             <div className="h-full rounded-full" style={{ width: `${Math.min(100, pct)}%`, background: S1 }} />
             {/* Oyning qancha qismi o'tgani: shu chiziqdan orqada bo'lsa — to'lovlar kechikmoqda */}
-            {d.day < d.daysInMonth && (
-              <div className="absolute inset-y-0 w-0.5 bg-slate-500" style={{ left: `${timePct}%` }} title={`Oyning ${timePct}% i oʻtdi`} />
-            )}
+            {running && <div className="absolute inset-y-0 w-0.5 bg-slate-500" style={{ left: `${timePct}%` }} title={`Oyning ${timePct}% i oʻtdi`} />}
           </div>
           <p className="mt-1.5 text-xs text-ink-3">
             {sum(planned)} / {sum(d.total.expectedUzs)} · {pct}% toʻlangan
-            {d.day < d.daysInMonth ? ` · oyning ${timePct}% i oʻtdi (kulrang chiziq)` : ""}
+            {running ? ` · oyning ${timePct}% i oʻtdi (kulrang chiziq)` : ""}
           </p>
         </div>
       )}
@@ -313,7 +321,7 @@ function GroupLine({ g, month }: { g: Insights["offline"]["groups"][number]; mon
   );
 }
 
-function Debtor({ x, month }: { x: DebtorRow; month: string }) {
+function Debtor({ x, month, during }: { x: DebtorRow; month: string; during: string }) {
   const toast = useToast();
   const qc = useQueryClient();
   const [form, setForm] = useState<null | "CALL" | "PROMISE" | "REASON">(null);
@@ -355,7 +363,7 @@ function Debtor({ x, month }: { x: DebtorRow; month: string }) {
             {x.kind === "OFFLINE" ? `toʻlov kunidan ${x.overdue.days} kun oʻtdi` : `obuna tugaganiga ${x.overdue.days} kun`}
           </Badge>
           {x.attended !== null && x.attended > 0 && <Badge tone="blue">darsga {x.attended} marta keldi</Badge>}
-          {x.attended === 0 && <Badge>shu oy darsga kelmagan</Badge>}
+          {x.attended === 0 && <Badge>{during.toLowerCase()}da darsga kelmagan</Badge>}
           {x.idleDays !== null && x.idleDays >= 7 && <Badge>{x.idleDays} kundan beri ilovaga kirmagan</Badge>}
           {x.pendingReceipt && <Badge tone="green">chek yubordi — tasdiqlang</Badge>}
           {promise && (
@@ -461,10 +469,10 @@ function Debtor({ x, month }: { x: DebtorRow; month: string }) {
 }
 
 /** AI xulosa: tugma bosilganda tayyorlanadi (ismlar AI'ga yuborilmaydi) */
-function AiReport({ month }: { month: string }) {
+function AiReport({ query }: { query: string }) {
   const toast = useToast();
   const [report, setReport] = useState<{ text: string; generatedAt: string } | null>(null);
-  const gen = useMutation({ mutationFn: () => api.paymentAi(month), onSuccess: setReport, onError: (e) => toast(errMsg(e), "error") });
+  const gen = useMutation({ mutationFn: () => api.paymentAi(query), onSuccess: setReport, onError: (e) => toast(errMsg(e), "error") });
   return (
     <section className="rounded-2xl border border-violet-200 bg-violet-50 p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-3">
@@ -477,7 +485,7 @@ function AiReport({ month }: { month: string }) {
       </div>
       {!report && !gen.isPending && (
         <p className="mt-2 text-sm text-ink-2">
-          AI shu oyning raqamlari va qarzdorlar roʻyxatini tahlil qilib, qisqa hisobot beradi: ahvol, prognoz, kim bilan birinchi bogʻlanish kerak va nima
+          AI tanlangan davr raqamlari va qarzdorlar roʻyxatini tahlil qilib, qisqa hisobot beradi: ahvol, prognoz, kim bilan birinchi bogʻlanish kerak va nima
           qilish. Oʻquvchilarning ismlari AIʼga yuborilmaydi.
         </p>
       )}

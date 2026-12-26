@@ -1,7 +1,12 @@
-import { BadRequestException, Body, Controller, Delete, Get, Module, Param, Post, Put, Query } from "@nestjs/common";
-import { expenseInput, financeSettingsInput } from "@onatili/shared";
+import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Module, Param, Post, Put, Query } from "@nestjs/common";
+import { expenseInput, financeSettingsInput, monthBounds } from "@onatili/shared";
+import { z } from "zod";
+import { parseRange } from "../admin/stats-range";
 import { parse } from "../admin/zod";
 import { CurrentUser, type JwtUser, Roles } from "../auth/decorators";
+import { PrismaService } from "../prisma/prisma.service";
+import { ExpenseService } from "./expense.service";
+import { loadExpenses, upcomingExpenses } from "./expense-rows";
 import { FinanceService } from "./finance.service";
 
 const TZ = 5 * 3600_000;
@@ -15,22 +20,35 @@ const month = (m?: string) => {
 @Roles("TEACHER")
 @Controller("admin/finance")
 export class FinanceController {
-  constructor(private readonly svc: FinanceService) {}
+  constructor(
+    private readonly svc: FinanceService,
+    private readonly exp: ExpenseService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   @Get() summary(@Query("month") m?: string) {
     return this.svc.summary(month(m));
   }
-  @Get("expenses") expenses(@Query("month") m?: string) {
-    return this.svc.expenses(month(m));
+  /** Davr (from/to, range=all) yoki butun oy (month) chiqimlari */
+  @Get("expenses") async expenses(@Query() q: Record<string, string | undefined>) {
+    if (q.from || q.range) return loadExpenses(this.prisma, await parseRange(this.prisma, q));
+    const { start, end } = monthBounds(month(q.month));
+    return loadExpenses(this.prisma, { from: start, to: end });
+  }
+  @Get("expenses/upcoming") upcoming() {
+    return upcomingExpenses(this.prisma);
   }
   @Post("expenses") add(@CurrentUser() u: JwtUser, @Body() b: unknown) {
-    return this.svc.addExpense(u.sub, parse(expenseInput, b));
+    return this.exp.add(u.sub, parse(expenseInput, b));
   }
-  @Put("expenses/:id") update(@Param("id") id: string, @Body() b: unknown) {
-    return this.svc.updateExpense(id, parse(expenseInput, b));
+  @Put("expenses/:id") update(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() b: unknown) {
+    return this.exp.update(id, u.sub, parse(expenseInput, b));
+  }
+  @Post("expenses/:id/stop") @HttpCode(200) stop(@Param("id") id: string, @Body() b: unknown) {
+    return this.exp.stop(id, parse(z.object({ resume: z.boolean().default(false) }), b ?? {}).resume);
   }
   @Delete("expenses/:id") drop(@Param("id") id: string) {
-    return this.svc.dropExpense(id);
+    return this.exp.drop(id);
   }
   @Get("ai") ai() {
     return this.svc.ai();
@@ -40,5 +58,5 @@ export class FinanceController {
   }
 }
 
-@Module({ controllers: [FinanceController], providers: [FinanceService] })
+@Module({ controllers: [FinanceController], providers: [FinanceService, ExpenseService] })
 export class FinanceModule {}

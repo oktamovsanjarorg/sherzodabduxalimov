@@ -49,6 +49,8 @@ export * from "./parent-types";
 export * from "./today-types";
 export * from "./admin-today-types";
 export * from "./finance-types";
+export * from "./date-range";
+export * from "./expense-plan";
 export * from "./doc-capture";
 export * from "./pan-zoom";
 export * from "./brand";

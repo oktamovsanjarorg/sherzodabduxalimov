@@ -103,7 +103,7 @@
   },
   "apps/api/src/admin/payment-insights.controller.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 3
+      "count": 2
     },
     "max-lines": {
       "count": 1

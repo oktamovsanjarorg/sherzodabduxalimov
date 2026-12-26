@@ -11,10 +11,13 @@ interface GroupFee {
   name: string;
   monthlyFeeUzs: number | null;
 }
-interface Pay {
-  studentId: string;
-  month: string;
-  amountUzs: number;
+interface Sums<R extends Row> {
+  /** Shu o'quvchilardan davr oylari uchun kutilgan summa */
+  expected: (rows: R[]) => number;
+  /** Davr puli (To'lovlar bilan bir xil qoida) */
+  collected: { studentId?: string; amountUzs: number }[];
+  /** Summasiz «to'ladi» deb yozilganlar */
+  noAmount: { studentId: string }[];
 }
 
 /** Qarz: o'quvchining narxi × to'lanmagan oylar + qisman to'langan oylardan qolgani */
@@ -25,9 +28,8 @@ export const isPartial = (r: Row) => r.pay.state === "PAID" && r.pay.partials.le
 const count = (rows: Row[], ...st: OfflinePayState[]) => rows.filter((r) => st.includes(r.pay.state)).length;
 const total = <T>(xs: T[], f: (x: T) => number) => xs.reduce((t, x) => t + f(x), 0);
 
-/** Offline guruhlar bo'yicha yig'indi: kim qaysi holatda, shu oy davrlari uchun kutilgan va to'langan summa, qarz */
-export function offlineTotals(groups: GroupFee[], rows: Row[], pays: Pay[], month: string): PaymentInsights["offline"] {
-  const ofMonth = pays.filter((x) => x.month === month);
+/** Offline guruhlar bo'yicha yig'indi: kim qaysi holatda, davr uchun kutilgan va to'langan summa, qarz */
+export function offlineTotals<R extends Row>(groups: GroupFee[], rows: R[], sums: Sums<R>): PaymentInsights["offline"] {
   const list = groups.map((g) => {
     const mine = rows.filter((s) => s.groupId === g.id);
     const ids = new Set(mine.map((s) => s.id));
@@ -41,8 +43,8 @@ export function offlineTotals(groups: GroupFee[], rows: Row[], pays: Pay[], mont
       debtors: count(mine, "DEBTOR"),
       waiting: count(mine, "NEW", "DUE"),
       free: count(mine, "FREE"),
-      expectedUzs: total(mine, (s) => s.fee ?? 0),
-      collectedUzs: total(ofMonth, (x) => (ids.has(x.studentId) ? x.amountUzs : 0)),
+      expectedUzs: sums.expected(mine),
+      collectedUzs: total(sums.collected, (x) => (x.studentId && ids.has(x.studentId) ? x.amountUzs : 0)),
     };
   });
   const free = new Set(rows.filter((r) => r.pay.state === "FREE").map((r) => r.id));
@@ -59,6 +61,6 @@ export function offlineTotals(groups: GroupFee[], rows: Row[], pays: Pay[], mont
     collectedUzs: total(list, (g) => g.collectedUzs),
     debtUzs: total(rows, debtOf),
     feeMissing: rows.filter((s) => s.fee === null).length,
-    paidNoAmount: ofMonth.filter((x) => x.amountUzs === 0 && !free.has(x.studentId)).length,
+    paidNoAmount: sums.noAmount.filter((x) => !free.has(x.studentId)).length,
   };
 }

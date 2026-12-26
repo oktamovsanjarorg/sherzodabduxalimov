@@ -1,5 +1,5 @@
 import type { Prisma, PrismaClient } from "@onatili/db";
-import { addDays, currentMonth, monthBounds, monthOfYmd, offlinePayState, restTotal, tashkentToday } from "@onatili/shared";
+import { addDays, currentMonth, type DateRange, monthBounds, monthOfYmd, offlinePayState, rangeMonths, restTotal, tashkentToday } from "@onatili/shared";
 import { effectiveFee } from "./fee";
 import { type MoneyRecord, moneySelect, partialMonths } from "./offline-money";
 import { coverage, dateCol, ymdOf } from "./offline-period";
@@ -22,15 +22,16 @@ export interface PayStudent {
  * o'qishni tugatgan bu yerga kirmaydi (to'lagan puli `loadIncome`da qoladi). Hisob keyin ochilgan bo'lsa ham boshlagan sanasi yoki
  * shu oy to'lovi bo'lsa kiradi: ustoz o'quvchilarni ro'yxatga keyinroq kiritgan, aks holda o'tgan oylar bo'sh chiqadi.
  */
-export function studyingWhere(month: string): Prisma.StudentProfileWhereInput {
-  const { end } = monthBounds(month);
+export function studyingIn(range: DateRange, today = tashkentToday()): Prisma.StudentProfileWhereInput {
+  // Bugun bilan tugasa oy oxirigacha: ertaga boshlaydigan o'quvchi To'lovlarda ham bor
+  const end = range.to >= today ? monthBounds(monthOfYmd(range.to)).end : range.to;
   return {
     group: { isActive: true },
     user: { role: "STUDENT", isBlocked: false },
     OR: [
       { startedOn: { lte: dateCol(end) } },
       { startedOn: null, user: { createdAt: { lt: new Date(`${addDays(end, 1)}T00:00:00+05:00`) } } },
-      { offlinePayments: { some: { month } } },
+      { offlinePayments: { some: { month: { in: rangeMonths(range) } } } },
     ],
   };
 }

@@ -1,5 +1,5 @@
 import type { TeacherStats } from "@onatili/shared";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 /** Diagramma ranglari (rang koʻrlikka tekshirilgan): moviy-yashil, toʻq sariq, binafsha */
 export const SERIES = ["#0d9488", "#eb6834", "#6250d6"] as const;
@@ -27,54 +27,41 @@ export function Levels({ levels }: { levels: TeacherStats["mocks"]["levels"] }) 
   );
 }
 
-/**
- * Ustunli diagramma (seriyalar ustma-ust, oralig'ida 2px bo'shliq). Ustun ustiga olib borilsa (yoki bosilsa)
- * yuqoridagi qatorda aniq qiymatlar chiqadi; standart holatda oxirgi ustun ko'rsatiladi.
- */
-export function Columns({
-  series,
-  data,
-  format,
-  total = false,
-}: {
+interface ColumnsProps {
   series: { name: string; color: string }[];
-  /** note: tanlangan ustun qiymatlari ostidagi izoh */
-  data: { key: string; label: string; title: string; values: number[]; note?: string | null }[];
+  data: { key: string; label: string; title: string; values: number[] }[];
   format: (n: number) => string;
-  total?: boolean;
-}) {
+  /** Hech narsa bosilmaganda belgilanadigan ustun. null: hech biri, `detail` umumiysini koʻrsatadi */
+  rest?: number | null;
+  /** Tepadagi qiymatlar oʻrniga oʻz koʻrinishi */
+  detail?: (i: number | null) => ReactNode;
+}
+
+/**
+ * Ustunli diagramma (seriyalar ustma-ust, oralig'ida 2px bo'shliq). Ustun ustiga olib borilsa yoki bosilsa yuqorida
+ * uning aniq qiymatlari chiqadi, qayta bosilsa qaytadi; standart holatda oxirgi ustun ko'rsatiladi.
+ */
+export function Columns({ series, data, format, rest = data.length - 1, detail }: ColumnsProps) {
   const [hover, setHover] = useState<number | null>(null);
-  const sel = hover ?? data.length - 1;
+  const [pinned, setPinned] = useState<number | null>(null);
+  const sel = hover ?? pinned ?? rest;
   const sums = data.map((d) => d.values.reduce((s, v) => s + v, 0));
   const max = Math.max(1, ...sums);
-  const cur = data[sel];
+  // Koʻp ustunda yozuvlar bir-biriga tegmasin: har nechanchisiga bittasi yoziladi
+  const step = Math.ceil(data.length / 8);
+  const gap = data.length > 8 ? "gap-0.5 sm:gap-2" : "gap-2 sm:gap-4";
   return (
     <div>
-      {/* Qiymatlar qatori (tooltip o'rnida) */}
-      <div className="mb-3 flex min-h-[40px] flex-wrap items-center gap-x-4 gap-y-1 rounded-ds-ctl bg-ds-soft px-3 py-2 text-ds-sm">
-        <span className="font-[650] first-letter:uppercase">{cur?.title}</span>
-        {series.map((s, i) => (
-          <span key={s.name} className="flex items-center gap-1.5 text-ds-ink2">
-            <span className="h-2.5 w-2.5 rounded-sm" style={{ background: s.color }} />
-            {s.name}: <b className="text-ds-ink">{format(cur?.values[i] ?? 0)}</b>
-          </span>
-        ))}
-        {total && (
-          <span className="text-ds-ink2">
-            Jami: <b className="text-ds-ink">{format(sums[sel] ?? 0)}</b>
-          </span>
-        )}
-        {cur?.note && <span className="basis-full text-ds-xs text-ds-ink2">{cur.note}</span>}
-      </div>
-      <div className="flex h-44 items-end gap-2 border-b border-ds-line sm:gap-4" onMouseLeave={() => setHover(null)}>
+      {detail ? detail(sel) : <Values series={series} d={sel === null ? undefined : data[sel]} format={format} />}
+      <div className={`flex h-44 items-end border-b border-ds-line ${gap}`} onMouseLeave={() => setHover(null)}>
         {data.map((d, i) => (
           <button
             key={d.key}
             type="button"
-            className={`flex h-full flex-1 flex-col justify-end rounded-t-md px-1 ${i === sel ? "bg-ds-soft" : ""}`}
-            onMouseEnter={() => setHover(i)}
-            onFocus={() => setHover(i)}
-            onClick={() => setHover(i)}
+            aria-pressed={i === sel}
+            className={`flex h-full min-w-0 flex-1 flex-col justify-end rounded-t-md ${data.length > 8 ? "" : "px-1"} ${i === sel ? "bg-ds-soft" : ""}`}
+            onPointerEnter={(e) => e.pointerType === "mouse" && setHover(i)}
+            onClick={() => setPinned(pinned === i ? null : i)}
             aria-label={`${d.title}: ${series.map((s, k) => `${s.name} ${format(d.values[k])}`).join(", ")}`}
           >
             <div className="mx-auto flex w-full max-w-[48px] flex-col-reverse gap-[2px]" style={{ height: `${(sums[i] / max) * 100}%` }}>
@@ -91,10 +78,13 @@ export function Columns({
           </button>
         ))}
       </div>
-      <div className="mt-1 flex gap-2 sm:gap-4">
+      <div className={`mt-1 flex ${gap}`}>
         {data.map((d, i) => (
-          <span key={d.key} className={`flex-1 truncate text-center text-ds-xs ${i === sel ? "font-[650] text-ds-ink" : "text-ds-ink2"}`}>
-            {d.label}
+          <span
+            key={d.key}
+            className={`flex min-w-0 flex-1 justify-center whitespace-nowrap text-ds-xs ${i === sel ? "font-[650] text-ds-ink" : "text-ds-ink2"}`}
+          >
+            {(data.length - 1 - i) % step === 0 ? <Label text={d.label} skip={(data.length - 1 - i) % 2 === 1} /> : ""}
           </span>
         ))}
       </div>
@@ -107,6 +97,32 @@ export function Columns({
           </span>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** Tor telefonda oy nomi uch harf, hafta sanasi esa bittadan oralatib: «sent…», «02…» boʻlib kesilmasin */
+function Label({ text, skip }: { text: string; skip: boolean }) {
+  if (/\d/.test(text)) return <span className={skip ? "max-[374px]:hidden" : undefined}>{text}</span>;
+  return (
+    <>
+      <span className="max-[374px]:hidden">{text}</span>
+      <span className="hidden max-[374px]:inline">{text.length < 5 ? text : text.slice(0, 3)}</span>
+    </>
+  );
+}
+
+/** Tanlangan ustun qiymatlari (tooltip o'rnida) */
+function Values({ series, d, format }: { series: ColumnsProps["series"]; d?: ColumnsProps["data"][number]; format: ColumnsProps["format"] }) {
+  return (
+    <div className="mb-3 flex min-h-[40px] flex-wrap items-center gap-x-4 gap-y-1 rounded-ds-ctl bg-ds-soft px-3 py-2 text-ds-sm">
+      <span className="font-[650] first-letter:uppercase">{d?.title}</span>
+      {series.map((s, i) => (
+        <span key={s.name} className="flex items-center gap-1.5 text-ds-ink2">
+          <span className="h-2.5 w-2.5 rounded-sm" style={{ background: s.color }} />
+          {s.name}: <b className="text-ds-ink">{format(d?.values[i] ?? 0)}</b>
+        </span>
+      ))}
     </div>
   );
 }

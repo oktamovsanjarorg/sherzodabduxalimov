@@ -13,10 +13,19 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import {
+  addMonths,
+  type DateRange,
   daysBetween,
   FOLLOW_UP_LABELS,
-  formatSum,
-  monthLabel,
+  inRange,
+  isWholeMonths,
+  monthBounds,
+  moneyDay,
+  monthOfYmd,
+  rangeIncome,
+  rangeMonths,
+  rangeTitle,
+  tashkentToday,
   type DebtorRow,
   type FollowUpKindName,
   leftLine,
@@ -30,24 +39,16 @@ import { CurrentUser, type JwtUser, Perm } from "../auth/decorators";
 import { ENV, type Env } from "../config/env";
 import { PrismaService } from "../prisma/prisma.service";
 import { defaultMonthlyFee, effectiveFee } from "../billing/fee";
-import { endedWithStudy, finishedSelect } from "../billing/finished";
-import { referenceDate } from "../billing/offline-period";
-import { loadIncome } from "../billing/month-income";
-import { payStateOf, payStateSelect, studentFee, studyingWhere } from "../billing/offline-state";
+import { loadMoney } from "../billing/month-income";
+import { payStateOf, payStateSelect, studentFee, studyingIn } from "../billing/offline-state";
 import { debtOf, isPartial, offlineTotals } from "./offline-totals";
+import { endOfMonth, expectedIn, historyMonths, loadHistory, paidShare } from "./insights-history";
+import { loadOnline, nextMonthOnline } from "./insights-online";
+import { parseRange, rangeDates, type RangeQuery } from "./stats-range";
 import { parse } from "./zod";
 
-const TZ = 5 * 3600_000;
 const DAY = 86_400_000;
 const name = (u: { firstName: string; lastName: string | null }) => [u.firstName, u.lastName].filter(Boolean).join(" ");
-const monthOf = (d: Date) => new Date(d.getTime() + TZ).toISOString().slice(0, 7);
-const shiftMonth = (m: string, k: number) => {
-  const [y, mo] = m.split("-").map(Number);
-  return new Date(Date.UTC(y, mo - 1 + k, 1)).toISOString().slice(0, 7);
-};
-const monthStart = (m: string) => new Date(Date.parse(`${m}-01T00:00:00Z`) - TZ);
-const monthDate = (m: string) => new Date(`${m}-01T00:00:00Z`);
-const daysIn = (m: string) => new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0)).getUTCDate();
 
 const followUpInput = z.object({
   studentId: z.string().min(1),
@@ -61,7 +62,7 @@ const followUpInput = z.object({
 });
 
 /**
- * To'lovlar tahlili (faqat ega): shu oy kim to'lashi kerak edi, qancha tushdi, prognoz, kim to'lamayapti va
+ * To'lovlar tahlili (faqat ega): tanlangan davrda kim to'lashi kerak edi, qancha tushdi, prognoz, kim to'lamayapti va
  * ular bilan qanday ishlanganini (qo'ng'iroq, va'da, sabab, bot eslatmasi). AI xulosa: DeepSeek, ismlarsiz.
  */
 @Perm("PAYMENTS")
@@ -72,14 +73,14 @@ export class PaymentInsightsController {
     @Inject(ENV) private readonly env: Env,
   ) {}
 
-  @Get("stats/payments") get(@Query("month") month?: string) {
-    return this.build(this.month(month));
+  @Get("stats/payments") async get(@Query() q: RangeQuery) {
+    return this.build(await parseRange(this.prisma, q));
   }
 
   /** AI xulosa: raqamlar va qarzdorlar ro'yxati (ismlar o'rnida S1, S2...) asosida ustoz uchun qisqa hisobot */
-  @Post("stats/payments/ai") @HttpCode(200) async ai(@Query("month") monthQ?: string) {
+  @Post("stats/payments/ai") @HttpCode(200) async ai(@Query() q: RangeQuery) {
     if (!this.env.OPENAI_API_KEY && !this.env.DEEPSEEK_API_KEY) throw new ServiceUnavailableException("AI sozlanmagan");
-    const d = await this.build(this.month(monthQ));
+    const d = await this.build(await parseRange(this.prisma, q));
     const alias = new Map<string, string>();
     const debtors = d.debtors.slice(0, 40).map((x, i) => {
       alias.set(`S${i + 1}`, x.name);
@@ -88,7 +89,7 @@ export class PaymentInsightsController {
         turi: x.kind === "OFFLINE" ? `offline (${x.where ?? "guruh"})` : `online (${x.where ?? "obuna"})`,
         summa: x.amountUzs,
         kechikish: x.kind === "OFFLINE" ? `toʻlov kunidan beri ${x.overdue.days} kun` : `obuna tugaganiga ${x.overdue.days} kun`,
-        shu_oy_darsga_keldi: x.attended,
+        davrda_darsga_keldi: x.attended,
         ilovada_faol_emas_kun: x.idleDays,
         ota_ona_bor: Boolean(x.parent),
         chek_kutilmoqda: x.pendingReceipt,
@@ -96,23 +97,24 @@ export class PaymentInsightsController {
       };
     });
     const facts = {
-      oy: monthLabel(d.month),
-      bugun: `${d.day}/${d.daysInMonth}-kun`,
+      davr: rangeTitle(d.range, tashkentToday()),
+      ...(d.forecast ? { oyning_kuni: `${d.day}/${d.daysInMonth}` } : {}),
+      kutilgan_summa_malum: d.whole,
       offline: d.offline,
       online: d.online,
       jami: d.total,
       guruhda_yoqlar_puli: leftLine(d.income) ?? "yoʻq",
-      boshqa_oylar_puli: otherMonthsLine(d.income) ?? "yoʻq",
-      prognoz: d.forecast,
-      oxirgi_oylar: d.history,
+      boshqa_oylar_puli: otherMonthsLine(d.income, "Bu davrda") ?? "yoʻq",
+      prognoz: d.forecast ?? "yoʻq",
+      oylar: d.history,
       qisman_tolaganlar: d.partials.map((x) => ({ guruh: x.where, qolgani: x.amountUzs, kun: x.overdue.days })),
       qarzdorlar: debtors,
     };
     const system = `Siz oʻquv markazi ustoziga moliyaviy yordamchisiz. Faqat berilgan raqamlarga tayaning, oʻylab topmang.
-jami.collectedUzs — shu oy UCHUN toʻlangan pul. boshqa_oylar_puli shu oyda olingan, lekin boshqa oylarniki: uni jamiga qoʻshmang, aytsangiz alohida ayting.
+jami.collectedUzs — shu davr oylari UCHUN toʻlangan pul. boshqa_oylar_puli shu davrda olingan, lekin boshqa oylarniki: uni jamiga qoʻshmang, aytsangiz alohida ayting. kutilgan_summa_malum false boʻlsa kutilgan summa va foiz haqida yozmang.
 Javob oʻzbek tilida (lotin), qisqa va aniq, oddiy soʻzlar bilan. Tuzilishi:
-1. **Umumiy holat** — 2–3 gap: kutilgan va shu oy uchun toʻlangan summa, foiz, oyning nechanchi kuni ekanini hisobga olib baho bering.
-2. **Prognoz** — oy oxirigacha taxminan qancha tushadi va nimaga asoslanib.
+1. **Umumiy holat** — 2–3 gap: kutilgan va shu davr uchun toʻlangan summa, foiz; oyning_kuni berilgan boʻlsa uni hisobga olib baho bering.
+2. **Prognoz** — (prognoz "yoʻq" boʻlsa bu bandni yozmang) oy oxirigacha taxminan qancha tushadi va nimaga asoslanib.
 3. **Birinchi navbatda bogʻlanish kerak** — 3–6 ta oʻquvchi (id bilan, masalan S3), har biriga bir qator: nima uchun (necha oy qarz, darsga kelyaptimi, ota-ona bilan gaplashilganmi) va nima qilish (ota-onaga qoʻngʻiroq, eslatma, vaʼda muddatini soʻrash).
 4. **Tavsiya** — 2–3 ta amaliy maslahat (masalan, toʻlov kunini belgilash, ota-onalarga oy boshida eslatma).
 Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
@@ -149,25 +151,21 @@ Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
     return { ok: true };
   }
 
-  private month(m?: string) {
-    const month = m || monthOf(new Date());
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new BadRequestException("Oy notoʻgʻri (YYYY-MM)");
-    return month;
-  }
-
-  private async build(month: string): Promise<PaymentInsights> {
+  private async build(range: DateRange): Promise<PaymentInsights> {
     const p = this.prisma;
     const now = new Date();
-    const from = monthStart(month);
-    const to = monthStart(shiftMonth(month, 1));
-    const isCurrent = month === monthOf(now);
-    const day = isCurrent ? new Date(now.getTime() + TZ).getUTCDate() : daysIn(month);
-    const months6 = Array.from({ length: 6 }, (_, i) => shiftMonth(month, -i)); // shu oy va oldingi 5
+    const today = tashkentToday();
+    const month = monthOfYmd(range.to);
+    const months = rangeMonths(range);
+    const whole = isWholeMonths(range, today);
+    // Prognoz, «oyning nechanchi kuni» faqat bitta to'liq oyda ma'noli
+    const oneMonth = whole && months.length === 1;
+    const isCurrent = oneMonth && range.to === today;
 
     // ---------- offline ----------
     const groups = await p.group.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true, monthlyFeeUzs: true } });
     const offStudents = await p.studentProfile.findMany({
-      where: studyingWhere(month),
+      where: studyingIn(range, today),
       select: {
         id: true,
         groupId: true,
@@ -178,14 +176,15 @@ Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
       },
     });
     const offPays = await p.offlinePayment.findMany({
-      where: { studentId: { in: offStudents.map((s) => s.id) }, month: { in: [...months6, shiftMonth(month, -6)] } },
+      where: { studentId: { in: offStudents.map((s) => s.id) }, month: { in: [...months, ...historyMonths(range)] } },
       select: { studentId: true, month: true, amountUzs: true },
     });
+    const paid = new Set(offPays.map((x) => `${x.studentId} ${x.month}`));
     const attendance = await p.attendance.groupBy({
       by: ["studentId"],
       where: {
         studentId: { in: offStudents.map((s) => s.id) },
-        date: { gte: monthDate(month), lt: monthDate(shiftMonth(month, 1)) },
+        date: rangeDates(range),
         status: { in: ["PRESENT", "LATE"] },
       },
       _count: true,
@@ -195,78 +194,27 @@ Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
     const defaultFee = await defaultMonthlyFee(p);
     for (const g of groups) g.monthlyFeeUzs = effectiveFee(g.monthlyFeeUzs, defaultFee);
     const groupFee = new Map(groups.map((g) => [g.id, g.monthlyFeeUzs]));
-    const ref = referenceDate(month);
+    const ref = range.to;
     // Har o'quvchining holati va narxi: To'lovlar, Statistika va Yordamchi bilan bir xil qoida (payStateOf)
     const offRows = offStudents.map((s) => {
       const feeUzs = studentFee(s.feeUzs, groupFee.get(s.groupId ?? ""), defaultFee);
-      return { ...s, fee: feeUzs, pay: payStateOf(s, feeUzs, ref) };
+      const pay = payStateOf(s, feeUzs, ref);
+      return { ...s, fee: feeUzs, pay, since: monthOfYmd(pay.startedOn ?? tashkentToday(s.createdAt.getTime())) };
     });
-    const off = offlineTotals(groups, offRows, offPays, month);
-    // Pul yig'indisi (guruh + obuna + esse): To'lovlar va Statistika bilan bir xil hisob. Oxirgi 3 oy tarix uchun
-    const incomes = await loadIncome(
-      p,
-      [3, 2, 1, 0].map((k) => shiftMonth(month, -k)),
-    );
-    const income = incomes[3];
+    // Pul yig'indisi (guruh + obuna + esse): To'lovlar va Statistika bilan bir xil hisob. Tarix oylari uchun kengroq o'qiladi
+    const money = await loadMoney(p, { from: [`${historyMonths(range)[0] ?? month}-01`, range.from].sort()[0] ?? range.from, to: range.to });
+    const income = rangeIncome(range, money.groups, money.app);
+    const off = offlineTotals(groups, offRows, {
+      expected: (rows) => (whole ? months.reduce((t, m) => t + expectedIn(rows, paid, m), 0) : 0),
+      collected: money.groups.filter((x) => inRange(moneyDay(x.month, x.receivedOn), range)),
+      noAmount: offPays.filter((x) => x.amountUzs === 0 && months.includes(x.month)),
+    });
 
     // ---------- online ----------
     const offUserIds = new Set(offStudents.map((s) => s.user.id));
-    const subs = await p.subscription.findMany({
-      where: { status: { not: "CANCELLED" }, endsAt: { gte: from, lt: to }, user: { role: "STUDENT", isBlocked: false } },
-      select: {
-        id: true,
-        userId: true,
-        startsAt: true,
-        endsAt: true,
-        plan: { select: { name: true, priceUzs: true } },
-        user: {
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-            phone: true,
-            student: {
-              select: {
-                id: true,
-                ...finishedSelect,
-                parents: {
-                  where: { status: "APPROVED" },
-                  take: 1,
-                  select: { phone: true, parent: { select: { firstName: true, lastName: true, phone: true } } },
-                },
-              },
-            },
-          },
-        },
-      },
-      orderBy: { endsAt: "asc" },
-    });
-    const dueSubs = subs.filter((s) => !offUserIds.has(s.userId) && !endedWithStudy(s, s.user.student));
-    const later = await p.subscription.findMany({
-      where: { userId: { in: dueSubs.map((s) => s.userId) }, status: "ACTIVE", endsAt: { gte: to } },
-      select: { userId: true, endsAt: true },
-    });
-    const renewedUsers = new Set(later.map((l) => l.userId));
-    const lastPerUser = new Map<string, (typeof dueSubs)[number]>();
-    for (const s of dueSubs) if (!lastPerUser.has(s.userId) || lastPerUser.get(s.userId)!.endsAt < s.endsAt) lastPerUser.set(s.userId, s);
-    const due = [...lastPerUser.values()];
-    const waiting = await p.payment.findMany({
-      where: { status: "PENDING", OR: [{ planId: { not: null } }, { isGroupFee: true }] },
-      select: { userId: true, amountUzs: true, isGroupFee: true },
-    });
-    const pendingUsers = new Set(waiting.map((x) => x.userId));
-    // Guruh cheki faqat qarzdor yonidagi belgi uchun: puli offline qarz ichida, online kutilayotganga qo'shilmaydi
-    const pending = waiting.filter((x) => !x.isGroupFee);
-    const lapsed = due.filter((s) => !renewedUsers.has(s.userId) && s.endsAt < now);
-    const online = {
-      due: due.length,
-      renewed: due.filter((s) => renewedUsers.has(s.userId)).length,
-      lapsed: lapsed.length,
-      expectedUzs: due.reduce((s, x) => s + x.plan.priceUzs, 0),
-      collectedUzs: income.onlineUzs,
-      pendingReceipts: pending.length,
-      pendingUzs: pending.reduce((s, x) => s + x.amountUzs, 0),
-    };
+    // Joriy oyda oy oxirigacha tugaydigan obunalar ham kutiladi
+    const subRange = whole ? { from: range.from, to: monthBounds(month).end } : range;
+    const { online, lapsed, renewedUsers, pendingUsers } = await loadOnline(p, subRange, offUserIds, income.onlineUzs);
 
     // ---------- qarzdorlar ----------
     const offDebtors = offRows.filter((s) => s.pay.state === "DEBTOR");
@@ -277,7 +225,7 @@ Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
       ...lapsed.map((s) => s.user.student?.id).filter((x): x is string => Boolean(x)),
     ];
     const followUps = await p.paymentFollowUp.findMany({
-      where: { studentId: { in: studentIds }, month },
+      where: { studentId: { in: studentIds }, month: { in: months } },
       orderBy: { createdAt: "desc" },
       select: { id: true, studentId: true, kind: true, note: true, promisedAt: true, createdAt: true, createdBy: { select: { firstName: true } } },
     });
@@ -339,37 +287,32 @@ Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
     const essays = { count: income.essaysCount, collectedUzs: income.essaysUzs };
     // Rejadagi tushum (offline oylik + online obuna) va jami (esse bilan)
     const plannedCollectedUzs = off.collectedUzs + online.collectedUzs;
-    // Shu oy uchun to'langan pul; boshqa oylar uchun olingani qo'shilmaydi (income.otherMonths)
+    // Davr oylari uchun to'langan pul; boshqa oylar uchun olingani qo'shilmaydi (income.otherMonths)
     const collectedUzs = income.totalUzs;
-    const history = [3, 2, 1].map((k) => {
-      const m = shiftMonth(month, -k);
-      const exp = offRows.filter((s) => (s.pay.startedOn?.slice(0, 7) ?? monthOf(s.createdAt)) <= m).reduce((sum, s) => sum + (s.fee ?? 0), 0);
-      const got = offPays.filter((x) => x.month === m).reduce((sum, x) => sum + x.amountUzs, 0);
-      return { month: m, expectedUzs: exp, collectedUzs: incomes[3 - k].groupsUzs, left: incomes[3 - k].left, got };
-    });
-    const withData = history.filter((h) => h.expectedUzs > 0);
-    const rate = withData.length ? Math.min(1, withData.reduce((s, h) => s + h.got, 0) / withData.reduce((s, h) => s + h.expectedUzs, 0)) : null;
-    const offlineLeft = Math.max(0, off.expectedUzs - off.collectedUzs);
-    const usedRate = rate ?? 0.8;
-    const endOfMonthUzs = isCurrent ? Math.round(collectedUzs + online.pendingUzs + offlineLeft * usedRate) : collectedUzs;
-    const basis = isCurrent
-      ? `Shu oy uchun toʻlangan ${formatSum(collectedUzs)} soʻm + kutilayotgan cheklar ${formatSum(online.pendingUzs)} soʻm + guruhlar qarzining ${Math.round(usedRate * 100)}% i (${rate === null ? "taxminiy ulush: oldingi oylar maʼlumoti yoʻq" : "oxirgi 3 oyda shuncha undirilgan"})`
-      : "Oʻtgan oy: shu oy uchun toʻlangan summa";
-    const basisFull = off.feeMissing ? `${basis}. Diqqat: ${off.feeMissing} oʻquvchining guruhida oylik summa kiritilmagan — ular hisobga olinmadi` : basis;
-    const nextFrom = to;
-    const nextTo = monthStart(shiftMonth(month, 2));
-    const nextOnline = await p.subscription.findMany({
-      where: { status: "ACTIVE", endsAt: { gte: nextFrom, lt: nextTo }, user: { role: "STUDENT", isBlocked: false } },
-      select: { userId: true, plan: { select: { priceUzs: true } } },
-    });
-    const nextMonthExpectedUzs =
-      offRows.reduce((s, x) => s + (x.fee ?? 0), 0) +
-      nextOnline.filter((x) => !offUserIds.has(x.userId) && !renewedUsers.has(x.userId)).reduce((s, x) => s + x.plan.priceUzs, 0);
+    const history = loadHistory(range, today, offRows, paid, money);
+    const next = monthBounds(monthOfYmd(addMonths(`${month}-01`, 1)));
+    const forecast = oneMonth
+      ? {
+          ...endOfMonth({
+            isCurrent,
+            collectedUzs,
+            pendingUzs: online.pendingUzs,
+            leftUzs: Math.max(0, off.expectedUzs - off.collectedUzs),
+            rate: paidShare(history),
+            feeMissing: off.feeMissing,
+          }),
+          nextMonthExpectedUzs:
+            offRows.reduce((s, x) => s + (x.fee ?? 0), 0) +
+            (await nextMonthOnline(p, { from: next.start, to: next.end }, (id) => offUserIds.has(id) || renewedUsers.has(id))),
+        }
+      : null;
 
     return {
       month,
-      day,
-      daysInMonth: daysIn(month),
+      range,
+      whole,
+      day: Number(range.to.slice(8)),
+      daysInMonth: Number(monthBounds(month).end.slice(8)),
       offline: off,
       online,
       essays,
@@ -378,11 +321,11 @@ Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
         expectedUzs,
         collectedUzs,
         plannedCollectedUzs,
-        percent: expectedUzs ? Math.min(100, Math.round((plannedCollectedUzs / expectedUzs) * 100)) : null,
+        percent: whole && expectedUzs ? Math.min(100, Math.round((plannedCollectedUzs / expectedUzs) * 100)) : null,
         complete: off.feeMissing === 0,
       },
-      forecast: { endOfMonthUzs, basis: basisFull, nextMonthExpectedUzs },
-      history: history.map(({ got: _got, ...h }) => h),
+      forecast,
+      history,
       debtors,
       partials,
     };

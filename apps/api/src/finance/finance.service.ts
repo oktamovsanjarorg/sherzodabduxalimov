@@ -1,10 +1,11 @@
-import { Inject, Injectable, NotFoundException, type OnModuleInit } from "@nestjs/common";
-import type { ExpenseInput, ExpenseRow, FinanceMonth, FinanceSettings, FinanceSummary } from "@onatili/shared";
+import { Inject, Injectable, type OnModuleInit } from "@nestjs/common";
+import { type FinanceMonth, type FinanceSettings, type FinanceSummary, monthBounds, monthOfYmd } from "@onatili/shared";
 import { setAiUsageSink } from "../ai/usage";
 import { ENV, type Env } from "../config/env";
 import { loadIncome } from "../billing/month-income";
 import { PrismaService } from "../prisma/prisma.service";
 import { aiFinance, rowCost, usageRows } from "./ai-finance";
+import { loadExpenses } from "./expense-rows";
 import { loadFinanceSettings, pricesOf, saveFinanceSettings, usdRate } from "./finance-settings";
 
 const TZ = 5 * 3600_000;
@@ -13,9 +14,6 @@ export const shiftMonth = (m: string, k: number) => {
   return new Date(Date.UTC(y, mo - 1 + k, 1)).toISOString().slice(0, 7);
 };
 const monthStart = (m: string) => new Date(Date.parse(`${m}-01T00:00:00Z`) - TZ);
-/** Expense.date (@db.Date) uchun oy chegarasi */
-const dateOf = (m: string) => new Date(`${m}-01T00:00:00Z`);
-const name = (u: { firstName: string; lastName: string | null } | null) => (u ? [u.firstName, u.lastName].filter(Boolean).join(" ") : null);
 
 /** Hisob-kitob (faqat ega): kirim — o'quvchi to'lovlari, chiqim — ustoz kiritadi, AI — tokenlardan va hisob qoldig'idan */
 @Injectable()
@@ -36,18 +34,14 @@ export class FinanceService implements OnModuleInit {
     // Kirim: faqat esse tekshiruvi uchun to'lovlar (oylik to'lovlar «To'lovlar» bo'limida nazorat qilinadi)
     const [incomes, exps, { rate, source }, usage] = await Promise.all([
       loadIncome(this.prisma, months),
-      this.prisma.expense.findMany({
-        where: { date: { gte: dateOf(months[0]), lt: dateOf(shiftMonth(month, 1)) } },
-        select: { date: true, amount: true, currency: true, category: true },
-      }),
+      loadExpenses(this.prisma, { from: `${months[0]}-01`, to: monthBounds(month).end }),
       usdRate(s),
       usageRows(this.prisma, monthStart(month)),
     ]);
-    const uzs = (amount: number, currency: string) => (currency === "USD" ? (rate ? amount * rate : 0) : amount);
     const rows: FinanceMonth[] = months.map((m, i) => {
       const byCategory: FinanceMonth["byCategory"] = {};
-      for (const e of exps.filter((x) => x.date.toISOString().slice(0, 7) === m)) {
-        byCategory[e.category] = (byCategory[e.category] ?? 0) + Math.round(uzs(e.amount, e.currency));
+      for (const e of exps.filter((x) => monthOfYmd(x.date) === m)) {
+        byCategory[e.category] = (byCategory[e.category] ?? 0) + e.amountUzs;
       }
       return {
         month: m,
@@ -59,54 +53,6 @@ export class FinanceService implements OnModuleInit {
     const prices = pricesOf(s);
     const aiUsd = usage.filter((r) => r.day.slice(0, 7) === month).reduce((t, r) => t + (rowCost(r, prices) ?? 0), 0);
     return { month, usdRate: rate, usdRateSource: source, months: rows, aiThisMonthUzs: rate ? Math.round(aiUsd * rate) : null };
-  }
-
-  async expenses(month: string): Promise<ExpenseRow[]> {
-    const { rate } = await usdRate(await loadFinanceSettings(this.prisma));
-    const list = await this.prisma.expense.findMany({
-      where: { date: { gte: dateOf(month), lt: dateOf(shiftMonth(month, 1)) } },
-      orderBy: [{ date: "desc" }, { createdAt: "desc" }],
-      include: { createdBy: { select: { firstName: true, lastName: true } } },
-    });
-    return list.map((e) => ({
-      id: e.id,
-      date: e.date.toISOString().slice(0, 10),
-      category: e.category,
-      amount: e.amount,
-      currency: e.currency === "USD" ? "USD" : "UZS",
-      provider: (e.provider as ExpenseRow["provider"]) ?? null,
-      note: e.note,
-      amountUzs: Math.round(e.currency === "USD" ? (rate ? e.amount * rate : 0) : e.amount),
-      author: name(e.createdBy),
-    }));
-  }
-
-  private data(b: ExpenseInput) {
-    return {
-      date: new Date(`${b.date}T00:00:00Z`),
-      category: b.category,
-      amount: b.amount,
-      currency: b.currency,
-      provider: b.category === "AI" ? (b.provider ?? null) : null,
-      note: b.note || null,
-    };
-  }
-
-  async addExpense(userId: string, b: ExpenseInput) {
-    await this.prisma.expense.create({ data: { ...this.data(b), createdById: userId } });
-    return { ok: true };
-  }
-
-  async updateExpense(id: string, b: ExpenseInput) {
-    const r = await this.prisma.expense.updateMany({ where: { id }, data: this.data(b) });
-    if (!r.count) throw new NotFoundException("Chiqim topilmadi");
-    return { ok: true };
-  }
-
-  async dropExpense(id: string) {
-    const r = await this.prisma.expense.deleteMany({ where: { id } });
-    if (!r.count) throw new NotFoundException("Chiqim topilmadi");
-    return { ok: true };
   }
 
   async ai() {

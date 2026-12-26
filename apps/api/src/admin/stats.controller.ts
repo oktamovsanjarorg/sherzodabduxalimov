@@ -1,33 +1,21 @@
-import { BadRequestException, Controller, Get, Query } from "@nestjs/common";
+import { Controller, Get, Query } from "@nestjs/common";
 import type { Prisma } from "@onatili/db";
-import { MILLIY_LEVELS, type TeacherStats } from "@onatili/shared";
+import { type DateRange, isThisMonth, MILLIY_LEVELS, monthOfYmd, rangeMonths, tashkentToday, type TeacherStats } from "@onatili/shared";
 import { CurrentUser, type JwtUser, Perm, can } from "../auth/decorators";
 import { PrismaService } from "../prisma/prisma.service";
-import { defaultMonthlyFee } from "../billing/fee";
-import { referenceDate } from "../billing/offline-period";
-import { loadIncome } from "../billing/month-income";
-import { payStateOf, payStateSelect, studentFee, studyingWhere } from "../billing/offline-state";
 import { stateWhere } from "../students/student-state";
 import { milliyOf, milliySelect } from "../tests/milliy";
+import { statsIncome } from "./stats-income";
+import { parseRange, rangeDates, rangeInstants, type RangeQuery } from "./stats-range";
 
 const TZ = 5 * 3600_000; // Toshkent
 const DAY = 86_400_000;
 const FINISHED = ["SUBMITTED", "EXPIRED"] as const;
 const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : null);
 const name = (u: { firstName: string; lastName: string | null }) => [u.firstName, u.lastName].filter(Boolean).join(" ");
-const monthOf = (d: Date) => new Date(d.getTime() + TZ).toISOString().slice(0, 7);
-const shiftMonth = (m: string, k: number) => {
-  const [y, mo] = m.split("-").map(Number);
-  const d = new Date(Date.UTC(y, mo - 1 + k, 1));
-  return d.toISOString().slice(0, 7);
-};
-/** Oyning Toshkent bo'yicha boshlanishi (UTC vaqtda) */
-const monthStart = (m: string) => new Date(Date.parse(`${m}-01T00:00:00Z`) - TZ);
-/** Attendance.date (@db.Date) uchun: oyning 1-kuni UTC yarim tunda */
-const monthDate = (m: string) => new Date(`${m}-01T00:00:00Z`);
 
 /**
- * Ustoz statistikasi: tanlangan oy bo'yicha o'quvchilar, davomat, natijalar, esselar va kimga e'tibor kerakligi.
+ * Ustoz statistikasi: tanlangan davr bo'yicha o'quvchilar, davomat, natijalar, esselar va kimga e'tibor kerakligi.
  * Daromad faqat egaga (yordamchi pulga oid ma'lumot ko'rmaydi).
  */
 @Perm("STATS")
@@ -36,13 +24,12 @@ export class StatsController {
   constructor(private readonly prisma: PrismaService) {}
 
   @Get()
-  async get(@CurrentUser() u: JwtUser, @Query("month") monthQ?: string): Promise<TeacherStats> {
+  async get(@CurrentUser() u: JwtUser, @Query() q: RangeQuery): Promise<TeacherStats> {
     const now = new Date();
-    const month = monthQ || monthOf(now);
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new BadRequestException("Oy notoʻgʻri (YYYY-MM)");
-    const from = monthStart(month);
-    const to = monthStart(shiftMonth(month, 1));
     const p = this.prisma;
+    const range = await parseRange(p, q);
+    const { from, to } = rangeInstants(range);
+    const thisMonth = isThisMonth(range, tashkentToday());
 
     const students = await p.user.findMany({
       where: { role: "STUDENT", createdAt: { lt: to } },
@@ -51,7 +38,7 @@ export class StatsController {
         firstName: true,
         lastName: true,
         createdAt: true,
-        student: { select: { id: true, groupId: true, ...payStateSelect, group: { select: { name: true, isActive: true, monthlyFeeUzs: true } } } },
+        student: { select: { id: true, groupId: true, group: { select: { name: true, isActive: true } } } },
       },
     });
     const byUser = new Map(students.map((s) => [s.id, s]));
@@ -65,7 +52,7 @@ export class StatsController {
       }),
       p.essay.findMany({ where: { createdAt: { gte: from, lt: to }, status: { not: "DRAFT" }, user: { role: "STUDENT" } }, select: { userId: true } }),
       p.attendance.findMany({
-        where: { date: { gte: monthDate(month), lt: monthDate(shiftMonth(month, 1)) } },
+        where: { date: rangeDates(range) },
         select: { groupId: true, studentId: true, date: true, status: true },
       }),
       p.group.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true, _count: { select: { students: true } } } }),
@@ -139,10 +126,12 @@ export class StatsController {
     for (const a of att) if (a.status === "ABSENT") absentBy.set(a.studentId, (absentBy.get(a.studentId) ?? 0) + 1);
     const lastSeen = await this.lastActivity(students.map((s) => s.id));
     const attention: TeacherStats["attention"] = [];
+    // Oyiga 2 marta: uch oyda 2 ta qoldirgan o'quvchi hali e'tibor talab qilmaydi
+    const manyAbsent = 2 * rangeMonths(range).length;
     for (const s of students) {
       const reasons: string[] = [];
       const absent = s.student ? (absentBy.get(s.student.id) ?? 0) : 0;
-      if (absent >= 2) reasons.push(`Bu oy ${absent} marta kelmadi`);
+      if (absent >= manyAbsent) reasons.push(`${thisMonth ? "Bu oy" : "Bu davrda"} ${absent} marta kelmadi`);
       const avg = userAvg(s.id);
       if (avg !== null && avg < 50 && (perUser.get(s.id)?.length ?? 0) >= 2) reasons.push(`Test natijasi past: oʻrtacha ${avg}%`);
       const noLessons = !(s.student?.groupId && s.student.group?.isActive);
@@ -168,7 +157,8 @@ export class StatsController {
       }));
 
     return {
-      month,
+      month: monthOfYmd(range.to),
+      range,
       students: {
         total: students.length - finished,
         ...byState,
@@ -199,8 +189,8 @@ export class StatsController {
       },
       attention: attention.slice(0, 15),
       top,
-      weeks: await this.weeks(now),
-      income: can(u, "PAYMENTS") ? await this.income(month) : null,
+      weeks: await this.weeks(thisMonth ? null : range),
+      income: can(u, "PAYMENTS") ? await statsIncome(p, range, { owner: u.role === "TEACHER", oneMonth: !!q.month }) : null,
     };
   }
 
@@ -234,25 +224,29 @@ export class StatsController {
     return m;
   }
 
-  /** Oxirgi 8 hafta (dushanbadan): ko'rilgan darslar, ishlangan testlar, yuborilgan esselar */
-  private async weeks(now: Date) {
-    const local = new Date(now.getTime() + TZ);
+  /** Haftalar dushanbadan: ko'rilgan darslar, ishlangan testlar, yuborilgan esselar. range null: bugungacha oxirgi 8 hafta; aks holda davr haftalari (oxirgi 8 tasi) */
+  private async weeks(range: DateRange | null) {
+    const end = range ? rangeInstants(range).to : new Date();
+    const local = new Date(end.getTime() - 1 + TZ);
     const dow = (local.getUTCDay() + 6) % 7; // dushanba = 0
-    const thisMonday = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() - dow) - TZ;
-    const start = new Date(thisMonday - 7 * 7 * DAY);
+    const lastMonday = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() - dow) - TZ;
+    const begin = range ? rangeInstants(range).from.getTime() : 0;
+    const n = Math.min(8, Math.max(1, Math.ceil((lastMonday - begin) / (7 * DAY)) + 1));
+    const start = new Date(lastMonday - (n - 1) * 7 * DAY);
+    const inside = { gte: new Date(Math.max(start.getTime(), begin)), lt: end };
     const [l, a, e] = await Promise.all([
-      this.prisma.lessonProgress.findMany({ where: { completedAt: { gte: start }, user: { role: "STUDENT" } }, select: { completedAt: true } }),
+      this.prisma.lessonProgress.findMany({ where: { completedAt: inside, user: { role: "STUDENT" } }, select: { completedAt: true } }),
       this.prisma.attempt.findMany({
-        where: { finishedAt: { gte: start }, status: { in: [...FINISHED] }, user: { role: "STUDENT" } },
+        where: { finishedAt: inside, status: { in: [...FINISHED] }, user: { role: "STUDENT" } },
         select: { finishedAt: true },
       }),
       this.prisma.essay.findMany({
-        where: { createdAt: { gte: start }, status: { not: "DRAFT" }, enteredById: null, user: { role: "STUDENT" } },
+        where: { createdAt: inside, status: { not: "DRAFT" }, enteredById: null, user: { role: "STUDENT" } },
         select: { createdAt: true },
       }),
     ]);
     const idx = (d: Date) => Math.floor((d.getTime() - start.getTime()) / (7 * DAY));
-    const weeks = Array.from({ length: 8 }, (_, i) => ({
+    const weeks = Array.from({ length: n }, (_, i) => ({
       start: new Date(start.getTime() + i * 7 * DAY + TZ).toISOString().slice(0, 10),
       lessons: 0,
       tests: 0,
@@ -262,26 +256,5 @@ export class StatsController {
     a.forEach((x) => weeks[idx(x.finishedAt!)] && weeks[idx(x.finishedAt!)].tests++);
     e.forEach((x) => weeks[idx(x.createdAt)] && weeks[idx(x.createdAt)].essays++);
     return weeks;
-  }
-
-  /** Oxirgi 6 oy tushumi: hamma joydagi bilan bir xil hisob (loadIncome) */
-  private async income(month: string) {
-    const months = Array.from({ length: 6 }, (_, i) => shiftMonth(month, i - 5));
-    const ref = referenceDate(month);
-    // Kim qarzdor bo'lishi mumkinligi Tahlil bilan bir xil: bloklangan va guruhdan chiqqan kirmaydi
-    const students = await this.prisma.studentProfile.findMany({
-      where: studyingWhere(month),
-      select: { ...payStateSelect, group: { select: { monthlyFeeUzs: true } } },
-    });
-    const defaultFee = await defaultMonthlyFee(this.prisma);
-    const states = students.map((s) => payStateOf(s, studentFee(s.feeUzs, s.group?.monthlyFeeUzs, defaultFee), ref));
-    const partials = states.filter((p) => p.state === "PAID" && p.partials.length > 0);
-    return {
-      months: await loadIncome(this.prisma, months),
-      // To'lovlar sahifasi bilan bir xil qoida: muhlatdagi, yangi va bepul o'quvchi qarzdor emas
-      offlineDebtors: states.filter((p) => p.state === "DEBTOR").length,
-      partials: { students: partials.length, restUzs: partials.reduce((t, p) => t + p.restUzs, 0) },
-      feeMissing: defaultFee ? 0 : students.filter((s) => !s.group?.monthlyFeeUzs).length,
-    };
   }
 }

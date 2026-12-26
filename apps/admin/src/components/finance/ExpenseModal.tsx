@@ -1,4 +1,14 @@
-import { AI_PROVIDERS, AI_PROVIDER_LABELS, EXPENSE_CATEGORIES, EXPENSE_LABELS, expenseInput, type ExpenseInput, type ExpenseRow } from "@onatili/shared";
+import {
+  currentMonth,
+  expenseDayIn,
+  AI_PROVIDERS,
+  AI_PROVIDER_LABELS,
+  EXPENSE_CATEGORIES,
+  EXPENSE_LABELS,
+  expenseInput,
+  type ExpenseInput,
+  type ExpenseRow,
+} from "@onatili/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { errMsg } from "../../lib/api";
@@ -14,8 +24,16 @@ export function ExpenseModal({ row, onClose }: { row?: ExpenseRow; onClose: () =
   const toast = useToast();
   const [f, setF] = useState<ExpenseInput>(
     row
-      ? { date: row.date, category: row.category, amount: row.amount, currency: row.currency, provider: row.provider, note: row.note }
-      : { date: today(), category: "AI", amount: 0, currency: "USD", provider: "openai", note: "" },
+      ? {
+          repeats: row.repeats,
+          date: row.repeats && !row.until ? expenseDayIn({ date: row.since }, currentMonth()) : row.repeats ? row.since : row.date,
+          category: row.category,
+          amount: row.amount,
+          currency: row.currency,
+          provider: row.provider,
+          note: row.note,
+        }
+      : { repeats: false, date: today(), category: "AI", amount: 0, currency: "USD", provider: "openai", note: "" },
   );
   const [amount, setAmount] = useState(row ? String(row.amount) : "");
   const set = (p: Partial<ExpenseInput>) => setF((x) => ({ ...x, ...p }));
@@ -26,6 +44,7 @@ export function ExpenseModal({ row, onClose }: { row?: ExpenseRow; onClose: () =
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["finance"] });
+      void qc.invalidateQueries({ queryKey: ["stats"] });
       toast(row ? "Saqlandi" : "Chiqim qoʻshildi");
       onClose();
     },
@@ -48,7 +67,7 @@ export function ExpenseModal({ row, onClose }: { row?: ExpenseRow; onClose: () =
             value={f.category}
             onChange={(e) => {
               const category = e.target.value as ExpenseInput["category"];
-              set({ category, ...(category === "AI" ? { currency: "USD", provider: f.provider ?? "openai" } : { currency: "UZS" }) });
+              set({ category, ...(category === "AI" ? { currency: "USD", provider: f.provider ?? "openai", repeats: false } : { currency: "UZS" }) });
             }}
           >
             {EXPENSE_CATEGORIES.map((c) => (
@@ -89,6 +108,15 @@ export function ExpenseModal({ row, onClose }: { row?: ExpenseRow; onClose: () =
         <Field label="Sana">
           <input className="input" type="date" value={f.date} onChange={(e) => set({ date: e.target.value })} />
         </Field>
+        {f.category !== "AI" && (
+          <label className="flex min-h-11 items-center gap-2.5 text-sm font-semibold">
+            <input type="checkbox" className="size-5" checked={f.repeats} onChange={(e) => set({ repeats: e.target.checked })} />
+            <span>
+              Har oy takrorlanadi
+              {row?.repeats && <span className="block text-xs font-normal text-ink-3">Oʻzgarish shu oydan boshlanadi, oldingi oylar oʻzgarmaydi</span>}
+            </span>
+          </label>
+        )}
         <Field label="Izoh (ixtiyoriy)">
           <input
             className="input"

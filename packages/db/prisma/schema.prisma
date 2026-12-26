@@ -1180,6 +1180,8 @@ enum ExpenseCategory {
   SERVER
   ADS
   SALARY
+  /// Sherik ustoz ulushi
+  PARTNER
   RENT
   OTHER
 }
@@ -1195,6 +1197,12 @@ model Expense {
   /// AI to'ldirish bo'lsa: openai | deepseek | gemini
   provider    String?
   note        String?
+  /// Har oy shu kuni takrorlanadi: yozuv bitta, keyingi oylar hisoblanadi (packages/shared/src/expense-plan.ts)
+  repeats     Boolean         @default(false)
+  /// To'xtatilgan: oxirgi kun (ichida)
+  until       DateTime?       @db.Date
+  /// Tugma ikki marta bosilsa ham bitta yozuv
+  clientKey   String?         @unique
   createdById String?
   createdBy   User?           @relation("ExpenseAuthor", fields: [createdById], references: [id], onDelete: SetNull)
   createdAt   DateTime        @default(now())

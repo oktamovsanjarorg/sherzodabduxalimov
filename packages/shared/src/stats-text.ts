@@ -1,4 +1,5 @@
 import { formatScore } from "./billing-types";
+import { isThisMonth } from "./date-range";
 import type { TeacherStats } from "./stats-types";
 
 // Statistika sahifasidagi yozuvlar: hisob API'da (stats.controller.ts), bu yerda faqat matni
@@ -24,7 +25,7 @@ export function studentsLine(s: TeacherStats["students"]): string {
 
 const hasEssays = (e: TeacherStats["essays"]) => e.submitted + e.checkedByTeacher + e.checkedByAi > 0;
 
-/** Oyning asosiy sonlari, bitta karta. Shu oy boʻlmagan narsa qator boʻlib chiqmaydi, `statsMissing` aytadi */
+/** Davrning asosiy sonlari, bitta karta. Shu davrda boʻlmagan narsa qator boʻlib chiqmaydi, `statsMissing` aytadi */
 export function statsLines(s: TeacherStats): StatsLine[] {
   const out: StatsLine[] = [
     { label: "Oʻquvchilar", value: studentsLine(s.students) },
@@ -42,8 +43,8 @@ export function statsLines(s: TeacherStats): StatsLine[] {
   return out;
 }
 
-/** «Bu oy hali maʼlumot yoʻq: qiyin mavzular, sinov natijalari.» Hammasi bor boʻlsa null */
-export function statsMissing(s: TeacherStats): string | null {
+/** «Bu oy hali maʼlumot yoʻq: qiyin mavzular, sinov natijalari.» Boshqa davrda «Bu davrda…»; hammasi bor boʻlsa null */
+export function statsMissing(s: TeacherStats, today: string): string | null {
   const parts: [boolean, string][] = [
     [s.attendance.rate !== null, "davomat"],
     [hasEssays(s.essays), "esselar"],
@@ -53,7 +54,7 @@ export function statsMissing(s: TeacherStats): string | null {
     [s.weeks.some((w) => w.lessons + w.tests + w.essays > 0), "haftalik faollik"],
   ];
   const missing = parts.flatMap(([has, l]) => (has ? [] : [l]));
-  return missing.length ? `Bu oy hali maʼlumot yoʻq: ${missing.join(", ")}.` : null;
+  return missing.length ? `${isThisMonth(s.range, today) ? "Bu oy" : "Bu davrda"} hali maʼlumot yoʻq: ${missing.join(", ")}.` : null;
 }
 
 /** «Du-Chor-Ju 14:00, bu oy 2 marta kelmadi» */

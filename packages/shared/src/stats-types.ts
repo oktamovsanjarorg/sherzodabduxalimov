@@ -1,9 +1,14 @@
 // Ustoz statistikasi va dars jadvali
+import type { DateRange } from "./date-range";
+import type { ExpenseSum } from "./expense-plan";
 import type { MonthIncome } from "./month-income";
 
-/** Oy bo'yicha statistika: GET /admin/stats?month=2026-11 */
+/** Davr statistikasi: GET /admin/stats?from=2026-11-01&to=2026-12-26, ?range=all yoki (eski panel) ?month=2026-11 */
 export interface TeacherStats {
-  month: string; // "2026-11"
+  /** Davr oxiri oyi: "2026-11" */
+  month: string;
+  /** Hisoblangan davr («Hammasi»da boshini server topadi) */
+  range: DateRange;
   students: {
     /** Hammasi, ko'rib chiqilmagani ham */
     total: number;
@@ -57,9 +62,15 @@ export interface TeacherStats {
   top: { userId: string; studentId: string | null; name: string; group: string | null; avgPercent: number; tests: number }[];
   /** Oxirgi 8 hafta faolligi (eskidan yangiga) */
   weeks: { start: string; lessons: number; tests: number; essays: number }[];
-  /** Faqat egaga (yordamchiga null): oxirgi 6 oy daromadi, so'm */
+  /** Faqat to'lovlarni ko'ra oladiganlarga, so'm */
   income: {
+    /** Tanlangan davr tushumi */
+    total: MonthIncome;
+    /** Diagramma ustunlari: last6 bo'lsa oxirgi 6 oy, aks holda davr oylari (yig'indisi `total` bilan teng) */
     months: MonthIncome[];
+    last6: boolean;
+    /** Xarajatlar turlari bo'yicha, faqat egaga (yordamchiga null). months — ustunlar tartibida */
+    expenses: { total: ExpenseSum[]; months: ExpenseSum[][] } | null;
     offlineDebtors: number;
     /** Oyning bir qismini to'laganlar va ulardan kutilayotgan pul (To'lovlardagi «Qisman») */
     partials: { students: number; restUzs: number };
@@ -187,9 +198,14 @@ export interface DebtorRow {
   followUps: FollowUpView[];
 }
 
+/** GET /admin/stats/payments, davri Statistika bilan bir xil beriladi */
 export interface PaymentInsights {
+  /** Davr oxiri oyi */
   month: string;
-  /** Oyning nechanchi kuni (joriy oy bo'lsa), aks holda oyning oxirgi kuni */
+  range: DateRange;
+  /** Davr to'liq oylardan iborat. Aks holda «kutilgan» va foiz yo'q: oylik butun oy uchun */
+  whole: boolean;
+  /** Davr oxirgi kuni oyning nechanchi kuni */
   day: number;
   daysInMonth: number;
   offline: {
@@ -242,10 +258,10 @@ export interface PaymentInsights {
   income: MonthIncome;
   /** collectedUzs = income.totalUzs (offline + online obuna + esse). percent: faqat rejadagi qism (offline + obuna) bo'yicha */
   total: { expectedUzs: number; collectedUzs: number; plannedCollectedUzs: number; percent: number | null; complete: boolean };
-  /** Oy oxirigacha prognoz: hozirgi tushum + kutilayotgan cheklar + qolgan qarzning odatdagi undirilish ulushi */
-  forecast: { endOfMonthUzs: number; basis: string; nextMonthExpectedUzs: number };
-  /** Oxirgi 3 oy: kutilgan va shu oy uchun to'langan (offline guruhlar bo'yicha) */
-  history: { month: string; expectedUzs: number; collectedUzs: number; left: MonthIncome["left"] }[];
+  /** Oy oxirigacha prognoz: hozirgi tushum + kutilayotgan cheklar + qolgan qarzning odatdagi undirilish ulushi. Bitta to'liq oy tanlanmasa null */
+  forecast: { endOfMonthUzs: number; basis: string; nextMonthExpectedUzs: number } | null;
+  /** Bitta oy tanlansa oldingi 3 oy, uzunroq davrda davr oylari: kutilgan (oy to'liq bo'lmasa null) va shu oy uchun to'langan */
+  history: { month: string; expectedUzs: number | null; collectedUzs: number; left: MonthIncome["left"] }[];
   debtors: DebtorRow[];
   /** Muddati bor, lekin oyning bir qismi qolgan (ustoz kutayotganlari): amountUzs — qolgani */
   partials: DebtorRow[];

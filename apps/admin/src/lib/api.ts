@@ -379,13 +379,14 @@ export const api = {
   rejectParent: (id: string, reason: string) => request(`/admin/parent-links/${id}/reject`, json("POST", { reason })),
 
   dashboard: () => request<AdminDashboard>("/admin/dashboard"),
-  stats: (month: string) => request<TeacherStats>(`/admin/stats?month=${month}`),
-  paymentInsights: (month: string) => request<PaymentInsights>(`/admin/stats/payments?month=${month}`),
+  /** query — tanlangan davr: `usePeriod().query` */
+  stats: (query: string) => request<TeacherStats>(`/admin/stats?${query}`),
+  paymentInsights: (query: string) => request<PaymentInsights>(`/admin/stats/payments?${query}`),
   advisor: () => request<PlatformAdvice>("/admin/advisor"),
   studentAdvisor: (id: string) => request<StudentAdvice>(`/admin/students/${id}/advisor`),
   studentSummary: (id: string) => request<StudentSummaryView>(`/admin/students/${id}/summary`),
   askStudentSummary: (id: string) => request<StudentSummaryReply>(`/admin/students/${id}/summary`, json("POST")),
-  paymentAi: (month: string) => request<{ text: string; generatedAt: string }>(`/admin/stats/payments/ai?month=${month}`, json("POST")),
+  paymentAi: (query: string) => request<{ text: string; generatedAt: string }>(`/admin/stats/payments/ai?${query}`, json("POST")),
   addFollowUp: (d: { studentId: string; month: string; kind: "CALL" | "MESSAGE" | "PROMISE" | "REASON"; note?: string | null; promisedAt?: string | null }) =>
     request<{ id: string }>("/admin/payment-followups", json("POST", d)),
   removeFollowUp: (id: string) => request(`/admin/payment-followups/${id}`, json("DELETE")),
