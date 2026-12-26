@@ -43,7 +43,8 @@ function ReceiptRow({ p }: { p: AdminPayment }) {
   const refreshLedger = useLedgerRefresh();
   const [rejecting, setRejecting] = useState(false);
   const done = () => {
-    for (const key of ["payments", "subscriptions", "dashboard"]) void qc.invalidateQueries({ queryKey: [key] });
+    // Guruh oyligi cheki tasdiqlansa, oʻquvchi qarzdorlardan chiqadi va oy tushumi oshadi
+    for (const key of ["payments", "subscriptions", "dashboard", "offline-ledger", "month-income"]) void qc.invalidateQueries({ queryKey: [key] });
     refreshLedger();
   };
   const approve = useMutation({

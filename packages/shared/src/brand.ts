@@ -14,7 +14,7 @@ export const BOOT_SCREEN = `${BOOT_INNER}<div class="boot-slow"><p>Sekin ochilya
 const BOOT_CSS = `
 .boot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px}
 /* Standart: admin panel. Mini App oʻz ranglarini --boot-bg/--boot-fg bilan beradi (apps/miniapp/index.html) */
-.boot-screen{position:fixed;inset:0;background:var(--boot-bg,#dbe7de);color:var(--boot-fg,#2f7a5b)}
+.boot-screen{position:fixed;inset:0;background:var(--boot-bg,#e1eae3);color:var(--boot-fg,#2f7a5b)}
 .boot-slow{position:absolute;left:24px;right:24px;bottom:12%;text-align:center;font:500 14px/1.4 system-ui,sans-serif;animation:boot-late .3s 12s both}
 .boot-slow p{margin:0 0 12px}
 .boot-slow button{border:0;border-radius:12px;padding:12px 20px;background:#0d4a42;color:#fff;font:inherit;font-weight:600}

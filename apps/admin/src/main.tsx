@@ -1,5 +1,4 @@
 import "@fontsource-variable/fraunces";
-import "@fontsource-variable/inter";
 // Natija rasmlari (result-image.ts) Manrope bilan chiziladi
 import "@fontsource-variable/manrope";
 import "@onatili/ui/fonts.css";
@@ -17,11 +16,8 @@ import { initTheme } from "./lib/theme";
 
 initTheme();
 installClientErrorReporting();
-// Telegram skripti fonda yuklanadi: kelgach panel ranglari va «Orqaga» ulanadi (initTheme ranglarni qayta yuboradi)
-void telegramReady().then(() => {
-  initTelegram();
-  initTheme();
-});
+// Telegram skripti fonda yuklanadi: kelgach ranglar va «Orqaga» ulanadi
+void telegramReady().then(initTelegram);
 
 // Dizayn tizimi ko'rgazmasi (packages/ui): kirishsiz ochiladi, alohida bo'lak
 const KitPage = lazy(() => import("@onatili/ui/kit").then((m) => ({ default: m.KitPage })));

@@ -45,10 +45,33 @@ export function PanelSearch({ className, ...rest }: ComponentProps<typeof Search
   );
 }
 
+interface PanelSheetProps {
+  title: string;
+  /** Sarlavha ostidagi izoh */
+  sub?: string;
+  /** Sarlavha oldidagi belgi (masalan, bajarildi) */
+  Icon?: LucideIcon;
+  onClose: () => void;
+  children: ReactNode;
+}
+
 /** Oyna sarlavhasi maketdagidek serif */
-export function PanelSheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function PanelSheet({ title, sub, Icon, onClose, children }: PanelSheetProps) {
+  const head = (
+    <span className="flex items-center gap-3">
+      {Icon && (
+        <span className="grid size-11 flex-none place-items-center rounded-full bg-ds-soft text-ds-brand-ink">
+          <Icon size={22} aria-hidden="true" />
+        </span>
+      )}
+      <span className="min-w-0 [overflow-wrap:anywhere]">
+        <span className="block font-ds-serif text-[24px] font-semibold leading-[1.2] tracking-[-0.01em]">{title}</span>
+        {sub && <span className="mt-0.5 block text-ds-sm font-normal text-ds-ink2">{sub}</span>}
+      </span>
+    </span>
+  );
   return (
-    <Sheet open onClose={onClose} title={<span className="font-ds-serif text-[24px] font-semibold leading-[1.2] tracking-[-0.01em]">{title}</span>}>
+    <Sheet open onClose={onClose} title={head}>
       {children}
     </Sheet>
   );

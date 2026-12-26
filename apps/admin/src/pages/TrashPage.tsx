@@ -29,8 +29,8 @@ const KIND: Record<string, { label: string; Icon: typeof Users; open?: (id: stri
   COURSE: { label: "Kurs", Icon: FolderOpen },
   GROUP: { label: "Guruh", Icon: Users },
   PASSAGE: { label: "Matn", Icon: FileText },
-  EXTERNAL_TEST: { label: "Offline test", Icon: FileSpreadsheet },
-  OFFLINE_PAYMENT: { label: "Offline toʻlov belgisi", Icon: Wallet },
+  EXTERNAL_TEST: { label: "Qogʻoz test", Icon: FileSpreadsheet },
+  OFFLINE_PAYMENT: { label: "Guruh toʻlovi belgisi", Icon: Wallet },
   PARENT_LINK: { label: "Ota-ona ulanishi", Icon: UserRound },
   GOLD_ESSAY: { label: "Sinov toʻplami essesi", Icon: PenLine },
   ESSAY: { label: "Kiritilgan esse", Icon: PenLine },
@@ -62,10 +62,7 @@ export function TrashPage() {
 
   return (
     <>
-      <PageHeader
-        title="Oʻchirilganlar"
-        subtitle="Oʻchirilgan oʻquvchilar, darslar, savollar, testlar (offline ham), guruhlar, toʻlov belgilari, ota-ona ulanishlari va sinov esselari 30 kun shu yerda turadi. «Tiklash» — barcha maʼlumotlari bilan (natijalar, esse baholari, davomat, toʻlovlar, video) joyiga qaytadi. 30 kundan keyin oʻzi butunlay oʻchadi."
-      />
+      <PageHeader title="Oʻchirilganlar" subtitle="30 kun saqlanadi, keyin butunlay oʻchadi" />
       {list.isPending && <Spinner className="text-ink-4" />}
       {list.isError && <p className="text-sm text-red-600">{errMsg(list.error)}</p>}
       {list.data?.length === 0 && <Empty title="Oʻchirilganlar yoʻq" hint="Oʻchirilgan narsalar shu yerga tushadi." />}

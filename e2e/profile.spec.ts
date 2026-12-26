@@ -146,11 +146,15 @@ for (const width of [320, 390, 1440]) {
     await account(page).getByRole("button", { name: "Ism-familiya" }).click();
     expect(await overflowX(page)).toBeLessThanOrEqual(0);
     await shot(page, "profil", `${width}-ism`);
-    // Klaviatura ochiq (ekran past): yozilayotgan maydon pastki menyu ostida qolmaydi
+    // Klaviatura ochiq (ekran past): pastki menyu yashirinadi, yozilayotgan maydon koʻrinib turadi
     await page.setViewportSize({ width, height: width === 320 ? 310 : 460 });
     await page.getByLabel("Familiya").focus();
     const gap = () =>
-      page.evaluate(() => (document.querySelector("nav")?.getBoundingClientRect().top ?? 0) - (document.activeElement?.getBoundingClientRect().bottom ?? 0));
+      page.evaluate(() => {
+        const nav = document.querySelector("nav")?.getBoundingClientRect();
+        const field = document.activeElement?.getBoundingClientRect();
+        return field && field.top >= 0 ? (nav?.height ? nav.top : window.innerHeight) - field.bottom : -1;
+      });
     await expect.poll(gap).toBeGreaterThanOrEqual(0);
     await quiet(page);
     await page.context().close();

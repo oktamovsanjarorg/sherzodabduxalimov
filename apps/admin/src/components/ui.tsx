@@ -1,14 +1,13 @@
 import { Inbox, Loader2, X, type LucideIcon } from "lucide-react";
 import { cloneElement, isValidElement, useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from "react";
 
+/** Eski sahifalar sarlavhasi: koʻrinishi packages/ui `PageHead` bilan bir xil, amallar telefonda pastki qatorda. Izoh bitta qisqa gap */
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
-  // Ilovalardagi «katta sarlavha»: qalin, zich; izoh ostida xira
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 sm:mb-7">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 sm:mb-6">
       <div className="min-w-0 flex-1 basis-64">
-        <h1 className="break-words text-[28px] leading-[1.15] sm:text-[32px]">{title}</h1>
-        {/* Telefonda izoh 2 qatordan oshmaydi (bosilsa to'liq ochiladi) */}
-        {subtitle && <Subtitle text={subtitle} />}
+        <h1 className="break-words font-ds-serif text-ds-h1 font-semibold tracking-[-0.01em] lg:text-ds-h1-lg">{title}</h1>
+        {subtitle && <p className="text-ds-sm text-ds-ink2 [overflow-wrap:anywhere]">{subtitle}</p>}
       </div>
       {/* Telefonda amallar ixcham va sig'masa keyingi qatorga o'tadi: yonga surilsa oxirgi tugmalar ko'rinmay qolardi */}
       {actions && (
@@ -18,24 +17,12 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   );
 }
 
-function Subtitle({ text }: { text: string }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <p
-      onClick={() => setOpen(true)}
-      className={`mt-1.5 max-w-2xl text-[15px] leading-snug text-ink-3 sm:line-clamp-none ${open ? "" : "line-clamp-2 cursor-pointer sm:cursor-auto"}`}
-    >
-      {text}
-    </p>
-  );
-}
-
 /** Telefonda pastki menyu ustida doim ko'rinadigan amal (masalan, «Saqlash»): uzun formada tepaga qaytish shart emas */
 export function MobileBar({ children }: { children: ReactNode }) {
   return (
     <>
-      <div className="h-16 md:hidden" />
-      <div className="glass fixed inset-x-0 z-20 border-t border-line/70 px-4 py-2.5 md:hidden" style={{ bottom: "calc(3.5rem + var(--safe-bottom))" }}>
+      <div className="h-[72px] md:hidden" />
+      <div className="fixed inset-x-3 bottom-[calc(var(--tabbar-h)+8px)] z-20 rounded-ds-card bg-ds-paper p-2.5 [box-shadow:var(--tabbar-shadow)] md:hidden">
         {children}
       </div>
     </>

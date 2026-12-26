@@ -1,4 +1,4 @@
-import { type ExternalTestDetail, formatScore } from "@onatili/shared";
+import { type ExternalTestDetail, formatScore, placeLabel } from "@onatili/shared";
 import { Card } from "@onatili/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { FileText, Link2 } from "lucide-react";
@@ -131,7 +131,7 @@ function LinkModal({ testId, row, onClose, onDone }: { testId: string; row: Exte
               onClick={() => save.mutate({ studentId: s.studentId })}
             >
               <span className="min-w-0 flex-1 truncate font-semibold">{s.name}</span>
-              <span className="text-xs text-ink-3">{s.group?.name ?? "online"}</span>
+              <span className="text-xs text-ink-3">{placeLabel(s)}</span>
             </button>
           </li>
         ))}

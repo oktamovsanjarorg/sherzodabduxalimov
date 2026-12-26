@@ -131,7 +131,7 @@ export function DayView({ groupId, date, title }: { groupId: string; date: strin
         </ul>
         {visible.length === 0 && <p className="p-4 text-ds-ink2">«{q}» boʻyicha oʻquvchi topilmadi.</p>}
       </section>
-      <Foot className="sticky bottom-[calc(var(--tabbar-h)+var(--safe-bottom))] rounded-ds-card border-t-0 shadow-[0_-4px_18px_rgb(14_28_22/0.08)] md:bottom-4">
+      <Foot className="sticky bottom-[calc(var(--tabbar-h)+8px)] rounded-ds-card border-t-0 shadow-[0_-4px_18px_rgb(14_28_22/0.08)] md:bottom-4">
         <Button full disabled={save.isPending || nothing} onClick={submit}>
           {label}
         </Button>

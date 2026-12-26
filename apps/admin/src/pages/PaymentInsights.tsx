@@ -1,10 +1,22 @@
-import { currentMonth, FOLLOW_UP_LABELS, formatSum, monthLabel, type DebtorRow, type PaymentInsights as Insights } from "@onatili/shared";
+import {
+  currentMonth,
+  FOLLOW_UP_LABELS,
+  formatSum,
+  incomePartsLine,
+  leftLine,
+  monthLabel,
+  monthTitle,
+  otherMonthsLine,
+  type DebtorRow,
+  type PaymentInsights as Insights,
+} from "@onatili/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, BellRing, Bot, Check, ChevronRight, MessageSquare, Phone, Sparkles, TrendingUp, Wallet, X } from "lucide-react";
 import { Fragment, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Badge, Spinner } from "../components/ui";
 import { LogoLoader } from "@onatili/ui/loader";
+import { monthTitleOf } from "../components/MonthNav";
 import { PayDialog } from "../components/PayDialog";
 import { RemindDialog } from "../components/payments/RemindDialog";
 import { AiText } from "../components/AiText";
@@ -15,7 +27,7 @@ import { useToast } from "../lib/toast";
 const S1 = "#0d9488"; // tushgan
 const sum = (n: number) => `${formatSum(n)} soʻm`;
 
-/** To'lovlar tahlili: kim to'lashi kerak edi, qancha tushdi, prognoz, kim to'lamayapti va ular bilan ishlash */
+/** To'lovlar tahlili: kim to'lashi kerak edi, shu oy uchun qancha to'landi, prognoz, kim to'lamayapti va ular bilan ishlash */
 export function PaymentInsightsView({ month }: { month: string }) {
   const q = useQuery({ queryKey: ["payment-insights", month], queryFn: () => api.paymentInsights(month) });
   if (q.isPending) return <LogoLoader small className="py-24" />;
@@ -31,14 +43,14 @@ export function PaymentInsightsView({ month }: { month: string }) {
           value={d.total.expectedUzs || d.total.complete ? sum(d.total.expectedUzs) : "—"}
           hint={
             d.total.complete
-              ? `Offline ${sum(d.offline.expectedUzs)} · online obuna ${sum(d.online.expectedUzs)}`
+              ? `Guruhlar ${sum(d.offline.expectedUzs)}, online obuna ${sum(d.online.expectedUzs)}`
               : `${d.offline.feeMissing} oʻquvchi hisobga olinmadi: guruh summasi kiritilmagan`
           }
         />
         <Kpi
-          label="Shu oyda qoʻlga tushdi"
+          label={`${monthTitle(d.month)} uchun toʻlangan`}
           value={sum(d.total.collectedUzs)}
-          hint={`Offline ${formatSum(d.offline.receivedUzs)} · obuna ${formatSum(d.online.collectedUzs)} · esse ${formatSum(d.essays.collectedUzs)}`}
+          hint={[incomePartsLine(d.income), otherMonthsLine(d.income)].filter(Boolean).join(". ")}
           strong
         />
         <Kpi
@@ -63,15 +75,22 @@ export function PaymentInsightsView({ month }: { month: string }) {
       <AiReport month={d.month} />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <Card title="Offline guruhlar" hint="Davri shu oyda boshlangan toʻlovlar: nechtasi toʻlagan va qancha">
+        <Card title="Guruhlar" hint="Davri shu oyda boshlangan toʻlovlar: nechtasi toʻlagan va qancha">
           {d.offline.groups.length === 0 ? (
-            <Calm text="Faol offline guruh yoʻq" />
+            <Calm text="Faol guruh yoʻq" />
           ) : (
             <ul className="space-y-4">
               {d.offline.groups.map((g) => (
                 <GroupLine key={g.groupId} g={g} month={d.month} />
               ))}
             </ul>
+          )}
+          {/* Guruhlar yigʻindisi umumiy sondan kam boʻlsa, farqi shu */}
+          {d.income.left.amountUzs > 0 && (
+            <p className="mt-3 border-t border-line pt-3 text-xs text-ink-3">
+              Hozir guruhda yoʻq (chiqarilgan, tugatgan yoki bloklangan) {d.income.left.students} oʻquvchidan: <b>{sum(d.income.left.amountUzs)}</b>. Umumiy
+              songa kiradi, guruhlarga kirmaydi.
+            </p>
           )}
           {d.offline.feeMissing > 0 && (
             <p className="mt-3 flex items-start gap-1.5 text-xs text-amber-700">
@@ -102,11 +121,15 @@ export function PaymentInsightsView({ month }: { month: string }) {
       </div>
 
       {d.history.some((h) => h.expectedUzs > 0) && (
-        <Card title="Oldingi oylar (offline)" hint="Qancha tushishi kerak edi va qancha tushdi. Taxminiy: hozirgi guruh tarkibi va summasi boʻyicha">
+        <Card
+          title="Oldingi oylar (guruhlar)"
+          hint="Shu oy uchun qancha toʻlanishi kerak edi va qancha toʻlandi. Kerakli summa taxminiy: hozirgi guruh tarkibi va narxi boʻyicha"
+        >
           <ul className="space-y-3">
             {d.history.map((h) => (
               <li key={h.month}>
                 <Progress label={monthLabel(h.month)} got={h.collectedUzs} of={h.expectedUzs} />
+                {leftLine(h) && <p className="mt-1 text-xs text-ink-3">{leftLine(h)}</p>}
               </li>
             ))}
           </ul>
@@ -194,7 +217,7 @@ function Headline({ d }: { d: Insights }) {
   if (o.students)
     parts.push(
       <Fragment key="o">
-        {o.students} ta offline oʻquvchi: <b>{o.paid} tasi</b> toʻlagan, {o.waiting} tasi kutilmoqda, <b>{o.debtors} tasi</b> qarzdor
+        Guruhlarda {o.students} ta oʻquvchi: <b>{o.paid} tasi</b> toʻlagan, {o.waiting} tasi kutilmoqda, <b>{o.debtors} tasi</b> qarzdor
         {o.free > 0 && `, ${o.free} tasi bepul`}
         {o.noStart > 0 && `, ${o.noStart} tasining sanasi yoʻq`}
       </Fragment>,
@@ -210,7 +233,7 @@ function Headline({ d }: { d: Insights }) {
   const timePct = Math.round((d.day / d.daysInMonth) * 100);
   return (
     <section className="card p-4 sm:p-5">
-      <p className="text-[12px] font-semibold text-ink-4">{monthLabel(d.month)}</p>
+      <p className="text-[12px] font-semibold text-ink-4">{monthTitleOf(d.month)}</p>
       <p className="mt-1 text-lg font-bold leading-snug sm:text-xl">
         {parts.length
           ? parts.map((p, i) => (
@@ -294,8 +317,7 @@ function Debtor({ x, month }: { x: DebtorRow; month: string }) {
             {x.name} <ChevronRight size={14} className="text-ink-5" />
           </p>
           <p className="text-xs text-ink-3">
-            {x.kind === "OFFLINE" ? "Offline" : "Online"}
-            {x.where ? ` · ${x.where}` : ""} · {x.amountUzs ? sum(x.amountUzs) : "oylik summa kiritilmagan"}
+            {x.where ?? (x.kind === "OFFLINE" ? "Guruhda" : "Online")}, {x.amountUzs ? sum(x.amountUzs) : "oylik summa kiritilmagan"}
           </p>
         </Link>
         <div className="flex flex-wrap items-center gap-1">
@@ -485,9 +507,10 @@ function Progress({ label, got, of }: { label: string; got: number; of: number }
   const pct = of ? Math.round((got / of) * 100) : null;
   return (
     <div>
-      <div className="mb-1 flex items-baseline gap-2 text-sm">
-        <span className="min-w-0 flex-1 truncate font-semibold first-letter:uppercase">{label}</span>
-        <span className="text-xs text-ink-3">
+      <div className="mb-1 flex flex-wrap items-baseline gap-x-2 text-sm sm:flex-nowrap">
+        {/* Telefonda nom alohida qatorda: summa yonida «Du-C…» boʻlib qisqarib qolardi */}
+        <span className="min-w-0 basis-full break-words font-semibold first-letter:uppercase sm:flex-1 sm:basis-0">{label}</span>
+        <span className="flex-1 text-xs text-ink-3 sm:flex-none">
           {formatSum(got)} / {of ? formatSum(of) : "—"}
         </span>
         <span className="w-11 text-right font-bold">{pct === null ? "—" : `${pct}%`}</span>

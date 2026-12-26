@@ -9,7 +9,10 @@ export function ReviewCard({ s }: { s: StudentDetail }) {
   const { accept, busy } = useReviewActions(s);
   const [open, setOpen] = useState(false);
   return (
-    <Section title="Yangi oʻquvchi" hint="Botga oʻzi kirgan. Guruhga qoʻshing yoki guruhsiz qoldiring.">
+    <Section
+      title="Yangi oʻquvchi"
+      hint={`${s.invitedGroup ? `«${s.invitedGroup.name}» guruhi havolasidan kelgan` : "Botga oʻzi kirgan"}. Guruhga qoʻshing yoki guruhsiz qoldiring.`}
+    >
       <div className="flex flex-wrap gap-2">
         <button className="btn-primary flex-1 sm:flex-none" disabled={busy} onClick={() => setOpen(true)}>
           Guruhga qoʻshish
@@ -21,6 +24,7 @@ export function ReviewCard({ s }: { s: StudentDetail }) {
       {open && (
         <GroupSheet
           who={s.name}
+          invited={s.invitedGroup}
           onClose={() => setOpen(false)}
           onPick={(g) => {
             setOpen(false);

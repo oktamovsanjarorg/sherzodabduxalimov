@@ -1,21 +1,43 @@
 import { CONTACT_RELATIONS, type ContactRelation, tashkentToday } from "@onatili/shared";
 import { Button, cx, DateField, Field, Input } from "@onatili/ui";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { api, errMsg } from "../../lib/api";
-import { R } from "../../lib/routes";
 import { useRefreshStudents } from "../../lib/students";
 import { useToast } from "../../lib/toast";
+import { type AddedStudent, AddedSheet } from "../invite/StudentInvite";
 import { FOCUS, PanelSheet, Select } from "../PanelUi";
-import { GroupOptions } from "./GroupSelect";
+import { useGroupOptions } from "./GroupSelect";
 
-/** Bitta o'quvchi qo'shish: saqlangach kartasi ochiladi. Faqat ism majburiy */
+/** Bitta o'quvchi qo'shish: saqlangach taklif havolasi va QR kodi chiqadi, yana qo'shsa shu guruh tanlangan turadi */
 export function AddOne({ groupId, onClose }: { groupId: string; onClose: () => void }) {
+  const [group, setGroup] = useState(groupId);
+  const [added, setAdded] = useState<AddedStudent | null>(null);
+  if (added) return <AddedSheet added={added} onAgain={() => setAdded(null)} onClose={onClose} />;
+  return (
+    <AddForm
+      groupId={group}
+      onAdded={(s, g) => {
+        setGroup(g);
+        setAdded(s);
+      }}
+      onClose={onClose}
+    />
+  );
+}
+
+interface AddFormProps {
+  groupId: string;
+  onAdded: (s: AddedStudent, groupId: string) => void;
+  onClose: () => void;
+}
+
+/** Faqat ism majburiy */
+function AddForm({ groupId, onAdded, onClose }: AddFormProps) {
   const toast = useToast();
   const refresh = useRefreshStudents();
-  const navigate = useNavigate();
+  const groups = useQuery({ queryKey: ["groups"], queryFn: api.groups });
   const [d, setD] = useState({ firstName: "", lastName: "", phone: "", groupId, startedOn: tashkentToday() });
   const [parent, setParent] = useState({ relation: "Onasi" as ContactRelation, phone: "" });
   const save = useMutation({
@@ -29,13 +51,14 @@ export function AddOne({ groupId, onClose }: { groupId: string; onClose: () => v
         contacts: parent.phone.trim() ? [{ ...parent, name: null }] : [],
       }),
     onSuccess: (r) => {
-      toast("Oʻquvchi qoʻshildi");
       refresh();
-      navigate(R.student(r.studentId));
+      const groupName = groups.data?.find((g) => g.id === d.groupId)?.name ?? null;
+      onAdded({ name: [d.firstName.trim(), d.lastName.trim()].filter(Boolean).join(" "), groupName, inviteUrl: r.inviteUrl }, d.groupId);
     },
     onError: (e) => toast(errMsg(e), "error"),
   });
   const set = (p: Partial<typeof d>) => setD({ ...d, ...p });
+  const groupOptions = useGroupOptions();
   const ready = d.firstName.trim().length >= 2;
   return (
     <PanelSheet title="Oʻquvchi qoʻshish" onClose={onClose}>
@@ -59,7 +82,7 @@ export function AddOne({ groupId, onClose }: { groupId: string; onClose: () => v
         </Field>
         <Field label="Guruh">
           <Select value={d.groupId} onChange={(e) => set({ groupId: e.target.value })}>
-            <GroupOptions />
+            {groupOptions}
           </Select>
         </Field>
         <Extra

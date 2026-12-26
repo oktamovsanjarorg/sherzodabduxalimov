@@ -1,6 +1,6 @@
 import { Button, IconButton } from "@onatili/ui";
 import { useMutation } from "@tanstack/react-query";
-import { Archive, Download, Ellipsis, ListPlus, Plus, Settings2 } from "lucide-react";
+import { Archive, Download, Ellipsis, ListPlus, Plus, QrCode, Settings2 } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { errMsg } from "../../lib/api";
@@ -10,10 +10,10 @@ import { isOwner } from "../../lib/session";
 import { useToast } from "../../lib/toast";
 import { MenuRow, PanelSheet } from "../PanelUi";
 
-type Props = { wide: boolean; later: number; onAdd: () => void; onList: () => void; onGroups: () => void };
+type Props = { wide: boolean; later: number; onAdd: () => void; onList: () => void; onGroups: () => void; onInvite: () => void };
 
 /** Sahifa tepasidagi amallar: telefonda «⋯» va «+», kompyuterda hammasi ochiq */
-export function StudentActions({ wide, later, onAdd, onList, onGroups }: Props) {
+export function StudentActions({ wide, later, onAdd, onList, onGroups, onInvite }: Props) {
   const toast = useToast();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -30,6 +30,9 @@ export function StudentActions({ wide, later, onAdd, onList, onGroups }: Props) 
             <Download size={16} aria-hidden="true" /> {excel.isPending ? "Tayyorlanmoqda…" : "Excel"}
           </Button>
         )}
+        <Button variant="sec" size="sm" onClick={onInvite}>
+          <QrCode size={16} aria-hidden="true" /> Guruhga taklif
+        </Button>
         <Button variant="sec" size="sm" onClick={onGroups}>
           <Settings2 size={16} aria-hidden="true" /> Guruhlar
         </Button>
@@ -56,6 +59,7 @@ export function StudentActions({ wide, later, onAdd, onList, onGroups }: Props) 
       {open && (
         <PanelSheet title="Yana" onClose={() => setOpen(false)}>
           <ul>
+            <MenuRow Icon={QrCode} title="Guruhga taklif (QR)" sub="Butun guruhga bitta havola" onClick={pick(onInvite)} />
             <MenuRow Icon={ListPlus} title="Roʻyxat bilan kiritish" sub="Koʻp oʻquvchini bir yoʻla qoʻshish" onClick={pick(onList)} />
             <MenuRow Icon={Settings2} title="Guruhlar" sub="Yangi guruh, nomi, vaqti, yopish" onClick={pick(onGroups)} />
             {isOwner() && (

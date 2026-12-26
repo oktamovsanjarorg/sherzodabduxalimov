@@ -11,15 +11,6 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
-    id: "2026-12-25-oquvchilar",
-    title: "Oʻquvchilar boʻlimi yangilandi",
-    items: [
-      "<b>Oʻquvchilar</b>: guruhni yonga surib izlash shart emas. Telefonda «Barcha oʻquvchilar» qatorini bosing va kimlar koʻrinishini tanlang, kompyuterda bu roʻyxat doim chapda turadi. Qidiruv oʻquvchini ham, ota-onani ham topadi.",
-      "Yangi kirganlar va ota-ona soʻrovlari alohida <b>Koʻrib chiqish</b> sahifasida: «Oʻquvchilar» tepasidagi «yangi» yoki «ota-ona» katagini bosing. Arxiv, bloklash va oʻchirish «⋯» ichida.",
-      "<b>Online</b> va <b>Guruhsiz</b> endi ikki xil: online oʻquvchi obunaga pul toʻlagan, guruhsiz esa hali guruhga ham qoʻyilmagan, obunasi ham yoʻq. Buni tizim oʻzi aniqlaydi. Eʼlon yuborishda ham alohida tanlanadi.",
-    ],
-  },
-  {
     id: "2026-12-21-sinov-ikki-qism",
     title: "Sinov: test natijasini yozma ishni kutmasdan yuborasiz",
     items: [
@@ -297,6 +288,15 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       "Hamma yozishmalar admin panelda: <b>Xabarlar</b> boʻlimi. Javob kutayotganlar tepada va «Bugun» sahifasida koʻrinadi; javob shart boʻlmasa — «Javob shart emas».",
       "Ota-onalar ilovasi yangilandi: farzandining 30 kunlik davomati, dars bahosi, offline test natijalari, siz baholagan esselar (izohingiz bilan) va toʻlov holati. Ilovaning oʻzidan ham sizga yozishi mumkin.",
       "Eslatma: bu yangilanishdan oldin botga yozilgan xabarlar saqlanmagan — ularni tiklab boʻlmaydi.",
+    ],
+  },
+  {
+    id: "2026-12-07-offline-essay-voice",
+    title: "Offline esselarga ovozli izoh",
+    items: [
+      "Offline test essesini baholaganda endi ovozli izoh ham yozish mumkin: <b>Offline testlar → Esselar</b>, esse oynasida «Ovoz yozish» yoki «Fayl yuklash».",
+      "Natija hali eʼlon qilinmagan boʻlsa ovoz oʻquvchiga bormaydi. «Xabar yuborish» bosilganda Telegramʼda ovozli xabar boʻlib boradi va ilovadagi natija sahifasida ham eshitiladi.",
+      "Baholangan essega keyin ham bahoni oʻzgartirmasdan faqat ovoz yuborsa boʻladi.",
     ],
   },
 ];

@@ -19,7 +19,7 @@ export function MessagesPage() {
   const chats = can("PARENTS");
   const open = announce || !!userId;
   return (
-    <div className="relative flex h-[calc(100dvh-3rem-3.5rem-var(--safe-top)-var(--safe-bottom))] min-h-0 bg-ds-paper md:h-[calc(100dvh-var(--safe-top))]">
+    <div className="relative flex h-[calc(100dvh-3rem-var(--tabbar-h)-var(--safe-top)-8px)] min-h-0 bg-ds-paper md:h-[calc(100dvh-var(--safe-top))]">
       {compose && <NewChatModal onClose={() => setCompose(false)} />}
       {chats && (
         // Suhbat ochiqligida ham joyida qoladi: qaytganda qidiruv, papka va surilgan joyi saqlanadi

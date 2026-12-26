@@ -25,7 +25,7 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
       lastAppAt: true,
       botJoinedAt: true,
       student: {
-        select: { id: true, ...finishedSelect, group: { select: { isActive: true } }, parents: { where: { status: "APPROVED" }, select: { id: true } } },
+        select: { id: true, ...finishedSelect, parents: { where: { status: "APPROVED" }, select: { id: true } } },
       },
     },
   });

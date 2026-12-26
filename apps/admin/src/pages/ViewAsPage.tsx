@@ -40,10 +40,7 @@ export function ViewAsPage() {
 
   return (
     <>
-      <PageHeader
-        title="Koʻrish rejimi"
-        subtitle="Oʻquvchi yoki ota-onani toping va ilovani ular koʻrgandek oching. Faqat oʻqish: test topshirish, esse, toʻlov, xabar yuborish bloklangan, oʻquvchiga hech narsa bormaydi. 25 daqiqa amal qiladi, har ochilish yozib boriladi."
-      />
+      <PageHeader title="Koʻrish rejimi" subtitle="Ilovani oʻquvchi koʻrgandek oching. Hech narsa oʻzgarmaydi" />
       <SearchBox value={q} onChange={setQ} className="mb-4 sm:w-full" />
       {hits.isFetching && <Spinner className="text-ink-4" />}
       {hits.isError && <p className="text-sm text-red-600">{errMsg(hits.error)}</p>}

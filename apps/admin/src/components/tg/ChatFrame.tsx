@@ -12,6 +12,7 @@ const KEYBOARD = 120;
 /**
  * Telefonda suhbat butun ekranni egallaydi: balandligi koʻrinadigan maydonga teng, shuning uchun klaviatura ochilganda
  * yozish joyi uning ustida qoladi (iPhone'da 100dvh klaviaturani hisobga olmaydi).
+ * Samsung'da Telegram sahifani koʻrinadigan joydan baland ochsa, farqi (--tabbar-hidden) ham pastdan qoʻshiladi.
  */
 function useViewport(box: RefObject<HTMLElement>) {
   useLayoutEffect(() => {
@@ -21,7 +22,7 @@ function useViewport(box: RefObject<HTMLElement>) {
       const s = box.current?.style;
       s?.setProperty("--vv-top", `${Math.max(0, vv.offsetTop)}px`);
       s?.setProperty("--vv-h", `${vv.height}px`);
-      s?.setProperty("--foot", document.documentElement.clientHeight - vv.height > KEYBOARD ? "0px" : "var(--safe-bottom)");
+      s?.setProperty("--foot", document.documentElement.clientHeight - vv.height > KEYBOARD ? "0px" : "calc(var(--safe-bottom) + var(--tabbar-hidden))");
     };
     sync();
     vv.addEventListener("resize", sync);

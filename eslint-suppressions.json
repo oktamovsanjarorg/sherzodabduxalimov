@@ -72,14 +72,6 @@
       "count": 1
     }
   },
-  "apps/admin/src/pages/StatsPage.tsx": {
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "apps/admin/src/pages/TestEditorPage.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
