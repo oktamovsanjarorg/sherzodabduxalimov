@@ -11,6 +11,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-26-yangi-korinish",
+    title: "Panel va ilovalar yangilandi",
+    items: [
+      "<b>Toʻlov</b>: «falon kuni toʻlayman» degan oʻquvchiga kun belgilaysiz, ungacha eslatma bormaydi. Oylik tushumga boshqa oyning puli qoʻshilmaydi.",
+      "<b>Oʻquvchilar</b>: guruhga bitta havola yoki QR kod yuborasiz. Telefoni roʻyxatda bor oʻquvchi oʻzi qoʻshiladi, qolganini siz tasdiqlaysiz.",
+      "<b>Oʻquvchi sahifasi</b>: qarzi, natijalari va ota-onasiga qoʻngʻiroq bir joyda.",
+      "<b>Xabarlar</b>: eʼlonlar ham shu yerda. Faqat qarzdorlarga yuborsa ham boʻladi, nechta kishiga borishi oldindan koʻrinadi.",
+      "<b>Bugun</b>, <b>Baholash</b>, <b>Testlar</b>, <b>Statistika</b>: sahifalar qisqardi, kerakli ish tepada turadi.",
+      "<b>Ota-ona ilovasi</b>: toʻlov muddati oʻtsa, qancha toʻlash kerakligi eng tepada chiqadi, karta raqami bir bosishda.",
+      "<b>Oʻquvchi ilovasi</b>: darslar va testlar endi <b>Mashq</b> boʻlimida. Testni darsni koʻrmasdan ham ishlasa boʻladi.",
+    ],
+  },
+  {
     id: "2026-12-21-sinov-ikki-qism",
     title: "Sinov: test natijasini yozma ishni kutmasdan yuborasiz",
     items: [
@@ -288,15 +301,6 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       "Hamma yozishmalar admin panelda: <b>Xabarlar</b> boʻlimi. Javob kutayotganlar tepada va «Bugun» sahifasida koʻrinadi; javob shart boʻlmasa — «Javob shart emas».",
       "Ota-onalar ilovasi yangilandi: farzandining 30 kunlik davomati, dars bahosi, offline test natijalari, siz baholagan esselar (izohingiz bilan) va toʻlov holati. Ilovaning oʻzidan ham sizga yozishi mumkin.",
       "Eslatma: bu yangilanishdan oldin botga yozilgan xabarlar saqlanmagan — ularni tiklab boʻlmaydi.",
-    ],
-  },
-  {
-    id: "2026-12-07-offline-essay-voice",
-    title: "Offline esselarga ovozli izoh",
-    items: [
-      "Offline test essesini baholaganda endi ovozli izoh ham yozish mumkin: <b>Offline testlar → Esselar</b>, esse oynasida «Ovoz yozish» yoki «Fayl yuklash».",
-      "Natija hali eʼlon qilinmagan boʻlsa ovoz oʻquvchiga bormaydi. «Xabar yuborish» bosilganda Telegramʼda ovozli xabar boʻlib boradi va ilovadagi natija sahifasida ham eshitiladi.",
-      "Baholangan essega keyin ham bahoni oʻzgartirmasdan faqat ovoz yuborsa boʻladi.",
     ],
   },
 ];
