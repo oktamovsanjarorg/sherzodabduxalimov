@@ -49,6 +49,21 @@ export function periodMonths(start: string, end: string): number | null {
   return null;
 }
 
+/**
+ * Bir necha oylik to'lov oylarga bo'linadi: har oy o'z davri va o'z puli bilan (qoldiq so'm birinchi oyga). Aks holda 3 oylik pul
+ * hammasi birinchi oy tushumiga tushib, keyingi ikki oy bo'sh ko'rinadi. To'liq oyga teng bo'lmagan davr bo'linmaydi.
+ */
+export function splitMonths(start: string, end: string, amountUzs: number): { start: string; end: string; amountUzs: number }[] {
+  const n = periodMonths(start, end) ?? 1;
+  if (n === 1) return [{ start, end, amountUzs }];
+  const each = Math.floor(amountUzs / n);
+  return Array.from({ length: n }, (_, i) => ({
+    start: addMonths(start, i),
+    end: periodEndFor(start, i + 1),
+    amountUzs: i ? each : amountUzs - each * (n - 1),
+  }));
+}
+
 /** "2026-11" oyining birinchi va oxirgi kuni */
 export function monthBounds(month: string): { start: string; end: string } {
   const [y, m] = month.split("-").map(Number) as [number, number];

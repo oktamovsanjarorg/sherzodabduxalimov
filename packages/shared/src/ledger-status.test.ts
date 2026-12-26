@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byUrgency, ledgerStatus, owedLabel } from "./ledger-status";
+import { byUrgency, ledgerStatus, onePerStudent, owedLabel } from "./ledger-status";
 import type { OfflinePayState, PaymentPromise } from "./offline-status";
 
 const today = "2026-12-25";
@@ -25,6 +25,13 @@ describe("to'lovlar ro'yxatidagi gap", () => {
   it("va'da: kunigacha «toʻlaydi», keyin «toʻlamadi»", () => {
     expect(ledgerStatus(row("DEBTOR", { promise: { date: "2026-12-28", broken: false } }), today)).toEqual({ text: "28-dekabrda toʻlaydi", tone: "warn" });
     expect(ledgerStatus(row("DUE", { promise: { date: "2026-12-24", broken: true } }), today)).toEqual({ text: "24-dekabrda toʻlamadi", tone: "bad" });
+  });
+
+  it("guruh almashtirgan o'quvchi umumiy ro'yxatda bir marta, hozirgi guruhi bilan", () => {
+    const row = (studentId: string, inGroup: boolean, group: string) => ({ studentId, inGroup, group });
+    const rows = [row("a", false, "eski"), row("b", true, "eski"), row("a", true, "yangi"), row("c", false, "eski")];
+    expect(onePerStudent(rows).map((r) => `${r.studentId}:${r.group}`)).toEqual(["a:yangi", "b:eski", "c:eski"]);
+    expect(onePerStudent([...rows].reverse()).filter((r) => r.studentId === "a")).toEqual([row("a", true, "yangi")]);
   });
 
   it("qancha oy uchun", () => {

@@ -1,5 +1,5 @@
 import type { Prisma } from "@onatili/db";
-import { addDays, daysBetween, monthBounds, monthOfYmd, tashkentToday } from "@onatili/shared";
+import { addDays, daysBetween, monthBounds, monthOfYmd, paidThrough, tashkentToday } from "@onatili/shared";
 
 /** @db.Date ustuniga yoziladigan qiymat */
 export const dateCol = (ymd: string) => new Date(`${ymd}T00:00:00Z`);
@@ -50,17 +50,25 @@ export function pickPayment<T extends PayRecord>(pays: T[], month: string, today
   return covering.length ? covering.reduce(latest) : undefined;
 }
 
-/** Davr qaysi sanagacha to'langan (hisobotdagi sanagacha boshlangan davrlar ichida) va necha kun o'tgan */
-/** startedOn: o'qishni boshlagan sana — hali to'lov bo'lmasa birinchi davr shundan boshlanadi (bo'lmasa bugundan) */
+/** Kartadagi oy qatori: shu kunni qoplagan davr, bo'lmasa shu oyga yozilgan to'lov (davri oy oxirida boshlansa ham yo'qolib qolmasin) */
+export const monthPayment = <T extends PayRecord>(pays: T[], month: string): T | undefined => pickPayment(pays, month) ?? pays.find((p) => p.month === month);
+
+/**
+ * Davr qaysi sanagacha to'langan (hisobotdagi sanagacha boshlangan davrlar ichida) va necha kun o'tgan.
+ * paidThrough: oldindan to'langan, hali boshlanmagan davrlar bilan birga. Navbatdagi davr shundan keyin boshlanadi, aks holda
+ * oldindan ikkinchi marta to'langan pul birinchisining ustidan yozilib ketadi.
+ * startedOn: o'qishni boshlagan sana — hali to'lov bo'lmasa birinchi davr shundan boshlanadi (bo'lmasa bugundan)
+ */
 export function coverage(pays: PayRecord[], ref: string, startedOn: string | null = null) {
-  const ends = pays
-    .map(effective)
-    .filter((e) => e.start <= ref)
-    .map((e) => e.end);
+  const periods = pays.map(effective);
+  const ends = periods.filter((e) => e.start <= ref).map((e) => e.end);
   const coveredUntil = ends.length ? ends.reduce((a, b) => (a >= b ? a : b)) : null;
+  const from = coveredUntil ?? (startedOn && addDays(startedOn, -1));
+  const through = from && paidThrough(from, periods);
   return {
     coveredUntil,
+    paidThrough: coveredUntil || through !== from ? through : null,
     overdueDays: coveredUntil && ref > coveredUntil ? daysBetween(coveredUntil, ref) : null,
-    nextPeriodStart: coveredUntil ? addDays(coveredUntil, 1) : (startedOn ?? tashkentToday()),
+    nextPeriodStart: through ? addDays(through, 1) : tashkentToday(),
   };
 }

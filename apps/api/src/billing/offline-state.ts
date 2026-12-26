@@ -41,7 +41,10 @@ export const studentFee = (own: number | null, groupFee: number | null | undefin
 export function payStateOf(s: PayStudent, feeUzs: number | null, ref = tashkentToday()) {
   const startedOn = s.startedOn ? ymdOf(s.startedOn) : null;
   const cov = coverage(s.offlinePayments, ref, startedOn);
-  return { ...cov, ...offlinePayState({ coveredUntil: cov.coveredUntil, startedOn, feeUzs }, ref), startedOn };
+  const pay = offlinePayState({ coveredUntil: cov.coveredUntil, startedOn, feeUzs }, ref);
+  // Bugungi holatda oldindan to'langan oylar ham kiradi: ikki oyga to'laganga «3 kun qoldi, toʻlang» deyilmaydi
+  const ahead = pay.state === "PAID" && ref === tashkentToday();
+  return { ...cov, coveredUntil: ahead ? cov.paidThrough : cov.coveredUntil, ...pay, startedOn };
 }
 
 /**

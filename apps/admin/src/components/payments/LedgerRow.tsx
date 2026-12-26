@@ -87,7 +87,7 @@ function RowButtons({ r, month, isCurrent, onPay, onNotPaid, onFee, onChanged }:
   const toast = useToast();
   const onError = (e: unknown) => toast(errMsg(e), "error");
   const unmark = useMutation({
-    mutationFn: () => api.unmarkOffline(r.studentId, r.paid?.month ?? month),
+    mutationFn: (whole: boolean) => api.unmarkOffline(r.studentId, r.paid?.month ?? month, whole),
     onSuccess: () => (toast("Toʻlov belgisi olib tashlandi"), onChanged()),
     onError,
   });
@@ -106,7 +106,7 @@ function RowButtons({ r, month, isCurrent, onPay, onNotPaid, onFee, onChanged }:
         Narxi
       </Button>
       {r.paid && fresh && (
-        <Button size="sm" variant="sec" disabled={unmark.isPending} onClick={() => unmark.mutate()}>
+        <Button size="sm" variant="sec" disabled={unmark.isPending} onClick={() => unmark.mutate(true)}>
           <Undo2 size={16} aria-hidden="true" /> Bekor qilish
         </Button>
       )}
@@ -115,7 +115,7 @@ function RowButtons({ r, month, isCurrent, onPay, onNotPaid, onFee, onChanged }:
           label="Toʻlov oʻchsinmi?"
           title="Toʻlov belgisini olib tashlash"
           className="grid size-10 place-items-center rounded-ds-ctl text-ds-ink2 hover:bg-ds-soft"
-          onConfirm={() => unmark.mutate()}
+          onConfirm={() => unmark.mutate(false)}
         >
           <Undo2 size={17} aria-hidden="true" />
         </ConfirmButton>

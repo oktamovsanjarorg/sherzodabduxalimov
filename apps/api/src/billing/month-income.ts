@@ -23,6 +23,8 @@ export const groupMoney = (p: GroupPayment): GroupMoney => ({
   amountUzs: p.amountUzs,
   studying: !!p.student.group?.isActive && !p.student.user.isBlocked,
 });
+/** Ilovadagi chek nima uchun: tarif nomi, guruh oyligi yoki esse */
+export const receiptTitle = (p: { plan: { name: string } | null; isGroupFee: boolean }) => p.plan?.name ?? (p.isGroupFee ? "Oylik toʻlov" : "Esse tekshiruvi");
 export const appMoneySelect = { createdAt: true, amountUzs: true, planId: true, isGroupFee: true } satisfies Prisma.PaymentSelect;
 export const appMoney = (p: Prisma.PaymentGetPayload<{ select: typeof appMoneySelect }>): AppMoney => ({
   month: currentMonth(p.createdAt),

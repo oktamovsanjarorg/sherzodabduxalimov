@@ -23,6 +23,7 @@ import { StaffNoticeService } from "../notify/staff-notice.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { endedWithStudy, finishedSelect } from "./finished";
 import { GroupReceiptService } from "./group-receipt.service";
+import { receiptTitle } from "./month-income";
 import { OfflineBillingService } from "./offline.service";
 
 const DAY = 86_400_000;
@@ -134,7 +135,7 @@ export class BillingService {
     ]);
     const mine = payments.map((p): MyPayment => ({
       id: p.id,
-      planName: p.plan?.name ?? (p.isGroupFee ? "Oylik toʻlov" : "Esse tekshiruvi"),
+      planName: receiptTitle(p),
       amountUzs: p.amountUzs,
       status: p.status,
       reviewNote: p.reviewNote,
@@ -354,7 +355,7 @@ export class BillingService {
   }
 
   /** F-02: guruh cheki tasdiqlandi — "To'ladi" belgisi qo'yiladi (ota-onaga xabarni shu yuboradi). Xato bo'lsa chek PENDING'ga qaytadi */
-  private async approveGroup(actorId: string, p: { id: string; userId: string; amountUzs: number }) {
+  private async approveGroup(actorId: string, p: { id: string; userId: string; amountUzs: number; createdAt: Date }) {
     try {
       const r = await this.groupReceipt.approve(actorId, p);
       await this.audit(actorId, "payment.approve", "Payment", p.id, { groupFee: true, month: r.month });

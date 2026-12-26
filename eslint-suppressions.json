@@ -164,11 +164,6 @@
       "count": 1
     }
   },
-  "apps/api/src/billing/offline.service.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    }
-  },
   "apps/api/src/billing/reminders.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1

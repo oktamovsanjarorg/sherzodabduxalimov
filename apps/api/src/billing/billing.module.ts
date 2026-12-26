@@ -3,12 +3,13 @@ import { AdminBillingController, AdminOfflineBillingController, BillingControlle
 import { BillingService } from "./billing.service";
 import { StudentFinishService } from "./finish.service";
 import { GroupReceiptService } from "./group-receipt.service";
+import { OfflineMarkService } from "./offline-mark.service";
 import { OfflineBillingService } from "./offline.service";
 import { OfflineReminderService } from "./offline-reminder.service";
 
 @Module({
   controllers: [BillingController, AdminBillingController, AdminOfflineBillingController],
-  providers: [BillingService, GroupReceiptService, OfflineBillingService, OfflineReminderService, StudentFinishService],
+  providers: [BillingService, GroupReceiptService, OfflineBillingService, OfflineMarkService, OfflineReminderService, StudentFinishService],
   exports: [BillingService],
 })
 export class BillingModule {}
