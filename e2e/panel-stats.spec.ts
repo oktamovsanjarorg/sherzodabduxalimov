@@ -1,7 +1,7 @@
 import { addMonths, monthBounds, rangeTitle, type ExpenseRow, type ExpenseSum } from "@onatili/shared";
 import { expect, test } from "@playwright/test";
 import { openPanel, settle } from "./panel";
-import { TODAY, THIS, PREV, money, SPENT, STATS, FULL, crowded, plain, overflow, messy, open, WITH_EXPENSES } from "./stats-mock";
+import { TODAY, THIS, PREV, money, SPENT, STATS, FULL, crowded, plain, overflow, messy, open, WITH_EXPENSES, LONG } from "./stats-mock";
 
 const SHOTS = process.env.SHOTS ?? "e2e/.results/stats";
 
@@ -15,6 +15,8 @@ for (const width of [320, 360, 375, 393, 412, 430, 1440]) {
     await expect(main.getByRole("heading", { level: 1, name: "Statistika" })).toBeVisible();
     await expect(page.getByTestId("stats-summary")).toContainText("30 ta: 25 guruhda, 5 guruhsiz");
     await expect(main).toContainText("Du-Chor-Ju 14:00, bu oy 2 marta kelmadi");
+    // Uchta va undan kam boʻlsa ochadigan qator yoʻq
+    await expect(main.getByRole("button", { name: /^Yana / })).toHaveCount(0);
     await expect(main).toContainText("Bu oy hali maʼlumot yoʻq: qiyin mavzular, sinov natijalari, eng yaxshi natijalar.");
     for (const gone of ["Qiyin mavzular", "Sinov natijalari", "Eng yaxshi natijalar"]) await expect(main.getByRole("heading", { name: gone })).toHaveCount(0);
     await expect(main.getByRole("heading", { name: "Haftalik faollik" })).toBeVisible();
@@ -52,6 +54,51 @@ for (const width of [320, 360, 375, 393, 412, 430, 1440]) {
     await expect(main).not.toContainText(/offline/i);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.screenshot({ path: `${SHOTS}/tolov-${width}.png`, fullPage: true });
+    await page.context().close();
+  });
+}
+
+for (const width of [320, 375, 1440]) {
+  test(`${width}: 20 ta «Eʼtibor kerak» va 12 ta guruh: birinchi uchtasi, qolgani «Yana» ichida`, async ({ browser }) => {
+    const page = await openPanel(browser, { width, height: 844 });
+    await open(page, LONG, {
+      ...crowded(),
+      offline: {
+        ...crowded().offline,
+        groups: [...crowded().offline.groups, ...crowded().offline.groups].slice(0, 12).map((g, i) => ({ ...g, groupId: `x${i}` })),
+      },
+    });
+    const main = page.getByRole("main");
+    const card = (name: string) => main.locator("section").filter({ has: page.getByRole("heading", { name, exact: true }) });
+    for (const [name, all] of [
+      ["Eʼtibor kerak", 20],
+      ["Guruhlar davomati", 12],
+      ["Qiyin mavzular", 6],
+      ["Eng yaxshi natijalar", 5],
+    ] as const) {
+      const c = card(name);
+      await expect(c.getByRole("listitem")).toHaveCount(3);
+      if (all === 20) await expect(c).toContainText("Eʼtibor kerak20 ta");
+      const more = c.getByRole("button", { name: `Yana ${all - 3} ta` });
+      if (all === 20 && width !== 1440) await page.screenshot({ path: `${SHOTS}/uzun-${width}.png` });
+      await more.click();
+      await expect(c.getByRole("listitem")).toHaveCount(all);
+      expect(await overflow(page)).toBeLessThanOrEqual(0);
+      await c.getByRole("button", { name: "Yigʻish" }).click();
+      await expect(c.getByRole("listitem")).toHaveCount(3);
+      await expect(more).toBeInViewport();
+    }
+    await page.screenshot({ path: `${SHOTS}/uzun-toliq-${width}.png`, fullPage: true });
+    await main.getByRole("radio", { name: "Toʻlovlar tahlili" }).click();
+    const groups = page.getByTestId("pay-groups");
+    await expect(groups.getByRole("listitem")).toHaveCount(3);
+    await expect(groups).toContainText(/Yana 9 ta.*Jami/);
+    await groups.getByRole("button", { name: "Yana 9 ta" }).click();
+    await expect(groups.getByRole("listitem")).toHaveCount(12);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    expect(await messy(page)).toEqual([]);
+    await groups.getByRole("button", { name: "Yigʻish" }).click();
+    await page.screenshot({ path: `${SHOTS}/uzun-tahlil-${width}.png`, fullPage: true });
     await page.context().close();
   });
 }

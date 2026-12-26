@@ -125,7 +125,7 @@ export class StatsController {
     const absentBy = new Map<string, number>();
     for (const a of att) if (a.status === "ABSENT") absentBy.set(a.studentId, (absentBy.get(a.studentId) ?? 0) + 1);
     const lastSeen = await this.lastActivity(students.map((s) => s.id));
-    const attention: TeacherStats["attention"] = [];
+    const attention: (TeacherStats["attention"][number] & { absent: number })[] = [];
     // Oyiga 2 marta: uch oyda 2 ta qoldirgan o'quvchi hali e'tibor talab qilmaydi
     const manyAbsent = 2 * rangeMonths(range).length;
     for (const s of students) {
@@ -138,9 +138,11 @@ export class StatsController {
       const seen = lastSeen.get(s.id) ?? s.createdAt;
       const idle = Math.floor((now.getTime() - seen.getTime()) / DAY);
       if (noLessons && idle >= 14 && now.getTime() - s.createdAt.getTime() >= 14 * DAY) reasons.push(`${idle} kundan beri ilovada hech narsa qilmagan`);
-      if (reasons.length) attention.push({ userId: s.id, studentId: s.student?.id ?? null, name: name(s), group: s.student?.group?.name ?? null, reasons });
+      if (reasons.length)
+        attention.push({ userId: s.id, studentId: s.student?.id ?? null, name: name(s), group: s.student?.group?.name ?? null, reasons, absent });
     }
-    attention.sort((a, b) => b.reasons.length - a.reasons.length || a.name.localeCompare(b.name));
+    // Panel birinchi uchtasini koʻrsatadi, qolgani «Yana N ta» ichida: sabab koʻpi, keyin koʻp qoldirgani tepada
+    attention.sort((a, b) => b.reasons.length - a.reasons.length || b.absent - a.absent || a.name.localeCompare(b.name));
 
     const top = [...perUser.entries()]
       .filter(([, l]) => l.length >= 2)
@@ -187,7 +189,7 @@ export class StatsController {
         avgScore: reviews.length ? Math.round((reviews.reduce((s, r) => s + r.totalScore, 0) / reviews.length) * 10) / 10 : null,
         waiting: waitingHw + waitingMock,
       },
-      attention: attention.slice(0, 15),
+      attention: attention.map(({ absent: _, ...a }) => a),
       top,
       weeks: await this.weeks(thisMonth ? null : range),
       income: can(u, "PAYMENTS") ? await statsIncome(p, range, { owner: u.role === "TEACHER", oneMonth: !!q.month }) : null,

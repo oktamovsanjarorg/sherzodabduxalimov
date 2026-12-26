@@ -99,6 +99,13 @@ describe("O'quvchi faolligi va o'qishni boshlagan sana (e2e)", () => {
     expect((await req("GET", `/admin/students/${row.studentId}`)).statusCode).toBe(200);
   });
 
+  it("«e'tibor kerak» ro'yxati kesilmaydi: paneldagi umumiy son haqiqiy", async () => {
+    const createdAt = new Date(Date.now() - 30 * 86_400_000);
+    await prisma.user.createMany({ data: Array.from({ length: 20 }, (_, i) => ({ firstName: `${TAG} Koʻp ${i}`, role: "STUDENT" as const, createdAt })) });
+    const names = (await req("GET", "/admin/stats")).json().attention.map((x: { name: string }) => x.name);
+    expect(names.filter((n: string) => n.startsWith(`${TAG} Koʻp`))).toHaveLength(20);
+  });
+
   it("qo'lda qo'shilgan o'quvchi: sana berilmasa bugun, berilsa o'sha", async () => {
     const a = (await req("POST", "/admin/students", { firstName: `${TAG} Qo'lda` })).json();
     expect((await req("GET", `/admin/students/${a.studentId}`)).json()).toMatchObject({
