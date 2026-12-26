@@ -15,6 +15,7 @@ export async function manageAdvice(prisma: PrismaService, add: (a: Advice) => vo
     select: {
       id: true,
       name: true,
+      monthlyFeeUzs: true,
       students: {
         where: { user: { isBlocked: false, role: "STUDENT" } },
         select: {
@@ -32,7 +33,7 @@ export async function manageAdvice(prisma: PrismaService, add: (a: Advice) => vo
     const debtors: { name: string; days: number }[] = [];
     for (const s of g.students) {
       // Holat To'lovlar sahifasi bilan bir xil qoidadan: muhlatdagi, yangi va bepul o'quvchi qarzdor emas
-      const { state, days } = payStateOf(s, s.feeUzs, today);
+      const { state, days } = payStateOf(s, s.feeUzs ?? g.monthlyFeeUzs, today);
       if (state === "NO_START") noStart.push({ id: s.id, name: fullName(s.user) });
       if (state === "DEBTOR") debtors.push({ name: fullName(s.user), days });
     }

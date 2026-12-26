@@ -1,4 +1,4 @@
-import { byUrgency, ledgerBucket, type LedgerBucket, type OfflineLedger, type OfflineLedgerRow } from "@onatili/shared";
+import { byUrgency, ledgerBucket, onePerStudent, type LedgerBucket, type OfflineLedger, type OfflineLedgerRow } from "@onatili/shared";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { api } from "../../lib/api";
@@ -7,9 +7,10 @@ export const ALL_GROUPS = "ALL";
 export type LedgerItem = OfflineLedgerRow & { groupName: string; groupFeeUzs: number | null; bucket: LedgerBucket };
 
 function merge(list: OfflineLedger[]) {
-  const rows: LedgerItem[] = list
-    .flatMap((l) => l.rows.map((r) => ({ ...r, groupName: l.group.name, groupFeeUzs: l.group.monthlyFeeUzs, bucket: ledgerBucket(r) })))
-    .sort(byUrgency);
+  const items: LedgerItem[] = list.flatMap((l) =>
+    l.rows.map((r) => ({ ...r, groupName: l.group.name, groupFeeUzs: l.group.monthlyFeeUzs, bucket: ledgerBucket(r) })),
+  );
+  const rows = onePerStudent(items).sort(byUrgency);
   return { rows };
 }
 

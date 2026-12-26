@@ -27,6 +27,13 @@ export function owedLabel(r: Pick<OfflineLedgerRow, "days" | "nextPeriodStart">)
   return { months, what: months > 1 ? `${months} oy uchun` : `${name.charAt(0).toUpperCase()}${name.slice(1)} uchun` };
 }
 
+/** «Hamma guruh»da har o'quvchi bir marta: guruh almashtirgan o'quvchi oldingi guruhida ham (to'lagani uchun) chiqadi, hozirgisi qoladi */
+export function onePerStudent<T extends Pick<OfflineLedgerRow, "studentId" | "inGroup">>(rows: T[]): T[] {
+  const kept = new Map<string, T>();
+  for (const r of rows) if (r.inGroup || !kept.has(r.studentId)) kept.set(r.studentId, r);
+  return [...kept.values()];
+}
+
 const ORDER: LedgerBucket[] = ["DEBTOR", "PROMISED", "NO_START", "WAITING", "PAID", "FREE"];
 type SortRow = Pick<OfflineLedgerRow, "state" | "promise" | "days" | "name">;
 

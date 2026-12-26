@@ -32,7 +32,8 @@ import { userSearchWhere } from "../users/user-search";
 import { TrashService } from "../trash/trash.service";
 import { defaultMonthlyFee, effectiveFee } from "../billing/fee";
 import { notFinished } from "../billing/finished";
-import { effective, paidNowWhere, pickPayment } from "../billing/offline-period";
+import { receiptTitle } from "../billing/month-income";
+import { effective, monthPayment, paidNowWhere } from "../billing/offline-period";
 import { fillStartedOn, payStateOf, payStateSelect } from "../billing/offline-state";
 import { NotifyService, type Keyboard } from "../notify/notify.service";
 import { lastSeen, viewWhere } from "./inbox-archive";
@@ -777,7 +778,7 @@ export class StudentsService {
                     (m) => m >= (sp.startedOn ? sp.startedOn.toISOString().slice(0, 7) : currentMonth(sp.createdAt)) || offline.some((x) => x.month === m),
                   )
                   .map((m) => {
-                    const p = pickPayment(offline, m);
+                    const p = monthPayment(offline, m);
                     const e = p && effective(p);
                     return {
                       month: m,
@@ -795,7 +796,7 @@ export class StudentsService {
             subscription: sub ? { planName: sub.plan.name, endsAt: sub.endsAt.toISOString() } : null,
             payments: payments.map((p) => ({
               id: p.id,
-              title: p.plan?.name ?? "Esse tekshiruvi",
+              title: receiptTitle(p),
               amountUzs: p.amountUzs,
               status: p.status,
               createdAt: p.createdAt.toISOString(),

@@ -1,4 +1,5 @@
 import { ESSAY_MAX_SCORE, formatScore, formatSum, type ChatMessageView } from "@onatili/shared";
+import { receiptTitle } from "../billing/month-income";
 import type { PrismaService } from "../prisma/prisma.service";
 
 /**
@@ -83,10 +84,10 @@ async function money(prisma: PrismaService, userId: string) {
     where: { userId },
     orderBy: { createdAt: "desc" },
     take: TAKE,
-    select: { id: true, amountUzs: true, status: true, createdAt: true, updatedAt: true, reviewNote: true, plan: { select: { name: true } } },
+    select: { id: true, amountUzs: true, status: true, createdAt: true, updatedAt: true, reviewNote: true, isGroupFee: true, plan: { select: { name: true } } },
   });
   return pays.flatMap((p) => [
-    ev(`p:${p.id}`, p.createdAt, `💳 Toʻlov cheki yubordi: ${formatSum(p.amountUzs)} soʻm (${p.plan?.name ?? "esse tekshiruvi"})`),
+    ev(`p:${p.id}`, p.createdAt, `💳 Toʻlov cheki yubordi: ${formatSum(p.amountUzs)} soʻm (${receiptTitle(p)})`),
     ...(p.status === "APPROVED" ? [ev(`pa:${p.id}`, p.updatedAt, "✅ Toʻlov tasdiqlandi", false, "OUT")] : []),
     ...(p.status === "REJECTED" ? [ev(`pr:${p.id}`, p.updatedAt, `❌ Toʻlov rad etildi${p.reviewNote ? `: ${p.reviewNote}` : ""}`, true, "OUT")] : []),
   ]);

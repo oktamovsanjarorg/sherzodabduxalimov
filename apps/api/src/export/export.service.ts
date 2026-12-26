@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import type { Prisma } from "@onatili/db";
 import { ATTENDANCE_LABELS, daysBetween, monthIncome, monthLabel, periodLabel, placeLabel, type AppMoney, type GroupMoney } from "@onatili/shared";
-import { appMoney, appMoneySelect, groupMoney, groupMoneySelect } from "../billing/month-income";
+import { appMoney, appMoneySelect, groupMoney, groupMoneySelect, receiptTitle } from "../billing/month-income";
 import { effective } from "../billing/offline-period";
 import { PrismaService } from "../prisma/prisma.service";
 import { paidSubscription, stateOf, stateSelect } from "../students/student-state";
@@ -116,7 +116,6 @@ export class ExportService {
           payerNote: true,
           reviewNote: true,
           plan: { select: { name: true } },
-          essayId: true,
           user: { select: { firstName: true, lastName: true, phone: true } },
           reviewedBy: { select: { firstName: true, lastName: true } },
         },
@@ -243,7 +242,7 @@ export class ExportService {
           dt(p.createdAt),
           fullName(p.user),
           p.user.phone,
-          p.plan?.name ?? (p.essayId ? "esse tekshiruvi" : ""),
+          receiptTitle(p),
           p.method === "MANUAL" ? "karta" : p.method.toLowerCase(),
           p.amountUzs,
           PAY_STATUS[p.status] ?? p.status,

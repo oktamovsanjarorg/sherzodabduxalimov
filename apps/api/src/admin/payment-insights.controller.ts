@@ -248,8 +248,13 @@ Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
     const lastPerUser = new Map<string, (typeof dueSubs)[number]>();
     for (const s of dueSubs) if (!lastPerUser.has(s.userId) || lastPerUser.get(s.userId)!.endsAt < s.endsAt) lastPerUser.set(s.userId, s);
     const due = [...lastPerUser.values()];
-    const pending = await p.payment.findMany({ where: { status: "PENDING", planId: { not: null } }, select: { userId: true, amountUzs: true } });
-    const pendingUsers = new Set(pending.map((x) => x.userId));
+    const waiting = await p.payment.findMany({
+      where: { status: "PENDING", OR: [{ planId: { not: null } }, { isGroupFee: true }] },
+      select: { userId: true, amountUzs: true, isGroupFee: true },
+    });
+    const pendingUsers = new Set(waiting.map((x) => x.userId));
+    // Guruh cheki faqat qarzdor yonidagi belgi uchun: puli offline qarz ichida, online kutilayotganga qo'shilmaydi
+    const pending = waiting.filter((x) => !x.isGroupFee);
     const lapsed = due.filter((s) => !renewedUsers.has(s.userId) && s.endsAt < now);
     const online = {
       due: due.length,
@@ -297,7 +302,7 @@ Markdown: faqat **qalin** va roʻyxat. 1200 belgidan oshmasin.`;
         attended: came.get(s.id) ?? 0,
         idleDays: null,
         parent: parentOf(s.parents),
-        pendingReceipt: false,
+        pendingReceipt: pendingUsers.has(s.user.id),
         followUps: fuOf(s.id),
       })),
       ...lapsed.map((s) => ({

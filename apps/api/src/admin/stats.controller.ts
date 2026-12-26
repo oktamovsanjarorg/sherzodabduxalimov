@@ -6,7 +6,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { defaultMonthlyFee } from "../billing/fee";
 import { referenceDate } from "../billing/offline-period";
 import { loadIncome } from "../billing/month-income";
-import { payStateOf, payStateSelect, studyingWhere } from "../billing/offline-state";
+import { payStateOf, payStateSelect, studentFee, studyingWhere } from "../billing/offline-state";
 import { stateWhere } from "../students/student-state";
 import { milliyOf, milliySelect } from "../tests/milliy";
 
@@ -277,7 +277,7 @@ export class StatsController {
     return {
       months: await loadIncome(this.prisma, months),
       // To'lovlar sahifasi bilan bir xil qoida: muhlatdagi, yangi va bepul o'quvchi qarzdor emas
-      offlineDebtors: students.filter((s) => payStateOf(s, s.feeUzs, ref).state === "DEBTOR").length,
+      offlineDebtors: students.filter((s) => payStateOf(s, studentFee(s.feeUzs, s.group?.monthlyFeeUzs, defaultFee), ref).state === "DEBTOR").length,
       feeMissing: defaultFee ? 0 : students.filter((s) => !s.group?.monthlyFeeUzs).length,
     };
   }

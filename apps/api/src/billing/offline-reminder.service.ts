@@ -33,7 +33,12 @@ export class OfflineReminderService {
     // Va'da bergan o'quvchiga va'da kunigacha eslatma bormaydi
     const rows = new Map(l.rows.filter((r) => canRemind(r) && (!studentIds || studentIds.includes(r.studentId))).map((r) => [r.studentId, r]));
     if (!rows.size) throw new ConflictException("Eslatma yuboriladigan qarzdor yoʻq");
-    const debtors = await this.prisma.studentProfile.findMany({ where: { id: { in: [...rows.keys()] }, groupId }, select: debtorSelect });
+    // Cheki ustozda tasdiq kutayotgan o'quvchiga ham bormaydi: u pulini yuborgan
+    const debtors = await this.prisma.studentProfile.findMany({
+      where: { id: { in: [...rows.keys()] }, groupId, user: { payments: { none: { status: "PENDING", isGroupFee: true } } } },
+      select: debtorSelect,
+    });
+    if (!debtors.length) throw new ConflictException("Hammasining cheki tekshiruvda: avval kelgan cheklarni koʻrib chiqing");
     const card = await this.cardText();
     let messages = 0;
     for (const s of debtors) {
