@@ -61,5 +61,8 @@ export function ledgerBucket(r: PromiseRow): LedgerBucket {
 /** Bot eslatmasi kimga boradi: qarzdor, va'da qilgan kuni hali kelmaganlardan tashqari (muhlat ichidagiga ham bormaydi) */
 export const canRemind = (r: PromiseRow) => r.state === "DEBTOR" && (!r.promise || r.promise.broken);
 
-/** Qarz necha oylik: 31 kungacha 1 oy, keyin har oyga bittadan */
-export const debtMonths = (days: number) => Math.max(1, Math.ceil(days / 31));
+/**
+ * Qarz necha oylik. Keyingi oy ham birinchisi kabi muhlatdan keyin qo'shiladi: aks holda yangi oyi kecha boshlangan o'quvchi
+ * bir kunda ikki oylik qarzdor bo'lib qoladi.
+ */
+export const debtMonths = (days: number) => Math.max(1, Math.ceil((days - PAY_GRACE_DAYS) / 31));

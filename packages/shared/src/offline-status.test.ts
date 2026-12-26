@@ -29,8 +29,8 @@ describe("offline to'lov holati", () => {
     expect(offlinePayState(s({ feeUzs: null, startedOn: "2026-11-01" }), "2026-12-11").state).toBe("DEBTOR");
   });
 
-  it("qarz oylari", () => {
-    expect([6, 31, 32, 62, 63].map(debtMonths)).toEqual([1, 1, 2, 2, 3]);
+  it("qarz oylari: keyingi oy ham 5 kun muhlatdan keyin qo'shiladi", () => {
+    expect([6, 31, 32, 36, 37, 67, 68].map(debtMonths)).toEqual([1, 1, 1, 1, 2, 2, 3]);
   });
 
   it("ro'yxat bo'limi: ochiq va'da alohida, buzilgani qarzdorlarda", () => {
