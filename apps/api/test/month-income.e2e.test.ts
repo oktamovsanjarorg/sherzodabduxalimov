@@ -1,8 +1,11 @@
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { PrismaClient } from "@onatili/db";
 import { addMonths, currentMonth, monthName, otherMonthsLine, periodEndFor, tashkentToday, type MonthIncome } from "@onatili/shared";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { OWNER, createApp, login, parentTgId } from "./helpers";
+
+// Kurs saytdan (cbu.uz) olinadi: sayt javob bermasa Hisob-kitob 10 s kutadi va test yiqilardi (2026-12-28)
+vi.mock("../src/finance/usd-rate", () => ({ cbuUsdRate: async () => 12_000 }));
 
 const prisma = new PrismaClient();
 const TG = { owner: 900001401, late: 900001402, ahead: 900001403, three: 900001404, discount: 900001405, receipt: 900001406 };
