@@ -93,7 +93,7 @@ describe("chala qolgan videolar", () => {
   const id = (k: string) => `${P}video${k}`.padEnd(24, "0");
   const old = new Date(Date.now() - 8 * 86_400_000);
 
-  it("7 kundan eski UPLOADING va FAILED ketadi; yangisi, tayyori va korzinkadagisi qoladi", async () => {
+  it("faqat 7 kundan eski UPLOADING ketadi; yangisi, tayyori, FAILED va korzinkadagisi qoladi", async () => {
     const paths = new MediaPaths(dir);
     const video = async (k: string, status: "UPLOADING" | "FAILED" | "READY", updatedAt: Date) => {
       await prisma.video.create({ data: { id: id(k), status, originalName: "dars.mp4", sizeBytes: 10n, updatedAt } });
@@ -104,17 +104,17 @@ describe("chala qolgan videolar", () => {
     await video("b", "FAILED", old);
     await video("c", "UPLOADING", new Date());
     await video("d", "READY", old);
-    await video("e", "FAILED", old);
+    await video("e", "UPLOADING", old);
     await prisma.trashItem.create({
       data: { kind: "LESSON", entityId: `${P}-lesson`, title: "Dars", payload: {}, videoIds: [id("e")], purgeAt: new Date(Date.now() + 86_400_000) },
     });
 
-    expect(await cleanupStaleVideos(prisma, paths)).toBe(2);
+    expect(await cleanupStaleVideos(prisma, paths)).toBe(1);
     const left = await prisma.video.findMany({ where: { id: { startsWith: P } }, select: { id: true }, orderBy: { id: "asc" } });
-    expect(left.map((v) => v.id)).toEqual([id("c"), id("d"), id("e")]);
+    expect(left.map((v) => v.id)).toEqual([id("b"), id("c"), id("d"), id("e")]);
     const onDisk = await Promise.all(["a", "b", "c", "d", "e"].map((k) => exists(paths.dir(id(k)))));
-    expect(onDisk).toEqual([false, false, true, true, true]);
-    expect(await prisma.auditLog.count({ where: { action: "video.expire", entityId: { startsWith: P } } })).toBe(2);
+    expect(onDisk).toEqual([false, true, true, true, true]);
+    expect(await prisma.auditLog.count({ where: { action: "video.expire", entityId: { startsWith: P } } })).toBe(1);
   });
 
   it("tayyorlash yiqilsa chala bo'laklar ketadi, asl fayl qayta urinish uchun qoladi", async () => {
