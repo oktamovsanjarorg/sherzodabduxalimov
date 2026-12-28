@@ -199,11 +199,6 @@
       "count": 1
     }
   },
-  "apps/api/src/media/transcode.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "apps/api/src/media/videos.service.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2

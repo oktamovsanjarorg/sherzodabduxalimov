@@ -31,7 +31,8 @@ import { deepseekBalance } from "./ai/deepseek";
 import { openaiBalance } from "./finance/ai-finance";
 import { setAiUsageSink } from "./ai/usage";
 import { ANNOUNCE_QUEUE, recordDelivery, recordFinalFailure, runAnnouncement, type AnnounceJob } from "./announce/announce-runner";
-import { backfillPageImages } from "./media/page-image";
+import { mediaHousekeeping } from "./media/housekeeping";
+import { dropPartialOutput } from "./media/video-cleanup";
 
 const env = loadEnv();
 const prisma = new PrismaClient();
@@ -43,7 +44,7 @@ const worker = new Worker<TranscodeJob>(
   async (job) => {
     const { videoId } = job.data;
     const v = await prisma.video.findUnique({ where: { id: videoId } });
-    if (!v) return; // o'chirilgan
+    if (!v) return void (await rm(paths.dir(videoId), { recursive: true, force: true })); // o'chirilgan: ffmpeg yozib ulgurgan bo'laklar ham ketadi
     console.log(`[worker] ${videoId} boshlandi: ${v.originalName}`);
     await prisma.video.update({ where: { id: videoId }, data: { status: "PROCESSING", processingPct: 0, error: null } });
 
@@ -78,6 +79,7 @@ worker.on("failed", async (job, err) => {
   const final = job.attemptsMade >= (job.opts.attempts ?? 1);
   console.error(`[worker] ${job.data.videoId} xato (${job.attemptsMade}-urinish):`, err.message);
   if (final) {
+    await dropPartialOutput(paths, job.data.videoId).catch(() => {});
     await prisma.video
       .update({ where: { id: job.data.videoId }, data: { status: "FAILED", error: err.message.slice(0, 500), processingPct: null } })
       .catch(() => {});
@@ -178,12 +180,6 @@ const cron = new Worker(
       (e: Error) => (console.error("[cron] tabrik:", e.message), false),
     );
     if (greeted) console.log("[cron] tabrik xabari yuborildi");
-    // T-01: eski varaqlarning kichik nusxasi. Faqat tunda (Toshkent 01–05), har soatda ko'pi bilan 25 ta
-    const tashkentHour = (new Date().getUTCHours() + 5) % 24;
-    if (tashkentHour >= 1 && tashkentHour < 5) {
-      const made = await backfillPageImages(prisma, env.MEDIA_DIR).catch((e) => (console.error("[cron] varaq nusxalari:", e.message), 0));
-      if (made) console.log(`[cron] varaq nusxalari: ${made} ta yaratildi`);
-    }
     const purged = await purgeExpiredTrash(prisma, env.MEDIA_DIR);
     if (purged) console.log(`[cron] korzinka: ${purged} ta yozuv muddati oʻtib butunlay oʻchirildi`);
     const archived = await archiveStale(prisma);
@@ -208,6 +204,8 @@ const cron = new Worker(
       const usd = await deepseekBalance(env.DEEPSEEK_API_KEY).catch(() => null);
       if (usd !== null) await prisma.aiBalance.create({ data: { provider: "deepseek", usd } });
     }
+    // Oxirida: tunda rasm siqish bir necha daqiqa olishi mumkin, eslatmalar kutib qolmasin
+    await mediaHousekeeping(prisma, paths, env.MEDIA_SHRINK_OLD === "1");
   },
   { connection: redisConnection(env.REDIS_URL), prefix: env.QUEUE_PREFIX, concurrency: 1 },
 );

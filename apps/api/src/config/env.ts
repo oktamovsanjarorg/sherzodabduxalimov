@@ -22,6 +22,8 @@ const schema = z.object({
   ADMIN_URL: z.string().default("http://127.0.0.1:5181/admin"),
   ADMIN_JWT_TTL: z.string().default("12h"),
   MEDIA_DIR: z.string().default("./.media"),
+  // Eski esse varaqlarining aslini tejamli WebP'ga almashtirish (tunda, oz-ozdan; media/page-shrink.ts). Qaytarilmaydi: avval zaxira borligini tekshiring
+  MEDIA_SHRINK_OLD: z.preprocess(noComment, z.enum(["0", "1"]).catch("0").default("0")),
   // Kechalik zaxira nusxalari papkasi (read-only ulangan). Bo'lmasa admin paneldagi "Zaxira" bo'limi o'chiq
   BACKUP_DIR: z.string().optional(),
   REDIS_URL: z.string().default("redis://localhost:6381"),

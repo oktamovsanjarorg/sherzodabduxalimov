@@ -1,8 +1,8 @@
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import type { EssayStatus } from "@onatili/db";
 import { ESSAY_AI_PAUSED, MAX_ESSAY_PAGES, type EssayAnnotations, type EssayEntryDraft, type EssayEntryInput, type EssayEntryStudent } from "@onatili/shared";
-import { mkdir, rm, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { rm } from "node:fs/promises";
+import { join, resolve } from "node:path";
 import { essayAi } from "../ai/essay/setup";
 import { sniffImage } from "../billing/billing.service";
 import { ENV, type Env } from "../config/env";
@@ -11,7 +11,7 @@ import { TrashService } from "../trash/trash.service";
 import { userSearchWhere } from "../users/user-search";
 import { awaitsRequeue } from "./ai-pause";
 import { EssaysService } from "./essays.service";
-import { makeSmall, removePageFiles } from "../media/page-image";
+import { savePage, removePageFiles } from "../media/page-image";
 
 const fullName = (u: { firstName: string; lastName: string | null }) => [u.firstName, u.lastName].filter(Boolean).join(" ");
 /** AI'ga yuborish mumkin bo'lgan holatlar (qoralama yoki AI xato bergan) */
@@ -66,10 +66,8 @@ export class EssayEntryService {
     if (!ext) throw new BadRequestException("Faqat rasm (JPG, PNG, WEBP) qabul qilinadi");
     const e = await this.editable(id);
     if (e.imageUrls.length >= MAX_ESSAY_PAGES) throw new ConflictException(`Koʻpi bilan ${MAX_ESSAY_PAGES} ta varaq`);
-    const rel = `essays/${id}/${Date.now()}.${ext}`;
-    await mkdir(dirname(this.abs(rel)), { recursive: true });
-    await writeFile(this.abs(rel), body);
-    await makeSmall(this.abs(rel), body);
+    const base = `essays/${id}/${Date.now()}`;
+    const rel = `${base}.${await savePage(this.abs(base), body, ext)}`;
     // Baholanmagan: varaq o'zgardi, eski AI xatosi endi tegishli emas. Baholangan: baho va holat joyida (ustoz kerak bo'lsa qayta baholaydi)
     const data = e.graded ? { imageUrls: { push: rel } } : { imageUrls: { push: rel }, status: "DRAFT" as const, error: null, text: null };
     // push atomar: bir vaqtda yuklangan ikki varaq ikkalasi ham qo'shiladi
