@@ -8,7 +8,7 @@ import {
   type OfflineEssayTestDetail,
 } from "@onatili/shared";
 import { Prisma } from "@onatili/db";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { rm } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { sniffImage } from "../billing/billing.service";
 import { ENV, type Env } from "../config/env";
@@ -18,7 +18,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { toVoiceView } from "../voice/voice.service";
 import { OfflineEssayAiService } from "./offline-essay-ai.service";
 import { offlineAiView, teacherReviewView } from "./offline-essay-runner";
-import { makeSmall, readPage, removePageFiles } from "../media/page-image";
+import { savePage, readPage, removePageFiles } from "../media/page-image";
 
 const MIME = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" } as const;
 const fullName = (u: { firstName: string; lastName: string | null }) => [u.firstName, u.lastName].filter(Boolean).join(" ");
@@ -144,10 +144,8 @@ export class OfflineEssayService {
     const r = await this.result(resultId);
     if (r.essay?.status === "CHECKING") throw new ConflictException("AI tekshirayotganda varaq qoʻshib boʻlmaydi");
     if ((r.essay?.imageUrls.length ?? 0) >= OFFLINE_ESSAY_MAX_PAGES) throw new ConflictException(`Koʻpi bilan ${OFFLINE_ESSAY_MAX_PAGES} ta varaq`);
-    const rel = `essays/external/${r.testId}/${r.id}/${Date.now()}.${ext}`;
-    await mkdir(dirname(this.abs(rel)), { recursive: true });
-    await writeFile(this.abs(rel), body);
-    await makeSmall(this.abs(rel), body);
+    const base = `essays/external/${r.testId}/${r.id}/${Date.now()}`;
+    const rel = `${base}.${await savePage(this.abs(base), body, ext)}`;
     await this.prisma.externalEssay.upsert({
       where: { resultId },
       create: { resultId, imageUrls: [rel] },

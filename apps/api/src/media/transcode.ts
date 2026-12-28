@@ -45,15 +45,42 @@ export async function probe(file: string): Promise<ProbeResult> {
   };
 }
 
+export interface Variant {
+  name: string;
+  height: number;
+  /** Bitreyt chegarasi (kbit/s): oddiy darsda yetib bormaydi, shovqinli yozuv hajmni shishirib yubormasligi uchun */
+  maxrate: number;
+}
+
 /** Manba sifatiga qarab variantlar: kichik videoni kattalashtirmaymiz */
-export function pickVariants(height: number): { name: string; height: number; crf: number }[] {
+export function pickVariants(height: number): Variant[] {
   if (height >= 720)
     return [
-      { name: "720p", height: 720, crf: 23 },
-      { name: "480p", height: 480, crf: 24 },
+      { name: "720p", height: 720, maxrate: 1500 },
+      { name: "480p", height: 480, maxrate: 700 },
     ];
-  if (height >= 480) return [{ name: "480p", height: 480, crf: 23 }];
-  return [{ name: "360p", height: height - (height % 2), crf: 23 }];
+  if (height >= 480) return [{ name: "480p", height: 480, maxrate: 700 }];
+  return [{ name: "360p", height: height - (height % 2), maxrate: 500 }];
+}
+
+/** HLS boʻlagi uzunligi; har boʻlak boshida bitta kalit kadr (doska va slaydda hajmning katta qismi kalit kadrlarga ketardi) */
+const SEGMENT_SEC = 6;
+
+/**
+ * Dars videosi (doska, slayd, gapirayotgan odam) uchun kodlash. 2026-12-28 da namunalarda oʻlchangan:
+ * avvalgi sozlamaga (veryfast, crf 23/24, 48 kadrda kalit kadr, 128k stereo) nisbatan hajm ~40–50% kichik, matn oʻqilishi bir xil.
+ */
+export function encodeArgs(v: Variant, hasAudio: boolean): string[] {
+  return [
+    ...["-map", "0:v:0", ...(hasAudio ? ["-map", "0:a:0"] : [])],
+    // 60 kadrli telefon va ekran yozuvlari: darsga 30 yetadi
+    ...["-vf", `scale=-2:${v.height}`, "-fpsmax", "30"],
+    ...["-c:v", "libx264", "-preset", "fast", "-crf", "27", "-maxrate", `${v.maxrate}k`, "-bufsize", `${v.maxrate * 2}k`],
+    ...["-profile:v", "main", "-pix_fmt", "yuv420p"],
+    ...["-force_key_frames", `expr:gte(t,n_forced*${SEGMENT_SEC})`, "-g", "600", "-sc_threshold", "0"],
+    // Nutq uchun mono 64k yetarli
+    ...(hasAudio ? ["-c:a", "aac", "-b:a", "64k", "-ac", "1"] : []),
+  ];
 }
 
 /**
@@ -72,66 +99,30 @@ export async function transcode(paths: MediaPaths, id: string, onProgress: (pct:
   // keyinfo: 1-qator: pleylistga yoziladigan URI (API keyin qayta yozadi); 2-qator: kalit fayli; 3-qator: IV
   await writeFile(paths.keyInfo(id), `key\n${paths.key(id)}\n${iv}\n`, { mode: 0o600 });
 
-  const totalUs = Math.max(1, info.durationSec) * 1_000_000 * variants.length;
-  let doneUs = 0;
-
-  for (const v of variants) {
-    const dir = paths.variantDir(id, v.name);
-    await mkdir(dir, { recursive: true });
-    const args = [
-      "-y",
-      "-hide_banner",
-      "-loglevel",
-      "error",
-      "-nostdin",
-      "-i",
-      src,
-      "-map",
-      "0:v:0",
-      ...(info.hasAudio ? ["-map", "0:a:0"] : []),
-      "-vf",
-      `scale=-2:${v.height}`,
-      "-c:v",
-      "libx264",
-      "-preset",
-      "veryfast",
-      "-crf",
-      String(v.crf),
-      "-profile:v",
-      "main",
-      "-pix_fmt",
-      "yuv420p",
-      "-g",
-      "48",
-      "-keyint_min",
-      "48",
-      "-sc_threshold",
-      "0",
-      ...(info.hasAudio ? ["-c:a", "aac", "-b:a", "128k", "-ac", "2"] : []),
-      "-hls_time",
-      "6",
-      "-hls_playlist_type",
-      "vod",
-      "-hls_key_info_file",
-      paths.keyInfo(id),
-      "-hls_segment_filename",
-      `${dir}/seg_%04d.ts`,
-      "-progress",
-      "pipe:1",
-      `${dir}/index.m3u8`,
-    ];
-    let lastPct = -1;
-    await run("ffmpeg", args, (line) => {
-      const m = /^out_time_us=(\d+)/.exec(line);
-      if (!m) return;
-      const pct = Math.min(99, Math.floor(((doneUs + Number(m[1])) / totalUs) * 100));
-      if (pct !== lastPct) {
-        lastPct = pct;
-        onProgress(pct);
-      }
-    });
-    doneUs += info.durationSec * 1_000_000;
-  }
+  await Promise.all(variants.map((v) => mkdir(paths.variantDir(id, v.name), { recursive: true })));
+  // Hamma sifat bitta ffmpeg'da: manba bir marta ochiladi, vaqt tejaladi
+  const args = [
+    ...["-y", "-hide_banner", "-loglevel", "error", "-nostdin", "-progress", "pipe:1", "-i", src],
+    ...variants.flatMap((v) => {
+      const dir = paths.variantDir(id, v.name);
+      return [
+        ...encodeArgs(v, info.hasAudio),
+        ...["-hls_time", String(SEGMENT_SEC), "-hls_playlist_type", "vod", "-hls_key_info_file", paths.keyInfo(id)],
+        ...["-hls_segment_filename", `${dir}/seg_%04d.ts`, `${dir}/index.m3u8`],
+      ];
+    }),
+  ];
+  const totalUs = Math.max(1, info.durationSec) * 1_000_000;
+  let lastPct = -1;
+  await run("ffmpeg", args, (line) => {
+    const m = /^out_time_us=(\d+)/.exec(line);
+    if (!m) return;
+    const pct = Math.min(99, Math.floor((Number(m[1]) / totalUs) * 100));
+    if (pct !== lastPct) {
+      lastPct = pct;
+      onProgress(pct);
+    }
+  });
 
   await rm(paths.keyInfo(id), { force: true });
   return { durationSec: info.durationSec, variants: variants.map((v) => v.name) };

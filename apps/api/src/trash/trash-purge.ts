@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@onatili/db";
 import { rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { removePageFiles } from "../media/page-image";
 
 type Row = Record<string, unknown>;
 
@@ -22,7 +23,9 @@ export async function purgeFiles(prisma: Pick<PrismaClient, "video" | "lesson">,
   };
   for (const f of item.files) {
     const p = inside(f);
-    if (p) await rm(p, { force: true }).catch(() => {});
+    if (!p) continue;
+    // Esse varagʻining kichik nusxasi ham ketadi (avval diskda egasiz qolardi)
+    await (f.startsWith("essays/") ? removePageFiles(p) : rm(p, { force: true })).catch(() => {});
   }
   for (const v of item.videoIds) {
     if (await prisma.lesson.count({ where: { videoId: v } })) continue;

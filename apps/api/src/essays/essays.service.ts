@@ -35,8 +35,8 @@ import {
   NO_ESSAY_ERROR,
 } from "@onatili/shared";
 import { Queue } from "bullmq";
-import { mkdir, rm, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { rm } from "node:fs/promises";
+import { join, resolve } from "node:path";
 import { essayAi } from "../ai/essay/setup";
 import { type AnyEssayAiJob, createEssayAiQueue } from "../ai/queue";
 import { awaitsRequeue } from "./ai-pause";
@@ -50,7 +50,7 @@ import { NotifyService } from "../notify/notify.service";
 import { esc } from "../notify/telegram";
 import { PrismaService } from "../prisma/prisma.service";
 import { toVoiceView } from "../voice/voice.service";
-import { makeSmall, readPage, removePageFiles } from "../media/page-image";
+import { savePage, readPage, removePageFiles } from "../media/page-image";
 
 const ESSAY_KEY = "essay";
 const MIME = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" } as const;
@@ -251,10 +251,8 @@ export class EssaysService implements OnModuleDestroy {
     const e = await this.own(userId, id);
     if (e.status !== "DRAFT" || (e.mode === "AI" && e.text)) throw new ConflictException("Bu essega rasm qoʻshib boʻlmaydi");
     if (e.imageUrls.length >= MAX_ESSAY_PAGES) throw new ConflictException(`Koʻpi bilan ${MAX_ESSAY_PAGES} ta varaq`);
-    const rel = `essays/${id}/${Date.now()}.${ext}`;
-    await mkdir(dirname(this.abs(rel)), { recursive: true });
-    await writeFile(this.abs(rel), body);
-    await makeSmall(this.abs(rel), body);
+    const base = `essays/${id}/${Date.now()}`;
+    const rel = `${base}.${await savePage(this.abs(base), body, ext)}`;
     // Bir vaqtda ikki rasm kelsa ham ikkalasi saqlanadi (push)
     await this.prisma.essay.update({ where: { id }, data: { imageUrls: { push: rel } } });
     return this.detail(userId, id);
