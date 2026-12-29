@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from "@nestjs/common
 import type { Prisma, PrismaClient } from "@onatili/db";
 import { PrismaService } from "../prisma/prisma.service";
 import { filesOf, trashAudit } from "./trash-purge";
+import { dropLostLinks, insertRows, q, relinkInTrash, repointTrash, type Fk, type Row, type SetNull } from "./trash-restore";
 
 /**
  * Muddat YOʻQ: oʻchirilgan narsa butunlay oʻchmaydi, istalgan payt tiklanadi (Sanjar qarori, 2026-12-26).
@@ -56,22 +57,18 @@ const CONFLICT: Partial<Record<string, string>> = {
 };
 
 type Tx = Prisma.TransactionClient | PrismaClient;
-type Row = Record<string, unknown>;
-interface Fk {
-  child: string;
-  childCol: string;
-  parent: string;
-  parentCol: string;
-  /** c = CASCADE, n = SET NULL, boshqasi — o'chirishga to'sqinlik qiladi */
-  onDelete: string;
+interface Removal {
+  kind: TrashKind;
+  id: string;
+  title: string;
+  actorId: string | null;
+  videoIds?: string[];
 }
 interface Snapshot {
   payload: Record<string, Row[]>;
-  setNull: { table: string; pk: Row; col: string; value: unknown }[];
+  setNull: SetNull[];
   rows: number;
 }
-
-const q = (id: string) => `"${id.replace(/"/g, '""')}"`;
 
 /**
  * Korzinka. O'chirishdan oldin yozuv va Postgres'dagi ON DELETE CASCADE bo'yicha u bilan birga o'chadigan
@@ -81,39 +78,39 @@ const q = (id: string) => `"${id.replace(/"/g, '""')}"`;
  */
 @Injectable()
 export class TrashService {
-  private meta: Promise<{ fks: Fk[]; pks: Map<string, string[]> }> | null = null;
+  private meta: Promise<{ fks: Fk[]; pks: Map<string, string[]>; columns: Map<string, Set<string>> }> | null = null;
 
   constructor(private readonly prisma: PrismaService) {}
 
   /** Yozuvni korzinkaga olib, o'chiradi (bitta tranzaksiyada) */
-  async remove(opts: { kind: TrashKind; id: string; title: string; actorId: string | null; videoIds?: string[] }) {
+  async remove(opts: Removal) {
+    return this.prisma.$transaction((tx) => this.removeIn(tx, opts), { timeout: 60_000 });
+  }
+
+  /** Xuddi shu, chaqiruvchining tranzaksiyasi ichida (hisoblar birlashtirilganda) */
+  async removeIn(tx: Prisma.TransactionClient, opts: Removal) {
     const table = TABLE[opts.kind];
-    const actor = opts.actorId ? await this.prisma.user.findUnique({ where: { id: opts.actorId }, select: { firstName: true, lastName: true } }) : null;
+    const actor = opts.actorId ? await tx.user.findUnique({ where: { id: opts.actorId }, select: { firstName: true, lastName: true } }) : null;
     const actorName = actor ? [actor.firstName, actor.lastName].filter(Boolean).join(" ") : null;
-    return this.prisma.$transaction(
-      async (tx) => {
-        const snap = await this.capture(tx, table, opts.id);
-        if (!snap.rows) throw new NotFoundException("Topilmadi");
-        await tx.$executeRawUnsafe(`DELETE FROM ${q(table)} WHERE "id" = $1`, opts.id);
-        const item = await tx.trashItem.create({
-          data: {
-            kind: opts.kind,
-            entityId: opts.id,
-            title: opts.title,
-            payload: snap.payload as Prisma.InputJsonValue,
-            setNull: snap.setNull as Prisma.InputJsonValue,
-            files: filesOf(snap.payload),
-            videoIds: opts.videoIds ?? [],
-            rows: snap.rows,
-            deletedById: opts.actorId,
-            deletedBy: actorName,
-            purgeAt: NEVER,
-          },
-        });
-        return { trashId: item.id, rows: snap.rows };
+    const snap = await this.capture(tx, table, opts.id);
+    if (!snap.rows) throw new NotFoundException("Topilmadi");
+    await tx.$executeRawUnsafe(`DELETE FROM ${q(table)} WHERE "id" = $1`, opts.id);
+    const item = await tx.trashItem.create({
+      data: {
+        kind: opts.kind,
+        entityId: opts.id,
+        title: opts.title,
+        payload: snap.payload as Prisma.InputJsonValue,
+        setNull: snap.setNull as Prisma.InputJsonValue,
+        files: filesOf(snap.payload),
+        videoIds: opts.videoIds ?? [],
+        rows: snap.rows,
+        deletedById: opts.actorId,
+        deletedBy: actorName,
+        purgeAt: NEVER,
       },
-      { timeout: 60_000 },
-    );
+    });
+    return { trashId: item.id, rows: snap.rows };
   }
 
   async list() {
@@ -130,7 +127,7 @@ export class TrashService {
     if (!item) throw new NotFoundException("Korzinkada topilmadi");
     const payload = item.payload as Record<string, Row[]>;
     const setNull = item.setNull as Snapshot["setNull"];
-    const { fks, pks } = await this.loadMeta();
+    const { fks, pks, columns } = await this.loadMeta();
     const order = topoOrder(Object.keys(payload), fks);
     try {
       await this.prisma.$transaction(
@@ -138,16 +135,17 @@ export class TrashService {
           for (const t of order) {
             const rows = payload[t];
             if (!rows?.length) continue;
-            await tx.$executeRawUnsafe(`INSERT INTO ${q(t)} SELECT * FROM jsonb_populate_recordset(NULL::${q(t)}, $1::jsonb)`, JSON.stringify(rows));
+            await insertRows(tx, t, await dropLostLinks(tx, t, rows, payload, fks), columns.get(t) ?? new Set());
           }
           for (const s of setNull) {
             const cols = pks.get(s.table) ?? ["id"];
             const where = cols.map((c, i) => `${q(c)}::text = $${i + 2}`).join(" AND ");
-            await tx.$executeRawUnsafe(
+            const found = await tx.$executeRawUnsafe(
               `UPDATE ${q(s.table)} SET ${q(s.col)} = $1 WHERE ${where} AND ${q(s.col)} IS NULL`,
               s.value,
               ...cols.map((c) => String(s.pk[c])),
             );
+            if (!found) await relinkInTrash(tx, s);
           }
           await tx.trashItem.delete({ where: { id } });
         },
@@ -164,6 +162,11 @@ export class TrashService {
     }
     await trashAudit(this.prisma, actorId, "trash.restore", item);
     return { ok: true, kind: item.kind, entityId: item.entityId };
+  }
+
+  /** Hisoblar birlashtirildi: korzinkadagi yozuvlar yo'q bo'lgan hisob o'rniga qolganiga qaraydi */
+  async repoint(tx: Prisma.TransactionClient, ids: [from: string, to: string][]) {
+    for (const [from, to] of ids) await repointTrash(tx, from, to);
   }
 
   // ---------------- ichki ----------------
@@ -186,7 +189,10 @@ export class TrashService {
         ORDER BY cl.relname, array_position(i.indkey, a.attnum)`);
       const pks = new Map<string, string[]>();
       for (const r of pkRows) pks.set(r.table, [...(pks.get(r.table) ?? []), r.col]);
-      return { fks, pks };
+      const colRows = await this.prisma.$queryRawUnsafe<{ table: string; cols: string[] }[]>(`
+        SELECT table_name AS "table", array_agg(column_name::text) AS cols
+        FROM information_schema.columns WHERE table_schema = 'public' AND is_generated = 'NEVER' GROUP BY table_name`);
+      return { fks, pks, columns: new Map(colRows.map((r) => [r.table, new Set(r.cols)])) };
     })();
     return this.meta;
   }

@@ -24,11 +24,11 @@ import { Queue } from "bullmq";
 import { parse } from "../admin/zod";
 import { can, type JwtUser } from "../auth/decorators";
 import { ENV, type Env } from "../config/env";
+import { TrashService } from "../trash/trash.service";
 import { redisConnection } from "../media/queue";
 import { NotifyService } from "../notify/notify.service";
 import { downloadTelegramFile, uploadTelegramPhoto } from "../notify/telegram";
 import { PrismaService } from "../prisma/prisma.service";
-import { TrashService } from "../trash/trash.service";
 import { ANNOUNCE_QUEUE, buildJob, enqueuePending, type AnnounceJob } from "./announce-runner";
 import { audienceLabel, previewOf, readAudience, resolveAudience } from "./audience";
 

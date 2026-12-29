@@ -39,9 +39,11 @@ import { fillStartedOn, payStateOf, payStateSelect } from "../billing/offline-st
 import { NotifyService, type Keyboard } from "../notify/notify.service";
 import { lastSeen, viewWhere } from "./inbox-archive";
 import { mergeDuplicate } from "./merge-duplicate";
+import { keepParentCode, moveRecords } from "./merge-listed";
 import { mergeFinder } from "./merge-targets";
 import { mergedPlace, reviewGroups } from "./group-place";
 import { moveStudentWork } from "./merge-work";
+import { belongsToOther } from "./same-person";
 import { studentDebt } from "./student-debt";
 import { appPaymentView, cancelledMonths } from "./student-payments";
 import { contactRows, contactsInclude, infoView } from "./student-info.service";
@@ -603,14 +605,15 @@ export class StudentsService {
     if ([keep, drop].some((s) => s.user.role !== "STUDENT" || s.user.telegramId === null))
       throw new BadRequestException("Ikkala hisob ham botga kirgan oʻquvchi boʻlishi kerak");
     await this.prisma.$transaction(async (tx) => {
-      await mergeDuplicate(tx, { userId: keep.user.id, studentId: keep.id }, { userId: drop.user.id, studentId: drop.id });
+      const bin = { trash: this.trash, actorId };
+      const lost = await mergeDuplicate(tx, { userId: keep.user.id, studentId: keep.id }, { userId: drop.user.id, studentId: drop.id }, bin);
       await tx.auditLog.create({
         data: {
           actorId,
           action: "student.merge_duplicate",
           entity: "StudentProfile",
           entityId: keep.id,
-          meta: { from: drop.id, telegramId: String(drop.user.telegramId) },
+          meta: { from: drop.id, telegramId: String(drop.user.telegramId), ...(lost.attendance.length ? lost : {}) },
         },
       });
     });
@@ -829,7 +832,7 @@ export class StudentsService {
   async claimByInvite(
     c: string,
     from: TelegramProfile,
-  ): Promise<{ status: "claimed" | "staff" | "parent" | "used" | "invalid"; name?: string; groupName?: string }> {
+  ): Promise<{ status: "claimed" | "staff" | "parent" | "used" | "busy" | "invalid"; name?: string; groupName?: string }> {
     const sp = await this.prisma.studentProfile.findUnique({ where: { inviteCode: c }, include: { user: true, group: { select: { name: true } } } });
     if (!sp) return { status: "invalid" };
     if (sp.user.telegramId !== null)
@@ -837,6 +840,12 @@ export class StudentsService {
     const existing = await this.prisma.user.findUnique({ where: { telegramId: BigInt(from.id) } });
     if (existing?.role === "PARENT") return { status: "parent" };
     if (existing && existing.role !== "STUDENT") return { status: "staff" };
+    if (existing && (await belongsToOther(this.prisma, existing, sp.user))) {
+      await this.staff.alertOwners(
+        `⚠️ <b>${esc(fullName(sp.user))}</b>ning shaxsiy havolasi <b>${esc(fullName(existing))}</b> ulangan Telegramʼdan ochildi. Bogʻlanmadi: bular boshqa-boshqa oʻquvchi koʻrinadi. Bir odam boʻlsa, ikkalasining ismini bir xil qiling, keyin havolani qayta ochsin.`,
+      );
+      return { status: "busy", name: fullName(existing) };
+    }
     if (existing) await this.mergeInto(sp.userId, existing.id);
     else {
       const now = new Date();
@@ -860,8 +869,11 @@ export class StudentsService {
     // Raqam to'liq mos (davlat kodi bilan) va bitta o'quvchiniki bo'lsin (Telegram'ga ulangani ham sanaladi): aks holda ustoz hal qiladi
     const [placeholder, second] = rows.filter((r) => normUzPhone(r.phone) === normUzPhone(phone));
     if (!placeholder || second || placeholder.telegramId !== null) return false;
-    const me = await this.prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
-    if (me?.role !== "STUDENT") return false;
+    const me = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, role: true, firstName: true, lastName: true, nameLocked: true },
+    });
+    if (me?.role !== "STUDENT" || (await belongsToOther(this.prisma, me, placeholder))) return false;
     // via: "phone" — ilova keyin "Bu sizmisiz?" deb so'raydi (claim-check.ts): raqam boshqa odamniki bo'lishi mumkin
     await this.mergeInto(placeholder.id, userId, userId, "phone");
     const sp = await this.prisma.studentProfile.findUnique({ where: { userId }, select: { id: true } });
@@ -875,6 +887,7 @@ export class StudentsService {
    * offline to'lovlar, ota-onalar, ism-familiya (ustoz yozgani) va telefon. So'ng placeholder o'chiriladi.
    */
   private async mergeInto(placeholderUserId: string, realUserId: string, actorId = realUserId, via?: "phone") {
+    const bin = { trash: this.trash, actorId };
     const graded = await this.prisma.$transaction(async (tx) => {
       const ph = await tx.user.findUniqueOrThrow({ where: { id: placeholderUserId }, include: { student: true } });
       const real = await tx.user.findUniqueOrThrow({ where: { id: realUserId }, include: { student: true } });
@@ -882,23 +895,11 @@ export class StudentsService {
       let rs = real.student;
       if (!rs) rs = await tx.studentProfile.create({ data: { userId: real.id, parentLinkCode: randomBytes(4).toString("hex").toUpperCase() } });
 
-      // Davomat va to'lovlar: bir kunga/oyga bitta yozuv. To'qnashsa, ustoz yozgani (placeholder) ustun
-      const att = await tx.attendance.findMany({ where: { studentId: ps.id }, select: { id: true, date: true } });
-      if (att.length) await tx.attendance.deleteMany({ where: { studentId: rs.id, date: { in: att.map((a) => a.date) } } });
-      await tx.attendance.updateMany({ where: { studentId: ps.id }, data: { studentId: rs.id } });
-      const pays = await tx.offlinePayment.findMany({ where: { studentId: ps.id }, select: { month: true } });
-      if (pays.length) await tx.offlinePayment.deleteMany({ where: { studentId: rs.id, month: { in: pays.map((p) => p.month) } } });
-      await tx.offlinePayment.updateMany({ where: { studentId: ps.id }, data: { studentId: rs.id } });
-      const links = await tx.parentLink.findMany({ where: { studentId: ps.id } });
-      for (const l of links) {
-        const dup = await tx.parentLink.findUnique({ where: { parentId_studentId: { parentId: l.parentId, studentId: rs.id } } });
-        if (dup) await tx.parentLink.delete({ where: { id: l.id } });
-        else await tx.parentLink.update({ where: { id: l.id }, data: { studentId: rs.id } });
-      }
+      const attendance = await moveRecords(tx, ps.id, rs.id, bin);
       // Obuna/to'lovlar (ustoz qo'lda bergan bo'lishi mumkin)
       await tx.subscription.updateMany({ where: { userId: ph.id }, data: { userId: real.id } });
       // Esselar, offline test natijalari, to'lov eslatmalari
-      const movedGraded = await moveStudentWork(tx, { userId: ph.id, studentId: ps.id }, { userId: real.id, studentId: rs.id });
+      const movedGraded = await moveStudentWork(tx, { userId: ph.id, studentId: ps.id }, { userId: real.id, studentId: rs.id }, bin);
       await tx.payment.updateMany({ where: { userId: ph.id }, data: { userId: real.id } });
 
       // Ustoz qo'ygan kirish rejimi (ochiq/yopiq) va blok ham ko'chadi
@@ -914,6 +915,11 @@ export class StudentsService {
         },
       });
       await tx.user.delete({ where: { id: ph.id } });
+      await this.trash.repoint(tx, [
+        [ps.id, rs.id],
+        [ph.id, real.id],
+      ]);
+      await keepParentCode(tx, ps, rs);
       await tx.user.update({
         where: { id: real.id },
         data: {
@@ -925,7 +931,13 @@ export class StudentsService {
         },
       });
       await tx.auditLog.create({
-        data: { actorId, action: "student.claim", entity: "StudentProfile", entityId: rs.id, meta: { from: ps.id, ...(via ? { via } : {}) } },
+        data: {
+          actorId,
+          action: "student.claim",
+          entity: "StudentProfile",
+          entityId: rs.id,
+          meta: { from: ps.id, ...(via ? { via } : {}), ...(attendance.length ? { attendance } : {}) },
+        },
       });
       return movedGraded;
     });
