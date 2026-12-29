@@ -334,7 +334,7 @@ export class StudentsService {
         : []),
     ]);
     await this.prisma.auditLog.create({ data: { actorId, action: "student.update", entity: "StudentProfile", entityId: studentId, meta: d as object } });
-    return this.detail(studentId, true);
+    return { ok: true };
   }
 
   /**
@@ -657,7 +657,7 @@ export class StudentsService {
     const { count } = await this.prisma.studentProfile.updateMany({ where: { id: studentId }, data: { accessMode: mode } });
     if (!count) throw new NotFoundException("Oʻquvchi topilmadi");
     await this.prisma.auditLog.create({ data: { actorId, action: "student.access", entity: "StudentProfile", entityId: studentId, meta: { mode } } });
-    return this.detail(studentId, true);
+    return { ok: true };
   }
 
   /** Bloklangan o'quvchi ilovani ocha olmaydi (tokeni ham darhol ishlamay qoladi) */
@@ -669,7 +669,7 @@ export class StudentsService {
       data: { actorId, action: blocked ? "student.block" : "student.unblock", entity: "StudentProfile", entityId: studentId, meta: { reason } },
     });
     if (blocked) await this.clearNotice(studentId, "🚫 Bloklandi");
-    return this.detail(studentId, true);
+    return { ok: true };
   }
 
   async resetInvite(studentId: string) {

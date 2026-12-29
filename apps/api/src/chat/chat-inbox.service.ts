@@ -86,7 +86,7 @@ export class ChatInboxService {
     return searchPeople(this.prisma, q);
   }
 
-  async thread(userId: string): Promise<ChatThread> {
+  async thread(userId: string, withMoney: boolean): Promise<ChatThread> {
     const who = await this.chat.describe(userId);
     return {
       user: {
@@ -99,7 +99,7 @@ export class ChatInboxService {
         students: who.students,
       },
       // Yozishma + ilovadagi faollik (esse, test, dars, to'lov) bitta vaqt chizig'ida, Telegram kabi
-      messages: [...(await this.chat.messages(userId, true)), ...(await activityFor(this.prisma, userId))]
+      messages: [...(await this.chat.messages(userId, true)), ...(await activityFor(this.prisma, userId, withMoney))]
         .sort((x, y) => x.createdAt.localeCompare(y.createdAt))
         .slice(-400),
     };

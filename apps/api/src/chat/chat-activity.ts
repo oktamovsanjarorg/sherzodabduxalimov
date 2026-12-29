@@ -135,9 +135,9 @@ async function account(prisma: PrismaService, userId: string) {
   ];
 }
 
-/** Bitta odamning faolligi (eskisi birinchi) */
-export async function activityFor(prisma: PrismaService, userId: string): Promise<ChatMessageView[]> {
-  const parts = await Promise.all([essays(prisma, userId), learning(prisma, userId), money(prisma, userId), account(prisma, userId)]);
+/** Bitta odamning faolligi (eskisi birinchi). withMoney: to'lov huquqi yo'q xodimga summa va rad etish sababi ko'rinmaydi */
+export async function activityFor(prisma: PrismaService, userId: string, withMoney: boolean): Promise<ChatMessageView[]> {
+  const parts = await Promise.all([essays(prisma, userId), learning(prisma, userId), withMoney ? money(prisma, userId) : [], account(prisma, userId)]);
   return parts.flat().sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 

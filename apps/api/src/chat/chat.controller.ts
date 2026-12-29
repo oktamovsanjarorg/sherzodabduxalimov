@@ -95,8 +95,8 @@ export class ChatController {
 
   @Perm("PARENTS")
   @Get("admin/chat/:userId")
-  thread(@Param("userId") userId: string) {
-    return this.inbox.thread(userId);
+  thread(@CurrentUser() u: JwtUser, @Param("userId") userId: string) {
+    return this.inbox.thread(userId, can(u, "PAYMENTS"));
   }
 
   @Perm("PARENTS")
@@ -104,7 +104,7 @@ export class ChatController {
   @HttpCode(200)
   async reply(@CurrentUser() u: JwtUser, @Param("userId") userId: string, @Body() b: unknown) {
     await this.chat.reply(u.sub, userId, { text: parse(chatSendBody, b).text }, "admin");
-    return this.inbox.thread(userId);
+    return this.inbox.thread(userId, can(u, "PAYMENTS"));
   }
 
   @Perm("PARENTS")

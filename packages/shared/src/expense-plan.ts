@@ -16,7 +16,7 @@ export interface RepeatingExpense {
  * ertangi ijara bugun ayirilmaydi.
  */
 export function expenseDays(e: RepeatingExpense, range: DateRange, today: string): string[] {
-  if (!e.repeats) return e.date >= range.from && e.date <= range.to ? [e.date] : [];
+  if (!e.repeats) return e.date >= range.from && e.date <= range.to && e.date <= today ? [e.date] : [];
   const last = [range.to, today, e.until ?? range.to].reduce((a, b) => (a < b ? a : b));
   const out: string[] = [];
   for (let n = 0, d = e.date; d <= last; n++, d = addMonths(e.date, n)) if (d >= range.from) out.push(d);
