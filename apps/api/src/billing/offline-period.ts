@@ -57,18 +57,20 @@ export const monthPayment = <T extends PayRecord>(pays: T[], month: string): T |
  * Davr qaysi sanagacha to'langan (hisobotdagi sanagacha boshlangan davrlar ichida) va necha kun o'tgan.
  * paidThrough: oldindan to'langan, hali boshlanmagan davrlar bilan birga. Navbatdagi davr shundan keyin boshlanadi, aks holda
  * oldindan ikkinchi marta to'langan pul birinchisining ustidan yozilib ketadi.
- * startedOn: o'qishni boshlagan sana — hali to'lov bo'lmasa birinchi davr shundan boshlanadi (bo'lmasa bugundan)
+ * startedOn: o'qishni boshlagan sana — hali to'lov bo'lmasa birinchi davr shundan boshlanadi (bo'lmasa bugundan). Oxirgi to'langan
+ * davrdan keyingi sana bo'lsa (arxivdan qaytgan o'quvchi), hisob shu sanadan davom etadi: o'qimagan oylari qarz emas
  */
 export function coverage(pays: PayRecord[], ref: string, startedOn: string | null = null) {
   const periods = pays.map(effective);
   const ends = periods.filter((e) => e.start <= ref).map((e) => e.end);
   const coveredUntil = ends.length ? ends.reduce((a, b) => (a >= b ? a : b)) : null;
-  const from = coveredUntil ?? (startedOn && addDays(startedOn, -1));
+  const begin = startedOn && addDays(startedOn, -1);
+  const from = coveredUntil && begin && begin > coveredUntil ? begin : (coveredUntil ?? begin);
   const through = from && paidThrough(from, periods);
   return {
     coveredUntil,
-    paidThrough: coveredUntil || through !== from ? through : null,
-    overdueDays: coveredUntil && ref > coveredUntil ? daysBetween(coveredUntil, ref) : null,
+    paidThrough: through !== from ? through : coveredUntil,
+    overdueDays: coveredUntil && from && ref > from ? daysBetween(from, ref) : null,
     nextPeriodStart: through ? addDays(through, 1) : tashkentToday(),
   };
 }

@@ -31,6 +31,12 @@ describe("Xarajat", () => {
     expect(expenseDays(once, { from: "2026-12-11", to: TODAY }, TODAY)).toEqual([]);
   });
 
+  it("bir martalik xarajat kuni kelmaguncha ayirilmaydi", () => {
+    const later = { date: "2026-12-31", repeats: false, until: null };
+    expect(expenseDays(later, YEAR, TODAY)).toEqual([]);
+    expect(expenseDays(later, YEAR, "2026-12-31")).toEqual(["2026-12-31"]);
+  });
+
   it("oʻzgarish shu oydagi kunidan", () => {
     expect(expenseDayIn(rent, "2026-12")).toBe("2026-12-05");
     expect(expenseDayIn({ date: "2026-10-31" }, "2027-02")).toBe("2027-02-28");

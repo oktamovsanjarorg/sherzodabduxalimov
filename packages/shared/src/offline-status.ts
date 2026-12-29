@@ -26,6 +26,7 @@ export const PAY_STATE_LABELS: Record<OfflinePayState, string> = {
 export interface PayStateInput {
   /** Oxirgi to'langan davr oxiri (YYYY-MM-DD); hech to'lamagan bo'lsa null */
   coveredUntil: string | null;
+  /** Oxirgi to'langan davrdan keyingi sana bo'lsa (arxivdan qaytgan), hisob shundan yuradi */
   startedOn: string | null;
   /** O'quvchining amaldagi oylik narxi: 0 — bepul, null — noma'lum */
   feeUzs: number | null;
@@ -35,11 +36,12 @@ export interface PayStateInput {
 export function offlinePayState(s: PayStateInput, ref: string): { state: OfflinePayState; days: number } {
   if (s.feeUzs === 0) return { state: "FREE", days: 0 };
   if (s.coveredUntil && s.coveredUntil >= ref) return { state: "PAID", days: 0 };
-  const from = s.coveredUntil ?? s.startedOn;
+  const restarted = !!s.coveredUntil && !!s.startedOn && s.startedOn > s.coveredUntil;
+  const from = restarted ? s.startedOn : (s.coveredUntil ?? s.startedOn);
   if (!from) return { state: "NO_START", days: 0 };
   const days = Math.max(0, daysBetween(from, ref));
   if (days > PAY_GRACE_DAYS) return { state: "DEBTOR", days };
-  return { state: s.coveredUntil ? "DUE" : "NEW", days };
+  return { state: s.coveredUntil && !restarted ? "DUE" : "NEW", days };
 }
 
 /** Oxirgi va'da: qaysi kuni to'laydi. broken: kuni o'tgan, pul kelmagan */

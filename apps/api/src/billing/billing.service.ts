@@ -400,13 +400,21 @@ export class BillingService {
 
   /** Naqd to'lov yoki sovg'a: chek talab qilinmaydi */
   async grant(actorId: string, userId: string, planId: string, note: string | null) {
+    const asked = new Date();
     const [user, plan] = await Promise.all([
       this.prisma.user.findUnique({ where: { id: userId }, select: { role: true, telegramId: true } }),
       this.prisma.plan.findUnique({ where: { id: planId } }),
     ]);
     if (!user || user.role !== "STUDENT") throw new NotFoundException("Oʻquvchi topilmadi");
     if (!plan) throw new NotFoundException("Tarif topilmadi");
-    const { sub, paymentId } = await this.prisma.$transaction(async (tx) => {
+    const { sub, paymentId, repeat } = await this.prisma.$transaction(async (tx) => {
+      // Tugma ikki marta bosilgan: so'rov kutib turganda yozilgani qaytadi, pul ikkinchi marta yozilmaydi. Keyin alohida berilgani esa uzaytiradi
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`grant:${userId}`}))`;
+      const twin = await tx.payment.findFirst({
+        where: { userId, planId, method: "MANUAL", status: "APPROVED", reviewedById: actorId, createdAt: { gte: asked } },
+        include: { subscription: true },
+      });
+      if (twin?.subscription) return { sub: twin.subscription, paymentId: twin.id, repeat: true };
       const sub = await this.extend(tx, userId, planId, plan.durationDays);
       const pay = await tx.payment.create({
         data: {
@@ -417,11 +425,13 @@ export class BillingService {
           status: "APPROVED",
           reviewedById: actorId,
           reviewNote: note ?? "Qoʻlda berildi",
+          createdAt: new Date(),
           subscriptionId: sub.id,
         },
       });
-      return { sub, paymentId: pay.id };
+      return { sub, paymentId: pay.id, repeat: false };
     });
+    if (repeat) return { ok: true, endsAt: sub.endsAt.toISOString(), paymentId };
     await this.audit(actorId, "subscription.grant", "Subscription", sub.id, { userId, planId, note });
     await this.notify.sendHeld(
       `pay:${paymentId}`,

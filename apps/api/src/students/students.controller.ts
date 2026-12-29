@@ -103,8 +103,9 @@ export class StudentsController {
     return this.svc.detail(id, can(u, "PAYMENTS"));
   }
 
-  @Patch("students/:id") update(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() b: unknown) {
-    return this.svc.update(u.sub, id, parse(studentUpdateInput, b));
+  @Patch("students/:id") async update(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() b: unknown) {
+    await this.svc.update(u.sub, id, parse(studentUpdateInput, b));
+    return this.svc.detail(id, can(u, "PAYMENTS"));
   }
 
   /** Qo'shimcha ma'lumot va ota-ona raqamlari (qo'lda) */
@@ -120,16 +121,18 @@ export class StudentsController {
   /** Kirish rejimi va bloklash: faqat ega */
   @Perm("STUDENT_ACCESS")
   @Patch("students/:id/access")
-  access(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() b: unknown) {
-    return this.svc.setAccess(u.sub, id, parse(studentAccessInput, b).mode);
+  async access(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() b: unknown) {
+    await this.svc.setAccess(u.sub, id, parse(studentAccessInput, b).mode);
+    return this.svc.detail(id, can(u, "PAYMENTS"));
   }
 
   @Perm("STUDENT_ACCESS")
   @Post("students/:id/block")
   @HttpCode(200)
-  block(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() b: unknown) {
+  async block(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() b: unknown) {
     const d = parse(studentBlockInput, b);
-    return this.svc.setBlocked(u.sub, id, d.blocked, d.reason);
+    await this.svc.setBlocked(u.sub, id, d.blocked, d.reason);
+    return this.svc.detail(id, can(u, "PAYMENTS"));
   }
 
   @Post("students/:id/invite") @HttpCode(200) invite(@Param("id") id: string) {

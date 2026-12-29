@@ -1,6 +1,17 @@
 import { ConflictException, Injectable } from "@nestjs/common";
 import type { Prisma } from "@onatili/db";
-import { canRemindRest, currentMonth, formatCard, formatSum, monthLabel, periodLabel, restTotal, shortDate, type OfflineLedgerRow } from "@onatili/shared";
+import {
+  canRemindRest,
+  currentMonth,
+  formatCard,
+  formatSum,
+  monthLabel,
+  monthOfYmd,
+  periodLabel,
+  restTotal,
+  shortDate,
+  type OfflineLedgerRow,
+} from "@onatili/shared";
 import { NotifyService } from "../notify/notify.service";
 import { esc } from "../notify/telegram";
 import { PrismaService } from "../prisma/prisma.service";
@@ -29,8 +40,6 @@ export class OfflineReminderService {
   async remind(actorId: string, groupId: string, studentIds?: string[]) {
     const month = currentMonth();
     const l = await this.offline.ledger(groupId, month);
-    if (l.lastReminderAt && Date.now() - new Date(l.lastReminderAt).getTime() < REMIND_COOLDOWN_MS)
-      throw new ConflictException("Bu guruhga eslatma yaqinda yuborilgan. Ertaga qayta yuborish mumkin.");
     // Va'da bergan o'quvchiga va'da kunigacha eslatma bormaydi
     const rows = new Map(l.rows.filter((r) => canRemindRest(r) && (!studentIds || studentIds.includes(r.studentId))).map((r) => [r.studentId, r]));
     if (!rows.size) throw new ConflictException("Eslatma yuboriladigan qarzdor yoʻq");
@@ -40,16 +49,27 @@ export class OfflineReminderService {
       select: debtorSelect,
     });
     if (!debtors.length) throw new ConflictException("Hammasining cheki tekshiruvda: avval kelgan cheklarni koʻrib chiqing");
+    const markId = await this.claim(actorId, groupId, month);
     const card = await this.cardText();
     let messages = 0;
     for (const s of debtors) {
       const row = rows.get(s.id);
       if (row) messages += await this.sendOne(actorId, s, row, month, card);
     }
-    await this.prisma.auditLog.create({
-      data: { actorId, action: "offline.remind", entity: "Group", entityId: `${groupId}:${month}`, meta: { students: debtors.length, messages } },
-    });
+    await this.prisma.auditLog.update({ where: { id: markId }, data: { meta: { students: debtors.length, messages } } });
     return { students: debtors.length, messages };
+  }
+
+  /** Eslatma belgisi yuborishdan OLDIN, guruh qulfi ostida yoziladi: ikki xodim bir vaqtda bossa ham, oy almashsa ham bir marta ketadi */
+  private claim(actorId: string, groupId: string, month: string): Promise<string> {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`remind:${groupId}`}))`;
+      const since = new Date(Date.now() - REMIND_COOLDOWN_MS);
+      const recent = await tx.auditLog.count({ where: { action: "offline.remind", entityId: { startsWith: `${groupId}:` }, createdAt: { gt: since } } });
+      if (recent) throw new ConflictException("Bu guruhga eslatma yaqinda yuborilgan. Ertaga qayta yuborish mumkin.");
+      const mark = { actorId, action: "offline.remind", entity: "Group", entityId: `${groupId}:${month}`, createdAt: new Date() };
+      return (await tx.auditLog.create({ data: mark })).id;
+    });
   }
 
   /** Ustoz kiritgan karta bo'lsa, eslatmada ko'rsatamiz: kartaga o'tkazib to'lash mumkin */
@@ -60,7 +80,7 @@ export class OfflineReminderService {
   }
 
   private async sendOne(actorId: string, s: Debtor, row: OfflineLedgerRow, month: string, card: string): Promise<number> {
-    const text = row.state === "PAID" ? this.restText(row, card) : this.debtText(row, month, card);
+    const text = row.state === "PAID" ? this.restText(row, card) : this.debtText(row, card);
     for (const p of s.parents) await this.notify.send(p.parent.telegramId, `🔔 Assalomu alaykum! Farzandingiz <b>${esc(row.name)}</b>${text.parent}`);
     await this.notify.send(s.user.telegramId, `🔔 ${text.student}`);
     // Qarzdor bilan ishlash tarixiga: kimga yuborildi
@@ -76,13 +96,16 @@ export class OfflineReminderService {
     return { parent: `ning ${what}. Iltimos, qolganini toʻlab qoʻying.${card}`, student: `Toʻlovingizning ${what}. Iltimos, qolganini toʻlab qoʻying.${card}` };
   }
 
-  private debtText(row: OfflineLedgerRow, month: string, card: string) {
+  private debtText(row: OfflineLedgerRow, card: string) {
     const fee = row.feeUzs ? ` (${formatSum(row.feeUzs)} soʻm)` : "";
     // Oldingi oydan qolgani alohida aytiladi: ilovadagi va paneldagi son bilan bir xil
     const left = restTotal(row.partials);
     const also = left ? ` Bundan tashqari, oldingi oydan yana ${formatSum(left)} soʻm qolgan.` : "";
-    // Oxirgi to'langan davr tugagan bo'lsa, aynan shuni yozamiz ("05.12 da tugagan"); hech to'lamagan bo'lsa, oy nomi
-    const until = row.coveredUntil && shortDate(row.coveredUntil);
+    // Oxirgi to'langan davr tugagan bo'lsa, aynan shuni yozamiz ("05.12 da tugagan"); hech to'lamagan (yoki tanaffusdan qaytgan) bo'lsa,
+    // to'lanmagan birinchi oy nomi: 2-yanvardagi eslatma dekabrdan boshlagan o'quvchidan yanvar pulini so'ramasin
+    const restarted = !!row.coveredUntil && !!row.startedOn && row.startedOn > row.coveredUntil;
+    const until = row.coveredUntil && !restarted ? shortDate(row.coveredUntil) : null;
+    const month = monthOfYmd(row.nextPeriodStart);
     const how = `Iltimos, keyingi darsda${card ? " yoki kartaga" : ""} toʻlovni amalga oshiring.${card}`;
     return {
       parent: until

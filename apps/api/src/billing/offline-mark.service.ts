@@ -87,9 +87,14 @@ export class OfflineMarkService {
     // Bo'lib to'langan oy: summani ustidan yozsak, olingan pullardan biri yo'qoladi
     if (existing?.parts.length && existing.amountUzs !== amountUzs)
       throw new ConflictException("Bu oyga bir necha marta pul yozilgan. Yangi pulni «Qisman» boʻlimidagi «Qolgani» bilan qoʻshing");
+    // Chek puli ustidan boshqa summa yozilsa, chek pulsiz qoladi: eski ochiq oynadan bosilgan bo'lishi mumkin
+    if (existing?.receiptKey && !d.receiptKey && existing.amountUzs !== amountUzs)
+      throw new ConflictException(`Bu davrga chekdan ${formatSum(existing.amountUzs)} soʻm yozilgan. Oʻzgartirish uchun avval uni bekor qiling`);
     // Bir necha oylik to'lov: har oyga alohida yozuv, pul o'z oyining tushumiga qo'shiladi
     const rows = paidRows({ start, end, amountUzs, feeUzs, discount: d.discount ?? isDiscountNote(d.note) });
-    const data = rows.map((x) => this.row(x, actorId, d, paidOn));
+    const data = rows.map((x) =>
+      this.row(x, actorId, existing && x.start === start ? { ...d, receiptKey: d.receiptKey ?? existing.receiptKey ?? undefined } : d, paidOn),
+    );
     const { created, id } = await this.save(d.studentId, s.group?.id ?? existing?.groupId ?? null, data, { onlyNew, guard });
     // T-11: ikki marta bosish / ikki xodim bir vaqtda. Yozuvni faqat bittasi yaratadi va ota-onaga xabar faqat o'sha yuboradi
     const first = !existing && created > 0;
