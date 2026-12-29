@@ -176,9 +176,15 @@ describe("Esse kiritish: ustoz o'quvchining essesini offline testsiz kiritadi (e
     await markEssayFailed(prisma, f.id, "timeout");
     expect((await req("POST", `/admin/essay-entry/${f.id}/check`)).json().status).toBe("AI_CHECKING");
     await markEssayFailed(prisma, f.id, "timeout");
-    // Hali hech kim baholamagan esse korzinkasiz o'chadi
-    expect((await req("DELETE", `/admin/essay-entry/${f.id}`)).json()).toEqual({ ok: true, trashed: false });
+    // Hali baholanmagan, lekin varag'i bor esse ham korzinkaga tushadi va varag'i bilan tiklanadi
+    expect((await req("DELETE", `/admin/essay-entry/${f.id}`)).json()).toEqual({ ok: true, trashed: true });
     expect(await prisma.essay.findUnique({ where: { id: f.id } })).toBeNull();
+    const gone = await prisma.trashItem.findFirstOrThrow({ where: { kind: "ESSAY", entityId: f.id } });
+    expect((await req("POST", `/admin/trash/${gone.id}/restore`)).statusCode).toBe(200);
+    expect((await req("GET", `/essays/${f.id}/pages/0`)).statusCode).toBe(200);
+    // Birorta varaq yuklanmagan bo'sh yozuv korzinkani to'ldirmaydi
+    const blank = (await req("POST", "/admin/essay-entry", { userId: studentId, prompt: PROMPT })).json();
+    expect((await req("DELETE", `/admin/essay-entry/${blank.id}`)).json()).toEqual({ ok: true, trashed: false });
 
     // O'quvchining o'z essesi bu yo'l bilan o'zgartirilmaydi
     const own = await prisma.essay.create({ data: { userId: studentId, mode: "AI", prompt: PROMPT, text: TEXT, status: "DRAFT" } });
@@ -284,14 +290,20 @@ describe("Esse kiritish: ustoz o'quvchining essesini offline testsiz kiritadi (e
       // Ruxsat: o'quvchi kira olmaydi
       expect((await req("GET", "/admin/essay-batches", undefined, S)).statusCode).toBe(403);
 
-      // Esselari korzinkadagi guruh essesi o'chirilmaydi (aks holda esseni tiklab bo'lmay qoladi)
+      // Esselari korzinkadagi guruh essesi ham korzinkaga o'tadi: avval u, keyin esse tiklanadi
       const trashedBatch = (await req("POST", "/admin/essay-batches", { groupId: g.id, prompt: PROMPT })).json();
       expect((await page2(trashedBatch.id, studentId)).statusCode).toBe(201);
       const te = await prisma.essay.findUniqueOrThrow({ where: { batchId_userId: { batchId: trashedBatch.id, userId: studentId } } });
       expect((await req("POST", `/admin/hw-essays/${te.id}/review`, { criteria })).statusCode).toBe(200);
       expect((await req("DELETE", `/admin/essay-entry/${te.id}`)).json()).toMatchObject({ trashed: true });
-      expect((await req("DELETE", `/admin/essay-batches/${trashedBatch.id}`)).statusCode).toBe(409);
-      await prisma.trashItem.deleteMany({ where: { kind: "ESSAY", entityId: te.id } });
+      expect((await req("DELETE", `/admin/essay-batches/${trashedBatch.id}`)).statusCode).toBe(200);
+      const inTrash = async (entityId: string) => (await prisma.trashItem.findFirstOrThrow({ where: { entityId } })).id;
+      const early = await req("POST", `/admin/trash/${await inTrash(te.id)}/restore`);
+      expect(early.statusCode).toBe(409);
+      expect(early.json().message).toMatch(/Avval oʻshani tiklang/);
+      expect((await req("POST", `/admin/trash/${await inTrash(trashedBatch.id)}/restore`)).statusCode).toBe(200);
+      expect((await req("POST", `/admin/trash/${await inTrash(te.id)}/restore`)).statusCode).toBe(200);
+      expect(await prisma.essay.count({ where: { id: te.id, batchId: trashedBatch.id } })).toBe(1);
 
       // Bo'sh guruh essesini o'chirsa bo'ladi
       const empty = (await req("POST", "/admin/essay-batches", { groupId: g.id, prompt: PROMPT })).json();

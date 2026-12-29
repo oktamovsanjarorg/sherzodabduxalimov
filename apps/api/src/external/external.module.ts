@@ -131,7 +131,7 @@ export class AdminExternalController {
     return this.notices.send(u.sub, id, parse(externalNotifyBody, b ?? {}).part);
   }
 
-  /** Korzinkaga o'tkazadi: varaq rasmlari ham, baholar ham korzinkadan butunlay o'chirilguncha saqlanadi */
+  /** Korzinkaga o'tkazadi: varaq rasmlari ham, baholar ham saqlanadi */
   @Delete(":id") remove(@CurrentUser() u: JwtUser, @Param("id") id: string) {
     return this.svc.remove(u.sub, id);
   }

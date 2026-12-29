@@ -47,8 +47,8 @@ export class FinanceController {
   @Post("expenses/:id/stop") @HttpCode(200) stop(@Param("id") id: string, @Body() b: unknown) {
     return this.exp.stop(id, parse(z.object({ resume: z.boolean().default(false) }), b ?? {}).resume);
   }
-  @Delete("expenses/:id") drop(@Param("id") id: string) {
-    return this.exp.drop(id);
+  @Delete("expenses/:id") drop(@CurrentUser() u: JwtUser, @Param("id") id: string) {
+    return this.exp.drop(id, u.sub);
   }
   @Get("ai") ai() {
     return this.svc.ai();

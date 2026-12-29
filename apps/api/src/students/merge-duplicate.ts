@@ -1,5 +1,6 @@
 import type { Prisma } from "@onatili/db";
 import { notFinished } from "../billing/finished";
+import { binEssays, binPayments, dropAttendance, type Bin } from "./merge-collisions";
 import { moveStudentWork } from "./merge-work";
 
 type Side = { userId: string; studentId: string };
@@ -9,8 +10,8 @@ type Side = { userId: string; studentId: string };
  * Placeholder birlashtirishdan farqi: to'qnashuvda `keep` (o'quvchi hozir foydalanayotgan hisob) ustun,
  * ism-familiya va guruh ham `keep` niki; Telegram'ga xos yozuvlar (urinishlar, darslar, yozishma) ham ko'chadi.
  */
-export async function mergeDuplicate(tx: Prisma.TransactionClient, keep: Side, drop: Side): Promise<void> {
-  await dropCollisions(tx, keep, drop);
+export async function mergeDuplicate(tx: Prisma.TransactionClient, keep: Side, drop: Side, bin: Bin) {
+  const attendance = await dropCollisions(tx, keep, drop, bin);
   await tx.attendance.updateMany({ where: { studentId: drop.studentId }, data: { studentId: keep.studentId } });
   await tx.offlinePayment.updateMany({ where: { studentId: drop.studentId }, data: { studentId: keep.studentId } });
   await moveParentLinks(tx, keep, drop);
@@ -21,8 +22,14 @@ export async function mergeDuplicate(tx: Prisma.TransactionClient, keep: Side, d
   await tx.lessonProgress.updateMany({ where: { userId: drop.userId }, data: { userId: keep.userId } });
   await tx.trialUse.updateMany({ where: { userId: drop.userId }, data: { userId: keep.userId } });
   await tx.announcementRecipient.updateMany({ where: { userId: drop.userId }, data: { userId: keep.userId } });
-  await moveStudentWork(tx, drop, keep);
+  await moveStudentWork(tx, drop, keep, bin);
   await mergeProfile(tx, keep, drop);
+  // Korzinkadagi yozuvlar ham qoladigan hisobga qaraydi: aks holda ular keyin tiklanmaydi
+  await bin.trash.repoint(tx, [
+    [drop.studentId, keep.studentId],
+    [drop.userId, keep.userId],
+  ]);
+  return { attendance };
 }
 
 /** Ota-ona ikkala hisobga ham ulangan bo'lsa bittasi qoladi: tasdiqlangani (APPROVED) yo'qolmaydi */
@@ -37,12 +44,21 @@ async function moveParentLinks(tx: Prisma.TransactionClient, keep: Side, drop: S
   }
 }
 
-/** `keep` ustun: `drop` dagi bir kun/oy/dars/esse bo'yicha takror yozuvlar oldindan o'chiriladi */
-async function dropCollisions(tx: Prisma.TransactionClient, keep: Side, drop: Side) {
+/** `keep` ustun: `drop` dagi bir kun/oy/dars/esse bo'yicha takror yozuvlar oldindan olinadi (to'lov va esse korzinkaga) */
+async function dropCollisions(tx: Prisma.TransactionClient, keep: Side, drop: Side, bin: Bin) {
   const days = await tx.attendance.findMany({ where: { studentId: keep.studentId }, select: { date: true } });
-  if (days.length) await tx.attendance.deleteMany({ where: { studentId: drop.studentId, date: { in: days.map((d) => d.date) } } });
+  const attendance = await dropAttendance(
+    tx,
+    drop.studentId,
+    days.map((d) => d.date),
+  );
   const months = await tx.offlinePayment.findMany({ where: { studentId: keep.studentId }, select: { month: true } });
-  if (months.length) await tx.offlinePayment.deleteMany({ where: { studentId: drop.studentId, month: { in: months.map((m) => m.month) } } });
+  await binPayments(
+    tx,
+    bin,
+    drop.studentId,
+    months.map((m) => m.month),
+  );
   const lessons = await tx.lessonProgress.findMany({ where: { userId: keep.userId }, select: { lessonId: true } });
   if (lessons.length) await tx.lessonProgress.deleteMany({ where: { userId: drop.userId, lessonId: { in: lessons.map((l) => l.lessonId) } } });
   const trials = await tx.trialUse.findMany({ where: { userId: keep.userId }, select: { kind: true } });
@@ -51,11 +67,12 @@ async function dropCollisions(tx: Prisma.TransactionClient, keep: Side, drop: Si
   if (ann.length) await tx.announcementRecipient.deleteMany({ where: { userId: drop.userId, announcementId: { in: ann.map((a) => a.announcementId) } } });
   const essays = await tx.essay.findMany({ where: { userId: keep.userId, batchId: { not: null } }, select: { batchId: true } });
   const batchIds = essays.flatMap((e) => (e.batchId ? [e.batchId] : []));
-  if (batchIds.length) await tx.essay.deleteMany({ where: { userId: drop.userId, batchId: { in: batchIds } } });
+  await binEssays(tx, bin, drop.userId, batchIds);
   // moveStudentWork qo'shimcha ma'lumotni drop'dan ustiga yozadi: keep'da borlari drop'da ham shu qiymatga keltiriladi
   const k = await tx.studentProfile.findUniqueOrThrow({ where: { id: keep.studentId }, select: { birthDate: true, school: true, address: true, note: true } });
   const kept = Object.fromEntries(Object.entries(k).filter(([, v]) => v !== null));
   if (Object.keys(kept).length) await tx.studentProfile.update({ where: { id: drop.studentId }, data: kept });
+  return attendance;
 }
 
 /** Guruh, boshlagan sana, narx va kirish rejimi: keep'da bo'sh bo'lsa drop'dan */

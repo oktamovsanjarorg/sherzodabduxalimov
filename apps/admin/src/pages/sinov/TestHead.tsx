@@ -39,7 +39,7 @@ export function TestHead({
           <Download size={19} aria-hidden="true" />
         </IconButton>
         <ConfirmButton
-          label="Oʻchirilganlarga oʻtkazilsinmi? 30 kun ichida tiklash mumkin"
+          label="Oʻchirilganlarga oʻtkazilsinmi? Istalgan payt tiklash mumkin"
           className="grid size-11 flex-none place-items-center rounded-ds-ctl bg-ds-pen-soft text-ds-pen"
           onConfirm={onRemove}
         >

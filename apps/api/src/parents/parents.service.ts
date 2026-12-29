@@ -88,7 +88,7 @@ export class ParentsService {
     return { status: "ok" };
   }
 
-  /** Kod 24 soat amal qiladi; olingach o'chiriladi. Muddati o'tgan bo'lsa expired: raqam oddiy saqlanmaydi, ota-onaga aytiladi */
+  /** Kod 24 soat amal qiladi; ulanish tugagach o'chiriladi (linkParent). Muddati o'tgan bo'lsa expired: raqam oddiy saqlanmaydi, ota-onaga aytiladi */
   async hasPending(telegramId: number): Promise<boolean> {
     const p = await this.prisma.pendingParent.findUnique({ where: { telegramId: BigInt(telegramId) }, select: { createdAt: true } });
     return !!p && Date.now() - p.createdAt.getTime() < PARENT_INVITE_TTL_MS;
@@ -98,15 +98,23 @@ export class ParentsService {
     const id = BigInt(telegramId);
     const p = await this.prisma.pendingParent.findUnique({ where: { telegramId: id } });
     if (!p) return { code: null };
-    await this.prisma.pendingParent.delete({ where: { telegramId: id } }).catch(() => {});
-    return Date.now() - p.createdAt.getTime() < PARENT_INVITE_TTL_MS ? { code: p.code } : { code: null, expired: true };
+    // Kod shu yerda o'chirilmaydi: keyingi qadam xato bersa, ota-ona raqamini qayta ulashganda so'rovi yo'qolmasin
+    if (Date.now() - p.createdAt.getTime() < PARENT_INVITE_TTL_MS) return { code: p.code };
+    await this.prisma.pendingParent.deleteMany({ where: { telegramId: id } });
+    return { code: null, expired: true };
   }
 
   /**
    * Ota-ona havola orqali botga kirib, o'z raqamini ulashdi.
    * Firibgarlikka qarshi: o'z akkaunti bo'lmasa rad etiladi; shubhali holatlar belgilanadi va ustoz ko'radi.
    */
-  async linkParent(
+  async linkParent(...args: Parameters<ParentsService["link"]>): Promise<ParentLinkResult> {
+    const result = await this.link(...args);
+    await this.prisma.pendingParent.deleteMany({ where: { telegramId: BigInt(args[1].id) } });
+    return result;
+  }
+
+  private async link(
     code: string,
     from: TelegramProfile,
     contact: { phone_number: string; user_id?: number },
@@ -134,9 +142,7 @@ export class ParentsService {
 
     // Shubhali belgilar (ustoz tekshirishi uchun)
     const [activity, children] = await Promise.all([
-      this.prisma.attempt
-        .count({ where: { userId: parent.id } })
-        .then(async (a) => a + (await this.prisma.lessonProgress.count({ where: { userId: parent.id } }))),
+      this.activityOf(parent.id),
       this.prisma.parentLink.count({ where: { parentId: parent.id, status: { in: ["PENDING", "APPROVED"] } } }),
     ]);
     const flags: string[] = [];
@@ -173,6 +179,19 @@ export class ParentsService {
     const card = await this.parentCard(link.id);
     if (card) await this.staff.alertOwners(card.text, card.keyboard, card.rich, { kind: "pl", refId: link.id });
     return { status: "created", studentName: fullName(student.user) };
+  }
+
+  /** Hisob o'quvchi sifatida ishlatilganmi: bo'lsa roli ota-onaga o'zgarmaydi */
+  private async activityOf(userId: string) {
+    const where = { userId };
+    const counts = await Promise.all([
+      this.prisma.attempt.count({ where }),
+      this.prisma.lessonProgress.count({ where }),
+      this.prisma.essay.count({ where }),
+      this.prisma.payment.count({ where }),
+      this.prisma.subscription.count({ where }),
+    ]);
+    return counts.reduce((s, n) => s + n, 0);
   }
 
   // ---------------- O'quvchi ----------------
@@ -285,7 +304,7 @@ export class ParentsService {
     return { ok: true };
   }
 
-  /** Ulanishni o'chirish (xato yoki begona odam): Korzinkaga, 30 kun tiklash mumkin. Ota-ona qayta so'rov yuborishi ham mumkin */
+  /** Ulanishni o'chirish (xato yoki begona odam): Korzinkaga, istalgan payt tiklash mumkin. Ota-ona qayta so'rov yuborishi ham mumkin */
   async remove(actorId: string, id: string) {
     const l = await this.prisma.parentLink.findUnique({ where: { id }, include: linkInclude });
     if (!l) throw new NotFoundException("Ulanish topilmadi");

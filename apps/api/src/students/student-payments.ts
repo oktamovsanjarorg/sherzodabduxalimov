@@ -17,7 +17,7 @@ export const appPaymentView = (p: AppPayment): StudentAppPayment => ({
 
 type Cancelled = NonNullable<StudentDetail["billing"]>["cancelledMonths"];
 
-/** Bekor qilingan guruh to'lovlari: audit yozuvidan (Korzinka 30 kunda tozalanadi, bu esa qoladi) */
+/** Bekor qilingan guruh to'lovlari: audit yozuvidan (tiklangani Korzinkadan chiqadi, bu esa qoladi) */
 export async function cancelledMonths(prisma: Pick<PrismaClient, "auditLog" | "offlinePayment">, studentId: string): Promise<Cancelled> {
   const pays = await prisma.offlinePayment.findMany({ where: { studentId }, select: { id: true } });
   const rows = await prisma.auditLog.findMany({
