@@ -28,7 +28,7 @@ import { redisConnection } from "../media/queue";
 import { NotifyService } from "../notify/notify.service";
 import { downloadTelegramFile, uploadTelegramPhoto } from "../notify/telegram";
 import { PrismaService } from "../prisma/prisma.service";
-import { ANNOUNCE_QUEUE, buildJob, enqueuePending, type AnnounceJob } from "./announce-runner";
+import { ANNOUNCE_QUEUE, buildJob, retryFailed, type AnnounceJob } from "./announce-runner";
 import { audienceLabel, previewOf, readAudience, resolveAudience } from "./audience";
 
 const EMPTY: AnnounceStats = { total: 0, pending: 0, sent: 0, failed: 0, blocked: 0, deleted: 0 };
@@ -122,7 +122,11 @@ export class AnnounceService implements OnModuleDestroy {
       orderBy: [{ status: "asc" }, { user: { firstName: "asc" } }],
     });
     const canRecall =
-      a.status === "SENT" && !a.recalledAt && !!a.sentAt && Date.now() - a.sentAt.getTime() < ANNOUNCE_RECALL_MS && row.stats.sent > row.stats.deleted;
+      a.status === "SENT" &&
+      !a.recalledAt &&
+      !!a.sentAt &&
+      Date.now() - a.sentAt.getTime() < ANNOUNCE_RECALL_MS &&
+      row.stats.sent + row.stats.pending > row.stats.deleted;
     return {
       ...row,
       buttonUrl: a.buttonUrl,
@@ -234,19 +238,24 @@ export class AnnounceService implements OnModuleDestroy {
   async retry(id: string) {
     const a = await this.load(id);
     if (a.status !== "SENT") throw new ConflictException("Eʼlon hali yuborilmagan");
-    await this.prisma.announcementRecipient.updateMany({ where: { announcementId: id, status: "FAILED" }, data: { status: "PENDING", error: null } });
-    return { queued: await enqueuePending(this.prisma, this.notify, this.appUrl, a) };
+    if (a.recalledAt) throw new ConflictException("Bu eʼlon qaytarib olingan. Nusxa olib, yangidan yuboring");
+    return { queued: await retryFailed(this.prisma, this.notify, this.appUrl, a) };
   }
 
   /** Yuborilgan xabarlarni hammaning Telegram'idan o'chirish (48 soat ichida) */
   async recall(u: JwtUser, id: string) {
     const d = await this.detail(u, id);
     if (!d.canRecall) throw new ConflictException("Qaytarib olib boʻlmaydi: Telegram faqat 48 soat ichida oʻchirishga ruxsat beradi");
+    // Avval belgi: navbatda turgan nusxalar shundan keyin yuborilmaydi (announce-runner.ts isRecalled)
+    await this.prisma.announcement.update({ where: { id }, data: { recalledAt: new Date() } });
+    await this.prisma.announcementRecipient.updateMany({
+      where: { announcementId: id, status: "PENDING" },
+      data: { status: "FAILED", error: "Yuborilmadi: eʼlon qaytarib olingan" },
+    });
     const rows = await this.prisma.announcementRecipient.findMany({ where: { announcementId: id, status: "SENT", deletedAt: null, messageId: { not: null } } });
     await this.notify.addBulk(
       rows.map((r) => ({ name: "delete", data: { chatId: String(r.chatId), text: "", deleteMessageId: r.messageId!, recipientId: r.id } })),
     );
-    await this.prisma.announcement.update({ where: { id }, data: { recalledAt: new Date() } });
     return { queued: rows.length };
   }
 

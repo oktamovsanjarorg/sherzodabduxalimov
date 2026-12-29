@@ -6,6 +6,7 @@ import { join, resolve } from "node:path";
 import { essayAi } from "../ai/essay/setup";
 import { sniffImage } from "../billing/billing.service";
 import { ENV, type Env } from "../config/env";
+import { pageName } from "../media/page-name";
 import { PrismaService } from "../prisma/prisma.service";
 import { TrashService } from "../trash/trash.service";
 import { userSearchWhere } from "../users/user-search";
@@ -66,7 +67,7 @@ export class EssayEntryService {
     if (!ext) throw new BadRequestException("Faqat rasm (JPG, PNG, WEBP) qabul qilinadi");
     const e = await this.editable(id);
     if (e.imageUrls.length >= MAX_ESSAY_PAGES) throw new ConflictException(`Koʻpi bilan ${MAX_ESSAY_PAGES} ta varaq`);
-    const base = `essays/${id}/${Date.now()}`;
+    const base = `essays/${id}/${pageName()}`;
     const rel = `${base}.${await savePage(this.abs(base), body, ext)}`;
     // Baholanmagan: varaq o'zgardi, eski AI xatosi endi tegishli emas. Baholangan: baho va holat joyida (ustoz kerak bo'lsa qayta baholaydi)
     const data = e.graded ? { imageUrls: { push: rel } } : { imageUrls: { push: rel }, status: "DRAFT" as const, error: null, text: null };

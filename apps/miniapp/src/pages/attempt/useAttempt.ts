@@ -1,6 +1,6 @@
-import type { AttemptResult, AttemptState } from "@onatili/shared";
+import { type AttemptResult, type AttemptState, type SaveResult, createAnswerQueue } from "@onatili/shared";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, api } from "../../lib/api";
 import { confirmDialog, haptic, hapticResult } from "../../lib/telegram";
 
@@ -31,36 +31,34 @@ export function useAttempt(state: AttemptState) {
   const answersRef = useRef(answers);
   answersRef.current = answers;
 
-  // Har bir savol uchun oxirgi saqlash so'rovi: yakunlashdan oldin hammasi kutib olinadi
-  const pending = useRef(new Map<string, Promise<unknown>>());
   const textTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
   const onClosed = useCallback(() => qc.invalidateQueries({ queryKey: ["attempt", state.id] }), [qc, state.id]);
 
-  const persist = useCallback(
-    (qid: string, a: Answer) => {
-      const p = api
-        .saveAnswer(state.id, qid, a)
-        .then(() => setSaveError(null))
-        .catch((e) => {
-          if (e instanceof ApiError && e.code === "ATTEMPT_CLOSED") onClosed();
-          else setSaveError("Javob saqlanmadi. Internetni tekshiring.");
-        });
-      pending.current.set(qid, p);
-      return p;
-    },
-    [state.id, onClosed],
-  );
+  const queue = useMemo(() => {
+    const save = (qid: string, a: Answer): Promise<SaveResult> =>
+      api.saveAnswer(state.id, qid, a).then(
+        () => "ok",
+        (e: unknown) => {
+          if (!(e instanceof ApiError)) return "offline";
+          if (e.code === "ATTEMPT_CLOSED") return (void onClosed(), "closed");
+          // Server javobni rad etdi (savol o'zgargan): qayta yuborish foydasiz, yakunlashga to'sqinlik qilmasin
+          return e.status === 400 || e.status === 404 ? "rejected" : "offline";
+        },
+      );
+    return createAnswerQueue(save, (left) => setSaveError(left ? "Javob saqlanmadi. Internetni tekshiring." : null));
+  }, [state.id, onClosed]);
+  const persist = queue.push;
 
   const flush = useCallback(async () => {
     for (const [qid, t] of textTimers.current) {
       clearTimeout(t);
       textTimers.current.delete(qid);
       const a = answersRef.current[qid];
-      if (a) persist(qid, a);
+      if (a) void persist(qid, a);
     }
-    await Promise.all(pending.current.values());
-  }, [persist]);
+    return queue.flush();
+  }, [persist, queue]);
 
   const submit = useCallback(
     async (auto = false) => {
@@ -72,7 +70,12 @@ export function useAttempt(state: AttemptState) {
       }
       setSubmitting(true);
       try {
-        await flush();
+        // Vaqt tugaganda baribir yakunlanadi; o'zi bossa, javoblari yetib bormaguncha yakunlanmaydi
+        if (!(await flush()) && !auto) {
+          setSaveError("Baʼzi javoblar hali saqlanmadi. Internetni tekshirib, qayta bosing.");
+          setSubmitting(false);
+          return;
+        }
         const result = await api.submit(state.id);
         hapticResult(result.percent >= 50 ? "success" : "warning");
         qc.setQueryData<AttemptResult>(["attempt", state.id], result);
@@ -90,6 +93,12 @@ export function useAttempt(state: AttemptState) {
 
   // Sahifa yopilayotganda kutilayotgan matnli javoblarni yuborib qolamiz
   useEffect(() => () => void flush(), [flush]);
+  // Internet qaytdi: yetib bormagan javoblar o'zi yuboriladi
+  useEffect(() => {
+    const again = () => void flush();
+    window.addEventListener("online", again);
+    return () => window.removeEventListener("online", again);
+  }, [flush]);
 
   const q = qs[index];
 
@@ -99,7 +108,7 @@ export function useAttempt(state: AttemptState) {
     const optionIds = q.type === "MULTIPLE" ? (prev.includes(optionId) ? prev.filter((x) => x !== optionId) : [...prev, optionId]) : [optionId];
     const next = { optionIds, textAnswer: null };
     setAnswers((s) => ({ ...s, [q.id]: next }));
-    persist(q.id, next);
+    void persist(q.id, next);
   }
 
   function typeText(value: string) {
@@ -112,7 +121,7 @@ export function useAttempt(state: AttemptState) {
       setTimeout(
         () => {
           textTimers.current.delete(q.id);
-          persist(q.id, next);
+          void persist(q.id, next);
         },
         q.type === "ESSAY" ? 1500 : 700,
       ),

@@ -30,7 +30,7 @@ import { logBotOut, logNotifyFailure, logNotifyJob } from "./notify/chat-log";
 import { deepseekBalance } from "./ai/deepseek";
 import { openaiBalance } from "./finance/ai-finance";
 import { setAiUsageSink } from "./ai/usage";
-import { ANNOUNCE_QUEUE, recordDelivery, recordFinalFailure, runAnnouncement, type AnnounceJob } from "./announce/announce-runner";
+import { ANNOUNCE_QUEUE, isRecalled, recordDelivery, recordFinalFailure, runAnnouncement, type AnnounceJob } from "./announce/announce-runner";
 import { mediaHousekeeping } from "./media/housekeeping";
 import { dropPartialOutput } from "./media/video-cleanup";
 
@@ -93,6 +93,7 @@ const notifier = new Worker<NotifyJob>(
   NOTIFY_QUEUE,
   async (job) => {
     const d = job.data;
+    if (await isRecalled(prisma, d)) return;
     if (d.document) {
       const r = await sendTelegramDocument(env.BOT_TOKEN, d.chatId, Buffer.from(d.document.base64, "base64"), d.document.name, d.text);
       if (r.ok) return;
@@ -107,6 +108,9 @@ const notifier = new Worker<NotifyJob>(
         ? await editTelegramMessage(env.BOT_TOKEN, d.chatId, d.editMessageId, d.text, extra?.rich)
         : await sendTelegramMessage(env.BOT_TOKEN, d.chatId, d.text, d.button, d.keyboard, extra);
     if (r.ok || r.status === 403 || r.status === 400) await recordDelivery(prisma, job, r);
+    // Aynan yuborilayotganda e'lon qaytarib olindi: bu nusxa ham o'chiriladi
+    if (r.ok && r.messageId && (await isRecalled(prisma, d)))
+      await notifyQueue.add("delete", { chatId: d.chatId, text: "", deleteMessageId: r.messageId, recipientId: d.recipientId });
     // Yozishma tarixi: bot shu odamga nima yuborgani (xato bo'lsa ham xabar yuborilishi to'xtamaydi)
     if (r.ok) await logNotifyJob(prisma, d, r.fileId).catch((e: Error) => console.warn(`[chat-log] ${e.message}`));
     if (r.ok && d.notice && r.messageId) {

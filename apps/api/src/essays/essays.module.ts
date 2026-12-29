@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { VoiceModule } from "../voice/voice.module";
 import { BillingModule } from "../billing/billing.module";
 import { AdminEssayLogController, AdminEssaySettingsController, AdminHwEssaysController, EssaysController } from "./essays.controller";
 import { AdminEssayBatchController, AdminEssayEntryController } from "./essay-entry.controller";
@@ -8,7 +9,7 @@ import { EssayStatsService } from "./essay-stats.service";
 import { EssaysService } from "./essays.service";
 
 @Module({
-  imports: [BillingModule],
+  imports: [BillingModule, VoiceModule],
   controllers: [
     EssaysController,
     AdminHwEssaysController,

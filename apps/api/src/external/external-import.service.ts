@@ -1,11 +1,9 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@onatili/db";
 import {
-  NAME_MATCH_THRESHOLD,
   gradeMilliy,
   isOmrExport,
   milliyTotal,
-  nameMatchScore,
   parseOmrExport,
   parseTestMatrix,
   type ExternalPreview,
@@ -13,12 +11,12 @@ import {
   type ExternalTestInput,
 } from "@onatili/shared";
 import { PrismaService } from "../prisma/prisma.service";
+import { matchRows, type StudentMatch } from "./match-rows";
 
 const rasch = (i: ExternalTestInput) => (i.rasch ?? Prisma.DbNull) as Prisma.InputJsonValue | typeof Prisma.DbNull;
 const fullName = (u: { firstName: string; lastName: string | null }) => [u.firstName, u.lastName].filter(Boolean).join(" ");
 const json = (x: unknown) => x as Prisma.InputJsonValue;
 
-type Match = { studentId: string; name: string; how: "username" | "name" };
 type Prev = { id: string; key: string; manualMatch: boolean; studentId: string | null; essayScore: number | null };
 
 /**
@@ -68,22 +66,23 @@ export class ExternalImportService {
     return { source: "CSV", code, title, subject: null, questionCount, sections, rasch, answerKey, rows };
   }
 
-  private async matcher() {
+  private async match(rows: ExternalRowInput[], taken?: Set<string>): Promise<Map<string, StudentMatch>> {
     const students = await this.prisma.studentProfile.findMany({
       where: { user: { role: "STUDENT" } },
       select: { id: true, user: { select: { firstName: true, lastName: true, username: true } } },
     });
-    const byUser = new Map(students.flatMap((s) => (s.user.username ? [[s.user.username.toLowerCase(), s] as const] : [])));
-    return (r: Pick<ExternalRowInput, "username" | "name">): Match | null => {
-      const u = r.username ? byUser.get(r.username.toLowerCase()) : undefined;
-      if (u) return { studentId: u.id, name: fullName(u.user), how: "username" };
-      let best: { s: (typeof students)[number]; score: number } | null = null;
-      for (const s of students) {
-        const score = nameMatchScore(r.name, fullName(s.user));
-        if (score >= NAME_MATCH_THRESHOLD && (!best || score > best.score)) best = { s, score };
-      }
-      return best ? { studentId: best.s.id, name: fullName(best.s.user), how: "name" } : null;
-    };
+    const people = students.map((s) => ({ id: s.id, name: fullName(s.user), username: s.user.username }));
+    return matchRows(rows, people, taken);
+  }
+
+  /** Esse ballari kiritilgan Milliy sinovga «Sertifikat» ustunlarisiz fayl yozilmaydi: test bali yo'qolib, yakuniy ball o'chib ketardi */
+  private async keepEssays(testId: string, input: ExternalTestInput) {
+    if (input.rows.every((r) => r.testScore != null)) return;
+    const essays = await this.prisma.externalResult.count({ where: { testId, essayScore: { not: null }, testScore: { not: null } } });
+    if (essays)
+      throw new BadRequestException(
+        `Bu sinovda ${essays} ta esse balli bor, faylda esa Milliy sertifikat ballari yoʻq. Skanerdan olingan toʻliq faylni tanlang yoki yangi sinov qilib yuklang`,
+      );
   }
 
   /** Qaysi testga yoziladi: tanlangani yoki shu fayl kodidagi (bo'lmasa yangi) */
@@ -97,9 +96,9 @@ export class ExternalImportService {
   }
 
   async preview(input: ExternalTestInput, targetId?: string | null): Promise<ExternalPreview> {
-    const match = await this.matcher();
     const existing = await this.targetOf(input, targetId);
     const { rows, ...test } = input;
+    const match = await this.match(rows);
     return {
       test: { ...test, participants: rows.length, alreadyImported: Boolean(existing), target: existing },
       rows: rows.map((r) => ({
@@ -109,7 +108,7 @@ export class ExternalImportService {
         percent: r.percent,
         scaledScore: r.scaledScore,
         grade: r.grade,
-        match: match(r),
+        match: match.get(r.key) ?? null,
       })),
     };
   }
@@ -117,16 +116,22 @@ export class ExternalImportService {
   /** Qayta import: natijalar yangilanadi; esse va qo'lda bog'langan o'quvchi saqlanadi; ustoz o'zgartirgan kalit tozalanadi (fayl asosiy) */
   async save(actorId: string, input: ExternalTestInput, targetId?: string | null): Promise<{ id: string; created: number; updated: number; matched: number }> {
     if (!input.rows.length) throw new BadRequestException("Testda hali natija yoʻq");
-    const match = await this.matcher();
-    const test = await this.upsertTest(actorId, input, await this.targetOf(input, targetId));
-    const prevOf = await this.previous(test.id, new Set(input.rows.map((r) => r.key)));
+    const existing = await this.targetOf(input, targetId);
+    if (existing) await this.keepEssays(existing.id, input);
+    const test = await this.upsertTest(actorId, input, existing);
+    const old = await this.oldRows(test.id);
+    const match = await this.match(input.rows, new Set(old.flatMap((r) => (r.manualMatch && r.studentId ? [r.studentId] : []))));
+    const inFile = new Set([...match.values()].map((m) => m.studentId));
+    const prevOf = previous(old, new Set(input.rows.map((r) => r.key)));
     let created = 0;
     let matched = 0;
     await this.prisma.$transaction(
       input.rows.map((r) => {
-        const auto = match(r)?.studentId ?? null;
+        const auto = match.get(r.key)?.studentId ?? null;
         const prev = prevOf(r.key, auto);
-        const studentId = prev?.manualMatch ? prev.studentId : auto;
+        // Avval bog'langan, keyin ismi o'zgargan o'quvchi: natijasi undan uzilib qolmasin (u faylda boshqa qatorga mos kelmagan bo'lsa)
+        const kept = prev?.studentId && !inFile.has(prev.studentId) ? prev.studentId : null;
+        const studentId = prev?.manualMatch ? prev.studentId : (auto ?? kept);
         if (studentId) matched++;
         if (!prev) created++;
         const data = rowData(r, studentId, prev);
@@ -174,33 +179,36 @@ export class ExternalImportService {
     });
   }
 
-  /**
-   * Avvalgi qatorni topish: avval kalit (ism), topilmasa shu o'quvchiga bog'langan yagona qator
-   * (skanerda ism boshqacha yozilgan bo'lsa ham esse yo'qolmaydi). Bir qator ikki marta olinmaydi.
-   */
-  private async previous(testId: string, incoming: Set<string>) {
-    const old: Prev[] = await this.prisma.externalResult.findMany({
+  private oldRows(testId: string): Promise<Prev[]> {
+    return this.prisma.externalResult.findMany({
       where: { testId },
       select: { id: true, key: true, manualMatch: true, studentId: true, essayScore: true },
     });
-    const byKey = new Map(old.map((r) => [r.key, r]));
-    const count = new Map<string, number>();
-    for (const r of old) if (r.studentId) count.set(r.studentId, (count.get(r.studentId) ?? 0) + 1);
-    const taken = new Set<string>();
-    return (key: string, studentId: string | null): Prev | undefined => {
-      let p = byKey.get(key);
-      if (p && taken.has(p.id)) p = undefined;
-      // Faqat yangi faylda ismi uchramaydigan eski qator (o'z ismi bilan kelgan qatorni o'g'irlamaslik uchun)
-      if (!p && studentId && count.get(studentId) === 1) p = old.find((r) => r.studentId === studentId && !taken.has(r.id) && !incoming.has(r.key));
-      if (p) taken.add(p.id);
-      return p;
-    };
   }
+}
+
+/**
+ * Avvalgi qatorni topish: avval kalit (ism), topilmasa shu o'quvchiga bog'langan yagona qator
+ * (skanerda ism boshqacha yozilgan bo'lsa ham esse yo'qolmaydi). Bir qator ikki marta olinmaydi.
+ */
+function previous(old: Prev[], incoming: Set<string>) {
+  const byKey = new Map(old.map((r) => [r.key, r]));
+  const count = new Map<string, number>();
+  for (const r of old) if (r.studentId) count.set(r.studentId, (count.get(r.studentId) ?? 0) + 1);
+  const taken = new Set<string>();
+  return (key: string, studentId: string | null): Prev | undefined => {
+    let p = byKey.get(key);
+    if (p && taken.has(p.id)) p = undefined;
+    // Faqat yangi faylda ismi uchramaydigan eski qator (o'z ismi bilan kelgan qatorni o'g'irlamaslik uchun)
+    if (!p && studentId && count.get(studentId) === 1) p = old.find((r) => r.studentId === studentId && !taken.has(r.id) && !incoming.has(r.key));
+    if (p) taken.add(p.id);
+    return p;
+  };
 }
 
 /** Fayl qatoridan saqlanadigan maydonlar; esse saqlanadi va umumiy ball shu bilan qayta hisoblanadi */
 function rowData(r: ExternalRowInput, studentId: string | null, prev: Prev | undefined) {
-  const essayScore = r.testScore != null ? (prev?.essayScore ?? null) : null;
+  const essayScore = prev?.essayScore ?? null;
   const total = r.testScore != null ? milliyTotal(r.testScore, essayScore) : { scaledScore: r.scaledScore, grade: r.grade };
   return {
     name: r.name,

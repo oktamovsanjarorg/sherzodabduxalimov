@@ -88,8 +88,12 @@ export async function processVoice(prisma: PrismaClient, mediaDir: string, voice
   let chatId: bigint | null = null;
   let about = "";
   if (v.essayId) {
-    const e = await prisma.essay.findUnique({ where: { id: v.essayId }, select: { prompt: true, user: { select: { telegramId: true } } } });
-    chatId = e?.user.telegramId ?? null;
+    const e = await prisma.essay.findUnique({
+      where: { id: v.essayId },
+      select: { prompt: true, batch: { select: { publishedAt: true } }, user: { select: { telegramId: true } } },
+    });
+    // Guruh essesi hali e'lon qilinmagan: ovoz natija bilan birga boradi (VoiceService.sendBatch)
+    if (!e?.batch || e.batch.publishedAt) chatId = e?.user.telegramId ?? null;
     about = e ? `«${esc(e.prompt.slice(0, 80))}» essesi` : "esse";
   } else if (v.attemptId) {
     const a = await prisma.attempt.findUnique({

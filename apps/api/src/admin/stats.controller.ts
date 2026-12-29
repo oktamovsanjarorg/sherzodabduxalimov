@@ -38,7 +38,7 @@ export class StatsController {
         firstName: true,
         lastName: true,
         createdAt: true,
-        student: { select: { id: true, groupId: true, group: { select: { name: true, isActive: true } } } },
+        student: { select: { id: true, groupId: true, finishedAt: true, group: { select: { name: true, isActive: true } } } },
       },
     });
     const byUser = new Map(students.map((s) => [s.id, s]));
@@ -129,6 +129,7 @@ export class StatsController {
     // Oyiga 2 marta: uch oyda 2 ta qoldirgan o'quvchi hali e'tibor talab qilmaydi
     const manyAbsent = 2 * rangeMonths(range).length;
     for (const s of students) {
+      if (s.student?.finishedAt) continue; // o'qishni tugatgan yoki ketgan
       const reasons: string[] = [];
       const absent = s.student ? (absentBy.get(s.student.id) ?? 0) : 0;
       if (absent >= manyAbsent) reasons.push(`${thisMonth ? "Bu oy" : "Bu davrda"} ${absent} marta kelmadi`);

@@ -103,7 +103,7 @@ describe("E'lonlar (e2e)", () => {
 
     // Yuborilganni o'zgartirib bo'lmaydi; qayta urinish faqat xatolarga; qaytarib olish faqat yetib borganlarga
     expect((await req("PATCH", `/admin/announcements/${a.id}`, { text: `${TAG} yangi`, audience: audience() })).statusCode).toBe(409);
-    expect((await req("POST", `/admin/announcements/${a.id}/retry`)).json()).toEqual({ queued: 2 }); // xato + hali navbatdagi
+    expect((await req("POST", `/admin/announcements/${a.id}/retry`)).json()).toEqual({ queued: 1 }); // navbatda turganiga ikkinchi nusxa ketmaydi
     expect((await req("POST", `/admin/announcements/${a.id}/recall`)).json()).toEqual({ queued: 1 });
     await recordDelivery(prisma, { data: { ...j1, deleteMessageId: 77 } }, { ok: true, status: 200 });
     const after = (await req("GET", `/admin/announcements/${a.id}`)).json();
