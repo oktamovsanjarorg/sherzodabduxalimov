@@ -28,6 +28,7 @@ import { redisConnection } from "../media/queue";
 import { NotifyService } from "../notify/notify.service";
 import { downloadTelegramFile, uploadTelegramPhoto } from "../notify/telegram";
 import { PrismaService } from "../prisma/prisma.service";
+import { TrashService } from "../trash/trash.service";
 import { ANNOUNCE_QUEUE, buildJob, enqueuePending, type AnnounceJob } from "./announce-runner";
 import { audienceLabel, previewOf, readAudience, resolveAudience } from "./audience";
 
@@ -44,6 +45,7 @@ export class AnnounceService implements OnModuleDestroy {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notify: NotifyService,
+    private readonly trash: TrashService,
     @Inject(ENV) private readonly env: Env,
   ) {
     this.queue = new Queue<AnnounceJob>(ANNOUNCE_QUEUE, {
@@ -198,10 +200,14 @@ export class AnnounceService implements OnModuleDestroy {
     return this.detail(u, copy.id);
   }
 
-  async remove(id: string) {
+  /** Korzinkaga: matni va kimga yetgani saqlanadi. Rejadagi eʼlon avval qoralamaga qaytadi: tiklansa ham oʻzi yuborilmaydi */
+  async remove(id: string, actorId: string) {
     const a = await this.load(id);
-    if (a.status === "SCHEDULED") await this.queue.remove(id);
-    await this.prisma.announcement.delete({ where: { id } });
+    if (a.status === "SCHEDULED") {
+      await this.queue.remove(id);
+      await this.prisma.announcement.updateMany({ where: { id, status: "SCHEDULED" }, data: { status: "DRAFT", scheduledAt: null } });
+    }
+    await this.trash.remove({ kind: "ANNOUNCEMENT", id, title: `Eʼlon: «${(a.title || a.text).slice(0, 60)}»`, actorId });
     return { ok: true };
   }
 

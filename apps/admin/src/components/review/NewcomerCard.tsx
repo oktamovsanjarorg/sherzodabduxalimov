@@ -117,7 +117,7 @@ function Dialogs({ s, dialog, targets, act, open, close }: DialogsProps) {
       return (
         <ConfirmSheet
           title="Oʻchirilsinmi?"
-          text={`${s.name} hamma natijasi bilan oʻchadi. 30 kun ichida «Oʻchirilganlar»dan tiklash mumkin.`}
+          text={`${s.name} hamma natijasi bilan oʻchadi. Istalgan payt «Oʻchirilganlar»dan tiklash mumkin.`}
           yes="Ha, oʻchirish"
           busy={act.busy}
           onYes={() => act.del.mutate(undefined, { onSettled: close })}

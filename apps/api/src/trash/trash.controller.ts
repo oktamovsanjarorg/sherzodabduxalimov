@@ -1,8 +1,8 @@
-import { Controller, Delete, Get, HttpCode, Param, Post } from "@nestjs/common";
+import { Controller, Get, HttpCode, Param, Post } from "@nestjs/common";
 import { CurrentUser, type JwtUser, Perm } from "../auth/decorators";
 import { TrashService } from "./trash.service";
 
-/** Korzinka: ko'rish, tiklash va butunlay o'chirish — faqat ega */
+/** Korzinka: ko'rish va tiklash — faqat ega. Butunlay o'chirish yo'q */
 @Perm("TRASH")
 @Controller("admin/trash")
 export class TrashController {
@@ -14,9 +14,5 @@ export class TrashController {
 
   @Post(":id/restore") @HttpCode(200) restore(@CurrentUser() u: JwtUser, @Param("id") id: string) {
     return this.trash.restore(id, u.sub);
-  }
-
-  @Delete(":id") purge(@CurrentUser() u: JwtUser, @Param("id") id: string) {
-    return this.trash.purge(id, u.sub);
   }
 }

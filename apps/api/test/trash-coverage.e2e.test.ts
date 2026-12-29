@@ -68,8 +68,7 @@ describe("Korzinka qamrovi (e2e)", () => {
     const r = await req("POST", `/admin/trash/${again.id}/restore`);
     expect(r.statusCode).toBe(409);
     expect(r.json().message).toMatch(/qayta belgilangan/);
-    expect((await req("DELETE", `/admin/trash/${again.id}`)).statusCode).toBe(200);
-    expect(await audited("trash.purge", "OFFLINE_PAYMENT")).toBe(1);
+    expect(await prisma.trashItem.count({ where: { id: again.id } })).toBe(1); // tiklanmasa ham yo'qolmaydi
   });
 
   it("ota-ona ulanishi o'chirilsa korzinkadan tiklanadi", async () => {
@@ -81,7 +80,7 @@ describe("Korzinka qamrovi (e2e)", () => {
     expect(await prisma.parentLink.findUniqueOrThrow({ where: { id: link.id } })).toMatchObject({ status: "APPROVED" });
   });
 
-  it("sinov to'plami essesi rasmlari bilan saqlanadi; rasmlar faqat butunlay o'chirilganda o'chadi", async () => {
+  it("sinov to'plami essesi rasmlari bilan saqlanadi va tiklanadi", async () => {
     const g = (await req("POST", "/admin/gold", { topic: `${TAG} esse`, consent: true })).json();
     await app.inject({ method: "POST", url: `/api/admin/gold/${g.id}/pages`, headers: { ...H, "content-type": "image/jpeg" }, payload: JPEG });
     const file = join(MEDIA, (await prisma.goldEssay.findUniqueOrThrow({ where: { id: g.id } })).imageUrls[0]);
@@ -92,9 +91,5 @@ describe("Korzinka qamrovi (e2e)", () => {
     const it = await item("GOLD_ESSAY");
     expect((await req("POST", `/admin/trash/${it.id}/restore`)).statusCode).toBe(200);
     expect((await req("GET", `/admin/gold/${g.id}/pages/0`)).rawPayload.equals(JPEG)).toBe(true);
-
-    await req("DELETE", `/admin/gold/${g.id}`);
-    await req("DELETE", `/admin/trash/${(await item("GOLD_ESSAY")).id}`);
-    expect(existsSync(file)).toBe(false);
   });
 });

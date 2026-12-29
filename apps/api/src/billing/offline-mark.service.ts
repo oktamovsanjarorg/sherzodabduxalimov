@@ -186,7 +186,7 @@ export class OfflineMarkService {
   }
 
   /**
-   * «To'landi» belgisini olib tashlash: summa, izoh va kim belgilagani Korzinkada 30 kun saqlanadi. Bo'lib to'langan oyda faqat
+   * «To'landi» belgisini olib tashlash: summa, izoh va kim belgilagani Korzinkada saqlanadi. Bo'lib to'langan oyda faqat
    * oxirgi pul olinadi. whole: endigina bosilgan «Toʻladi»ni qaytarish, 2–3 oylik to'lov bo'lsa hamma oyi olinadi
    */
   async unmark(actorId: string, studentId: string, month: string, whole = false) {

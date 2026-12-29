@@ -355,7 +355,7 @@ export class StudentsService {
     const hasMoney = paid._count + offline._count > 0;
     if ((hasMoney || sp.user.telegramId !== null) && !(opts.force && opts.isTeacher))
       throw new ConflictException(opts.isTeacher ? "Oʻchirishni tasdiqlang: oʻquvchining ismini yozing" : "Bu oʻquvchini faqat ustoz oʻchira oladi");
-    // Korzinkaga: natijalari, davomati, to'lovlari bilan 30 kun saqlanadi va tiklash mumkin
+    // Korzinkaga: natijalari, davomati, to'lovlari bilan saqlanadi, istalgan payt tiklanadi
     await this.trash.remove({ kind: "STUDENT", id: sp.user.id, title: fullName(sp.user), actorId });
     if (sp.user.telegramId !== null) await this.prisma.pendingParent.deleteMany({ where: { telegramId: sp.user.telegramId } });
     await this.prisma.auditLog.create({

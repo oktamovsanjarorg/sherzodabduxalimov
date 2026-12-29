@@ -1,13 +1,13 @@
-import { ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import type { Prisma, PrismaClient } from "@onatili/db";
-import { resolve } from "node:path";
-import { ENV, type Env } from "../config/env";
 import { PrismaService } from "../prisma/prisma.service";
-import { filesOf, purgeFiles, trashAudit } from "./trash-purge";
+import { filesOf, trashAudit } from "./trash-purge";
 
-export { purgeExpiredTrash, purgeFiles } from "./trash-purge";
-
-export const TRASH_DAYS = 30;
+/**
+ * Muddat YOʻQ: oʻchirilgan narsa butunlay oʻchmaydi, istalgan payt tiklanadi (Sanjar qarori, 2026-12-26).
+ * `purgeAt` ustuni eski sxemadan qolgan va majburiy: hech kim oʻqimaydi, uzoq sana yoziladi.
+ */
+const NEVER = new Date("9999-12-31T00:00:00Z");
 export type TrashKind =
   | "STUDENT"
   | "LESSON"
@@ -21,7 +21,10 @@ export type TrashKind =
   | "OFFLINE_PAYMENT"
   | "PARENT_LINK"
   | "GOLD_ESSAY"
-  | "ESSAY";
+  | "ESSAY"
+  | "ESSAY_BATCH"
+  | "EXPENSE"
+  | "ANNOUNCEMENT";
 /** Prisma modeli -> jadval nomi (Prisma jadvallarni model nomi bilan yaratadi) */
 const TABLE: Record<TrashKind, string> = {
   STUDENT: "User",
@@ -37,6 +40,9 @@ const TABLE: Record<TrashKind, string> = {
   PARENT_LINK: "ParentLink",
   GOLD_ESSAY: "GoldEssay",
   ESSAY: "Essay",
+  ESSAY_BATCH: "EssayBatch",
+  EXPENSE: "Expense",
+  ANNOUNCEMENT: "Announcement",
 };
 
 /** Tiklashda xuddi shunday yozuv allaqachon bo'lsa (unique): nima qilish kerakligini aytadi */
@@ -76,14 +82,8 @@ const q = (id: string) => `"${id.replace(/"/g, '""')}"`;
 @Injectable()
 export class TrashService {
   private meta: Promise<{ fks: Fk[]; pks: Map<string, string[]> }> | null = null;
-  private readonly mediaRoot: string;
 
-  constructor(
-    private readonly prisma: PrismaService,
-    @Inject(ENV) env: Env,
-  ) {
-    this.mediaRoot = resolve(env.MEDIA_DIR);
-  }
+  constructor(private readonly prisma: PrismaService) {}
 
   /** Yozuvni korzinkaga olib, o'chiradi (bitta tranzaksiyada) */
   async remove(opts: { kind: TrashKind; id: string; title: string; actorId: string | null; videoIds?: string[] }) {
@@ -107,7 +107,7 @@ export class TrashService {
             rows: snap.rows,
             deletedById: opts.actorId,
             deletedBy: actorName,
-            purgeAt: new Date(Date.now() + TRASH_DAYS * 86_400_000),
+            purgeAt: NEVER,
           },
         });
         return { trashId: item.id, rows: snap.rows };
@@ -119,9 +119,9 @@ export class TrashService {
   async list() {
     const items = await this.prisma.trashItem.findMany({
       orderBy: { createdAt: "desc" },
-      select: { id: true, kind: true, title: true, rows: true, deletedBy: true, createdAt: true, purgeAt: true },
+      select: { id: true, kind: true, title: true, rows: true, deletedBy: true, createdAt: true },
     });
-    return items.map((i) => ({ ...i, createdAt: i.createdAt.toISOString(), purgeAt: i.purgeAt.toISOString() }));
+    return items.map((i) => ({ ...i, createdAt: i.createdAt.toISOString() }));
   }
 
   /** Aynan joyiga tiklaydi. To'qnashuv bo'lsa (masalan, o'quvchi botga qayta kirib yangi hisob ochgan) — tushunarli xato */
@@ -164,16 +164,6 @@ export class TrashService {
     }
     await trashAudit(this.prisma, actorId, "trash.restore", item);
     return { ok: true, kind: item.kind, entityId: item.entityId };
-  }
-
-  /** Butunlay o'chirish: korzinkadan va diskdan (fayllar, dars videosi) */
-  async purge(id: string, actorId: string | null = null) {
-    const item = await this.prisma.trashItem.findUnique({ where: { id } });
-    if (!item) throw new NotFoundException("Korzinkada topilmadi");
-    await this.prisma.trashItem.delete({ where: { id } });
-    await purgeFiles(this.prisma, this.mediaRoot, item);
-    await trashAudit(this.prisma, actorId, "trash.purge", item);
-    return { ok: true };
   }
 
   // ---------------- ichki ----------------

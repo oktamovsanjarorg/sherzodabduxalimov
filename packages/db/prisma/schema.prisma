@@ -917,24 +917,25 @@ model StaffInvite {
 }
 
 /// Korzinka: o'chirilgan narsa va u bilan birga o'chgan barcha bog'liq yozuvlar (jadval -> qatorlar, JSON).
-/// 30 kun ichida aynan joyiga tiklanadi; keyin fayllari bilan butunlay o'chadi
+/// istalgan payt aynan joyiga tiklanadi. Muddat yo'q: butunlay o'chmaydi
 model TrashItem {
   id          String   @id @default(cuid())
-  kind        String // STUDENT | LESSON | QUESTION | TEST | TOPIC | COURSE | GROUP | PASSAGE | EXTERNAL_TEST | OFFLINE_PAYMENT | PARENT_LINK | GOLD_ESSAY | ESSAY
+  kind        String // STUDENT | LESSON | QUESTION | TEST | TOPIC | COURSE | GROUP | PASSAGE | EXTERNAL_TEST | OFFLINE_PAYMENT | PARENT_LINK | GOLD_ESSAY | ESSAY | ESSAY_BATCH | EXPENSE | ANNOUNCEMENT
   entityId    String
   title       String
   /// { "Jadval": [qator, ...] } — o'chirishdagi kaskad bo'yicha
   payload     Json
   /// O'chirishda NULL bo'lib qolgan havolalar: [{ table, pk, col, value }]
   setNull     Json     @default("[]")
-  /// Butunlay o'chirilganda diskdan ham o'chadigan fayllar (MEDIA_DIR ichidagi nisbiy yo'llar)
+  /// Diskda saqlanib turadigan fayllar (MEDIA_DIR ichidagi nisbiy yo'llar)
   files       String[]
-  /// Darsning videosi: dars tiklanmasa, muddati o'tgach o'chiriladi
+  /// Darsning videosi: dars korzinkada turganda ham o'chirilmaydi
   videoIds    String[]
   rows        Int      @default(0)
   deletedById String?
   deletedBy   String?
   createdAt   DateTime @default(now())
+  /// Eskirgan: muddat bekor qilingan (2026-12), hech kim o'qimaydi
   purgeAt     DateTime
 
   @@index([purgeAt])

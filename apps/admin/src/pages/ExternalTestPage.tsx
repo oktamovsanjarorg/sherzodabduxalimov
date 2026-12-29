@@ -28,7 +28,7 @@ export function ExternalTestPage() {
   const refresh = () => (qc.invalidateQueries({ queryKey: ["external"] }), qc.invalidateQueries({ queryKey: ["external", id] }));
   const remove = useMutation({
     mutationFn: () => api.externalDelete(id),
-    onSuccess: () => (toast("Oʻchirilganlarga oʻtdi: natijalar va esse baholari bilan 30 kun saqlanadi, ega tiklay oladi"), refresh(), navigate(R.tests)),
+    onSuccess: () => (toast("Oʻchirilganlarga oʻtdi: natijalar va esse baholari bilan saqlanadi, ega istalgan payt tiklaydi"), refresh(), navigate(R.tests)),
     onError: (e) => toast(errMsg(e), "error"),
   });
   const [essayOpen, setEssayOpen] = useState(false);

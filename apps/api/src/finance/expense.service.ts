@@ -1,7 +1,8 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@onatili/db";
-import { addDays, currentMonth, expenseDayIn, type ExpenseInput, monthOfYmd, tashkentToday } from "@onatili/shared";
+import { addDays, currentMonth, EXPENSE_LABELS, expenseDayIn, type ExpenseInput, formatSum, monthOfYmd, tashkentToday } from "@onatili/shared";
 import { PrismaService } from "../prisma/prisma.service";
+import { TrashService } from "../trash/trash.service";
 import { planOf } from "./expense-rows";
 
 const dateCol = (ymd: string) => new Date(`${ymd}T00:00:00Z`);
@@ -9,7 +10,10 @@ const dateCol = (ymd: string) => new Date(`${ymd}T00:00:00Z`);
 /** Chiqim yozish, o'zgartirish, to'xtatish. O'qish — expense-rows.ts */
 @Injectable()
 export class ExpenseService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly trash: TrashService,
+  ) {}
 
   private data(b: ExpenseInput) {
     return {
@@ -62,9 +66,13 @@ export class ExpenseService {
     return { ok: true };
   }
 
-  async drop(id: string) {
-    const r = await this.prisma.expense.deleteMany({ where: { id } });
-    if (!r.count) throw new NotFoundException("Chiqim topilmadi");
+  /** Korzinkaga: summa va izohi bilan qoladi, adashib oʻchirilsa tiklanadi */
+  async drop(id: string, actorId: string) {
+    const e = await this.prisma.expense.findUnique({ where: { id } });
+    if (!e) throw new NotFoundException("Chiqim topilmadi");
+    const sum = e.currency === "USD" ? `$${e.amount}` : `${formatSum(e.amount)} soʻm`;
+    const title = [EXPENSE_LABELS[e.category], sum, e.date.toISOString().slice(0, 10), e.note?.slice(0, 40)].filter(Boolean).join(" · ");
+    await this.trash.remove({ kind: "EXPENSE", id, title, actorId });
     return { ok: true };
   }
 }

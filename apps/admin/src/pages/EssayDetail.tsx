@@ -112,7 +112,7 @@ function DeleteEntry({ id, graded, onDone }: { id: string; graded: boolean; onDo
   const m = useMutation({
     mutationFn: () => entryApi.remove(id),
     onSuccess: (r) => {
-      toast(r.trashed ? "Esse oʻchirildi. «Oʻchirilganlar»dan 30 kun ichida tiklash mumkin" : "Esse oʻchirildi");
+      toast(r.trashed ? "Esse oʻchirildi. «Oʻchirilganlar»dan istalgan payt tiklash mumkin" : "Esse oʻchirildi");
       for (const key of ["essay-log", "essay-batch", "essay-batches", "trash"]) qc.invalidateQueries({ queryKey: [key] });
       onDone();
     },

@@ -16,6 +16,7 @@ import {
 import { NotifyService } from "../notify/notify.service";
 import { esc } from "../notify/telegram";
 import { PrismaService } from "../prisma/prisma.service";
+import { TrashService } from "../trash/trash.service";
 import { EssayEntryService } from "./essay-entry.service";
 
 const fullName = (u: { firstName: string; lastName: string | null }) => [u.firstName, u.lastName].filter(Boolean).join(" ");
@@ -45,6 +46,7 @@ export class EssayBatchService {
     private readonly prisma: PrismaService,
     private readonly entry: EssayEntryService,
     private readonly notify: NotifyService,
+    private readonly trash: TrashService,
   ) {}
 
   async groups(): Promise<EssayBatchGroup[]> {
@@ -208,18 +210,15 @@ export class EssayBatchService {
     return res;
   }
 
-  /** O'chirish: faqat hali varaq yuklanmagan bo'lsa (adashib ochilgani) */
+  /** O'chirish: faqat hali varaq yuklanmagan bo'lsa (adashib ochilgani). Korzinkaga: undagi esselar tiklanishi uchun u ham tiklanadi */
   async remove(actorId: string, id: string) {
-    // Korzinkadagi esse shu guruh essesiga bog'langan: o'chirilsa uni tiklab bo'lmay qoladi
-    const trashed = await this.prisma.$queryRaw<{ n: number }[]>`
-      SELECT count(*)::int AS n FROM "TrashItem" WHERE kind = 'ESSAY' AND payload->'Essay'->0->>'batchId' = ${id}`;
-    if (trashed[0]?.n) throw new ConflictException("Bu guruh essesining esselari korzinkada: avval ularni tiklang yoki korzinkadan butunlay oʻchiring");
-    // Tekshiruv va o'chirish bitta so'rovda: shu orada yuklangan varaq esse bilan birga o'chib ketmasin
-    const { count } = await this.prisma.essayBatch.deleteMany({ where: { id, essays: { none: { imageUrls: { isEmpty: false } } } } });
-    if (!count) {
-      if (await this.prisma.essayBatch.count({ where: { id } })) throw new ConflictException("Varaq yuklangan guruh essesini oʻchirib boʻlmaydi");
-      throw new NotFoundException("Guruh essesi topilmadi");
-    }
+    const b = await this.prisma.essayBatch.findUnique({
+      where: { id },
+      select: { groupName: true, prompt: true, _count: { select: { essays: { where: { imageUrls: { isEmpty: false } } } } } },
+    });
+    if (!b) throw new NotFoundException("Guruh essesi topilmadi");
+    if (b._count.essays) throw new ConflictException("Varaq yuklangan guruh essesini oʻchirib boʻlmaydi");
+    await this.trash.remove({ kind: "ESSAY_BATCH", id, title: `${b.groupName} guruh essesi: «${b.prompt.slice(0, 60)}»`, actorId });
     await this.audit(actorId, "essay.batch.delete", id, {});
     return { ok: true };
   }

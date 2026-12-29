@@ -285,7 +285,7 @@ export class ParentsService {
     return { ok: true };
   }
 
-  /** Ulanishni o'chirish (xato yoki begona odam): Korzinkaga, 30 kun tiklash mumkin. Ota-ona qayta so'rov yuborishi ham mumkin */
+  /** Ulanishni o'chirish (xato yoki begona odam): Korzinkaga, istalgan payt tiklash mumkin. Ota-ona qayta so'rov yuborishi ham mumkin */
   async remove(actorId: string, id: string) {
     const l = await this.prisma.parentLink.findUnique({ where: { id }, include: linkInclude });
     if (!l) throw new NotFoundException("Ulanish topilmadi");
