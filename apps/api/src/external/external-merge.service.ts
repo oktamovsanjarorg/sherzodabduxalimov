@@ -65,7 +65,10 @@ export class ExternalMergeService {
     let moved = 0;
     let conflicts = 0;
     let unmatched = 0;
-    for (const s of from) {
+    // Takror testda bir o'quvchining ikki qatori bo'lishi mumkin: ikkinchi esse birinchisining ustidan yozilmaydi
+    const filled = new Set(to.filter(hasEssay).map((r) => r.id));
+    // Ismi aynan mos qatorlar birinchi
+    for (const s of from.sort((a, b) => Number(byKey.has(b.key)) - Number(byKey.has(a.key)) || (b.essayScore ?? 0) - (a.essayScore ?? 0))) {
       const t = byKey.get(s.key) ?? (s.studentId ? byStudent.get(s.studentId) : undefined);
       if (s.manualMatch && t && !t.manualMatch) {
         ops.push(this.prisma.externalResult.update({ where: { id: t.id }, data: { studentId: s.studentId, outsider: s.outsider, manualMatch: true } }));
@@ -75,10 +78,11 @@ export class ExternalMergeService {
         unmatched++;
         continue;
       }
-      if (hasEssay(t)) {
+      if (filled.has(t.id)) {
         conflicts++;
         continue;
       }
+      filled.add(t.id);
       moved++;
       if (s.essay) ops.push(this.prisma.externalEssay.update({ where: { id: s.essay.id }, data: { resultId: t.id } }));
       if (s.voice) ops.push(this.prisma.voiceNote.update({ where: { id: s.voice.id }, data: { externalResultId: t.id } }));

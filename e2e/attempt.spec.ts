@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PrismaClient } from "@onatili/db";
 import { overflowX, signUpStudent } from "./app";
-import { ALL, ESSAY, MILLIY_DONE, MILLIY_WAIT, MIXED, PASSAGE, openAttempt, result, setDark, state, timed } from "./attempt-data";
+import { ALL, ESSAY, MILLIY_DONE, MILLIY_WAIT, MIXED, PASSAGE, SINGLE, openAttempt, result, setDark, state, timed } from "./attempt-data";
 
 // Test ishlash va natija (tasdiqlangan koʻrinish: 7- va 8-sahifa). Birinchi test haqiqiy API bilan, qolganlari namuna javob bilan.
 
@@ -158,6 +158,22 @@ test("javob saqlanmasa aytiladi", async ({ page }) => {
   await page.route("**/api/attempts/a1/answers/*", (r) => r.fulfill({ status: 500, json: { message: "x" } }));
   await page.getByRole("radio", { name: "C 6 ta" }).click();
   await expect(page.getByRole("alert")).toContainText("Javob saqlanmadi. Internetni tekshiring.");
+});
+
+test("internet uzilganda belgilangan javob yoʻqolmaydi: yetib bormaguncha yakunlanmaydi, qaytgach yuboriladi", async ({ page }) => {
+  const log = await openAttempt(page, state({ questions: [SINGLE] }));
+  page.on("dialog", (d) => void d.accept());
+  let online = false;
+  await page.route("**/api/attempts/a1/answers/*", (r) => (online ? r.fallback() : r.abort()));
+  await page.getByRole("radio", { name: "C 6 ta" }).click();
+  await btn(page, "Yakunlash").click();
+  await expect(page.getByRole("alert")).toContainText("Baʼzi javoblar hali saqlanmadi");
+  expect(log.submits).toBe(0);
+  online = true;
+  await btn(page, "Yakunlash").click();
+  await expect(summary(page)).toBeVisible();
+  expect(log.saved.map((s) => s.optionIds)).toEqual([["q1-c"]]);
+  expect(log.submits).toBe(1);
 });
 
 test("natija: bitta xulosa, soʻz bilan holat, javobsiz savol, xatolar filtri", async ({ page }) => {

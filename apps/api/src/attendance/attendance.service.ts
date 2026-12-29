@@ -179,7 +179,8 @@ export class AttendanceService {
     const g = await this.mustGroup(groupId);
     const students = await this.groupStudents(groupId);
     const [marks, notices] = await Promise.all([
-      this.prisma.attendance.findMany({ where: { groupId, date: toDate(date) } }),
+      // Shu kuni boshqa guruhda belgilangan (keyin guruhi almashgan) ham ko'rinadi: aks holda «belgilanmagan» bo'lib, ustidan «keldi» yozilardi
+      this.prisma.attendance.findMany({ where: { date: toDate(date), studentId: { in: students.map((s) => s.studentId) } } }),
       this.prisma.absenceNotice.findMany({ where: { date: toDate(date), studentId: { in: students.map((s) => s.studentId) } } }),
     ]);
     const byStudent = new Map(marks.map((m) => [m.studentId, m]));

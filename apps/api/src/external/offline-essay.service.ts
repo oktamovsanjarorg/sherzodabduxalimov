@@ -14,6 +14,7 @@ import { sniffImage } from "../billing/billing.service";
 import { ENV, type Env } from "../config/env";
 import type { JwtUser } from "../auth/decorators";
 import { visibleStudent } from "../parents/child-access";
+import { pageName } from "../media/page-name";
 import { PrismaService } from "../prisma/prisma.service";
 import { toVoiceView } from "../voice/voice.service";
 import { OfflineEssayAiService } from "./offline-essay-ai.service";
@@ -144,7 +145,7 @@ export class OfflineEssayService {
     const r = await this.result(resultId);
     if (r.essay?.status === "CHECKING") throw new ConflictException("AI tekshirayotganda varaq qoʻshib boʻlmaydi");
     if ((r.essay?.imageUrls.length ?? 0) >= OFFLINE_ESSAY_MAX_PAGES) throw new ConflictException(`Koʻpi bilan ${OFFLINE_ESSAY_MAX_PAGES} ta varaq`);
-    const base = `essays/external/${r.testId}/${r.id}/${Date.now()}`;
+    const base = `essays/external/${r.testId}/${r.id}/${pageName()}`;
     const rel = `${base}.${await savePage(this.abs(base), body, ext)}`;
     await this.prisma.externalEssay.upsert({
       where: { resultId },

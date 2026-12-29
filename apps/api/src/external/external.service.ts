@@ -144,7 +144,9 @@ export class ExternalService {
     if (outsider && studentId) throw new BadRequestException("Begona odam oʻquvchiga bogʻlanmaydi");
     if (studentId && !(await this.prisma.studentProfile.findUnique({ where: { id: studentId }, select: { id: true } })))
       throw new NotFoundException("Oʻquvchi topilmadi");
-    await this.prisma.externalResult.update({ where: { id: resultId }, data: { studentId, outsider, manualMatch: true } });
+    // Boshqa o'quvchiga bog'landi: natija unga hali yuborilmagan
+    const unsent = studentId !== r.studentId ? { notifiedAt: null, essayNotifiedAt: null } : {};
+    await this.prisma.externalResult.update({ where: { id: resultId }, data: { studentId, outsider, manualMatch: true, ...unsent } });
     await this.prisma.auditLog.create({
       data: { actorId, action: "external.link", entity: "ExternalResult", entityId: resultId, meta: { studentId, outsider } },
     });

@@ -84,7 +84,13 @@ export function parseEssayTable(rows: string[][]): { rows: { name: string; score
   const width = Math.max(0, ...filled.map((r) => r.length));
   const share = (c: number, f: (s: string) => boolean) => filled.filter((r) => f(r[c] ?? "")).length / (filled.length || 1);
   const cols = Array.from({ length: width }, (_, c) => c);
-  const scoreCol = cols.sort((a, b) => share(b, isNum) - share(a, isNum))[0] ?? 1;
+  // Tartib raqami (№, 1..n) ham son: ball ustuni deb olinmasin. Sarlavhada «Ball» yoki «Esse» bo'lsa, o'sha ustun
+  const nums = (c: number) => filled.map((r) => (r[c] ?? "").trim()).filter(isNum);
+  const isOrder = (c: number) => nums(c).length > 1 && nums(c).every((x, i) => Number(x) === i + 1);
+  const titled = (c: number) => /ball|esse|yozma/i.test(filled[0]?.[c] ?? "") && nums(c).length > 0;
+  const hasScores = cols.some((c) => nums(c).length > 0 && !isOrder(c));
+  const rank = (c: number) => (titled(c) ? 2 : 0) - (hasScores && isOrder(c) ? 1 : 0);
+  const scoreCol = cols.sort((a, b) => rank(b) - rank(a) || share(b, isNum) - share(a, isNum))[0] ?? 1;
   const nameCol =
     Array.from({ length: width }, (_, c) => c)
       .filter((c) => c !== scoreCol)

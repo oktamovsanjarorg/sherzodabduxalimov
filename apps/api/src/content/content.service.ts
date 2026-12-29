@@ -173,11 +173,13 @@ export class ContentService {
       where: { userId_lessonId: { userId: user.sub, lessonId: id } },
     });
     // "Oxirgi ochilgan dars" uchun belgi (completedAt o'zgarmaydi)
-    await this.prisma.lessonProgress.upsert({
-      where: { userId_lessonId: { userId: user.sub, lessonId: id } },
-      update: { updatedAt: new Date() }, // bo'sh update updatedAt'ni yangilamaydi
-      create: { userId: user.sub, lessonId: id },
-    });
+    // «Ko'rish rejimi»da ustoz ochgani o'quvchining faolligi bo'lib yozilmaydi
+    if (!user.imp)
+      await this.prisma.lessonProgress.upsert({
+        where: { userId_lessonId: { userId: user.sub, lessonId: id } },
+        update: { updatedAt: new Date() }, // bo'sh update updatedAt'ni yangilamaydi
+        create: { userId: user.sub, lessonId: id },
+      });
 
     const siblings = lesson.topic.lessons;
     const idx = siblings.findIndex((l) => l.id === id);

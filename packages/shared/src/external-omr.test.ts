@@ -115,6 +115,27 @@ describe("parseEssayTable", () => {
       ]).rows,
     ).toEqual([{ name: "Ali", score24: 2 }]);
   });
+  it("tartib raqami (№) ustuni ball deb olinmaydi", () => {
+    const want = [
+      { name: "Aliyev Vali", score24: 20 },
+      { name: "Karimova Aziza", score24: 17.5 },
+    ];
+    expect(
+      parseEssayTable([
+        ["№", "F.I.SH", "Ball"],
+        ["1", "Aliyev Vali", "20"],
+        ["2", "Karimova Aziza", "17,5"],
+        ["3", "Hali yozmagan", ""],
+      ]).rows,
+    ).toEqual(want);
+    expect(
+      parseEssayTable([
+        ["1", "Aliyev Vali", "20"],
+        ["2", "Karimova Aziza", "17,5"],
+        ["3", "Hali yozmagan", ""],
+      ]).rows,
+    ).toEqual(want);
+  });
   it("25–27 va yarim qadamga tushmaydigan qiymat xato", () => {
     expect(
       parseEssayTable([

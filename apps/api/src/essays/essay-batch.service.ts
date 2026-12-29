@@ -1,4 +1,5 @@
 import { ConflictException, HttpException, Injectable, NotFoundException } from "@nestjs/common";
+import { VoiceService } from "../voice/voice.service";
 import { Prisma } from "@onatili/db";
 import {
   ESSAY_AI_PAUSED,
@@ -43,6 +44,7 @@ const score = (e: BatchEssay, source: "AI" | "TEACHER") => e.reviews.find((r) =>
 @Injectable()
 export class EssayBatchService {
   constructor(
+    private readonly voices: VoiceService,
     private readonly prisma: PrismaService,
     private readonly entry: EssayEntryService,
     private readonly notify: NotifyService,
@@ -206,6 +208,7 @@ export class EssayBatchService {
         res.sent++;
       }
     }
+    await this.voices.sendBatch(id);
     await this.audit(actorId, "essay.batch.publish", id, res);
     return res;
   }

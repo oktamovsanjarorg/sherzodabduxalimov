@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException, OnModuleDestroy } from "@nestjs/common";
+import type { Prisma } from "@onatili/db";
 import { STAFF_ROLES, type RoleName, type VoiceView } from "@onatili/shared";
 import { Queue } from "bullmq";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -81,8 +82,17 @@ export class VoiceService implements OnModuleDestroy {
   }
 
   /** Umumiy natija yuborilganda: shu testning hali yuborilmagan ovozli izohlari o'quvchilarga jo'natiladi */
-  async sendPublished(testId: string) {
-    const vs = await this.prisma.voiceNote.findMany({ where: { sentAt: null, status: { not: "FAILED" }, externalResult: { testId } }, select: { id: true } });
+  sendPublished(testId: string) {
+    return this.sendWaiting({ externalResult: { testId } });
+  }
+
+  /** Guruh essesi e'lon qilinganda: undagi yuborilmagan ovozli izohlar */
+  sendBatch(batchId: string) {
+    return this.sendWaiting({ essay: { batchId } });
+  }
+
+  private async sendWaiting(where: Prisma.VoiceNoteWhereInput) {
+    const vs = await this.prisma.voiceNote.findMany({ where: { sentAt: null, status: { not: "FAILED" }, ...where }, select: { id: true } });
     // Birinchi ish (o'girish) jobId = id bilan tugagan: navbat uni takror deb tashlab yubormasin
     for (const v of vs) await this.queue.add("process", { voiceId: v.id }, { jobId: `${v.id}-pub-${Date.now()}` });
     return vs.length;
@@ -118,12 +128,13 @@ export class VoiceService implements OnModuleDestroy {
     const v = await this.prisma.voiceNote.findUnique({
       where: { id },
       include: {
-        essay: { select: { userId: true } },
+        essay: { select: { userId: true, batch: { select: { publishedAt: true } } } },
         externalResult: { select: { student: { select: { userId: true } }, test: { select: { essayPublishedAt: true } } } },
       },
     });
     if (!v) throw new NotFoundException("Ovozli izoh topilmadi");
-    let owner = v.essay?.userId;
+    // Guruh essesi e'lon qilinmaguncha o'quvchiga yopiq
+    let owner = v.essay && (!v.essay.batch || v.essay.batch.publishedAt) ? v.essay.userId : undefined;
     // Offline test: o'quvchi faqat yozma ish natijasi yuborilgach eshitadi
     if (v.externalResult?.test.essayPublishedAt) owner = v.externalResult.student?.userId;
     if (!owner && v.attemptId) owner = (await this.prisma.attempt.findUnique({ where: { id: v.attemptId }, select: { userId: true } }))?.userId;

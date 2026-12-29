@@ -1,5 +1,6 @@
 import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, extname, join, resolve } from "node:path";
+import { pageName } from "../media/page-name";
 import { sniffImage } from "../billing/billing.service";
 
 export const GOLD_MAX_PAGES = 6;
@@ -22,7 +23,7 @@ export class GoldFiles {
   async save(id: string, body: Buffer): Promise<string | null> {
     const ext = sniffImage(body);
     if (!ext) return null;
-    const rel = `gold/${id}/${Date.now()}.${ext}`;
+    const rel = `gold/${id}/${pageName()}.${ext}`;
     await mkdir(dirname(this.abs(rel)), { recursive: true });
     await writeFile(this.abs(rel), body);
     return rel;

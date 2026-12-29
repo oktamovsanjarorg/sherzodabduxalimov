@@ -48,6 +48,7 @@ import { writeTeacherReview } from "./teacher-review-write";
 import { visibleToStudent } from "./visibility";
 import { NotifyService } from "../notify/notify.service";
 import { esc } from "../notify/telegram";
+import { pageName } from "../media/page-name";
 import { PrismaService } from "../prisma/prisma.service";
 import { toVoiceView } from "../voice/voice.service";
 import { savePage, readPage, removePageFiles } from "../media/page-image";
@@ -251,7 +252,7 @@ export class EssaysService implements OnModuleDestroy {
     const e = await this.own(userId, id);
     if (e.status !== "DRAFT" || (e.mode === "AI" && e.text)) throw new ConflictException("Bu essega rasm qoʻshib boʻlmaydi");
     if (e.imageUrls.length >= MAX_ESSAY_PAGES) throw new ConflictException(`Koʻpi bilan ${MAX_ESSAY_PAGES} ta varaq`);
-    const base = `essays/${id}/${Date.now()}`;
+    const base = `essays/${id}/${pageName()}`;
     const rel = `${base}.${await savePage(this.abs(base), body, ext)}`;
     // Bir vaqtda ikki rasm kelsa ham ikkalasi saqlanadi (push)
     await this.prisma.essay.update({ where: { id }, data: { imageUrls: { push: rel } } });

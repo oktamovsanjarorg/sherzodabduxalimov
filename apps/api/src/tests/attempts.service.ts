@@ -76,10 +76,8 @@ export class AttemptsService {
     if (!test) throw new NotFoundException("Test topilmadi");
     this.access.assertAccess(test.isFree, await this.access.canAccessPaid(user));
 
-    const open = await this.prisma.attempt.findFirst({
-      where: { userId: user.sub, testId, status: "IN_PROGRESS" },
-      select: { id: true },
-    });
+    const opened = { userId: user.sub, testId, status: "IN_PROGRESS" as const };
+    const open = await this.prisma.attempt.findFirst({ where: opened, select: { id: true } });
     if (open) {
       const a = await this.load(user, open.id);
       if (!(await this.expireIfNeeded(a))) return this.toState(a);
@@ -87,13 +85,12 @@ export class AttemptsService {
 
     await this.access.useTrial(user.sub, test.type === "MOCK" ? "MOCK" : "TOPIC_TEST");
     const now = new Date();
-    const created = await this.prisma.attempt.create({
-      data: {
-        userId: user.sub,
-        testId,
-        startedAt: now,
-        deadlineAt: test.timeLimitSec ? new Date(now.getTime() + test.timeLimitSec * 1000) : null,
-      },
+    const deadlineAt = test.timeLimitSec ? new Date(now.getTime() + test.timeLimitSec * 1000) : null;
+    // «Boshlash» ikki marta bosilsa ham bitta urinish: javoblar ikkiga bo'linib qolmasin
+    const created = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`attempt:${user.sub}:${testId}`}))`;
+      const twin = await tx.attempt.findFirst({ where: opened, select: { id: true } });
+      return twin ?? tx.attempt.create({ data: { userId: user.sub, testId, startedAt: now, deadlineAt }, select: { id: true } });
     });
     return this.toState(await this.load(user, created.id));
   }

@@ -31,27 +31,56 @@ export function buildJob(a: Content, chatId: bigint, name: string, appUrl: strin
 export async function runAnnouncement(prisma: PrismaClient, notify: Pick<Queue<NotifyJob>, "addBulk">, appUrl: string | undefined, id: string) {
   const claimed = await prisma.announcement.updateMany({ where: { id, status: "SCHEDULED" }, data: { status: "SENT", sentAt: new Date() } });
   if (!claimed.count) return 0;
-  const a = await prisma.announcement.findUniqueOrThrow({ where: { id } });
-  const targets = (await resolveAudience(prisma, readAudience(a.audience))).filter((t) => t.chatId !== null);
-  await prisma.announcementRecipient.createMany({
-    data: targets.map((t) => ({ announcementId: id, userId: t.userId, chatId: t.chatId!, role: t.role })),
-    skipDuplicates: true,
-  });
-  return enqueuePending(prisma, notify, appUrl, a);
+  try {
+    const a = await prisma.announcement.findUniqueOrThrow({ where: { id } });
+    const targets = (await resolveAudience(prisma, readAudience(a.audience))).filter((t) => t.chatId !== null);
+    await prisma.announcementRecipient.createMany({
+      data: targets.map((t) => ({ announcementId: id, userId: t.userId, chatId: t.chatId!, role: t.role })),
+      skipDuplicates: true,
+    });
+    return await enqueue(prisma, notify, appUrl, a);
+  } catch (e) {
+    // Yarim yo'lda uzildi: «yuborildi» bo'lib qolmasin, navbatdagi urinish davom ettiradi (navbatga tushganlari jobId bo'yicha takrorlanmaydi)
+    await prisma.announcement.updateMany({ where: { id, status: "SENT", recalledAt: null }, data: { status: "SCHEDULED", sentAt: null } });
+    throw e;
+  }
 }
 
-/** PENDING holatdagi oluvchilarni navbatga qo'yish (birinchi tarqatish va «qayta yuborish») */
-export async function enqueuePending(prisma: PrismaClient, notify: Pick<Queue<NotifyJob>, "addBulk">, appUrl: string | undefined, a: Announcement) {
+/** Yetmaganlarga qayta yuborish: faqat xato bilan tugaganlar. Navbatda turganlariga ikkinchi nusxa ketmaydi */
+export async function retryFailed(prisma: PrismaClient, notify: Pick<Queue<NotifyJob>, "addBulk">, appUrl: string | undefined, a: Announcement) {
+  const failed = await prisma.announcementRecipient.findMany({ where: { announcementId: a.id, status: "FAILED" }, select: { id: true } });
+  const ids: string[] = [];
+  // Ikki marta bosilsa ham har bir oluvchini bitta so'rov oladi
+  for (const { id } of failed) {
+    const { count } = await prisma.announcementRecipient.updateMany({ where: { id, status: "FAILED" }, data: { status: "PENDING", error: null } });
+    if (count) ids.push(id);
+  }
+  return enqueue(prisma, notify, appUrl, a, ids);
+}
+
+/** PENDING holatdagi oluvchilarni navbatga qo'yish. only: faqat shular (qayta yuborish) */
+async function enqueue(prisma: PrismaClient, notify: Pick<Queue<NotifyJob>, "addBulk">, appUrl: string | undefined, a: Announcement, only?: string[]) {
   const rows = await prisma.announcementRecipient.findMany({
-    where: { announcementId: a.id, status: "PENDING" },
+    where: { announcementId: a.id, status: "PENDING", ...(only ? { id: { in: only } } : {}) },
     select: { id: true, chatId: true, user: { select: { firstName: true } } },
   });
+  const round = only ? `r${Date.now()}` : "1";
   for (let i = 0; i < rows.length; i += 500) {
     await notify.addBulk(
-      rows.slice(i, i + 500).map((r) => ({ name: "send", data: { ...buildJob(a, r.chatId, r.user.firstName, appUrl), recipientId: r.id } })),
+      rows.slice(i, i + 500).map((r) => ({
+        name: "send",
+        data: { ...buildJob(a, r.chatId, r.user.firstName, appUrl), recipientId: r.id },
+        opts: { jobId: `ann-${r.id}-${round}` },
+      })),
     );
   }
   return rows.length;
+}
+
+/** E'lon qaytarib olingan bo'lsa, navbatda qolgan nusxasi yuborilmaydi */
+export async function isRecalled(prisma: PrismaClient, d: NotifyJob): Promise<boolean> {
+  if (!d.recipientId || d.deleteMessageId) return false;
+  return (await prisma.announcementRecipient.count({ where: { id: d.recipientId, announcement: { recalledAt: { not: null } } } })) > 0;
 }
 
 /** Telegram javobini e'lon oluvchisi yozuviga yozish (worker chaqiradi) */
