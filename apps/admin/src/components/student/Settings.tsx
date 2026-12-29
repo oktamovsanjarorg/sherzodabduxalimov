@@ -168,7 +168,7 @@ function Delete({ s, isTeacher }: { s: StudentDetail; isTeacher: boolean }) {
   const del = useMutation({
     mutationFn: () => api.deleteStudent(s.studentId, true), // ism yozib tasdiqlangan
     onSuccess: () => {
-      toast("Oʻquvchi oʻchirildi. Oʻchirilganlardan 30 kun ichida tiklash mumkin");
+      toast("Oʻquvchi oʻchirildi. Oʻchirilganlardan istalgan payt tiklash mumkin");
       qc.invalidateQueries({ queryKey: ["roster"] });
       qc.invalidateQueries({ queryKey: ["groups"] });
       navigate("/students", { replace: true });
@@ -188,7 +188,7 @@ function Delete({ s, isTeacher }: { s: StudentDetail; isTeacher: boolean }) {
       title="Oʻchirish"
       hint={
         <>
-          Barcha natijalari, davomati va toʻlovlari bilan oʻchirilganlarga oʻtadi: 30 kun ichida «Yana» (kompyuterda «Sozlamalar») → «Oʻchirilganlar»dan tiklash
+          Barcha natijalari, davomati va toʻlovlari bilan oʻchirilganlarga oʻtadi: istalgan payt «Yana» (kompyuterda «Sozlamalar») → «Oʻchirilganlar»dan tiklash
           mumkin.
           {s.telegramLinked && " Vaqtincha toʻxtatish uchun bloklash yaxshiroq."}
         </>

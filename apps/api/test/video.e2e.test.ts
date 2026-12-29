@@ -169,11 +169,12 @@ describe("Video: yuklash va himoyalangan ko'rish (e2e)", () => {
     // Dars o'chirilsa korzinkaga tushadi: video tiklash uchun saqlanadi
     expect((await req("DELETE", `/admin/lessons/${P}-lesson`)).statusCode).toBe(200);
     expect(await prisma.video.findUnique({ where: { id: v.id } })).not.toBeNull();
-    // Korzinkadan butunlay o'chirilganda video ham bazadan, ham diskdan o'chadi
+    // Korzinkadan ham butunlay o'chmaydi: dars tiklansa video joyida
     const item = await prisma.trashItem.findFirstOrThrow({ where: { entityId: `${P}-lesson` }, orderBy: { createdAt: "desc" } });
     expect(item.videoIds).toEqual([v.id]);
-    expect((await req("DELETE", `/admin/trash/${item.id}`)).statusCode).toBe(200);
-    expect(await prisma.video.findUnique({ where: { id: v.id } })).toBeNull();
-    await expect(readFile(paths.key(v.id))).rejects.toThrow();
+    expect((await req("DELETE", `/admin/trash/${item.id}`)).statusCode).toBe(404);
+    expect((await req("POST", `/admin/trash/${item.id}/restore`)).statusCode).toBe(200);
+    expect((await prisma.lesson.findUniqueOrThrow({ where: { id: `${P}-lesson` } })).videoId).toBe(v.id);
+    expect(await readFile(paths.key(v.id))).toEqual(key);
   });
 });

@@ -122,8 +122,13 @@ describe("E'lonlar (e2e)", () => {
     expect((await req("PATCH", `/admin/announcements/${a.id}`, { text: `${TAG} ertaga 10:00`, audience: audience() })).json().text).toBe(`${TAG} ertaga 10:00`);
     expect((await req("POST", `/admin/announcements/${a.id}/cancel`)).json()).toMatchObject({ status: "DRAFT", scheduledAt: null });
     expect((await req("POST", `/admin/announcements/${a.id}/cancel`)).statusCode).toBe(409);
+    await req("POST", `/admin/announcements/${a.id}/send`, { scheduledAt: at }); // rejada turganida o'chiriladi
     expect((await req("DELETE", `/admin/announcements/${a.id}`)).statusCode).toBe(200);
     expect((await req("GET", `/admin/announcements/${a.id}`)).statusCode).toBe(404);
+    // Korzinkadan qoralama bo'lib qaytadi: o'zi yuborilib ketmaydi
+    const t = await prisma.trashItem.findFirstOrThrow({ where: { kind: "ANNOUNCEMENT", entityId: a.id } });
+    expect((await req("POST", `/admin/trash/${t.id}/restore`)).statusCode).toBe(200);
+    expect((await req("GET", `/admin/announcements/${a.id}`)).json()).toMatchObject({ status: "DRAFT", scheduledAt: null, text: `${TAG} ertaga 10:00` });
   });
 
   const preview = async (a: object, headers = H) =>

@@ -179,7 +179,7 @@ export class GoldService {
   async remove(user: { sub: string; role: string }, id: string) {
     const e = await this.get(id);
     if (user.role !== "TEACHER" && e.createdById !== user.sub) throw new ForbiddenException("Faqat ustoz yoki qoʻshgan xodim oʻchira oladi");
-    // Korzinkaga: ikki ustozning bahosi va rasmlar 30 kun saqlanadi (rasmlar butunlay o'chirilganda o'chadi)
+    // Korzinkaga: ikki ustozning bahosi va rasmlar saqlanadi, istalgan payt tiklanadi
     await this.trash.remove({ kind: "GOLD_ESSAY", id, title: `Sinov toʻplami: ${e.topic.slice(0, 80)}`, actorId: user.sub });
     return { ok: true };
   }

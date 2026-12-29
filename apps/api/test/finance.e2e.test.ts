@@ -63,6 +63,12 @@ describe("Hisob-kitob (e2e)", () => {
     ).toBe(200);
     expect((await req("DELETE", `/expenses/${ai.id}`)).statusCode).toBe(200);
     expect((await req("DELETE", `/expenses/${ai.id}`)).statusCode).toBe(404);
+    // Adashib o'chirilsa korzinkadan summasi bilan qaytadi
+    const t = await prisma.trashItem.findFirstOrThrow({ where: { kind: "EXPENSE", entityId: ai.id } });
+    expect(t.title).toContain("$20");
+    expect((await app.inject({ method: "POST", url: `/api/admin/trash/${t.id}/restore`, headers: H })).statusCode).toBe(200);
+    expect(await prisma.expense.findUniqueOrThrow({ where: { id: ai.id } })).toMatchObject({ amount: 20, note: "e2e ai" });
+    expect((await req("DELETE", `/expenses/${ai.id}`)).statusCode).toBe(200);
   });
 
   it("AI: tokenlar narxi, kabinet qoldig'i + to'ldirish − sarf", async () => {

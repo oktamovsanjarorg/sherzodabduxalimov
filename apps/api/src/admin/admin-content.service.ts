@@ -157,7 +157,7 @@ export class AdminContentService {
 
   async deleteLesson(actorId: string, id: string) {
     const l = await this.mustExist(this.prisma.lesson.findUnique({ where: { id } }), "Dars");
-    // Korzinkaga: video diskda qoladi, dars 30 kun ichida tiklanmasa o'shanda o'chiriladi
+    // Korzinkaga: video diskda qoladi, dars tiklansa yana ishlaydi
     await this.trash.remove({ kind: "LESSON", id, title: l.title, actorId, videoIds: l.videoId ? [l.videoId] : [] });
     await this.audit(actorId, "delete", "Lesson", id, { title: l.title, videoId: l.videoId });
     return { ok: true };

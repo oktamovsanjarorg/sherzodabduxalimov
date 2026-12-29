@@ -58,7 +58,6 @@ describe("Korzinka (e2e)", () => {
     const item = (await req("GET", "/admin/trash")).json().find((x: { title: string }) => x.title.startsWith(`${TAG} Bekzod`));
     expect(item).toMatchObject({ kind: "STUDENT" });
     expect(item.rows).toBeGreaterThanOrEqual(4); // User, StudentProfile, ParentLink, OfflinePayment...
-    expect(new Date(item.purgeAt).getTime() - Date.now()).toBeGreaterThan(29 * 86_400_000);
 
     expect((await req("POST", `/admin/trash/${item.id}/restore`)).statusCode).toBe(200);
     const back = await prisma.studentProfile.findUniqueOrThrow({ where: { id: sp.id }, include: { user: true } });
@@ -81,9 +80,9 @@ describe("Korzinka (e2e)", () => {
     const r = await req("POST", `/admin/trash/${item.id}/restore`);
     expect(r.statusCode).toBe(409);
     expect(r.json().message).toMatch(/yangi hisob/);
-    // Butunlay o'chirish
-    expect((await req("DELETE", `/admin/trash/${item.id}`)).statusCode).toBe(200);
-    expect(await prisma.trashItem.count({ where: { id: item.id } })).toBe(0);
+    // Butunlay o'chirish yo'q: yozuv joyida turadi
+    expect((await req("DELETE", `/admin/trash/${item.id}`)).statusCode).toBe(404);
+    expect(await prisma.trashItem.count({ where: { id: item.id } })).toBe(1);
   });
 
   it("dars korzinkaga tushadi va tiklanadi; kurs bo'sh bo'lmasa o'chmaydi", async () => {

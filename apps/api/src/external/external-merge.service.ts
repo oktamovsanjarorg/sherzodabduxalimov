@@ -92,7 +92,7 @@ export class ExternalMergeService {
     await this.prisma.$transaction(ops);
     // Umumiy ball ko'chgan esse bilan; test bali o'zgarmaydi (saqlangan javoblardan, pasaymaydi)
     await this.regrader.regrade(actorId, targetId, { action: "external.merge", meta: { sourceId, source: source.title, moved, conflicts, unmatched } });
-    // Ko'chirilmagan essalar (ziddiyat, topilmagan) takror test bilan korzinkada 30 kun turadi: tiklash mumkin
+    // Ko'chirilmagan essalar (ziddiyat, topilmagan) takror test bilan korzinkada turadi: tiklash mumkin
     await this.trash.remove({ kind: "EXTERNAL_TEST", id: sourceId, title: source.title, actorId });
     return { moved, conflicts, unmatched };
   }

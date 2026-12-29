@@ -22,6 +22,13 @@ describe("offline to'lov holati", () => {
     expect(offlinePayState(s({ startedOn: "2026-12-20" }), "2026-12-11")).toEqual({ state: "NEW", days: 0 });
   });
 
+  it("tanaffusdan qaytgan: oxirgi to'lovdan keyingi boshlash sanasi hisobni yangidan boshlaydi", () => {
+    const back = s({ coveredUntil: "2026-09-30", startedOn: "2026-12-28" });
+    expect(offlinePayState(back, "2026-12-29")).toEqual({ state: "NEW", days: 1 });
+    expect(offlinePayState(back, "2027-01-10")).toEqual({ state: "DEBTOR", days: 13 });
+    expect(offlinePayState(s({ coveredUntil: "2026-09-30", startedOn: "2026-08-01" }), "2026-12-29").days).toBe(90);
+  });
+
   it("bepul o'quvchi hech qachon qarzdor emas; sanasi yo'q o'quvchi alohida", () => {
     expect(offlinePayState(s({ feeUzs: 0, coveredUntil: "2026-01-01" }), "2026-12-11").state).toBe("FREE");
     expect(offlinePayState(s(), "2026-12-11").state).toBe("NO_START");

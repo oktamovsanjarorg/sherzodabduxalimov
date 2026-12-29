@@ -140,7 +140,6 @@ export interface TrashRow {
   rows: number;
   deletedBy: string | null;
   createdAt: string;
-  purgeAt: string;
 }
 
 export const api = {
@@ -360,7 +359,6 @@ export const api = {
   duplicates: () => request<DuplicateRow[]>("/admin/students/duplicates"),
   trash: () => request<TrashRow[]>("/admin/trash"),
   restoreTrash: (id: string) => request<{ ok: true; kind: string; entityId: string }>(`/admin/trash/${id}/restore`, json("POST")),
-  purgeTrash: (id: string) => request(`/admin/trash/${id}`, json("DELETE")),
   linkStudent: (id: string, placeholderStudentId: string) =>
     request<{ ok: true; name: string }>(`/admin/students/${id}/link`, json("POST", { placeholderStudentId })),
   mergeStudent: (id: string, dropStudentId: string) => request<{ ok: true; name: string }>(`/admin/students/${id}/merge`, json("POST", { dropStudentId })),

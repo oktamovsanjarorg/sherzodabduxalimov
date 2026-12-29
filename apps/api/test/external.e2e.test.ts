@@ -290,6 +290,5 @@ describe("Offline test natijalari: CSV import (e2e)", () => {
     const r = await req("POST", `/admin/trash/${again.id}/restore`);
     expect(r.statusCode).toBe(409);
     expect(r.json().message).toMatch(/qayta import/);
-    await req("DELETE", `/admin/trash/${again.id}`);
   });
 });
