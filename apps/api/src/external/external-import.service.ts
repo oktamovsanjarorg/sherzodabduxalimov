@@ -69,9 +69,14 @@ export class ExternalImportService {
   private async match(rows: ExternalRowInput[], taken?: Set<string>): Promise<Map<string, StudentMatch>> {
     const students = await this.prisma.studentProfile.findMany({
       where: { user: { role: "STUDENT" } },
-      select: { id: true, user: { select: { firstName: true, lastName: true, username: true } } },
+      select: { id: true, groupId: true, user: { select: { firstName: true, lastName: true, username: true } }, _count: { select: { externalResults: true } } },
     });
-    const people = students.map((s) => ({ id: s.id, name: fullName(s.user), username: s.user.username }));
+    const people = students.map((s) => ({
+      id: s.id,
+      name: fullName(s.user),
+      username: s.user.username,
+      weight: s.groupId ? 2 : s._count.externalResults ? 1 : 0,
+    }));
     return matchRows(rows, people, taken);
   }
 

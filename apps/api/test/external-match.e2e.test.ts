@@ -63,6 +63,12 @@ describe("Sinov fayli: natija to'g'ri o'quvchiga bog'lanadi, esse balli yo'qolma
     await name("d", "Zilola", "Moslikova");
     const id = await upload("adash", scanner([["Moslikova Zilola", P30]]));
     expect((await rows(id))[0]!.student).toBeNull();
+    // Faqat bittasi guruhda (ikkinchisi odatda o'sha odamning boshqa hisobi): guruhdagisi olinadi, ustozga ortiqcha ish yo'q
+    const group = await prisma.group.create({ data: { name: T } });
+    await prisma.studentProfile.update({ where: { id: st.d.sid }, data: { groupId: group.id } });
+    const second = await upload("adash2", scanner([["Moslikova Zilola", P30]]));
+    expect((await rows(second))[0]!.student?.id).toBe(st.d.sid);
+    await prisma.group.delete({ where: { id: group.id } });
     await name("d", "Durdona", "Ikkinchiqulova");
   });
 
