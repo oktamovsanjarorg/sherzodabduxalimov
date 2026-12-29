@@ -82,6 +82,7 @@ bot.command("start", async (ctx) => {
       const msg: Record<string, string> = {
         claimed: `✅ Xush kelibsiz, <b>${esc(r.name ?? "")}</b>!${r.groupName ? ` Siz <b>${esc(r.groupName)}</b> guruhidasiz.` : ""}\n\nIlovani oching: darslar, testlar va natijalaringiz shu yerda.`,
         used: "Bu havola boshqa Telegram hisobiga bogʻlangan. Xato boʻlsa, ustozga yozing.",
+        busy: `Bu Telegramʼga <b>${esc(r.name ?? "")}</b> ulangan. Har bir oʻquvchi havolani oʻz Telegramʼidan ochishi kerak. Xato boʻlsa, ustozga yozing.`,
         staff: "Siz xodimsiz: bu havola oʻquvchi uchun.",
         parent: "Siz ota-ona sifatida ulangansiz: bu havola oʻquvchi uchun. Uni farzandingizga yuboring.",
         invalid: "Havola eskirgan. Ustozdan yangisini soʻrang.",

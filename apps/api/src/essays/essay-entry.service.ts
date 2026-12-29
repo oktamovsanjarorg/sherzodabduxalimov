@@ -1,7 +1,6 @@
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import type { EssayStatus } from "@onatili/db";
 import { ESSAY_AI_PAUSED, MAX_ESSAY_PAGES, type EssayAnnotations, type EssayEntryDraft, type EssayEntryInput, type EssayEntryStudent } from "@onatili/shared";
-import { rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { essayAi } from "../ai/essay/setup";
 import { sniffImage } from "../billing/billing.service";
@@ -126,8 +125,7 @@ export class EssayEntryService {
 
   /**
    * O'chirish (noto'g'ri varaq, boshqa o'quvchiga kiritilgan, adashib baholangan): istalgan paytda, AI tekshirayotganidan tashqari.
-   * Baholangan (AI yoki ustoz) esse korzinkaga tushadi (30 kun ichida tiklanadi); hali baholanmagani butunlay o'chadi —
-   * varaqni qayta suratga olish oson, kiritish oynasi chala yuklanganni ham shu yo'l bilan tozalaydi
+   * Varagʻi yoki bahosi bor esse korzinkaga tushadi va istalgan payt tiklanadi; ichi boʻsh yozuv (birinchi varaq yuklanmagan) shunchaki ketadi
    */
   async remove(actorId: string, id: string) {
     const e = await this.prisma.essay.findFirst({
@@ -143,10 +141,12 @@ export class EssayEntryService {
     });
     if (!e) throw new NotFoundException("Esse topilmadi");
     if (e.status === "AI_CHECKING") throw new ConflictException("AI tekshirmoqda: tugagach oʻchiring");
-    if (!e._count.reviews) {
-      await this.prisma.essay.deleteMany({ where: { id, status: e.status } });
-      await rm(join(this.mediaRoot, "essays", id), { recursive: true, force: true });
-      return { ok: true, trashed: false };
+    // Shart soʻrovning oʻzida: shu orada varaq qoʻshilgan boʻlsa, korzinkaga oʻtadi. Varaqsiz yozuvda ustun NULL ham boʻladi
+    if (!e._count.reviews && !e.imageUrls.length) {
+      const { count } = await this.prisma.essay.deleteMany({
+        where: { id, status: e.status, OR: [{ imageUrls: { equals: null } }, { imageUrls: { isEmpty: true } }] },
+      });
+      if (count) return { ok: true, trashed: false };
     }
     const title = `${fullName(e.user)} essesi: «${e.prompt.slice(0, 60)}»`;
     await this.trash.remove({ kind: "ESSAY", id, title, actorId });

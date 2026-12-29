@@ -35,8 +35,8 @@ export class AnnounceController {
   @Patch(":id") update(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() body: unknown) {
     return this.svc.update(u, id, body);
   }
-  @Delete(":id") remove(@Param("id") id: string) {
-    return this.svc.remove(id);
+  @Delete(":id") remove(@CurrentUser() u: JwtUser, @Param("id") id: string) {
+    return this.svc.remove(id, u.sub);
   }
   @Post(":id/send") @HttpCode(200) send(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() body: unknown) {
     return this.svc.send(u, id, body);

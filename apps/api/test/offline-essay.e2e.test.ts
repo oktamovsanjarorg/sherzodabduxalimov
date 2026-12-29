@@ -285,8 +285,7 @@ describe("Offline test essesi: rasm → AI taxminiy baho → ustoz tasdig'i (e2e
     expect(del.json()).toMatchObject({ pages: 1, status: "DRAFT" });
   });
 
-  it("o'chirilgan test korzinkadan varoqlari va ustoz bahosi bilan tiklanadi; butunlay o'chirilsa rasmlar ham o'chadi", async () => {
-    const dir = join(MEDIA, "essays", "external", testId);
+  it("o'chirilgan test korzinkadan varoqlari va ustoz bahosi bilan tiklanadi, necha marta o'chirilsa ham", async () => {
     const pages = async () => (await essay()).imageUrls.map((p) => join(MEDIA, p));
     const files = await pages();
     expect(files.length).toBe(1);
@@ -306,9 +305,10 @@ describe("Offline test essesi: rasm → AI taxminiy baho → ustoz tasdig'i (e2e
     expect({ reviewed: await reviewed(), essays: await prisma.externalEssay.count({ where: { result: { testId } } }) }).toEqual(before);
     expect((await prisma.externalResult.findUniqueOrThrow({ where: { id: r1 } })).essayScore).toBe(18);
 
+    // Butunlay o'chirish yo'q: qayta o'chirilgani ham rasmlari bilan turadi
     await req("DELETE", `/admin/external-tests/${testId}`);
-    expect((await req("DELETE", `/admin/trash/${(await item()).id}`)).statusCode).toBe(200);
-    expect(files.some(existsSync)).toBe(false);
-    expect(existsSync(dir)).toBe(true); // bo'sh papka qoladi, zarari yo'q
+    expect((await req("DELETE", `/admin/trash/${(await item()).id}`)).statusCode).toBe(404);
+    expect((await req("POST", `/admin/trash/${(await item()).id}/restore`)).statusCode).toBe(200);
+    expect(files.every(existsSync)).toBe(true);
   });
 });

@@ -44,7 +44,7 @@ export const PERMISSION_INFO: Record<Permission, { label: string; hint: string; 
   PAYMENTS: { label: "Toʻlovlar", hint: "Cheklar, obunalar, guruh toʻlovlari, qarzdorlar, daromad", group: "money" },
   BILLING: { label: "Tariflar va narxlar", hint: "Tariflar, karta raqami, esse tekshiruvi narxi", group: "money" },
   ANNOUNCE: { label: "Eʼlonlar", hint: "Oʻquvchi va ota-onalarga xabar yuborish", group: "money" },
-  TRASH: { label: "Oʻchirilganlar", hint: "Oʻchirilganlarni tiklash yoki butunlay oʻchirish", group: "money" },
+  TRASH: { label: "Oʻchirilganlar", hint: "Oʻchirilgan narsalarni koʻrish va tiklash", group: "money" },
 };
 
 /** Yangi yordamchiga odatiy ruxsatlar: pulsiz kundalik ish (avvalgi «yordamchi» huquqlari) */

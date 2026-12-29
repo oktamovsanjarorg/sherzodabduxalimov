@@ -204,11 +204,6 @@
       "count": 2
     }
   },
-  "apps/api/src/parents/parents.service.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "apps/api/src/students/students.service.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 3

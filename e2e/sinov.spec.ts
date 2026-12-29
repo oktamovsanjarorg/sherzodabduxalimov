@@ -241,7 +241,7 @@ for (const width of [320, 390, 1440]) {
     expect(gap).toBeGreaterThan(4);
     // Oʻchirish avval soʻraydi, «Yoʻq» hech narsani oʻzgartirmaydi
     await page.getByRole("button", { name: "Oʻchirish" }).click();
-    await expect(page.getByText("30 kun ichida tiklash mumkin")).toBeVisible();
+    await expect(page.getByText("Istalgan payt tiklash mumkin")).toBeVisible();
     expect(await overflowX(page)).toBe(0);
     await shot(page, "sinov", `delete-${width}`);
     await page.getByRole("button", { name: "Yoʻq", exact: true }).click();

@@ -15,7 +15,7 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
-import { ConfirmButton, Empty, PageHeader, Spinner } from "../components/ui";
+import { Empty, PageHeader, Spinner } from "../components/ui";
 import { api, errMsg, type TrashRow } from "../lib/api";
 import { fmtShortDateTime } from "../lib/format";
 import { useToast } from "../lib/toast";
@@ -34,10 +34,12 @@ const KIND: Record<string, { label: string; Icon: typeof Users; open?: (id: stri
   PARENT_LINK: { label: "Ota-ona ulanishi", Icon: UserRound },
   GOLD_ESSAY: { label: "Sinov toʻplami essesi", Icon: PenLine },
   ESSAY: { label: "Kiritilgan esse", Icon: PenLine },
+  ESSAY_BATCH: { label: "Guruh essesi", Icon: PenLine },
+  EXPENSE: { label: "Chiqim", Icon: Wallet },
+  ANNOUNCEMENT: { label: "Eʼlon", Icon: FileText },
 };
-const daysLeft = (iso: string) => Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000));
 
-/** Oʻchirilganlar: o'chirilgan narsalar 30 kun saqlanadi va bir bosishda joyiga tiklanadi */
+/** Oʻchirilganlar: o'chirilgan narsalar muddatsiz saqlanadi va bir bosishda joyiga tiklanadi */
 export function TrashPage() {
   const toast = useToast();
   const qc = useQueryClient();
@@ -51,18 +53,10 @@ export function TrashPage() {
     },
     onError: (e) => toast(errMsg(e), "error"),
   });
-  const purge = useMutation({
-    mutationFn: (r: TrashRow) => api.purgeTrash(r.id),
-    onSuccess: () => {
-      toast("Butunlay oʻchirildi");
-      qc.invalidateQueries({ queryKey: ["trash"] });
-    },
-    onError: (e) => toast(errMsg(e), "error"),
-  });
 
   return (
     <>
-      <PageHeader title="Oʻchirilganlar" subtitle="30 kun saqlanadi, keyin butunlay oʻchadi" />
+      <PageHeader title="Oʻchirilganlar" subtitle="Hech narsa butunlay oʻchmaydi: istalgan payt tiklaysiz" />
       {list.isPending && <Spinner className="text-ink-4" />}
       {list.isError && <p className="text-sm text-red-600">{errMsg(list.error)}</p>}
       {list.data?.length === 0 && <Empty title="Oʻchirilganlar yoʻq" hint="Oʻchirilgan narsalar shu yerga tushadi." />}
@@ -70,7 +64,6 @@ export function TrashPage() {
         <div className="card divide-y divide-line">
           {list.data.map((r) => {
             const k = KIND[r.kind] ?? { label: r.kind, Icon: Trash2 };
-            const left = daysLeft(r.purgeAt);
             return (
               <div key={r.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-3 text-ink-3">
@@ -80,17 +73,13 @@ export function TrashPage() {
                   <p className="truncate font-semibold">{r.title}</p>
                   <p className="text-xs text-ink-3">
                     {k.label} · oʻchirildi {fmtShortDateTime(r.createdAt)}
-                    {r.deletedBy ? ` · ${r.deletedBy}` : ""} · {r.rows} ta yozuv bilan ·{" "}
-                    <span className={left <= 3 ? "font-bold text-red-600" : ""}>{left} kundan keyin butunlay oʻchadi</span>
+                    {r.deletedBy ? ` · ${r.deletedBy}` : ""} · {r.rows} ta yozuv bilan
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <button className="btn-primary btn-sm" disabled={restore.isPending} onClick={() => restore.mutate(r)}>
                     <RotateCcw size={14} /> Tiklash
                   </button>
-                  <ConfirmButton label="Qaytarib boʻlmaydi. Oʻchirilsinmi?" className="btn-ghost btn-sm text-red-600" onConfirm={() => purge.mutate(r)}>
-                    <Trash2 size={14} /> Butunlay
-                  </ConfirmButton>
                 </div>
               </div>
             );

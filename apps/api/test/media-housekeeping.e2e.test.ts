@@ -4,12 +4,11 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { readPage, smallRel } from "../src/media/page-image";
+import { readPage } from "../src/media/page-image";
 import { shrinkOldPages } from "../src/media/page-shrink";
 import { MediaPaths } from "../src/media/paths";
 import { encodeArgs, pickVariants } from "../src/media/transcode";
 import { cleanupStaleVideos, dropPartialOutput } from "../src/media/video-cleanup";
-import { purgeFiles } from "../src/trash/trash-purge";
 
 const prisma = new PrismaClient();
 const P = "e2emedia";
@@ -79,13 +78,6 @@ describe("eski varaqlarni siqish", () => {
     expect((await stat(broken)).size).toBe(5);
 
     expect(await shrinkOldPages(prisma, dir)).toEqual({ done: 0, saved: 0, kept: 0 });
-  });
-
-  it("korzinkadan butunlay o'chganda varaqning kichik nusxasi ham ketadi", async () => {
-    const rel = await put(`essays/${P}-trash/1.jpg`, jpeg);
-    await put(smallRel(rel), jpeg);
-    await purgeFiles(prisma, dir, { files: [rel], videoIds: [] });
-    expect(await readdir(join(dir, `essays/${P}-trash`))).toEqual([]);
   });
 });
 

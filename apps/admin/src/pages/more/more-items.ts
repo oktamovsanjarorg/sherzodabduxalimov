@@ -89,7 +89,7 @@ export function moreGroups(f: MoreFacts): MoreItem[][] {
         key: "trash",
         to: R.trash,
         label: "Oʻchirilganlar",
-        sub: f.trash ? `${f.trash} ta, 30 kun saqlanadi` : "30 kun saqlanadi",
+        sub: f.trash ? `${f.trash} ta, istalgan payt tiklanadi` : "Istalgan payt tiklanadi",
         Icon: Trash2,
         perm: "TRASH",
       },

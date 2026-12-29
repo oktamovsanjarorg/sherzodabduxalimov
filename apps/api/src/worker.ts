@@ -14,7 +14,6 @@ import { gradeOfflineEssayJob, markOfflineEssayFailed } from "./external/offline
 import { VOICE_QUEUE, type VoiceJob } from "./voice/queue";
 import { markVoiceFailed, processVoice } from "./voice/voice-runner";
 import { archiveStale } from "./students/inbox-archive";
-import { purgeExpiredTrash } from "./trash/trash.service";
 import { announceReleaseNotes } from "./release/announce-notes";
 import { sendGreeting } from "./greeting/greeting";
 import { readFile, rm } from "node:fs/promises";
@@ -180,8 +179,6 @@ const cron = new Worker(
       (e: Error) => (console.error("[cron] tabrik:", e.message), false),
     );
     if (greeted) console.log("[cron] tabrik xabari yuborildi");
-    const purged = await purgeExpiredTrash(prisma, env.MEDIA_DIR);
-    if (purged) console.log(`[cron] korzinka: ${purged} ta yozuv muddati oʻtib butunlay oʻchirildi`);
     const archived = await archiveStale(prisma);
     if (archived) console.log(`[cron] ${archived} ta faolsiz soʻrov arxivga olindi`);
     const ai = await watchEssayAi({

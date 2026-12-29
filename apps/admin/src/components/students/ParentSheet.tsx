@@ -52,7 +52,7 @@ function DropProfile({ u, studentId, onDone }: { u: AdminUserRow; studentId: str
   const del = useMutation({
     mutationFn: () => api.deleteStudent(studentId, true),
     onSuccess: () => {
-      toast("Oʻchirildi. Oʻchirilganlardan 30 kun ichida tiklash mumkin");
+      toast("Oʻchirildi. Oʻchirilganlardan istalgan payt tiklash mumkin");
       refresh();
       onDone();
     },
@@ -66,7 +66,7 @@ function DropProfile({ u, studentId, onDone }: { u: AdminUserRow; studentId: str
     );
   return (
     <div className="flex flex-col gap-2.5 rounded-ds-ctl bg-ds-pen-soft p-3 text-ds-pen-ink">
-      <p>{u.name} oʻchirilsinmi? 30 kun ichida «Oʻchirilganlar»dan tiklash mumkin.</p>
+      <p>{u.name} oʻchirilsinmi? Istalgan payt «Oʻchirilganlar»dan tiklash mumkin.</p>
       <div className="flex gap-2">
         <Button variant="danger" size="sm" className="flex-1 !bg-ds-paper" disabled={del.isPending} onClick={() => del.mutate()}>
           Ha, oʻchirish
