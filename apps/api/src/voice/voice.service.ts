@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Inject, Inj
 import type { Prisma } from "@onatili/db";
 import { STAFF_ROLES, type RoleName, type VoiceView } from "@onatili/shared";
 import { Queue } from "bullmq";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { ENV, type Env } from "../config/env";
 import { redisConnection } from "../media/queue";
@@ -108,10 +108,11 @@ export class VoiceService implements OnModuleDestroy {
     if (!Buffer.isBuffer(body) || body.length < 1000) throw new BadRequestException("Ovozli yozuv boʻsh yoki juda qisqa");
     const ext = EXT[(contentType ?? "").split(";")[0].trim().toLowerCase()];
     if (!ext) throw new BadRequestException("Faqat audio fayl (webm, ogg, m4a, mp3, wav)");
-    // Qayta yozilsa: eskisi almashtiriladi
+    // Qayta yozilsa: eskisi almashtiriladi. Fayllari diskda qoladi (hech narsa butunlay o'chmaydi), yo'li jurnalda
     if (prev) {
       await this.prisma.voiceNote.delete({ where: { id: prev.id } });
-      for (const p of [prev.originalPath, prev.oggPath, prev.m4aPath]) if (p) await rm(this.abs(p), { force: true });
+      const files = [prev.originalPath, prev.oggPath, prev.m4aPath].filter((p): p is string => !!p);
+      await this.prisma.auditLog.create({ data: { actorId, action: "voice.replace", entity: "VoiceNote", entityId: prev.id, meta: { ...target, files } } });
     }
     const v = await this.prisma.voiceNote.create({ data: { ...target, originalPath: "", createdById: actorId } });
     const rel = `voice/${v.id}.orig.${ext}`;

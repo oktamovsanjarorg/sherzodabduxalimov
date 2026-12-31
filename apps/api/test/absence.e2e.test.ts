@@ -239,4 +239,29 @@ describe("«Nega kelmadi?» (e2e)", () => {
     expect((await rec()).status).toBe("ABSENT");
     expect((await rec()).askAt).not.toBeNull();
   });
+
+  const yesterday = addDays(today, -1);
+  const sentAt = (date: string) => due("15:00", date).then(() => tick(at(today, "15:01")));
+
+  it("kechagi «keldi» → «kelmadi» tuzatilsa, ota-onaga odatdagi xabar bir marta boradi", async () => {
+    await mark("PRESENT", {}, yesterday);
+    await notify(yesterday);
+    await mark("ABSENT", {}, yesterday);
+    const first = await sentAt(yesterday);
+    expect(first.filter((j) => j.chatId === String(MOM))).toMatchObject([{ text: expect.stringContaining("kecha") }]);
+    // Yana «keldi» deb, ota-onaga aytmasdan qaytarildi: ikkinchi marta yuborilmaydi
+    await mark("PRESENT", {}, yesterday);
+    await mark("ABSENT", {}, yesterday);
+    expect((await rec(sa, yesterday)).askAt).toBeNull();
+    expect((await rec(sa, yesterday)).askedAt).not.toBeNull();
+  });
+
+  it("undan eski kun tuzatilsa yoki kechagi kun birinchi marta to'ldirilsa, hech kim bezovta qilinmaydi", async () => {
+    const old = addDays(today, -2);
+    await mark("PRESENT", {}, old);
+    await mark("ABSENT", {}, old);
+    expect((await rec(sa, old)).askAt).toBeNull();
+    await mark("ABSENT", {}, yesterday, sb);
+    expect((await rec(sb, yesterday)).askAt).toBeNull();
+  });
 });

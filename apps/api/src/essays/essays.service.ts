@@ -29,13 +29,11 @@ import {
   type EssayReviewView,
   type MyEssayDetail,
   type MyEssaySummary,
-  type RoleName,
   type TeacherEssayReviewInput,
   formatScore,
   NO_ESSAY_ERROR,
 } from "@onatili/shared";
 import { Queue } from "bullmq";
-import { rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { essayAi } from "../ai/essay/setup";
 import { type AnyEssayAiJob, createEssayAiQueue } from "../ai/queue";
@@ -43,6 +41,7 @@ import { awaitsRequeue } from "./ai-pause";
 import { essayTopics } from "./essay-topics";
 import { BillingService, sniffImage } from "../billing/billing.service";
 import { AccessService } from "../access/access.service";
+import { can, type JwtUser } from "../auth/decorators";
 import { ENV, type Env } from "../config/env";
 import { writeTeacherReview } from "./teacher-review-write";
 import { visibleToStudent } from "./visibility";
@@ -51,7 +50,8 @@ import { esc } from "../notify/telegram";
 import { pageName } from "../media/page-name";
 import { PrismaService } from "../prisma/prisma.service";
 import { toVoiceView } from "../voice/voice.service";
-import { savePage, readPage, removePageFiles } from "../media/page-image";
+import { savePage, readPage } from "../media/page-image";
+import { TrashService } from "../trash/trash.service";
 
 const ESSAY_KEY = "essay";
 const MIME = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" } as const;
@@ -120,6 +120,7 @@ export class EssaysService implements OnModuleDestroy {
     private readonly billing: BillingService,
     private readonly access: AccessService,
     @Inject(ENV) private readonly env: Env,
+    private readonly trash: TrashService,
   ) {
     this.mediaRoot = resolve(env.MEDIA_DIR);
     this.queue = createEssayAiQueue(env.REDIS_URL, env.QUEUE_PREFIX);
@@ -270,7 +271,8 @@ export class EssaysService implements OnModuleDestroy {
       data: { imageUrls: e.imageUrls.filter((_, i) => i !== n) },
     });
     if (!count) throw new ConflictException("Rasmlar oʻzgardi, sahifani yangilab qayta urinib koʻring");
-    await removePageFiles(this.abs(rel));
+    // Fayl diskda qoladi (hech narsa butunlay o'chmaydi): qaysi varaq olib tashlangani jurnalda
+    await this.prisma.auditLog.create({ data: { actorId: userId, action: "essay.page-remove", entity: "Essay", entityId: id, meta: { file: rel } } });
     return this.detail(userId, id);
   }
 
@@ -349,11 +351,13 @@ export class EssaysService implements OnModuleDestroy {
     const e = await this.own(userId, id);
     const pending = await this.prisma.payment.count({ where: { essayId: id, status: { in: ["PENDING", "APPROVED"] } } });
     if (!["DRAFT", "AWAITING_PAYMENT", "AI_FAILED"].includes(e.status) || pending) throw new ConflictException("Bu esseni oʻchirib boʻlmaydi");
-    await this.prisma.essay.delete({ where: { id } });
+    // Korzinkaga: matni, varaqlari va ovozi bilan saqlanadi, ustoz istalgan payt tiklaydi
+    const u = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { firstName: true, lastName: true } });
+    const title = `${fullName(u)} — oʻzi oʻchirgan esse: «${e.prompt.slice(0, 60)}»`;
+    await this.trash.remove({ kind: "ESSAY", id, title, actorId: userId });
     // Yagona AI esse tekshirilmay o'chirildi: bir martalik imkoniyat qaytadi. To'lanmagan ustoz essesini o'chirish uni qaytarmaydi
     if (e.mode === "AI" && !(await this.prisma.essay.count({ where: { userId, mode: "AI", enteredById: null } })))
       await this.prisma.trialUse.deleteMany({ where: { userId, kind: "ESSAY" } });
-    await rm(join(this.mediaRoot, "essays", id), { recursive: true, force: true });
     return { ok: true };
   }
 
@@ -381,9 +385,10 @@ export class EssaysService implements OnModuleDestroy {
     };
   }
 
-  /** Varaq rasmi: egasi yoki xodim */
-  async page(user: { sub: string; role: RoleName }, id: string, n: number, full = false): Promise<{ mime: string; data: Buffer }> {
-    const staff = STAFF_ROLES.includes(user.role);
+  /** Varaq rasmi: egasi yoki «Esselar» ruxsati bor xodim */
+  async page(user: JwtUser, id: string, n: number, full = false): Promise<{ mime: string; data: Buffer }> {
+    // Boshqaning varag'i faqat «Esselar» ruxsati bor xodimga
+    const staff = STAFF_ROLES.includes(user.role) && can(user, "ESSAYS");
     // O'quvchi: faqat o'ziga ko'rinadigan esse (ustoz kiritgani — baholangandan keyin)
     const e = await this.prisma.essay.findFirst({ where: { id, ...(staff ? {} : visibleToStudent) }, select: { userId: true, imageUrls: true } });
     if (!e) throw new NotFoundException("Esse topilmadi");

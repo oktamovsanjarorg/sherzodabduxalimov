@@ -12,6 +12,7 @@ import {
   type GroupInput,
   GRADE_MAX,
   absenceWord,
+  addDays,
   tashkentToday,
 } from "@onatili/shared";
 import { reasonOf } from "../absence/reason";
@@ -222,9 +223,10 @@ export class AttendanceService {
     const prev = new Map(marks.map((a) => [a.studentId, a]));
     const ahead = new Map(notices.map((n) => [n.studentId, n]));
 
+    const day = d.date === today ? "today" : d.date === addDays(today, -1) ? "yesterday" : "older";
     let changedCount = 0;
     for (const { studentId, ...item } of d.items) {
-      const row = attendanceRow({ studentId, ...item }, prev.get(studentId), ahead.get(studentId), d.date === today);
+      const row = attendanceRow({ studentId, ...item }, prev.get(studentId), ahead.get(studentId), day);
       if (!row) continue;
       changedCount++;
       await this.prisma.attendance.upsert({
