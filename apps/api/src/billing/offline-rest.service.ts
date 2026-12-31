@@ -8,6 +8,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { reopenChatReceipt } from "./chat-receipt-link";
 import { defaultMonthlyFee } from "./fee";
 import { paymentRest } from "./offline-money";
+import { trashPart } from "./offline-part-trash";
 import { dateCol, effective } from "./offline-period";
 import { studentFee } from "./offline-state";
 
@@ -91,9 +92,10 @@ export class OfflineRestService {
     return { ok: true };
   }
 
-  /** Bo'lib to'langan bo'lsa oxirgi yozilgan pulni oladi. false: bo'linmagan, butun yozuv o'chiriladi */
-  async removeLast(actorId: string, paymentId: string): Promise<boolean> {
-    const last = await this.prisma.offlinePaymentPart.findFirst({ where: { paymentId }, orderBy: [{ createdAt: "desc" }, { paidOn: "desc" }] });
+  /** Bo'lib to'langan bo'lsa oxirgi yozilgan pulni oladi (by berilsa — faqat shu xodimnikini). false: olinadigan bo'lak yo'q */
+  async removeLast(actorId: string, paymentId: string, by?: string): Promise<boolean> {
+    const where = { paymentId, markedById: by };
+    const last = await this.prisma.offlinePaymentPart.findFirst({ where, orderBy: [{ createdAt: "desc" }, { paidOn: "desc" }] });
     if (last) await this.removePart(actorId, paymentId, last.id);
     return !!last;
   }
@@ -103,6 +105,7 @@ export class OfflineRestService {
       const p = await this.locked(tx, { id: paymentId });
       const gone = p.parts.find((x) => x.id === partId);
       if (!gone) return null;
+      await trashPart(tx, actorId, p, gone);
       await tx.offlinePaymentPart.delete({ where: { id: partId } });
       const kept = p.parts.filter((x) => x !== gone);
       const [one] = kept;

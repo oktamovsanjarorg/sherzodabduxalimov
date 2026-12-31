@@ -124,7 +124,7 @@ function Form({ studentId, info, month, onClose, onDone, onRest }: Props & { inf
       }),
     onSuccess: (r) => {
       // Tahrir boʻlsa («created» emas) qaytarish oldingi toʻlovni oʻchirib yuborardi
-      if (r.created) undoToast("Yozildi", () => api.unmarkOffline(studentId, monthOfYmd(f.start), true), onDone);
+      if (r.created) undoToast("Yozildi", () => api.unmarkOffline(studentId, monthOfYmd(f.start), { whole: true, own: true }), onDone);
       else toast("Saqlandi");
       onDone();
       onClose();
