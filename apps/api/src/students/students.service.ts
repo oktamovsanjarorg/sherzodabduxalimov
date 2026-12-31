@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@onatili/db";
 import {
   ATTENDANCE_STATUSES,
@@ -662,8 +662,11 @@ export class StudentsService {
 
   /** Bloklangan o'quvchi ilovani ocha olmaydi (tokeni ham darhol ishlamay qoladi) */
   async setBlocked(actorId: string, studentId: string, blocked: boolean, reason: string | null) {
-    const sp = await this.prisma.studentProfile.findUnique({ where: { id: studentId }, select: { userId: true } });
+    const sp = await this.prisma.studentProfile.findUnique({ where: { id: studentId }, select: { userId: true, user: { select: { role: true } } } });
     if (!sp) throw new NotFoundException("Oʻquvchi topilmadi");
+    // Ustozni (egani) yordamchi bloklay olmaydi: aks holda u platformaga kirolmay qoladi
+    if (blocked && sp.user.role === "TEACHER" && !(await this.prisma.user.count({ where: { id: actorId, role: "TEACHER" } })))
+      throw new ForbiddenException("Ustozni bloklab boʻlmaydi");
     await this.prisma.user.update({ where: { id: sp.userId }, data: { isBlocked: blocked, blockedReason: blocked ? reason : null } });
     await this.prisma.auditLog.create({
       data: { actorId, action: blocked ? "student.block" : "student.unblock", entity: "StudentProfile", entityId: studentId, meta: { reason } },

@@ -29,6 +29,8 @@ const SUPPORTED = ["SINGLE", "MULTIPLE", "TEXT", "ESSAY"] as const;
 const round1 = (x: number) => Math.round(x * 10) / 10;
 type SupportedType = (typeof SUPPORTED)[number];
 
+const EXPIRE_MARGIN_MS = 60_000;
+
 const testWithQuestions = {
   questions: {
     orderBy: { order: "asc" },
@@ -143,6 +145,27 @@ export class AttemptsService {
     return this.result(user, done);
   }
 
+  /**
+   * Muddati o'tgan urinishlar o'zi yakunlanadi (belgilangan javoblari bilan): o'quvchi testga qaytmasa ham natija chiqadi.
+   * Zaxira vaqti: oxirgi soniyada yuborilgan javob va «Tugatish» bilan poyga bo'lmasin
+   */
+  async expireOverdue(now = new Date()): Promise<number> {
+    const rows = await this.prisma.attempt.findMany({
+      where: { status: "IN_PROGRESS", deadlineAt: { lt: new Date(now.getTime() - EXPIRE_MARGIN_MS) } },
+      orderBy: { deadlineAt: "asc" },
+      take: 50,
+      include: { test: { include: testWithQuestions }, answers: true },
+    });
+    let done = 0;
+    // Bittasi yiqilsa qolganlari yakunlanaveradi
+    for (const a of rows)
+      await this.finalize(a, "EXPIRED").then(
+        () => done++,
+        (e: Error) => console.error(`[attempts] ${a.id} yakunlanmadi:`, e.message),
+      );
+    return done;
+  }
+
   // ------------------------------------------------------------------
 
   private closed() {
@@ -202,7 +225,8 @@ export class AttemptsService {
     await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.attempt.updateMany({
         where: { id: a.id, status: "IN_PROGRESS" },
-        data: { status, score, maxScore, finishedAt: new Date() },
+        // Muddati tugagan urinish o'sha paytda tugagan: keyin yakunlansa ham sanasi surilmaydi
+        data: { status, score, maxScore, finishedAt: status === "EXPIRED" ? (a.deadlineAt ?? new Date()) : new Date() },
       });
       if (count === 0) return; // boshqa so'rov allaqachon yakunlagan
       finalized = true;
