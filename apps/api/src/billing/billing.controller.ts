@@ -182,8 +182,9 @@ export class AdminOfflineBillingController {
     @Param("studentId") studentId: string,
     @Param("month") month: string,
     @Query("whole") whole?: string,
+    @Query("own") own?: string,
   ) {
-    return this.marks.unmark(u.sub, studentId, month, whole === "1");
+    return this.marks.unmark(u.sub, studentId, month, { whole: whole === "1", own: own === "1" });
   }
 
   @Patch("groups/:id/fee") fee(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() b: unknown) {

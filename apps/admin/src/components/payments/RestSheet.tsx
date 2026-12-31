@@ -44,7 +44,7 @@ function Form({ studentId, info, x, onPick, onClose, onDone }: Props & { info: N
   const sum = Number(amount || 0);
   // Ustoz hali «kutaman» demagan eski qoldiq boʻlsa, u holati ham qaytadi: aks holda eslatma bora boshlaydi
   const undo = async () => {
-    await api.unmarkOffline(studentId, x.month);
+    await api.unmarkOffline(studentId, x.month, { own: true });
     if (!x.confirmed) await api.setRestKind({ studentId, month: x.month, kind: "ASK" });
   };
   const save = useMutation({

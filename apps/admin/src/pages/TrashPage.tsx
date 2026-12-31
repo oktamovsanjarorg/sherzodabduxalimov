@@ -31,9 +31,10 @@ const KIND: Record<string, { label: string; Icon: typeof Users; open?: (id: stri
   PASSAGE: { label: "Matn", Icon: FileText },
   EXTERNAL_TEST: { label: "Qogʻoz test", Icon: FileSpreadsheet },
   OFFLINE_PAYMENT: { label: "Guruh toʻlovi belgisi", Icon: Wallet },
+  OFFLINE_PART: { label: "Olingan pul", Icon: Wallet },
   PARENT_LINK: { label: "Ota-ona ulanishi", Icon: UserRound },
   GOLD_ESSAY: { label: "Sinov toʻplami essesi", Icon: PenLine },
-  ESSAY: { label: "Kiritilgan esse", Icon: PenLine },
+  ESSAY: { label: "Esse", Icon: PenLine },
   ESSAY_BATCH: { label: "Guruh essesi", Icon: PenLine },
   EXPENSE: { label: "Chiqim", Icon: Wallet },
   ANNOUNCEMENT: { label: "Eʼlon", Icon: FileText },
@@ -70,7 +71,7 @@ export function TrashPage() {
                   <k.Icon size={17} />
                 </span>
                 <div className="min-w-0 flex-1 basis-56">
-                  <p className="truncate font-semibold">{r.title}</p>
+                  <p className="font-semibold break-words">{r.title}</p>
                   <p className="text-xs text-ink-3">
                     {k.label} · oʻchirildi {fmtShortDateTime(r.createdAt)}
                     {r.deletedBy ? ` · ${r.deletedBy}` : ""} · {r.rows} ta yozuv bilan
