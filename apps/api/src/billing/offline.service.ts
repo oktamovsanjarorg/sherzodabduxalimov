@@ -17,6 +17,7 @@ import {
 } from "@onatili/shared";
 import { PrismaService } from "../prisma/prisma.service";
 import { lastMoneyAt, type MoneyRecord, moneyParts, paymentRest } from "./offline-money";
+import { archiveSelect, finishedGroup } from "./finished";
 import { effective, monthPayment, pickPayment, referenceDate, ymdOf } from "./offline-period";
 import { loadIncome } from "./month-income";
 import { checkMonth } from "./offline-mark.service";
@@ -192,10 +193,12 @@ export class OfflineBillingService {
   async nextPeriod(studentId: string) {
     const s = await this.prisma.studentProfile.findUnique({
       where: { id: studentId },
-      select: { ...studentSelect, group: { select: { monthlyFeeUzs: true } }, offlinePayments: payStateSelect.offlinePayments },
+      select: { ...studentSelect, ...archiveSelect, group: { select: { monthlyFeeUzs: true } }, offlinePayments: payStateSelect.offlinePayments },
     });
     if (!s) throw new NotFoundException("Oʻquvchi topilmadi");
-    const fee = s.group ? studentFee(s.feeUzs, s.group.monthlyFeeUzs, await defaultMonthlyFee(this.prisma)) : null;
+    // Arxivdagi o'quvchi: narx o'zi o'qigan guruhniki
+    const group = s.group ?? (await finishedGroup(this.prisma, s));
+    const fee = group ? studentFee(s.feeUzs, group.monthlyFeeUzs, await defaultMonthlyFee(this.prisma)) : null;
     const cov = payStateOf(s, fee);
     // Boshlagan sanasi ham, to'lovi ham yo'q: davr bugundan emas, davomatdagi birinchi darsidan
     const first = cov.startedOn || cov.coveredUntil ? null : (await this.lessonRange([studentId])).get(studentId)?.first;

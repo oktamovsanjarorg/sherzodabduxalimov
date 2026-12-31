@@ -1,5 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import type { Prisma, PrismaClient } from "@onatili/db";
+import { restorePart } from "../billing/offline-part-trash";
 import { PrismaService } from "../prisma/prisma.service";
 import { filesOf, trashAudit } from "./trash-purge";
 import { dropLostLinks, insertRows, q, relinkInTrash, repointTrash, type Fk, type Row, type SetNull } from "./trash-restore";
@@ -20,6 +21,7 @@ export type TrashKind =
   | "PASSAGE"
   | "EXTERNAL_TEST"
   | "OFFLINE_PAYMENT"
+  | "OFFLINE_PART"
   | "PARENT_LINK"
   | "GOLD_ESSAY"
   | "ESSAY"
@@ -38,6 +40,7 @@ const TABLE: Record<TrashKind, string> = {
   PASSAGE: "Passage",
   EXTERNAL_TEST: "ExternalTest",
   OFFLINE_PAYMENT: "OfflinePayment",
+  OFFLINE_PART: "OfflinePaymentPart",
   PARENT_LINK: "ParentLink",
   GOLD_ESSAY: "GoldEssay",
   ESSAY: "Essay",
@@ -125,6 +128,15 @@ export class TrashService {
   async restore(id: string, actorId: string | null = null) {
     const item = await this.prisma.trashItem.findUnique({ where: { id } });
     if (!item) throw new NotFoundException("Korzinkada topilmadi");
+    // Bitta pul (bo'lak): qatorni qaytarishning o'zi yetmaydi, oyning jami summasi ham tiklanadi
+    if (item.kind === "OFFLINE_PART") {
+      await this.prisma.$transaction(async (tx) => {
+        await restorePart(tx, item.payload);
+        await tx.trashItem.delete({ where: { id } });
+      });
+      await trashAudit(this.prisma, actorId, "trash.restore", item);
+      return { ok: true, kind: item.kind, entityId: item.entityId };
+    }
     const payload = item.payload as Record<string, Row[]>;
     const setNull = item.setNull as Snapshot["setNull"];
     const { fks, pks, columns } = await this.loadMeta();

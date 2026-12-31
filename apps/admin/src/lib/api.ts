@@ -251,9 +251,9 @@ export const api = {
       hasGroup: boolean;
       partials: PartialMonth[];
     }>(`/admin/offline-payments/student/${studentId}`),
-  /** whole: endigina bosilgan «Toʻladi»ni qaytarish, 2–3 oylik boʻlsa hamma oyi */
-  unmarkOffline: (studentId: string, month: string, whole = false) =>
-    request(`/admin/offline-payments/${studentId}/${month}${whole ? "?whole=1" : ""}`, json("DELETE")),
+  /** whole: endigina bosilgan «Toʻladi»ni qaytarish, 2–3 oylik boʻlsa hamma oyi. own: faqat oʻzim yozgan pul («Qaytarish») */
+  unmarkOffline: (studentId: string, month: string, { whole = false, own = false } = {}) =>
+    request(`/admin/offline-payments/${studentId}/${month}?whole=${whole ? 1 : 0}&own=${own ? 1 : 0}`, json("DELETE")),
   /** Qisman toʻlangan oyning qolgan puli */
   payRest: (d: OfflineRestInput) => request<{ ok: true }>("/admin/offline-payments/rest", json("POST", d)),
   setRestKind: (d: OfflineRestKindInput) => request<{ ok: true }>("/admin/offline-payments/rest-kind", json("POST", d)),

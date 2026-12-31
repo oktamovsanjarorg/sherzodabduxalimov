@@ -1,4 +1,4 @@
-import type { Prisma } from "@onatili/db";
+import type { Prisma, PrismaClient } from "@onatili/db";
 
 /**
  * Arxivdagi (ketgan yoki o'qishni tugatgan) o'quvchi: belgilangan va hozir hech qaysi guruhda emas. Guruhga qayta qo'shilsa (qaysi yo'l bilan
@@ -16,3 +16,11 @@ export const isFinished = (s: Finished) => !!s?.finishedAt && s.groupId === null
 
 /** Obuna o'qishni tugatishdan oldin boshlangan: «uzaytiring» deb eslatilmaydi. Keyin o'zi yangi obuna olsa, odatdagidek */
 export const endedWithStudy = (sub: { startsAt: Date }, s: Finished) => !!s?.finishedAt && s.groupId === null && sub.startsAt < s.finishedAt;
+
+export const archiveSelect = { finishedAt: true, finishedGroupId: true, groupId: true } satisfies Prisma.StudentProfileSelect;
+
+/** Arxivdagi o'quvchi o'qigan guruh (keyin kelgan chekni yozish uchun). Arxivda bo'lmasa null */
+export async function finishedGroup(prisma: Pick<PrismaClient, "group">, s: Finished & { finishedGroupId: string | null }) {
+  if (!isFinished(s) || !s?.finishedGroupId) return null;
+  return prisma.group.findUnique({ where: { id: s.finishedGroupId }, select: { id: true, monthlyFeeUzs: true } });
+}

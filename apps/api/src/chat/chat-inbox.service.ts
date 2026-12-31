@@ -1,3 +1,4 @@
+import { finishedWhere } from "../billing/finished";
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { STAFF_ROLES, type ChatListQuery, type ChatThread } from "@onatili/shared";
 import { AbsenceService } from "../absence/absence.service";
@@ -72,7 +73,10 @@ export class ChatInboxService {
 
   /** Rasmi chek bo'lishi mumkin: ota-ona yoki guruhda o'qiydigan o'quvchi. Online o'quvchi chekni ilovadan yuboradi */
   private async paysForGroup(userId: string) {
-    const where = { id: userId, OR: [{ parentLinks: { some: { status: { not: "REJECTED" as const } } } }, { student: { group: { isActive: true } } }] };
+    const where = {
+      id: userId,
+      OR: [{ parentLinks: { some: { status: { not: "REJECTED" as const } } } }, { student: { OR: [{ group: { isActive: true } }, finishedWhere] } }],
+    };
     return (await this.prisma.user.count({ where })) > 0;
   }
 

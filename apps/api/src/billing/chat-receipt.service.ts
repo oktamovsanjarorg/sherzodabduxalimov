@@ -17,6 +17,7 @@ import { describeMany } from "../chat/chat-people";
 import { fullName } from "../common/full-name";
 import { PrismaService } from "../prisma/prisma.service";
 import { chatReceiptKey, paidByReceipt } from "./chat-receipt-link";
+import { finishedWhere } from "./finished";
 import { OfflineMarkService } from "./offline-mark.service";
 import { OfflineRestService } from "./offline-rest.service";
 import { OfflineBillingService } from "./offline.service";
@@ -162,7 +163,10 @@ export class ChatReceiptService {
   /** Kim uchun to'lashi mumkin: o'zi yoki tasdiqlangan farzandlari, faol guruhda o'qiydigani */
   private payers(userId: string) {
     return this.prisma.studentProfile.findMany({
-      where: { group: { isActive: true }, OR: [{ userId }, { parents: { some: { parentId: userId, status: "APPROVED" } } }] },
+      where: {
+        // Arxivdagi (ketgan) o'quvchi ham: o'qigan davri uchun pul keyin kelishi mumkin
+        AND: [{ OR: [{ group: { isActive: true } }, finishedWhere] }, { OR: [{ userId }, { parents: { some: { parentId: userId, status: "APPROVED" } } }] }],
+      },
       select: { id: true, user: { select: NAME }, group: { select: { name: true } } },
       orderBy: { user: { firstName: "asc" } },
     });
@@ -182,7 +186,7 @@ export class ChatReceiptService {
           studentId: s.id,
           name: fullName(s.user),
           firstName: s.user.firstName,
-          groupName: s.group?.name ?? "",
+          groupName: s.group?.name ?? "Arxivda",
           owes: rest.length > 0 || start <= n.today,
           dues: [...rest, next],
         };
