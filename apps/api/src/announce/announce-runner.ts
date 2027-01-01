@@ -77,10 +77,10 @@ async function enqueue(prisma: PrismaClient, notify: Pick<Queue<NotifyJob>, "add
   return rows.length;
 }
 
-/** E'lon qaytarib olingan bo'lsa, navbatda qolgan nusxasi yuborilmaydi */
+/** E'lon qaytarib olingan yoki o'chirilgan (oluvchi yozuvi ham yo'q) bo'lsa, navbatda qolgan nusxasi yuborilmaydi */
 export async function isRecalled(prisma: PrismaClient, d: NotifyJob): Promise<boolean> {
   if (!d.recipientId || d.deleteMessageId) return false;
-  return (await prisma.announcementRecipient.count({ where: { id: d.recipientId, announcement: { recalledAt: { not: null } } } })) > 0;
+  return !(await prisma.announcementRecipient.count({ where: { id: d.recipientId, announcement: { recalledAt: null } } }));
 }
 
 /** Telegram javobini e'lon oluvchisi yozuviga yozish (worker chaqiradi) */

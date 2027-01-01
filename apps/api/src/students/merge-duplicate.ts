@@ -1,6 +1,6 @@
 import type { Prisma } from "@onatili/db";
 import { notFinished } from "../billing/finished";
-import { binEssays, binPayments, dropAttendance, type Bin } from "./merge-collisions";
+import { binEssays, binPayments, dropAttendance, moveParentLinks, type Bin } from "./merge-collisions";
 import { moveStudentWork } from "./merge-work";
 
 type Side = { userId: string; studentId: string };
@@ -14,7 +14,7 @@ export async function mergeDuplicate(tx: Prisma.TransactionClient, keep: Side, d
   const attendance = await dropCollisions(tx, keep, drop, bin);
   await tx.attendance.updateMany({ where: { studentId: drop.studentId }, data: { studentId: keep.studentId } });
   await tx.offlinePayment.updateMany({ where: { studentId: drop.studentId }, data: { studentId: keep.studentId } });
-  await moveParentLinks(tx, keep, drop);
+  await moveParentLinks(tx, keep.studentId, drop.studentId);
   await tx.subscription.updateMany({ where: { userId: drop.userId }, data: { userId: keep.userId } });
   await tx.payment.updateMany({ where: { userId: drop.userId }, data: { userId: keep.userId } });
   await tx.attempt.updateMany({ where: { userId: drop.userId }, data: { userId: keep.userId } });
@@ -30,18 +30,6 @@ export async function mergeDuplicate(tx: Prisma.TransactionClient, keep: Side, d
     [drop.userId, keep.userId],
   ]);
   return { attendance };
-}
-
-/** Ota-ona ikkala hisobga ham ulangan bo'lsa bittasi qoladi: tasdiqlangani (APPROVED) yo'qolmaydi */
-async function moveParentLinks(tx: Prisma.TransactionClient, keep: Side, drop: Side) {
-  const links = await tx.parentLink.findMany({ where: { studentId: drop.studentId } });
-  for (const l of links) {
-    const dup = await tx.parentLink.findUnique({ where: { parentId_studentId: { parentId: l.parentId, studentId: keep.studentId } } });
-    const moveDrop = !dup || (l.status === "APPROVED" && dup.status !== "APPROVED");
-    if (dup && moveDrop) await tx.parentLink.delete({ where: { id: dup.id } });
-    if (moveDrop) await tx.parentLink.update({ where: { id: l.id }, data: { studentId: keep.studentId } });
-    else await tx.parentLink.delete({ where: { id: l.id } });
-  }
 }
 
 /** `keep` ustun: `drop` dagi bir kun/oy/dars/esse bo'yicha takror yozuvlar oldindan olinadi (to'lov va esse korzinkaga) */
@@ -60,7 +48,11 @@ async function dropCollisions(tx: Prisma.TransactionClient, keep: Side, drop: Si
     months.map((m) => m.month),
   );
   const lessons = await tx.lessonProgress.findMany({ where: { userId: keep.userId }, select: { lessonId: true } });
-  if (lessons.length) await tx.lessonProgress.deleteMany({ where: { userId: drop.userId, lessonId: { in: lessons.map((l) => l.lessonId) } } });
+  const twice = { userId: drop.userId, lessonId: { in: lessons.map((l) => l.lessonId) } };
+  // Darsni faqat ikkinchi hisobda tugatgan bo'lsa ham tugatilgan bo'lib qoladi
+  for (const l of await tx.lessonProgress.findMany({ where: { ...twice, completedAt: { not: null } } }))
+    await tx.lessonProgress.updateMany({ where: { userId: keep.userId, lessonId: l.lessonId, completedAt: null }, data: { completedAt: l.completedAt } });
+  if (lessons.length) await tx.lessonProgress.deleteMany({ where: twice });
   const trials = await tx.trialUse.findMany({ where: { userId: keep.userId }, select: { kind: true } });
   if (trials.length) await tx.trialUse.deleteMany({ where: { userId: drop.userId, kind: { in: trials.map((t) => t.kind) } } });
   const ann = await tx.announcementRecipient.findMany({ where: { userId: keep.userId }, select: { announcementId: true } });
