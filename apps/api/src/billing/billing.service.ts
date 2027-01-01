@@ -183,14 +183,11 @@ export class BillingService {
       const e = await this.prisma.essay.findFirst({ where: { id: target.essayId, userId } });
       if (!e || e.mode !== "TEACHER") throw new NotFoundException("Esse topilmadi");
       if (e.status !== "AWAITING_PAYMENT" || !e.priceUzs) throw new ConflictException("Bu esse uchun toʻlov kerak emas");
-      // Rad etilgan chek bo'lsa, uni yangisi bilan almashtiramiz (essayId unique)
       const prev = await this.prisma.payment.findUnique({ where: { essayId: e.id } });
       if (prev?.status === "PENDING") throw new ConflictException("Avvalgi chekingiz hali tekshirilmoqda");
       if (prev?.status === "APPROVED") throw new ConflictException("Bu esse allaqachon toʻlangan");
-      if (prev) {
-        await this.prisma.payment.delete({ where: { id: prev.id } });
-        await this.removeReceipt(prev.receiptUrl);
-      }
+      // Rad etilgan chek tarixda qoladi, faqat essedan uziladi (essayId unique)
+      if (prev) await this.prisma.payment.update({ where: { id: prev.id }, data: { essayId: null, updatedAt: prev.updatedAt } });
       item = { planId: null, essayId: e.id, title: "Esse tekshiruvi", amountUzs: e.priceUzs };
     } else {
       const plan = await this.prisma.plan.findFirst({ where: { id: target.planId ?? "", isActive: true } });

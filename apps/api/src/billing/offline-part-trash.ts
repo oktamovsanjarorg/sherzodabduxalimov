@@ -46,8 +46,21 @@ export async function restorePart(tx: Tx, payload: unknown) {
   await tx.offlinePaymentPart.create({ data: { ...part, paidOn: new Date(part.paidOn), createdAt: new Date(part.createdAt) } });
   const amountUzs = p.amountUzs + part.amountUzs;
   await tx.offlinePayment.update({ where: { id: p.id }, data: { amountUzs, rest: p.priceUzs && p.priceUzs > amountUzs ? "WAIT" : null } });
-  if (part.receiptKey?.startsWith("chat:"))
-    await tx.chatReceipt.updateMany({ where: { id: part.receiptKey.slice("chat:".length), status: "PENDING" }, data: { status: "ACCEPTED" } });
+  await acceptReceipts(tx, [part.receiptKey]);
+}
+
+/** Butun oy tiklandi: puli yozilgan chek «kutmoqda» bo'lib qolmaydi */
+export async function closeRestoredReceipts(tx: Tx, payload: Record<string, Record<string, unknown>[]>) {
+  const rows = [...(payload.OfflinePayment ?? []), ...(payload.OfflinePaymentPart ?? [])] as { receiptKey?: string | null }[];
+  await acceptReceipts(
+    tx,
+    rows.map((r) => r.receiptKey),
+  );
+}
+
+async function acceptReceipts(tx: Tx, keys: (string | null | undefined)[]) {
+  const ids = keys.flatMap((k) => (k?.startsWith("chat:") ? [k.slice("chat:".length)] : []));
+  if (ids.length) await tx.chatReceipt.updateMany({ where: { id: { in: ids }, status: "PENDING" }, data: { status: "ACCEPTED" } });
 }
 
 type Name = { firstName: string; lastName: string | null };

@@ -1,5 +1,5 @@
 import type { Prisma, StudentProfile } from "@onatili/db";
-import { binPayments, dropAttendance, type Bin } from "./merge-collisions";
+import { binPayments, dropAttendance, moveParentLinks, type Bin } from "./merge-collisions";
 
 /**
  * Ustoz kiritgan yozuvning davomati, to'lovlari va ota-onalari botdagi hisobga ko'chadi: bir kunga/oyga bitta yozuv,
@@ -21,12 +21,7 @@ export async function moveRecords(tx: Prisma.TransactionClient, listedId: string
     pays.map((p) => p.month),
   );
   await tx.offlinePayment.updateMany({ where: { studentId: listedId }, data: { studentId: realId } });
-  const links = await tx.parentLink.findMany({ where: { studentId: listedId } });
-  for (const l of links) {
-    const dup = await tx.parentLink.findUnique({ where: { parentId_studentId: { parentId: l.parentId, studentId: realId } } });
-    if (dup) await tx.parentLink.delete({ where: { id: l.id } });
-    else await tx.parentLink.update({ where: { id: l.id }, data: { studentId: realId } });
-  }
+  await moveParentLinks(tx, realId, listedId);
   return dropped;
 }
 

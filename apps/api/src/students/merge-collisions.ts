@@ -43,3 +43,15 @@ export async function dropAttendance(tx: Prisma.TransactionClient, studentId: st
   await tx.attendance.deleteMany({ where });
   return rows.map((r) => ({ ...r, date: r.date.toISOString().slice(0, 10) }));
 }
+
+/** Ota-ona ikkala hisobga ham ulangan bo'lsa bittasi qoladi: tasdiqlangani (APPROVED) yo'qolmaydi */
+export async function moveParentLinks(tx: Prisma.TransactionClient, keepId: string, dropId: string) {
+  const links = await tx.parentLink.findMany({ where: { studentId: dropId } });
+  for (const l of links) {
+    const dup = await tx.parentLink.findUnique({ where: { parentId_studentId: { parentId: l.parentId, studentId: keepId } } });
+    const moveDrop = !dup || (l.status === "APPROVED" && dup.status !== "APPROVED");
+    if (dup && moveDrop) await tx.parentLink.delete({ where: { id: dup.id } });
+    if (moveDrop) await tx.parentLink.update({ where: { id: l.id }, data: { studentId: keepId } });
+    else await tx.parentLink.delete({ where: { id: l.id } });
+  }
+}

@@ -45,9 +45,9 @@ describe("Hisob-kitob (e2e)", () => {
       201,
     );
     expect(
-      (await req("POST", "/expenses", { date: `${MONTH}-02`, category: "AI", amount: 10, currency: "USD", provider: "openai", note: "e2e ai" })).statusCode,
+      (await req("POST", "/expenses", { date: `${MONTH}-01`, category: "AI", amount: 10, currency: "USD", provider: "openai", note: "e2e ai" })).statusCode,
     ).toBe(201);
-    expect((await req("POST", "/expenses", { date: `${MONTH}-02`, category: "AI", amount: 0, currency: "USD" })).statusCode).toBe(400);
+    expect((await req("POST", "/expenses", { date: `${MONTH}-01`, category: "AI", amount: 0, currency: "USD" })).statusCode).toBe(400);
     const list = (await req("GET", `/expenses?month=${MONTH}`)).json();
     const ai = list.find((x: { note: string }) => x.note === "e2e ai");
     expect(ai).toMatchObject({ amountUzs: 120000, provider: "openai" });
@@ -58,7 +58,7 @@ describe("Hisob-kitob (e2e)", () => {
     expect(s.months.at(-1)).not.toHaveProperty("offline");
     expect(typeof s.months.at(-1).essays).toBe("number");
     expect(
-      (await req("PUT", `/expenses/${ai.id}`, { date: `${MONTH}-02`, category: "AI", amount: 20, currency: "USD", provider: "openai", note: "e2e ai" }))
+      (await req("PUT", `/expenses/${ai.id}`, { date: `${MONTH}-01`, category: "AI", amount: 20, currency: "USD", provider: "openai", note: "e2e ai" }))
         .statusCode,
     ).toBe(200);
     expect((await req("DELETE", `/expenses/${ai.id}`)).statusCode).toBe(200);
@@ -78,7 +78,7 @@ describe("Hisob-kitob (e2e)", () => {
     });
     // 1 mln kirish (keshsiz) + 0.5 mln chiqish = $2
     await prisma.aiUsage.create({ data: { provider: "openai", model: "e2e-model", inputTokens: 1_000_000, cachedTokens: 0, outputTokens: 500_000 } });
-    await req("POST", "/expenses", { date: `${MONTH}-03`, category: "AI", amount: 3, currency: "USD", provider: "openai", note: "e2e topup" });
+    await req("POST", "/expenses", { date: `${MONTH}-01`, category: "AI", amount: 3, currency: "USD", provider: "openai", note: "e2e topup" });
     const f = (await req("GET", "/ai")).json();
     const openai = f.providers.find((p: { provider: string }) => p.provider === "openai");
     expect(openai.balanceSource).toBe("estimate");

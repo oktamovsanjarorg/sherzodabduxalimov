@@ -52,12 +52,15 @@ export class OfflineReminderService {
     const markId = await this.claim(actorId, groupId, month);
     const card = await this.cardText();
     let messages = 0;
+    let students = 0;
     for (const s of debtors) {
       const row = rows.get(s.id);
-      if (row) messages += await this.sendOne(actorId, s, row, month, card);
+      const sent = row ? await this.sendOne(actorId, s, row, month, card) : 0;
+      messages += sent;
+      if (sent) students++;
     }
-    await this.prisma.auditLog.update({ where: { id: markId }, data: { meta: { students: debtors.length, messages } } });
-    return { students: debtors.length, messages };
+    await this.prisma.auditLog.update({ where: { id: markId }, data: { meta: { students, messages } } });
+    return { students, messages };
   }
 
   /** Eslatma belgisi yuborishdan OLDIN, guruh qulfi ostida yoziladi: ikki xodim bir vaqtda bossa ham, oy almashsa ham bir marta ketadi */
@@ -81,12 +84,18 @@ export class OfflineReminderService {
 
   private async sendOne(actorId: string, s: Debtor, row: OfflineLedgerRow, month: string, card: string): Promise<number> {
     const text = row.state === "PAID" ? this.restText(row, card) : this.debtText(row, card);
-    for (const p of s.parents) await this.notify.send(p.parent.telegramId, `🔔 Assalomu alaykum! Farzandingiz <b>${esc(row.name)}</b>${text.parent}`);
+    // Telegram'i yo'q odamga xabar ketmaydi: «yuborildi» deb ham yozilmaydi
+    const parents = s.parents.filter((p) => p.parent.telegramId !== null);
+    const self = s.user.telegramId !== null;
+    if (!parents.length && !self) return 0;
+    for (const p of parents) await this.notify.send(p.parent.telegramId, `🔔 Assalomu alaykum! Farzandingiz <b>${esc(row.name)}</b>${text.parent}`);
     await this.notify.send(s.user.telegramId, `🔔 ${text.student}`);
     // Qarzdor bilan ishlash tarixiga: kimga yuborildi
-    const note = s.parents.length ? `Ota-onaga (${s.parents.length}) va oʻquvchiga eslatma yuborildi` : "Oʻquvchiga eslatma yuborildi (ota-ona ulanmagan)";
+    const note = parents.length
+      ? `Ota-onaga (${parents.length})${self ? " va oʻquvchiga" : ""} eslatma yuborildi`
+      : "Oʻquvchiga eslatma yuborildi (ota-ona ulanmagan)";
     await this.prisma.paymentFollowUp.create({ data: { studentId: s.id, month, kind: "BOT", note, createdById: actorId } });
-    return s.parents.length + 1;
+    return parents.length + Number(self);
   }
 
   /** Muddati bor, lekin oyning bir qismi to'lanmagan: faqat qolgan summa so'raladi */

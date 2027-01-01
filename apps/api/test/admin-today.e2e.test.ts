@@ -95,6 +95,9 @@ describe("R-03: panel «Bugun» sonlari va baholash navbati (e2e)", () => {
     expect(after.parentRequests).toBe(before.parentRequests! + 1);
     expect(after.waitingMessages).toBe(before.waitingMessages! + 1);
     expect(after.receipts).toBe(before.receipts);
+    // «Ko'rib chiqish»da arxivga olingan o'quvchi endi kutmaydi: «Bugun» va menyu belgisi ro'yxat bilan bir xil
+    await prisma.studentProfile.update({ where: { id: sp.id }, data: { archivedAt: new Date() } });
+    expect((await view()).todo.newStudents).toBe(before.newStudents);
   });
 
   it("bugungi darslar: vaqt tartibida, holati va kelganlar soni", async () => {
