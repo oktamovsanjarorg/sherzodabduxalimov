@@ -68,6 +68,8 @@ const students = (): OfflineLedgerRow[] => [
 
 /** Server javobi testda: yozilgan pul va «chegirma» keyingi javobda koʻrinadi */
 async function openPayments(page: Page) {
+  // Maʼlumot dekabrniki: haqiqiy sana bilan yanvardan boshlab matn «Dekabrdan yana…» boʻlib oʻzgaradi
+  await page.clock.setFixedTime(new Date("2026-12-26T12:00:00+05:00"));
   const s = {
     rows: students(),
     sent: [] as Record<string, unknown>[],
