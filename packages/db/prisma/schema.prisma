@@ -1217,6 +1217,8 @@ model ChatMessage {
   mediaKind   String?
   /// Telegram file_id: admin panelda ko'rsatish uchun
   mediaFileId String?
+  /// Chek bo'lishi mumkin bo'lgan rasm albom ichida kelgan (Telegram media_group_id): bitta albom — bitta ChatReceipt
+  albumId     String?
   /// Qayerdan: bot | app | admin
   via         String
   /// IN: xodim javob bergan yoki «javob shart emas» degan payt. null: javob kutmoqda
@@ -1229,6 +1231,7 @@ model ChatMessage {
   @@index([userId, createdAt])
   @@index([direction, handledAt])
   @@index([problem, createdAt])
+  @@index([albumId])
 }
 
 /// Botga rasm bo'lib kelgan, chek bo'lishi mumkin bo'lgan xabar: To'lovlar tepasida ko'rib chiqiladi. Yozilgan to'lovda receiptKey = "chat:<id>"

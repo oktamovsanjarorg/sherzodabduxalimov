@@ -19,6 +19,8 @@ export interface BotInboxBody {
   media?: ChatMedia | null;
   /** Rasm: oddiy yoki fayl qilib yuborilgan */
   image?: boolean;
+  /** Bir nechta rasm birdan yuborilgan (albom): hammasida bir xil */
+  albumId?: string | null;
   replyTo?: number | null;
   /** Stiker, dumaloq video va h.k.: saqlanmaydi */
   unsupported?: boolean;
@@ -67,7 +69,7 @@ export class ChatInboxService {
       if (reason?.status === "saved") return { status: "reason", text: reason.text };
     }
     const receipt = !!b.media && (b.media.kind === "photo" || !!b.image) && (await this.paysForGroup(user.id));
-    const r = await this.chat.receive(user.id, { text: b.text, media: b.media, copy, receipt }, "bot");
+    const r = await this.chat.receive(user.id, { text: b.text, media: b.media, copy, receipt, albumId: b.albumId }, "bot");
     return { status: r.ack ? "ack" : "ok" };
   }
 

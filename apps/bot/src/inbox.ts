@@ -40,6 +40,7 @@ export function registerInbox(bot: Bot, internal: Internal, redact: (e: unknown)
         text: m.text ?? m.caption ?? null,
         media: media === "unsupported" ? null : media,
         image: !!m.photo || !!m.document?.mime_type?.startsWith("image/"),
+        albumId: m.media_group_id ?? null,
         replyTo: m.reply_to_message?.message_id ?? null,
         unsupported: media === "unsupported",
       });

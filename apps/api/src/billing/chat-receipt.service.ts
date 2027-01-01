@@ -24,7 +24,7 @@ import { OfflineBillingService } from "./offline.service";
 
 const NAME = { firstName: true, lastName: true } as const;
 const include = {
-  message: { select: { id: true, userId: true, text: true, createdAt: true } },
+  message: { select: { id: true, userId: true, text: true, createdAt: true, albumId: true } },
   reviewedBy: { select: NAME },
 } satisfies Prisma.ChatReceiptInclude;
 type Receipt = Prisma.ChatReceiptGetPayload<{ include: typeof include }>;
@@ -59,7 +59,9 @@ export class ChatReceiptService {
     const students = new Map<string, ReceiptStudent[]>();
     if (status === "PENDING") for (const id of people.keys()) students.set(id, await this.studentsOf(id));
     const paid = status === "ACCEPTED" ? await this.paid(rows) : new Map<string, ChatReceiptView["payments"]>();
+    const albums = await this.albums(rows);
     return rows.flatMap((r) => {
+      const photos = albums.get(r.message.albumId ?? "") ?? [r.message];
       const who = people.get(r.message.userId);
       if (!who) return [];
       return {
@@ -67,7 +69,8 @@ export class ChatReceiptService {
         status: r.status,
         sentAt: r.message.createdAt.toISOString(),
         from: { userId: who.id, name: who.name, note: who.role === "PARENT" ? senderNote(who.note, who.students.length) : who.note },
-        text: r.message.text,
+        text: photos.map((m) => m.text).find(Boolean) ?? null,
+        photos: photos.length,
         students: students.get(who.id) ?? [],
         payments: paid.get(chatReceiptKey(r.id)) ?? [],
         reviewedBy: r.reviewedBy && fullName(r.reviewedBy),
@@ -75,9 +78,11 @@ export class ChatReceiptService {
     });
   }
 
-  async image(id: string) {
-    const r = await this.find(id);
-    const f = await this.inbox.media(r.message.id);
+  /** n: albomdagi nechanchi rasm (0 dan) */
+  async image(id: string, n = 0) {
+    const photo = (await this.photosOf(await this.find(id)))[n];
+    if (!photo) throw new NotFoundException("Chek rasmi topilmadi");
+    const f = await this.inbox.media(photo.id);
     // Fayl qilib yuborilgan rasm ham rasm bo'lib ochilsin
     return { data: f.data, mime: f.mime === "application/octet-stream" ? "image/jpeg" : f.mime };
   }
@@ -101,7 +106,8 @@ export class ChatReceiptService {
       else if (await this.done(await this.find(id))) return { ok: true, already: true };
       throw e;
     }
-    await this.prisma.chatMessage.updateMany({ where: { id: r.message.id, handledAt: null }, data: { handledAt: new Date() } });
+    const photos = (await this.photosOf(r)).map((m) => m.id);
+    await this.prisma.chatMessage.updateMany({ where: { id: { in: photos }, handledAt: null }, data: { handledAt: new Date() } });
     return { ok: true, already: false };
   }
 
@@ -152,6 +158,25 @@ export class ChatReceiptService {
     if (!(await this.prisma.offlinePayment.count({ where: paidByReceipt(chatReceiptKey(r.id)) }))) return false;
     await this.prisma.chatReceipt.update({ where: { id: r.id }, data: { status: "ACCEPTED" } });
     return true;
+  }
+
+  private async photosOf(r: Receipt) {
+    return (await this.albums([r])).get(r.message.albumId ?? "") ?? [r.message];
+  }
+
+  /** Albom qilib yuborilgan cheklarning hamma rasmi, kelgan tartibida */
+  private async albums(rows: Receipt[]) {
+    const ids = rows.flatMap((r) => (r.message.albumId ? [r.message.albumId] : []));
+    const list = ids.length
+      ? await this.prisma.chatMessage.findMany({
+          where: { albumId: { in: ids } },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+          select: { id: true, text: true, albumId: true },
+        })
+      : [];
+    const out = new Map<string, typeof list>();
+    for (const m of list) out.set(m.albumId ?? "", [...(out.get(m.albumId ?? "") ?? []), m]);
+    return out;
   }
 
   private async find(id: string): Promise<Receipt> {

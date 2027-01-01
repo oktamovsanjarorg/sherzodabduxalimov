@@ -107,6 +107,27 @@ describe("Botga yuborilgan chek → Toʻlovlar (e2e)", () => {
     expect(chat.filter((m) => m.via === "bot")).toHaveLength(5);
   });
 
+  it("albom: nechta rasm boʻlsa ham bitta chek, rasmlari va izohi birga; yozilsa hammasi javob berilgan boʻladi", async () => {
+    const before = (await req("GET", "/admin/today")).json().todo.receipts as number;
+    const sent = await Promise.all(
+      [1, 2, 3].map((n) => send({ albumId: "A1", media: { kind: "photo", fileId: `A${n}` }, text: n === 2 ? "Yanvar uchun" : null })),
+    );
+    expect(sent.map((x) => x.statusCode)).toEqual([200, 200, 200]);
+    await send({ albumId: "A2" });
+    const rows = await mine();
+    expect(rows.map((r) => [r.photos, r.text])).toEqual([
+      [3, "Yanvar uchun"],
+      [1, null],
+    ]);
+    expect((await req("GET", "/admin/today")).json().todo.receipts).toBe(before + 2);
+    // Hamma rasm Xabarlarda ham bor: birortasi yoʻqolmaydi
+    expect(await prisma.chatMessage.count({ where: { userId: parentId, mediaKind: "photo" } })).toBe(4);
+    expect((await req("GET", `/admin/chat-receipts/${rows[0]?.id}/image?n=3`)).json().message).toBe("Chek rasmi topilmadi");
+    expect((await accept(rows[0] ?? { id: "" }, line(id.dilnoza, FEE))).statusCode).toBe(200);
+    expect(await pays()).toHaveLength(1);
+    expect(await prisma.chatMessage.count({ where: { userId: parentId, handledAt: null } })).toBe(1);
+  });
+
   it("avval kelgan rasmlar va guruhsiz oʻquvchining rasmi chiqmaydi", async () => {
     await prisma.chatMessage.create({ data: { userId: parentId, direction: "IN", mediaKind: "photo", mediaFileId: "ESKI", via: "bot" } });
     expect(await mine()).toEqual([]);
