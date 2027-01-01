@@ -133,13 +133,15 @@ export async function assessEssay(
   }
   if (!text) return null;
 
+  // O'quvchi yozgan, lekin AI o'qiy olmagan so'z ([?]) ham so'z: bo'lmasa to'liq esse «100 so'zdan kam» bo'lib 2 ball oladi
+  const words = countWords(text) + (text.match(/(?<!\S)\[\?\]/g)?.length ?? 0);
   // Mezon: to'liq kirillcha -> 0; 100 so'zdan kam -> 2 (tekshirilmaydi). Buni AI emas, server aniq hisoblaydi
-  const auto: EssaySpecialKey | null = isMostlyCyrillic(text) ? "CYRILLIC" : countWords(text) < 100 ? "TOO_SHORT" : null;
+  const auto: EssaySpecialKey | null = isMostlyCyrillic(text) ? "CYRILLIC" : words < 100 ? "TOO_SHORT" : null;
   const r = auto
     ? {
         special: auto,
         criteria: [],
-        feedback: `${ESSAY_SPECIAL[auto].label}: mezon boʻyicha esse tekshirilmaydi va ${ESSAY_SPECIAL[auto].score} ball bilan baholanadi.${auto === "TOO_SHORT" ? ` Matningizda ${countWords(text)} ta soʻz bor, kamida 100 ta kerak.` : ""}`,
+        feedback: `${ESSAY_SPECIAL[auto].label}: mezon boʻyicha esse tekshirilmaydi va ${ESSAY_SPECIAL[auto].score} ball bilan baholanadi.${auto === "TOO_SHORT" ? ` Matningizda ${words} ta soʻz bor, kamida 100 ta kerak.` : ""}`,
         mistakes: [],
         tips: SPECIAL_TIPS[auto] ?? [],
       }

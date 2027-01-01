@@ -92,9 +92,9 @@ export class EssayEntryService {
     const data = e.graded ? { imageUrls, annotations } : { imageUrls, annotations, status: "DRAFT" as const, error: null, text: null };
     const { count } = await this.prisma.essay.updateMany({ where: { id, status: e.status, imageUrls: { equals: e.imageUrls } }, data });
     if (!count) throw new ConflictException("Varaqlar oʻzgardi, sahifani yangilang");
-    await removePageFiles(this.abs(rel));
     if (e.graded) await this.shiftAiMarks(id, n);
-    if (e.graded) await this.prisma.auditLog.create({ data: { actorId, action: "essay.enter.page.delete", entity: "Essay", entityId: id, meta: { n } } });
+    // Rasm fayli o'chmaydi: qaysi varaq ekani jurnalda qoladi
+    await this.prisma.auditLog.create({ data: { actorId, action: "essay.enter.page.delete", entity: "Essay", entityId: id, meta: { n, file: rel } } });
     return { id, status: e.graded ? e.status : "DRAFT", pages: imageUrls.length };
   }
 

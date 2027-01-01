@@ -147,7 +147,8 @@ export class GoldService {
     const rel = e.imageUrls[n];
     if (!rel) throw new NotFoundException("Varaq topilmadi");
     await this.prisma.goldEssay.update({ where: { id }, data: { imageUrls: e.imageUrls.filter((_, i) => i !== n) } });
-    await this.files.remove(rel);
+    // Rasm fayli o'chmaydi: qaysi varaq ekani jurnalda qoladi
+    await this.prisma.auditLog.create({ data: { actorId: me, action: "gold.page.delete", entity: "GoldEssay", entityId: id, meta: { n, file: rel } } });
     return this.detail(me, id);
   }
 

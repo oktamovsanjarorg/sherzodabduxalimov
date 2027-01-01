@@ -3,7 +3,7 @@ import type { Prisma, PrismaClient } from "@onatili/db";
 import { closeRestoredReceipts, restorePart } from "../billing/offline-part-trash";
 import { PrismaService } from "../prisma/prisma.service";
 import { filesOf, trashAudit } from "./trash-purge";
-import { dropLostLinks, insertRows, q, relinkInTrash, repointTrash, type Fk, type Row, type SetNull } from "./trash-restore";
+import { dropLostLinks, insertRows, q, relinkInTrash, reopenChecking, repointTrash, type Fk, type Row, type SetNull } from "./trash-restore";
 
 /**
  * Muddat YOʻQ: oʻchirilgan narsa butunlay oʻchmaydi, istalgan payt tiklanadi (Sanjar qarori, 2026-12-26).
@@ -157,6 +157,7 @@ export class TrashService {
             );
             if (!found) await relinkInTrash(tx, s);
           }
+          await reopenChecking(tx, payload);
           if (item.kind === "OFFLINE_PAYMENT") await closeRestoredReceipts(tx, payload);
           await tx.trashItem.delete({ where: { id } });
         },

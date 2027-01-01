@@ -12,12 +12,11 @@ import {
 } from "@onatili/shared";
 import { PrismaService } from "../prisma/prisma.service";
 import { matchRows, type StudentMatch } from "./match-rows";
+import { type Prev, previousRows, takenStudents } from "./previous-rows";
 
 const rasch = (i: ExternalTestInput) => (i.rasch ?? Prisma.DbNull) as Prisma.InputJsonValue | typeof Prisma.DbNull;
 const fullName = (u: { firstName: string; lastName: string | null }) => [u.firstName, u.lastName].filter(Boolean).join(" ");
 const json = (x: unknown) => x as Prisma.InputJsonValue;
-
-type Prev = { id: string; key: string; manualMatch: boolean; studentId: string | null; essayScore: number | null };
 
 /**
  * Offline test natijalari: CSV/Excel fayl orqali import. O'quvchi username, keyin ism bo'yicha topiladi.
@@ -125,26 +124,31 @@ export class ExternalImportService {
     if (existing) await this.keepEssays(existing.id, input);
     const test = await this.upsertTest(actorId, input, existing);
     const old = await this.oldRows(test.id);
-    const match = await this.match(input.rows, new Set(old.flatMap((r) => (r.manualMatch && r.studentId ? [r.studentId] : []))));
+    const match = await this.match(input.rows, takenStudents(old, input.rows));
     const inFile = new Set([...match.values()].map((m) => m.studentId));
-    const prevOf = previous(old, new Set(input.rows.map((r) => r.key)));
+    const prevOf = previousRows(old, input.rows, (key) => match.get(key)?.studentId ?? null);
+    // Ikki adashning kaliti almashsa, biri ikkinchisiga to'qnashmasin: avval vaqtincha nom
+    const renamed = [...prevOf].flatMap(([key, p]) => (p.key === key ? [] : [p.id]));
     let created = 0;
     let matched = 0;
-    await this.prisma.$transaction(
-      input.rows.map((r) => {
+    await this.prisma.$transaction([
+      ...renamed.map((id) => this.prisma.externalResult.update({ where: { id }, data: { key: `~${id}` } })),
+      ...input.rows.map((r) => {
         const auto = match.get(r.key)?.studentId ?? null;
-        const prev = prevOf(r.key, auto);
+        const prev = prevOf.get(r.key);
         // Avval bog'langan, keyin ismi o'zgargan o'quvchi: natijasi undan uzilib qolmasin (u faylda boshqa qatorga mos kelmagan bo'lsa)
         const kept = prev?.studentId && !inFile.has(prev.studentId) ? prev.studentId : null;
         const studentId = prev?.manualMatch ? prev.studentId : (auto ?? kept);
         if (studentId) matched++;
         if (!prev) created++;
-        const data = rowData(r, studentId, prev);
+        // Natija boshqa o'quvchiga o'tdi: unga hali xabar yuborilmagan (qo'lda bog'lashdagi kabi)
+        const unsent = prev && prev.studentId !== studentId ? { notifiedAt: null, essayNotifiedAt: null } : {};
+        const data = { ...rowData(r, studentId, prev), ...unsent };
         return prev
           ? this.prisma.externalResult.update({ where: { id: prev.id }, data: { ...data, key: r.key } })
           : this.prisma.externalResult.create({ data: { ...data, testId: test.id, key: r.key } });
       }),
-    );
+    ]);
     await this.prisma.auditLog.create({
       data: {
         actorId,
@@ -187,28 +191,9 @@ export class ExternalImportService {
   private oldRows(testId: string): Promise<Prev[]> {
     return this.prisma.externalResult.findMany({
       where: { testId },
-      select: { id: true, key: true, manualMatch: true, studentId: true, essayScore: true },
+      select: { id: true, key: true, manualMatch: true, studentId: true, essayScore: true, scanAnswers: true },
     });
   }
-}
-
-/**
- * Avvalgi qatorni topish: avval kalit (ism), topilmasa shu o'quvchiga bog'langan yagona qator
- * (skanerda ism boshqacha yozilgan bo'lsa ham esse yo'qolmaydi). Bir qator ikki marta olinmaydi.
- */
-function previous(old: Prev[], incoming: Set<string>) {
-  const byKey = new Map(old.map((r) => [r.key, r]));
-  const count = new Map<string, number>();
-  for (const r of old) if (r.studentId) count.set(r.studentId, (count.get(r.studentId) ?? 0) + 1);
-  const taken = new Set<string>();
-  return (key: string, studentId: string | null): Prev | undefined => {
-    let p = byKey.get(key);
-    if (p && taken.has(p.id)) p = undefined;
-    // Faqat yangi faylda ismi uchramaydigan eski qator (o'z ismi bilan kelgan qatorni o'g'irlamaslik uchun)
-    if (!p && studentId && count.get(studentId) === 1) p = old.find((r) => r.studentId === studentId && !taken.has(r.id) && !incoming.has(r.key));
-    if (p) taken.add(p.id);
-    return p;
-  };
 }
 
 /** Fayl qatoridan saqlanadigan maydonlar; esse saqlanadi va umumiy ball shu bilan qayta hisoblanadi */

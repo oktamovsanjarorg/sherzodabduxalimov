@@ -7,9 +7,8 @@ import {
   type OfflineEssayTest,
   type OfflineEssayTestDetail,
 } from "@onatili/shared";
-import { Prisma } from "@onatili/db";
-import { rm } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { type ExternalEssay, Prisma } from "@onatili/db";
+import { join, resolve } from "node:path";
 import { sniffImage } from "../billing/billing.service";
 import { ENV, type Env } from "../config/env";
 import type { JwtUser } from "../auth/decorators";
@@ -19,7 +18,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { toVoiceView } from "../voice/voice.service";
 import { OfflineEssayAiService } from "./offline-essay-ai.service";
 import { offlineAiView, teacherReviewView } from "./offline-essay-runner";
-import { savePage, readPage, removePageFiles } from "../media/page-image";
+import { savePage, readPage } from "../media/page-image";
 
 const MIME = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" } as const;
 const fullName = (u: { firstName: string; lastName: string | null }) => [u.firstName, u.lastName].filter(Boolean).join(" ");
@@ -138,7 +137,7 @@ export class OfflineEssayService {
     reviewedAt: null,
   };
 
-  async addPage(resultId: string, body: unknown): Promise<OfflineEssayDetail> {
+  async addPage(actorId: string, resultId: string, body: unknown): Promise<OfflineEssayDetail> {
     if (!Buffer.isBuffer(body) || !body.length) throw new BadRequestException("Rasm yuboring");
     const ext = sniffImage(body);
     if (!ext) throw new BadRequestException("Faqat rasm (JPG, PNG, WEBP) qabul qilinadi");
@@ -152,10 +151,11 @@ export class OfflineEssayService {
       create: { resultId, imageUrls: [rel] },
       update: { ...OfflineEssayService.RESET, imageUrls: { push: rel } },
     });
+    if (r.essay?.review) await this.keepOld(actorId, r.essay, "external.essay.page.add", rel);
     return this.detail(resultId);
   }
 
-  async removePage(resultId: string, n: number): Promise<OfflineEssayDetail> {
+  async removePage(actorId: string, resultId: string, n: number): Promise<OfflineEssayDetail> {
     const r = await this.result(resultId);
     const rel = r.essay?.imageUrls[n];
     if (!r.essay || !rel) throw new NotFoundException("Varaq topilmadi");
@@ -164,8 +164,14 @@ export class OfflineEssayService {
       where: { resultId },
       data: { ...OfflineEssayService.RESET, imageUrls: r.essay.imageUrls.filter((_, i) => i !== n) },
     });
-    await removePageFiles(this.abs(rel));
+    await this.keepOld(actorId, r.essay, "external.essay.page.delete", rel);
     return this.detail(resultId);
+  }
+
+  /** Varaq fayli o'chmaydi, ustozning eski bandlari, izohlari va tuzatgan matni ham jurnalda qoladi: izsiz yo'qolmasin */
+  private async keepOld(actorId: string, e: ExternalEssay, action: string, file: string) {
+    const prev = e.review && { review: e.review, transcript: e.transcript, by: e.reviewedById, at: e.reviewedAt?.toISOString() ?? null };
+    await this.prisma.auditLog.create({ data: { actorId, action, entity: "ExternalEssay", entityId: e.id, meta: { resultId: e.resultId, file, prev } } });
   }
 
   async page(resultId: string, n: number, full = false) {
@@ -202,10 +208,5 @@ export class OfflineEssayService {
       voice: toVoiceView(r.voice),
       published: !!r.test.essayPublishedAt,
     };
-  }
-
-  /** Test o'chirilganda varaq rasmlari ham o'chadi */
-  removeFiles(testId: string) {
-    return rm(dirname(this.abs(`essays/external/${testId}/x`)), { recursive: true, force: true });
   }
 }

@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, extname, join, resolve } from "node:path";
 import { pageName } from "../media/page-name";
 import { sniffImage } from "../billing/billing.service";
@@ -44,9 +44,5 @@ export class GoldFiles {
   async read(rel: string): Promise<{ mime: string; data: Buffer } | null> {
     const data = await readFile(this.abs(rel)).catch(() => null);
     return data ? { mime: MIME[sniffImage(data) ?? "jpg"], data } : null;
-  }
-
-  remove(rel: string) {
-    return rm(this.abs(rel), { force: true });
   }
 }

@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { milliyTotal } from "@onatili/shared";
 import { PrismaService } from "../prisma/prisma.service";
 import { TrashService } from "../trash/trash.service";
 import { ExternalRegradeService } from "./external-regrade.service";
@@ -86,7 +87,10 @@ export class ExternalMergeService {
       moved++;
       if (s.essay) ops.push(this.prisma.externalEssay.update({ where: { id: s.essay.id }, data: { resultId: t.id } }));
       if (s.voice) ops.push(this.prisma.voiceNote.update({ where: { id: s.voice.id }, data: { externalResultId: t.id } }));
-      ops.push(this.prisma.externalResult.update({ where: { id: s.id }, data: { essayScore: null } }));
+      // Takror sinov Korzinkadan qaytarilsa, umumiy balida ko'chib ketgan esse qolmasin
+      const left = s.testScore == null ? null : milliyTotal(s.testScore, null);
+      const total = left ? { scaledScore: left.scaledScore, grade: left.grade } : {};
+      ops.push(this.prisma.externalResult.update({ where: { id: s.id }, data: { essayScore: null, ...total } }));
       ops.push(this.prisma.externalResult.update({ where: { id: t.id }, data: { essayScore: s.essayScore } }));
     }
     await this.prisma.$transaction(ops);

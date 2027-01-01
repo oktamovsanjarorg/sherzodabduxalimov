@@ -6,6 +6,7 @@ import { PrismaClient } from "@onatili/db";
 import { Queue, Worker } from "bullmq";
 import { essayAi as essayAiSetup, gptOnly } from "./ai/essay/setup";
 import { ESSAY_AI_QUEUE, type AnyEssayAiJob, createEssayAiQueue } from "./ai/queue";
+import { isFinal } from "./common/job-final";
 import { runAbsenceAsks } from "./absence/ask-runner";
 import { runSubscriptionReminders } from "./billing/reminders";
 import { isPaused, ownerAlerts, PauseGate, pauseOnAccountError, watchEssayAi, watchOpenaiBalance } from "./essays/ai-pause";
@@ -291,7 +292,7 @@ const essayAi = new Worker<AnyEssayAiJob>(
 );
 essayAi.on("failed", async (job, err) => {
   if (!job) return;
-  const last = isPaused(err.message) || job.attemptsMade >= (job.opts.attempts ?? 1);
+  const last = isPaused(err.message) || isFinal(job);
   if ("externalEssayId" in job.data) {
     console.error(`[essay-ai] offline ${job.data.externalEssayId} xato (${job.attemptsMade}-urinish):`, err.message);
     if (last) await markOfflineEssayFailed(prisma, job.data.externalEssayId, err.message).catch(() => {});
@@ -315,7 +316,7 @@ const voice = new Worker<VoiceJob>(
   { connection: redisConnection(env.REDIS_URL), prefix: env.QUEUE_PREFIX, concurrency: 2, lockDuration: 120_000 },
 );
 voice.on("failed", async (job, err) => {
-  if (job && job.attemptsMade >= (job.opts.attempts ?? 1)) await markVoiceFailed(prisma, job.data.voiceId, err.message).catch(() => {});
+  if (job && isFinal(job)) await markVoiceFailed(prisma, job.data.voiceId, err.message).catch(() => {});
 });
 
 const shutdown = async () => {
