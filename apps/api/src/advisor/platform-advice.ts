@@ -7,7 +7,7 @@ import { formatScore, sectionScore, sortAdvice, type Advice, type ExternalRasch,
 import { Prisma } from "@onatili/db";
 import { finishedSelect, isFinished } from "../billing/finished";
 import type { PrismaService } from "../prisma/prisma.service";
-import { dateDaysAgo, daysAgo, essayFacts, fullName, names, pct, topicAccuracy } from "./facts";
+import { dateDaysAgo, daysAgo, essayFacts, fullName, names, paperReview, pct, topicAccuracy } from "./facts";
 import { manageAdvice } from "./manage-advice";
 import { stateWhere } from "../students/student-state";
 
@@ -166,10 +166,13 @@ export async function platformAdvice(prisma: PrismaService): Promise<PlatformAdv
   await externalAdvice(prisma, add, pulse);
 
   // ---- Esse ----
-  const [waiting, reviews] = await Promise.all([
+  const [waiting, typed, paper] = await Promise.all([
     prisma.essay.findMany({ where: { mode: "TEACHER", status: "SUBMITTED" }, select: { createdAt: true } }),
     prisma.essayReview.findMany({ where: { createdAt: { gte: daysAgo(60) } }, select: { criteria: true, mistakes: true } }),
+    prisma.externalEssay.findMany({ where: { reviewedAt: { gte: daysAgo(60) } }, select: { review: true } }),
   ]);
+  // Qog'oz sinov essesidagi ustoz bahosi ham: aks holda ustozning asosiy ishi hisobdan tushib qoladi
+  const reviews = [...typed, ...paper.flatMap(paperReview)];
   const late = waiting.filter((e) => e.createdAt < daysAgo(2));
   if (late.length)
     add({

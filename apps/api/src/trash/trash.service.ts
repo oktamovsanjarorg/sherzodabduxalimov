@@ -22,6 +22,7 @@ export type TrashKind =
   | "EXTERNAL_TEST"
   | "OFFLINE_PAYMENT"
   | "OFFLINE_PART"
+  | "PAYMENT"
   | "PARENT_LINK"
   | "GOLD_ESSAY"
   | "ESSAY"
@@ -41,6 +42,7 @@ const TABLE: Record<TrashKind, string> = {
   EXTERNAL_TEST: "ExternalTest",
   OFFLINE_PAYMENT: "OfflinePayment",
   OFFLINE_PART: "OfflinePaymentPart",
+  PAYMENT: "Payment",
   PARENT_LINK: "ParentLink",
   GOLD_ESSAY: "GoldEssay",
   ESSAY: "Essay",
@@ -55,6 +57,7 @@ const CONFLICT: Partial<Record<string, string>> = {
   EXTERNAL_TEST: "Tiklab boʻlmadi: shu test fayli qayta import qilingan. Avval yangi import qilinganini oʻchiring, keyin tiklang.",
   OFFLINE_PAYMENT: "Tiklab boʻlmadi: shu oy uchun toʻlov qayta belgilangan. Kerak boʻlsa, avval yangisini olib tashlang.",
   OFFLINE_PART: "Tiklab boʻlmadi: shu chekdagi pul qayta yozilgan.",
+  PAYMENT: "Tiklab boʻlmadi: shu esse uchun yangi chek yuborilgan.",
   PARENT_LINK: "Tiklab boʻlmadi: bu ota-ona qayta ulangan (yoki soʻrov yuborgan).",
   GOLD_ESSAY: "Tiklab boʻlmadi: shu esse sinov toʻplamiga qayta qoʻshilgan.",
   ESSAY: "Tiklab boʻlmadi: shu guruh essesida bu oʻquvchiga yangi esse kiritilgan. Avval yangisini oʻchiring, keyin tiklang.",

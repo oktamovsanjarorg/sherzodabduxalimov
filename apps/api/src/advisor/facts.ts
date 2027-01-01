@@ -34,6 +34,12 @@ export function essayFacts(reviews: ReviewRow[]) {
   return { criteria, mistakes, totalMistakes };
 }
 
+/** Qog'oz sinov essesidagi ustoz bahosi essayFacts qatoriga. Bandsiz (0 yoki 2 ball) bahoda mezon yo'q */
+export function paperReview(e: { review: unknown }): ReviewRow[] {
+  const scores = Object.entries((e.review as { scores?: Record<string, number> } | null)?.scores ?? {});
+  return scores.length ? [{ criteria: scores.map(([key, score]) => ({ key, score })), mistakes: [] }] : [];
+}
+
 /** Mavzular bo'yicha to'g'ri javob foizi (kamida minN javob bo'lganlari), eng zaifi birinchi */
 export async function topicAccuracy(prisma: PrismaService, where: { userId?: string; since: Date }, minN: number) {
   const rows = await prisma.attemptAnswer.findMany({

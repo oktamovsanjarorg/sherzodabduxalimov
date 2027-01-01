@@ -1,4 +1,4 @@
-import { type ExternalTestDetail, formatScore, placeLabel } from "@onatili/shared";
+import { type ExternalTestDetail, formatScore, markCounts, placeLabel } from "@onatili/shared";
 import { Card } from "@onatili/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { FileText, Link2 } from "lucide-react";
@@ -57,7 +57,7 @@ type ResultRowData = ExternalTestDetail["rows"][number];
 function scoreLine(r: ResultRowData) {
   const essay = r.essayScore != null;
   const test = r.testScore != null && (essay || r.scaledScore == null) ? ` · test ${formatScore(r.testScore)}` : "";
-  return `${r.correct} toʻgʻri · ${r.wrong} xato · ${r.blank} boʻsh${test}${essay ? ` · esse ${formatScore(r.essayScore ?? 0)}/24` : ""}${
+  return `${markCounts(r.answers).join(" · ")}${test}${essay ? ` · esse ${formatScore(r.essayScore ?? 0)}/24` : ""}${
     r.scaledScore != null ? ` · ${formatScore(r.scaledScore)} ball` : ""
   }${r.grade ? ` · ${r.grade}` : ""}`;
 }

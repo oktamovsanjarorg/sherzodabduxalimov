@@ -13,7 +13,7 @@ import {
   type PaymentStatusName,
   type PlanInput,
 } from "@onatili/shared";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { ENV, type Env } from "../config/env";
 import { NotifyService } from "../notify/notify.service";
@@ -21,6 +21,7 @@ import { esc } from "../notify/telegram";
 import { staffCardHtml } from "../notify/rich";
 import { StaffNoticeService } from "../notify/staff-notice.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { TrashService } from "../trash/trash.service";
 import { endedWithStudy, finishedSelect } from "./finished";
 import { GroupReceiptService } from "./group-receipt.service";
 import { receiptTitle } from "./month-income";
@@ -64,6 +65,7 @@ export class BillingService {
     private readonly offline: OfflineBillingService,
     private readonly groupReceipt: GroupReceiptService,
     private readonly notices: StaffNoticeService,
+    private readonly trash: TrashService,
     @Inject(ENV) env: Env,
   ) {
     this.mediaRoot = resolve(env.MEDIA_DIR);
@@ -257,11 +259,19 @@ export class BillingService {
 
   /** O'quvchi kutilayotgan chekini bekor qiladi (noto'g'ri rasm yuborgan bo'lsa) */
   async cancel(userId: string, id: string) {
-    const p = await this.prisma.payment.findFirst({ where: { id, userId } });
-    if (!p) throw new NotFoundException("Toʻlov topilmadi");
-    const { count } = await this.prisma.payment.deleteMany({ where: { id, status: "PENDING" } });
-    if (!count) throw new ConflictException("Chek allaqachon tekshirilgan");
-    await this.removeReceipt(p.receiptUrl);
+    await this.prisma.$transaction(
+      async (tx) => {
+        // Qulf: ustoz xuddi shu payt tasdiqlayotgan bo'lsa, tasdiqlangan chek korzinkaga tushmasin
+        await tx.$executeRaw`SELECT 1 FROM "Payment" WHERE id = ${id} FOR UPDATE`;
+        const p = await tx.payment.findFirst({ where: { id, userId }, include: { user: { select: { firstName: true, lastName: true } } } });
+        if (!p) throw new NotFoundException("Toʻlov topilmadi");
+        if (p.status !== "PENDING") throw new ConflictException("Chek allaqachon tekshirilgan");
+        // Korzinkaga: yozuv ham, rasmi ham qoladi (pul o'tkazilgan bo'lishi mumkin), ega istalgan payt tiklaydi
+        const title = `${fullName(p.user)} — oʻzi bekor qilgan chek: ${formatSum(p.amountUzs)} soʻm`;
+        await this.trash.removeIn(tx, { kind: "PAYMENT", id, title, actorId: userId });
+      },
+      { timeout: 60_000 },
+    );
     return { ok: true };
   }
 
@@ -490,10 +500,6 @@ export class BillingService {
     const p = resolve(join(this.mediaRoot, rel));
     if (!p.startsWith(join(this.mediaRoot, "receipts") + "/")) throw new Error("bad receipt path");
     return p;
-  }
-
-  private async removeReceipt(rel: string | null) {
-    if (rel) await rm(this.abs(rel), { force: true });
   }
 
   private audit(actorId: string, action: string, entity: string, entityId: string, meta?: object) {

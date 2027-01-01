@@ -22,6 +22,7 @@ async function cleanup() {
   await prisma.subscription.deleteMany({ where: { userId: { in: ids } } });
   await prisma.user.deleteMany({ where: { id: { in: ids } } });
   await prisma.plan.deleteMany({ where: { name: { startsWith: TAG } } });
+  await prisma.trashItem.deleteMany({ where: { kind: "PAYMENT", title: { startsWith: "Bekzod" } } });
 }
 
 describe("Qo'lda to'lov va obuna (e2e)", () => {
@@ -186,5 +187,30 @@ describe("Qo'lda to'lov va obuna (e2e)", () => {
     expect((await req("DELETE", `/billing/payments/${mine.id}`, undefined, O)).statusCode).toBe(404);
     expect((await req("DELETE", `/billing/payments/${mine.id}`, undefined, S)).statusCode).toBe(200);
     expect((await req("GET", "/billing", undefined, S)).json().pending).toBeNull();
+  });
+
+  it("bekor qilingan chek oʻchib ketmaydi: rasmi bilan «Oʻchirilganlar»da turadi va tiklanadi", async () => {
+    const mine = (await upload(`/billing/payments?planId=${planId}`, JPEG)).json();
+    expect((await req("DELETE", `/billing/payments/${mine.id}`, undefined, S)).statusCode).toBe(200);
+    const item = await prisma.trashItem.findFirstOrThrow({ where: { kind: "PAYMENT", entityId: mine.id } });
+    expect(item.title).toContain("oʻzi bekor qilgan chek");
+    expect((await req("POST", `/admin/trash/${item.id}/restore`)).statusCode).toBe(200);
+    expect(await prisma.payment.findUniqueOrThrow({ where: { id: mine.id } })).toMatchObject({ status: "PENDING", userId: studentId });
+    const photo = await req("GET", `/admin/payments/${mine.id}/receipt`);
+    expect([photo.statusCode, photo.rawPayload.equals(JPEG)]).toEqual([200, true]);
+    // Tasdiqlangan chekni oʻquvchi bekor qila olmaydi
+    expect((await req("POST", `/admin/payments/${mine.id}/approve`)).statusCode).toBe(200);
+    expect((await req("DELETE", `/billing/payments/${mine.id}`, undefined, S)).statusCode).toBe(409);
+  });
+
+  it("bekor qilish va tasdiqlash bir vaqtda: faqat bittasi oʻtadi", async () => {
+    const mine = (await upload(`/billing/payments?planId=${planId}`, JPEG)).json();
+    const res = await Promise.all([req("DELETE", `/billing/payments/${mine.id}`, undefined, S), req("POST", `/admin/payments/${mine.id}/approve`)]);
+    expect(res.filter((r) => r.statusCode === 200)).toHaveLength(1);
+    const [row, item] = await Promise.all([
+      prisma.payment.findUnique({ where: { id: mine.id } }),
+      prisma.trashItem.findFirst({ where: { kind: "PAYMENT", entityId: mine.id } }),
+    ]);
+    expect([row?.status ?? null, !!item]).toEqual(item ? [null, true] : ["APPROVED", false]);
   });
 });

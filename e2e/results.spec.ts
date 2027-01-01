@@ -91,3 +91,25 @@ for (const dark of [false, true])
     await expect(viewer).toHaveCSS("font-family", /Onest/);
     await page.context().close();
   });
+
+// Skaner fayli ochiq savollarda (36–49) xato bilan boʻshni ajratmaydi: «boʻsh» deyilsa, xato yozgan oʻquvchiga notoʻgʻri gap boʻladi
+for (const dark of [false, true])
+  test(`Milliy sinov, ${dark ? "tungi" : "kunduzgi"}: ochiq savol «boʻsh» emas, «toʻgʻri emas»; telefonlarda sigʻadi`, async ({ browser }) => {
+    const page = await sizedPage(browser, { width: 320, height: 800, deviceScaleFactor: 2 });
+    const answers = `${"c".repeat(20)}${"w".repeat(13)}bb${"c".repeat(6)}${"b".repeat(8)}`;
+    const user = await asStudent(page, dark);
+    await page.route("**/api/me/external/t11", (r) =>
+      r.fulfill({ json: { ...DETAIL, questionCount: 49, maxScore: 49, correct: 26, wrong: 13, blank: 10, answers, essayPages: 0 } }),
+    );
+    await openAsTelegram(page, user, "/sinov/t11");
+    await expect(page.getByText("26 toʻgʻri, 13 xato, 2 boʻsh, 8 ochiq savol toʻgʻri emas")).toBeVisible();
+    await expect(page.getByLabel("35-savol: boʻsh")).toBeVisible();
+    await expect(page.getByLabel("49-savol: toʻgʻri emas")).toBeVisible();
+    await expect(page.getByText("boʻsh yoki toʻgʻri emas — kulrang")).toBeVisible();
+    for (const width of [320, 360, 375, 393, 412, 430]) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await overflowX(page)).toBeLessThanOrEqual(0);
+      await shot(page, "natijalar", `ochiq-${test.info().project.name}-${dark ? "tungi" : "kunduzgi"}-${width}`);
+    }
+    await page.context().close();
+  });

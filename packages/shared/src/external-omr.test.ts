@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gradeMilliy, milliyTotal, parseEssayTable, questionPoints } from "./external-milliy";
+import { answerMarks, gradeMilliy, markCounts, milliyTotal, parseEssayTable, questionPoints } from "./external-milliy";
 import { isOmrExport, parseOmrExport } from "./external-omr";
 
 /** Skaner eksporti: 4 savol, oxirgi bo'lim "3-3" deb yozilgan, lekin 2 katak (ikki qismli yozma savol) */
@@ -154,5 +154,13 @@ describe("questionPoints", () => {
     expect(p[3]).toBe(0);
     expect(p[0] + p[2]).toBeCloseTo(50, 2);
     expect(p[0]).toBeGreaterThan(p[2]);
+  });
+
+  it("ochiq savol (36–49) toʻgʻri boʻlmasa «boʻsh» deyilmaydi; 1–35 da boʻsh boʻsh qoladi, ball oʻzgarmaydi", () => {
+    const answers = `${"c".repeat(20)}${"w".repeat(13)}bb${"c".repeat(6)}${"b".repeat(8)}`;
+    const marks = answerMarks(answers);
+    expect([marks[33], marks[34], marks[41], marks[48]]).toEqual(["b", "b", "n", "n"]);
+    expect(markCounts(answers)).toEqual(["26 toʻgʻri", "13 xato", "2 boʻsh", "8 ochiq savol toʻgʻri emas"]);
+    expect(markCounts("ccwb-")).toEqual(["2 toʻgʻri", "1 xato", "2 boʻsh"]);
   });
 });

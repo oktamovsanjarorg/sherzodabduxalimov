@@ -32,6 +32,7 @@ const KIND: Record<string, { label: string; Icon: typeof Users; open?: (id: stri
   EXTERNAL_TEST: { label: "Qogʻoz test", Icon: FileSpreadsheet },
   OFFLINE_PAYMENT: { label: "Guruh toʻlovi belgisi", Icon: Wallet },
   OFFLINE_PART: { label: "Olingan pul", Icon: Wallet },
+  PAYMENT: { label: "Toʻlov cheki", Icon: Wallet },
   PARENT_LINK: { label: "Ota-ona ulanishi", Icon: UserRound },
   GOLD_ESSAY: { label: "Sinov toʻplami essesi", Icon: PenLine },
   ESSAY: { label: "Esse", Icon: PenLine },
