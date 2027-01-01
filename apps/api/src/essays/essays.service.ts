@@ -367,7 +367,9 @@ export class EssaysService implements OnModuleDestroy {
     const p = e.payment;
     // Ustoz kiritgan esse: o'quvchi faqat ustoz bahosini ko'radi (AI bahosi, xatolari va AI o'qigan matn ko'rsatilmaydi).
     // Matn faqat ustoz unga belgi qo'ygan bo'lsa (belgilar matnga bog'langan)
-    const ann = (e.annotations as EssayAnnotations | null) ?? null;
+    // Ustoz hali baholamagan: qo'ygan belgilari qoralama, o'quvchiga chiqmaydi
+    const graded = e.reviews.some((r) => r.source === "TEACHER");
+    const ann = graded ? ((e.annotations as EssayAnnotations | null) ?? null) : null;
     const entered = !!e.enteredById;
     const reviews = entered ? e.reviews.filter((r) => r.source === "TEACHER") : e.reviews;
     return {

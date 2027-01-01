@@ -3,7 +3,7 @@ import type { Prisma, PrismaClient } from "@onatili/db";
 import { closeRestoredReceipts, restorePart } from "../billing/offline-part-trash";
 import { PrismaService } from "../prisma/prisma.service";
 import { filesOf, trashAudit } from "./trash-purge";
-import { dropLostLinks, insertRows, q, relinkInTrash, reopenChecking, repointTrash, type Fk, type Row, type SetNull } from "./trash-restore";
+import { dropLostLinks, dropTwins, insertRows, q, relinkInTrash, reopenChecking, repointTrash, type Fk, type Row, type SetNull } from "./trash-restore";
 
 /**
  * Muddat YOʻQ: oʻchirilgan narsa butunlay oʻchmaydi, istalgan payt tiklanadi (Sanjar qarori, 2026-12-26).
@@ -133,6 +133,7 @@ export class TrashService {
     const setNull = item.setNull as Snapshot["setNull"];
     const { fks, pks, columns } = await this.loadMeta();
     const order = topoOrder(Object.keys(payload), fks);
+    const dropped: Record<string, Row[]> = {};
     try {
       await this.prisma.$transaction(
         async (tx) => {
@@ -143,8 +144,9 @@ export class TrashService {
             return;
           }
           for (const t of order) {
-            const rows = payload[t];
-            if (!rows?.length) continue;
+            if (!payload[t]?.length) continue;
+            const { rows, twins } = dropTwins(t, payload[t]);
+            if (twins.length) dropped[t] = twins;
             await insertRows(tx, t, await dropLostLinks(tx, t, rows, payload, fks), columns.get(t) ?? new Set());
           }
           for (const s of setNull) {
@@ -172,7 +174,7 @@ export class TrashService {
         throw new ConflictException("Tiklab boʻlmadi: unga bogʻliq maʼlumot (masalan, test, guruh yoki mavzu) oʻchib ketgan. Avval oʻshani tiklang.");
       throw e;
     }
-    await trashAudit(this.prisma, actorId, "trash.restore", item);
+    await trashAudit(this.prisma, actorId, "trash.restore", item, dropped);
     return { ok: true, kind: item.kind, entityId: item.entityId };
   }
 

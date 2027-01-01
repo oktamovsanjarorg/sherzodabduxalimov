@@ -162,4 +162,15 @@ describe("offline sinov: natija egasida qoladi (e2e)", () => {
     const r = (await rows(b))[0]!;
     expect([r.essayScore, r.scaledScore]).toEqual([null, r.testScore]);
   });
+
+  it("bitta fayl bir vaqtda ikki-uch marta yuborilsa: hammasi oʻtadi, sinov va natija bittadan", async () => {
+    const file = scanner([
+      ["Zarina Poyga", P40],
+      ["Umid Poyga", P30],
+    ]);
+    const res = await Promise.all([1, 2, 3].map(() => load("birvaqtda", file)));
+    expect(res.map((r) => r.statusCode)).toEqual([200, 200, 200]);
+    expect(new Set(res.map((r) => r.json().id)).size).toBe(1);
+    expect((await rows(res[0]?.json().id)).map((r) => r.name).sort()).toEqual(["Umid Poyga", "Zarina Poyga"]);
+  });
 });

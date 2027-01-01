@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@onatili/db";
+import type { Prisma, PrismaClient } from "@onatili/db";
 
 type Row = Record<string, unknown>;
 
@@ -18,8 +18,16 @@ export function trashAudit(
   actorId: string | null,
   action: string,
   item: { kind: string; title: string; entityId: string; rows: number },
+  /** Hisoblar birlashgani uchun ortiqcha chiqqan qatorlar: tiklanmadi, nusxasi shu yerda qoladi */
+  twins: Record<string, Row[]> = {},
 ) {
   return prisma.auditLog.create({
-    data: { actorId, action, entity: "TrashItem", entityId: item.entityId, meta: { kind: item.kind, title: item.title, rows: item.rows } },
+    data: {
+      actorId,
+      action,
+      entity: "TrashItem",
+      entityId: item.entityId,
+      meta: { kind: item.kind, title: item.title, rows: item.rows, ...(Object.keys(twins).length ? { twins } : {}) } as Prisma.InputJsonObject,
+    },
   });
 }

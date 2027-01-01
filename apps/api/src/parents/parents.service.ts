@@ -8,6 +8,7 @@ import { parentCardFor } from "./parent-card";
 import { StaffNoticeService } from "../notify/staff-notice.service";
 import { NotifyService, type Keyboard } from "../notify/notify.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { byParentCode } from "./parent-code";
 import { GroupInviteService } from "../students/group-invite.service";
 import { StudentsService } from "../students/students.service";
 import { TrashService } from "../trash/trash.service";
@@ -75,8 +76,8 @@ export class ParentsService {
    * Havola orqali birinchi marta kelgan odam darhol ota-ona bo'ladi: o'quvchi sifatida ko'rinmaydi.
    */
   async setPending(from: TelegramProfile, code: string): Promise<{ status: "ok" | "invalid" | "self" }> {
-    const student = await this.prisma.studentProfile.findUnique({
-      where: { parentLinkCode: code.toUpperCase() },
+    const student = await this.prisma.studentProfile.findFirst({
+      where: byParentCode(code),
       select: { user: { select: { telegramId: true } } },
     });
     if (!student) return { status: "invalid" };
@@ -120,8 +121,8 @@ export class ParentsService {
     contact: { phone_number: string; user_id?: number },
     relation?: string | null,
   ): Promise<ParentLinkResult> {
-    const student = await this.prisma.studentProfile.findUnique({
-      where: { parentLinkCode: code.toUpperCase() },
+    const student = await this.prisma.studentProfile.findFirst({
+      where: byParentCode(code),
       include: { user: true, parents: { where: { status: { in: ["PENDING", "APPROVED"] } } } },
     });
     if (!student) return { status: "invalid_code" };

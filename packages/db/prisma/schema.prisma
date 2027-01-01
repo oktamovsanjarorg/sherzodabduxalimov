@@ -127,6 +127,8 @@ model StudentProfile {
   groupId         String?
   group           Group?            @relation(fields: [groupId], references: [id], onDelete: SetNull)
   parentLinkCode  String            @unique // ota-ona botga shu kod bilan ulanadi
+  /// Birlashtirilgan hisoblarning havolalari: ota-onaga avval yuborilgani ham ishlayveradi
+  oldParentCodes  String[]          @default([])
   /// Qo'lda kiritilgan o'quvchining shaxsiy havolasi (t.me/bot?start=s_<kod>): bosganda Telegram hisobi shu yozuvga bog'lanadi
   inviteCode      String?           @unique
   /// Guruh havolasi (g_) orqali kelgan, lekin hali guruhga qo'shilmagan: qaysi guruhga taklif qilingan. Guruhga tushgach yoki ustoz hal qilgach bo'shaydi
