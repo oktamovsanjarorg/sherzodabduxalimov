@@ -80,6 +80,8 @@ async function mergeProfile(tx: Prisma.TransactionClient, keep: Side, drop: Side
       acceptedAt: k.acceptedAt ?? d.acceptedAt,
       startedOn: k.startedOn ?? d.startedOn,
       feeUzs: k.feeUzs ?? d.feeUzs,
+      // Ikkinchi hisobdan ota-onaga yuborilgan havola ham ishlayversin
+      oldParentCodes: [...new Set([...k.oldParentCodes, ...d.oldParentCodes, d.parentLinkCode])],
       ...(groupId ? notFinished : k.finishedAt ? {} : { finishedAt: d.finishedAt, finishedGroupId: d.finishedGroupId }),
       ...(k.accessMode === "AUTO" && d.accessMode !== "AUTO" ? { accessMode: d.accessMode } : {}),
     },

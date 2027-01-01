@@ -14,6 +14,9 @@ import { PrismaService } from "../prisma/prisma.service";
 import { matchRows, type StudentMatch } from "./match-rows";
 import { type Prev, previousRows, takenStudents } from "./previous-rows";
 
+type Tx = Prisma.TransactionClient;
+type Db = Pick<Tx, "studentProfile" | "externalTest" | "externalResult">;
+type Saved = { id: string; created: number; updated: number; matched: number };
 const rasch = (i: ExternalTestInput) => (i.rasch ?? Prisma.DbNull) as Prisma.InputJsonValue | typeof Prisma.DbNull;
 const fullName = (u: { firstName: string; lastName: string | null }) => [u.firstName, u.lastName].filter(Boolean).join(" ");
 const json = (x: unknown) => x as Prisma.InputJsonValue;
@@ -65,8 +68,8 @@ export class ExternalImportService {
     return { source: "CSV", code, title, subject: null, questionCount, sections, rasch, answerKey, rows };
   }
 
-  private async match(rows: ExternalRowInput[], taken?: Set<string>): Promise<Map<string, StudentMatch>> {
-    const students = await this.prisma.studentProfile.findMany({
+  private async match(db: Db, rows: ExternalRowInput[], taken?: Set<string>): Promise<Map<string, StudentMatch>> {
+    const students = await db.studentProfile.findMany({
       where: { user: { role: "STUDENT" } },
       select: { id: true, groupId: true, user: { select: { firstName: true, lastName: true, username: true } }, _count: { select: { externalResults: true } } },
     });
@@ -80,9 +83,9 @@ export class ExternalImportService {
   }
 
   /** Esse ballari kiritilgan Milliy sinovga «Sertifikat» ustunlarisiz fayl yozilmaydi: test bali yo'qolib, yakuniy ball o'chib ketardi */
-  private async keepEssays(testId: string, input: ExternalTestInput) {
+  private async keepEssays(db: Db, testId: string, input: ExternalTestInput) {
     if (input.rows.every((r) => r.testScore != null)) return;
-    const essays = await this.prisma.externalResult.count({ where: { testId, essayScore: { not: null }, testScore: { not: null } } });
+    const essays = await db.externalResult.count({ where: { testId, essayScore: { not: null }, testScore: { not: null } } });
     if (essays)
       throw new BadRequestException(
         `Bu sinovda ${essays} ta esse balli bor, faylda esa Milliy sertifikat ballari yoʻq. Skanerdan olingan toʻliq faylni tanlang yoki yangi sinov qilib yuklang`,
@@ -90,19 +93,19 @@ export class ExternalImportService {
   }
 
   /** Qaysi testga yoziladi: tanlangani yoki shu fayl kodidagi (bo'lmasa yangi) */
-  private async targetOf(input: ExternalTestInput, targetId?: string | null) {
+  private async targetOf(db: Db, input: ExternalTestInput, targetId?: string | null) {
     if (targetId) {
-      const t = await this.prisma.externalTest.findUnique({ where: { id: targetId }, select: { id: true, title: true } });
+      const t = await db.externalTest.findUnique({ where: { id: targetId }, select: { id: true, title: true } });
       if (!t) throw new NotFoundException("Yangilanadigan test topilmadi");
       return t;
     }
-    return this.prisma.externalTest.findUnique({ where: { source_code: { source: input.source, code: input.code } }, select: { id: true, title: true } });
+    return db.externalTest.findUnique({ where: { source_code: { source: input.source, code: input.code } }, select: { id: true, title: true } });
   }
 
   async preview(input: ExternalTestInput, targetId?: string | null): Promise<ExternalPreview> {
-    const existing = await this.targetOf(input, targetId);
+    const existing = await this.targetOf(this.prisma, input, targetId);
     const { rows, ...test } = input;
-    const match = await this.match(rows);
+    const match = await this.match(this.prisma, rows);
     return {
       test: { ...test, participants: rows.length, alreadyImported: Boolean(existing), target: existing },
       rows: rows.map((r) => ({
@@ -118,38 +121,46 @@ export class ExternalImportService {
   }
 
   /** Qayta import: natijalar yangilanadi; esse va qo'lda bog'langan o'quvchi saqlanadi; ustoz o'zgartirgan kalit tozalanadi (fayl asosiy) */
-  async save(actorId: string, input: ExternalTestInput, targetId?: string | null): Promise<{ id: string; created: number; updated: number; matched: number }> {
+  async save(actorId: string, input: ExternalTestInput, targetId?: string | null): Promise<Saved> {
     if (!input.rows.length) throw new BadRequestException("Testda hali natija yoʻq");
-    const existing = await this.targetOf(input, targetId);
-    if (existing) await this.keepEssays(existing.id, input);
-    const test = await this.upsertTest(actorId, input, existing);
-    const old = await this.oldRows(test.id);
-    const match = await this.match(input.rows, takenStudents(old, input.rows));
+    // Navbat bilan va bittada: shu fayl ayni paytda ikkinchi marta yuborilsa (ikki marta bosilsa), birinchisi yozganini ko'rib ustidan yangilaydi
+    return this.prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('external-import'))`;
+        return this.write(tx, actorId, input, targetId);
+      },
+      { maxWait: 15_000, timeout: 120_000 },
+    );
+  }
+
+  private async write(tx: Tx, actorId: string, input: ExternalTestInput, targetId?: string | null): Promise<Saved> {
+    const existing = await this.targetOf(tx, input, targetId);
+    if (existing) await this.keepEssays(tx, existing.id, input);
+    const test = await this.upsertTest(tx, actorId, input, existing);
+    const old = await this.oldRows(tx, test.id);
+    const match = await this.match(tx, input.rows, takenStudents(old, input.rows));
     const inFile = new Set([...match.values()].map((m) => m.studentId));
     const prevOf = previousRows(old, input.rows, (key) => match.get(key)?.studentId ?? null);
     // Ikki adashning kaliti almashsa, biri ikkinchisiga to'qnashmasin: avval vaqtincha nom
     const renamed = [...prevOf].flatMap(([key, p]) => (p.key === key ? [] : [p.id]));
     let created = 0;
     let matched = 0;
-    await this.prisma.$transaction([
-      ...renamed.map((id) => this.prisma.externalResult.update({ where: { id }, data: { key: `~${id}` } })),
-      ...input.rows.map((r) => {
-        const auto = match.get(r.key)?.studentId ?? null;
-        const prev = prevOf.get(r.key);
-        // Avval bog'langan, keyin ismi o'zgargan o'quvchi: natijasi undan uzilib qolmasin (u faylda boshqa qatorga mos kelmagan bo'lsa)
-        const kept = prev?.studentId && !inFile.has(prev.studentId) ? prev.studentId : null;
-        const studentId = prev?.manualMatch ? prev.studentId : (auto ?? kept);
-        if (studentId) matched++;
-        if (!prev) created++;
-        // Natija boshqa o'quvchiga o'tdi: unga hali xabar yuborilmagan (qo'lda bog'lashdagi kabi)
-        const unsent = prev && prev.studentId !== studentId ? { notifiedAt: null, essayNotifiedAt: null } : {};
-        const data = { ...rowData(r, studentId, prev), ...unsent };
-        return prev
-          ? this.prisma.externalResult.update({ where: { id: prev.id }, data: { ...data, key: r.key } })
-          : this.prisma.externalResult.create({ data: { ...data, testId: test.id, key: r.key } });
-      }),
-    ]);
-    await this.prisma.auditLog.create({
+    for (const id of renamed) await tx.externalResult.update({ where: { id }, data: { key: `~${id}` } });
+    for (const r of input.rows) {
+      const auto = match.get(r.key)?.studentId ?? null;
+      const prev = prevOf.get(r.key);
+      // Avval bog'langan, keyin ismi o'zgargan o'quvchi: natijasi undan uzilib qolmasin (u faylda boshqa qatorga mos kelmagan bo'lsa)
+      const kept = prev?.studentId && !inFile.has(prev.studentId) ? prev.studentId : null;
+      const studentId = prev?.manualMatch ? prev.studentId : (auto ?? kept);
+      if (studentId) matched++;
+      if (!prev) created++;
+      // Natija boshqa o'quvchiga o'tdi: unga hali xabar yuborilmagan (qo'lda bog'lashdagi kabi)
+      const unsent = prev && prev.studentId !== studentId ? { notifiedAt: null, essayNotifiedAt: null } : {};
+      const data = { ...rowData(r, studentId, prev), ...unsent };
+      if (prev) await tx.externalResult.update({ where: { id: prev.id }, data: { ...data, key: r.key } });
+      else await tx.externalResult.create({ data: { ...data, testId: test.id, key: r.key } });
+    }
+    await tx.auditLog.create({
       data: {
         actorId,
         action: "external.import",
@@ -161,7 +172,7 @@ export class ExternalImportService {
     return { id: test.id, created, updated: input.rows.length - created, matched };
   }
 
-  private async upsertTest(actorId: string, input: ExternalTestInput, existing: { id: string } | null) {
+  private async upsertTest(tx: Tx, actorId: string, input: ExternalTestInput, existing: { id: string } | null) {
     const meta = {
       questionCount: input.questionCount,
       sections: json(input.sections),
@@ -170,12 +181,12 @@ export class ExternalImportService {
       keyEdits: json({}),
     };
     // Mavjud testning nomi va kodi o'zgarmaydi (ustoz qo'ygan nom qoladi)
-    if (existing) return this.prisma.externalTest.update({ where: { id: existing.id }, data: meta });
+    if (existing) return tx.externalTest.update({ where: { id: existing.id }, data: meta });
     const takenAt = input.rows
       .map((r) => r.submittedAt)
       .filter((x): x is string => !!x)
       .sort()[0];
-    return this.prisma.externalTest.create({
+    return tx.externalTest.create({
       data: {
         ...meta,
         source: input.source,
@@ -188,8 +199,8 @@ export class ExternalImportService {
     });
   }
 
-  private oldRows(testId: string): Promise<Prev[]> {
-    return this.prisma.externalResult.findMany({
+  private oldRows(tx: Tx, testId: string): Promise<Prev[]> {
+    return tx.externalResult.findMany({
       where: { testId },
       select: { id: true, key: true, manualMatch: true, studentId: true, essayScore: true, scanAnswers: true },
     });

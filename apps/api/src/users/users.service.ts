@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from "@nestjs/common
 import { STAFF_ROLES, effectivePermissions, type Me, type StudentNameInput } from "@onatili/shared";
 import { AccessService } from "../access/access.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { byParentCode } from "../parents/parent-code";
 import { claimPending } from "../students/claim-check";
 
 /** Ota-ona havolasi 24 soat amal qiladi */
@@ -44,8 +45,8 @@ export class UsersService {
     const invite = staff || user.telegramId === null ? null : await this.prisma.pendingParent.findUnique({ where: { telegramId: user.telegramId } });
     const pendingParentInvite = !!invite && Date.now() - invite.createdAt.getTime() < PARENT_INVITE_TTL_MS;
     const inviter = pendingParentInvite
-      ? await this.prisma.studentProfile.findUnique({
-          where: { parentLinkCode: invite.code.toUpperCase() },
+      ? await this.prisma.studentProfile.findFirst({
+          where: byParentCode(invite.code),
           select: { user: { select: { firstName: true, lastName: true } } },
         })
       : null;

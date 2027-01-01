@@ -238,6 +238,10 @@ describe("Esse: AI (bepul) va ustoz (pullik, qo'lyozma) (e2e)", () => {
     const q = (await req("GET", "/admin/hw-essays?status=pending")).json();
     expect(q.find((x: { id: string }) => x.id === e.id)).toMatchObject({ pages: 1, student: { name: "Madina" } });
     expect((await req("POST", `/admin/hw-essays/${e.id}/review`, { criteria: [{ key: "style", score: 2 }] }, S)).statusCode).toBe(403);
+    // Baholash tugamagan: ustozning qoralama belgilari o'quvchiga chiqmaydi
+    const sketch = { pages: [{ strokes: [], marks: [{ x: 0.1, y: 0.1, type: "spelling", note: "qoralama" }] }], text: [] };
+    expect((await req("PUT", `/admin/hw-essays/${e.id}/annotations`, sketch)).statusCode).toBe(200);
+    expect((await req("GET", `/essays/${e.id}`, undefined, S)).json().annotations).toBeNull();
     const r = (
       await req("POST", `/admin/hw-essays/${e.id}/review`, {
         criteria: [

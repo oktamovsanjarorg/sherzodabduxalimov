@@ -82,3 +82,35 @@ export async function repointTrash(tx: Tx, from: string, to: string) {
     UPDATE "TrashItem" SET payload = replace(payload::text, ${from}, ${to})::jsonb, "setNull" = replace("setNull"::text, ${from}, ${to})::jsonb
     WHERE strpos(payload::text, ${from}) > 0 OR strpos("setNull"::text, ${from}) > 0`;
 }
+
+/** Bitta o'quvchida bittadan bo'ladigan qatorlar (bazadagi unique) */
+const ONE_EACH: Record<string, string[]> = {
+  LessonProgress: ["userId", "lessonId"],
+  AnnouncementRecipient: ["announcementId", "userId"],
+  Attendance: ["studentId", "date"],
+  Essay: ["batchId", "userId"],
+};
+
+/**
+ * Korzinkada turganda ikki hisob birlashgan bo'lsa (repointTrash), bitta o'quvchida ikkita bir xil qator qoladi va butun yozuv
+ * tiklanmay qolardi. Birlashtirishdagi qoida: bittasi qoladi (tugatilgan dars ustun), ikkinchi esse esa guruhsiz esse bo'lib tiklanadi.
+ */
+export function dropTwins(table: string, rows: Row[]): { rows: Row[]; twins: Row[] } {
+  const cols = ONE_EACH[table];
+  if (!cols) return { rows, twins: [] };
+  const seen = new Map<string, Row>();
+  const out: Row[] = [];
+  const twins: Row[] = [];
+  for (const r of rows) {
+    const key = cols.map((c) => String(r[c])).join("|");
+    const first = cols.every((c) => r[c] != null) ? seen.get(key) : undefined;
+    if (!first) out.push(r);
+    else if (table === "Essay") out.push({ ...r, batchId: null });
+    else {
+      if (table === "LessonProgress") first.completedAt ??= r.completedAt;
+      twins.push(r);
+    }
+    if (!first) seen.set(key, r);
+  }
+  return { rows: out, twins };
+}
