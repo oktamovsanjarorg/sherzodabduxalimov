@@ -14,7 +14,7 @@ export function resultsXlsx(t: ExternalTestDetail): { file: Buffer; name: string
     { header: "Username", width: 16 },
     { header: "Toʻgʻri", width: 8 },
     { header: "Xato", width: 7 },
-    { header: "Boʻsh", width: 7 },
+    { header: milliy ? "Boʻsh yoki toʻgʻri emas" : "Boʻsh", width: milliy ? 22 : 7 },
     { header: "Foiz", width: 8 },
     ...(milliy
       ? [

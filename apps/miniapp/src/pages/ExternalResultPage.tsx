@@ -1,4 +1,4 @@
-import { formatScore, milliyTotal, type MyExternalResultDetail } from "@onatili/shared";
+import { answerMarks, formatScore, MARK_LABEL, markCounts, milliyTotal, type MyExternalResultDetail } from "@onatili/shared";
 import { Card, CardHead, ErrorState, fmtScore, Grade, Hero, PageHead, Progress, Skeleton, Tag } from "@onatili/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
@@ -26,7 +26,7 @@ function Total({ r }: { r: MyExternalResultDetail }) {
         <p className="text-ds-sm opacity-80">Natija</p>
         <p className="font-ds-serif text-[54px] font-semibold leading-none">{formatScore(r.percent)}%</p>
         <p>
-          {r.correct} toʻgʻri, {r.wrong} xato, {r.blank} boʻsh. {rank}
+          {markCounts(r.answers).join(", ")}. {rank}
         </p>
       </Hero>
     );
@@ -112,28 +112,23 @@ function Sections({ r }: { r: MyExternalResultDetail }) {
 }
 
 function Answers({ r }: { r: MyExternalResultDetail }) {
+  const marks = answerMarks(r.answers);
   return (
     <Card>
-      <CardHead
-        title="Har savol"
-        right={
-          <span className="text-ds-sm text-ds-ink2">
-            {r.correct} toʻgʻri, {r.wrong} xato, {r.blank} boʻsh
-          </span>
-        }
-      />
+      <CardHead title="Har savol" className="!mb-1" />
+      <p className="mb-3 text-ds-sm text-ds-ink2">{markCounts(r.answers).join(", ")}</p>
       <div className="grid grid-cols-7 gap-1.5 sm:grid-cols-10">
-        {[...r.answers].map((a, i) => (
+        {marks.map((a, i) => (
           <span
             key={i}
             className={`grid h-9 place-items-center rounded-lg text-[13px] font-semibold ${cell(a)}`}
-            aria-label={`${i + 1}-savol: ${a === "c" ? "toʻgʻri" : a === "w" ? "xato" : "boʻsh"}`}
+            aria-label={`${i + 1}-savol: ${MARK_LABEL[a]}`}
           >
             {i + 1}
           </span>
         ))}
       </div>
-      <p className="mt-2.5 text-ds-xs text-ds-ink2">Toʻgʻri — yashil, xato — qizil ramka, boʻsh — kulrang.</p>
+      <p className="mt-2.5 text-ds-xs text-ds-ink2">Toʻgʻri — yashil, xato — qizil ramka, boʻsh{marks.includes("n") && " yoki toʻgʻri emas"} — kulrang.</p>
     </Card>
   );
 }

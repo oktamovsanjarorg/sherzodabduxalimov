@@ -1,4 +1,4 @@
-import { type ExternalTestDetail, formatScore, MILLIY_LEVELS } from "@onatili/shared";
+import { type ExternalTestDetail, formatScore, isOpenQuestion, MILLIY_LEVELS } from "@onatili/shared";
 import { Card, CardHead, cx } from "@onatili/ui";
 import type { ReactNode } from "react";
 import { KeyNote } from "../ExternalKey";
@@ -113,7 +113,7 @@ function Questions({ t }: Props) {
         {t.stats.questions.map((x) => (
           <div
             key={x.q}
-            title={`${x.q}-savol: ${x.correctPct}% toʻgʻri, ${x.blankPct}% boʻsh`}
+            title={`${x.q}-savol: ${x.correctPct}% toʻgʻri, ${x.blankPct}% ${isOpenQuestion(x.q, t.questionCount) ? "toʻgʻri emas" : "boʻsh"}`}
             className={`rounded-md px-1 py-1.5 text-center text-xs ${x.correctPct < 50 ? "bg-red-100 text-red-700" : x.correctPct < 75 ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}
           >
             <p className="text-[10px] text-ink-4">{x.q}</p>

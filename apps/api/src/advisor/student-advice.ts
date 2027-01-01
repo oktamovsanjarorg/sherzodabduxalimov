@@ -14,7 +14,7 @@ import {
   type StudentSkill,
 } from "@onatili/shared";
 import type { PrismaService } from "../prisma/prisma.service";
-import { dateDaysAgo, daysAgo, essayFacts, pct, topicAccuracy, DAY } from "./facts";
+import { dateDaysAgo, daysAgo, essayFacts, paperReview, pct, topicAccuracy, DAY } from "./facts";
 
 export async function studentAdvice(prisma: PrismaService, studentId: string): Promise<StudentAdvice> {
   const sp = await prisma.studentProfile.findUnique({
@@ -89,16 +89,31 @@ export async function studentAdvice(prisma: PrismaService, studentId: string): P
   }
 
   // ---- Esse ----
-  const reviews = await prisma.essayReview.findMany({
-    where: { essay: { userId } },
-    orderBy: { createdAt: "desc" },
-    take: 10,
-    select: { criteria: true, mistakes: true },
-  });
+  const [typed, paper] = await Promise.all([
+    prisma.essayReview.findMany({
+      where: { essay: { userId } },
+      orderBy: { createdAt: "desc" },
+      take: 10,
+      select: { criteria: true, mistakes: true, createdAt: true },
+    }),
+    prisma.externalEssay.findMany({
+      where: { result: { studentId }, reviewedAt: { not: null } },
+      orderBy: { reviewedAt: "desc" },
+      take: 10,
+      select: { review: true, reviewedAt: true },
+    }),
+  ]);
+  const reviews = [
+    ...typed.map((r) => ({ ...r, at: r.createdAt })),
+    ...paper.flatMap((e) => paperReview(e).map((r) => ({ ...r, at: e.reviewedAt ?? new Date(0) }))),
+  ]
+    .sort((a, b) => b.at.getTime() - a.at.getTime())
+    .slice(0, 10);
   const ef = essayFacts(reviews);
   for (const c of ef.criteria) place({ label: `Esse: ${c.label}`, percent: c.percent, source: `${reviews.length} ta esse`, from: "essay" });
   // Yozgan, lekin hali baholanmagan esse ham esse
-  const hasEssay = reviews.length > 0 || (await prisma.essay.count({ where: { userId, status: { notIn: ["DRAFT", "AWAITING_PAYMENT"] } } })) > 0;
+  const hasEssay =
+    reviews.length > 0 || paper.length > 0 || (await prisma.essay.count({ where: { userId, status: { notIn: ["DRAFT", "AWAITING_PAYMENT"] } } })) > 0;
   if (!hasEssay)
     add({
       key: "s:no-essay",

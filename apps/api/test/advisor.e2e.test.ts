@@ -1,5 +1,6 @@
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { PrismaClient } from "@onatili/db";
+import { ESSAY_RUBRIC } from "@onatili/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { OWNER, createApp, login, parentTgId } from "./helpers";
 
@@ -95,6 +96,29 @@ describe("Ustoz yordamchisi (e2e)", () => {
     expect(d.advice[0].level).toBe("urgent");
   });
 
+  it("esse mezoni: qogʻoz sinovda ustoz qoʻygan bandlar ham hisobga kiradi", async () => {
+    const rows = [1, 2, 3, 4, 5].map((n) => ({ n, scores: Object.fromEntries(ESSAY_RUBRIC.map((c) => [c.key, c.key === ESSAY_RUBRIC[3]?.key ? 0 : c.max])) }));
+    for (const { n, scores } of rows)
+      await prisma.externalResult.create({
+        data: {
+          testId,
+          key: `name:esse${n}`,
+          name: `${TAG} ${n}`,
+          correct: 3,
+          wrong: 3,
+          blank: 0,
+          score: 3,
+          maxScore: 6,
+          percent: 50,
+          answers: "wwwccc",
+          essay: { create: { review: { special: null, scores, total: 20, ai: null }, reviewedAt: new Date() } },
+        },
+      });
+    const advice = (await get("/admin/advisor")).json().advice as { key: string; why: string }[];
+    expect(advice.find((a) => a.key === `essays:criterion:${ESSAY_RUBRIC[3]?.key}`)?.why).toContain("ta baholashda");
+    await prisma.externalResult.deleteMany({ where: { testId, key: { startsWith: "name:esse" } } });
+  });
+
   it("boshqaruv: boshlash sanasi yo'q → sozlamalarga; sana kiritilsa → guruh qarzdorlari ismi va kuni bilan", async () => {
     const by = async (k: string) => (await get("/admin/advisor")).json().advice.find((a: { key: string }) => a.key === k);
     const noStart = await by("payments:no-start");
@@ -127,6 +151,16 @@ describe("Ustoz yordamchisi (e2e)", () => {
     expect(d.advice.find((a: { key: string }) => a.key === "s:milliy-next").title).toBe("C+ darajagacha 2 ball yetmaydi");
     expect(d.advice[0].level).toBe("urgent");
     expect((await get("/admin/students/yoq/advisor")).statusCode).toBe(404);
+  });
+
+  it("qogʻoz sinovda esse yozgan oʻquvchiga «esse yozmagan» deyilmaydi, bandlari koʻrinadi", async () => {
+    const result = await prisma.externalResult.findFirstOrThrow({ where: { testId, studentId } });
+    const scores = Object.fromEntries(ESSAY_RUBRIC.map((c) => [c.key, c.max]));
+    await prisma.externalEssay.create({ data: { resultId: result.id, review: { special: null, scores, total: 24, ai: null }, reviewedAt: new Date() } });
+    const d = (await get(`/admin/students/${studentId}/advisor`)).json();
+    expect(d.advice.map((a: { key: string }) => a.key)).not.toContain("s:no-essay");
+    expect(d.strengths.map((x: { from: string }) => x.from)).toContain("essay");
+    await prisma.externalEssay.deleteMany({ where: { resultId: result.id } });
   });
 
   it("botga kirmagan o'quvchi: «ilovani ochmagan» takrorlanmaydi (sahifada «botga kirmagan» kartasi bor)", async () => {

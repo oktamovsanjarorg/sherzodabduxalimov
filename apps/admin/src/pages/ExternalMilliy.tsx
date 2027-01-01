@@ -1,4 +1,13 @@
-import { formatScore, milliyTotal, questionPoints, sectionQuestions, type ExternalSection, type ExternalTestDetail } from "@onatili/shared";
+import {
+  answerMarks,
+  formatScore,
+  MARK_LABEL,
+  milliyTotal,
+  questionPoints,
+  sectionQuestions,
+  type ExternalSection,
+  type ExternalTestDetail,
+} from "@onatili/shared";
 import { useState } from "react";
 import { Modal } from "../components/ui";
 import { CardImageButton } from "./ExternalShare";
@@ -146,11 +155,12 @@ export function ResultCardModal({ t, row, onClose }: { t: ExternalTestDetail; ro
   );
 }
 
-const CELL = { c: "bg-emerald-100 text-emerald-800", w: "bg-red-100 text-red-700", b: "bg-surface-3 text-ink-4" } as const;
+const CELL = { c: "bg-emerald-100 text-emerald-800", w: "bg-red-100 text-red-700", b: "bg-surface-3 text-ink-4", n: "bg-surface-3 text-ink-4" } as const;
 
 /** Har savol: to'g'ri/xato/bo'sh va undan olingan ball; eng zaif bo'lim va xato savollar ro'yxati */
 function QuestionBreakdown({ t, row }: { t: ExternalTestDetail; row: Row }) {
   const pts = questionPoints(row.answers, t.rasch?.items.map((i) => i.w) ?? [], row.testScore!);
+  const marks = answerMarks(row.answers);
   const weak = [...row.sectionScores].sort((a, b) => a.percent - b.percent)[0];
   const wrong = [...row.answers].flatMap((x, j) => (x === "c" ? [] : [j + 1]));
   return (
@@ -166,13 +176,9 @@ function QuestionBreakdown({ t, row }: { t: ExternalTestDetail; row: Row }) {
           <p className="mb-1 text-xs text-ink-3">{s.title}</p>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(46px,1fr))] gap-1">
             {sectionQuestions(s).map((q) => {
-              const a = (row.answers[q - 1] ?? "b") as keyof typeof CELL;
+              const a = marks[q - 1] ?? "b";
               return (
-                <div
-                  key={q}
-                  title={`${q}-savol: ${a === "c" ? "toʻgʻri" : a === "w" ? "xato" : "boʻsh"}`}
-                  className={`rounded px-1 py-1 text-center ${CELL[a] ?? CELL.b}`}
-                >
+                <div key={q} title={`${q}-savol: ${MARK_LABEL[a]}`} className={`rounded px-1 py-1 text-center ${CELL[a]}`}>
                   <p className="text-[10px] opacity-70">{q}</p>
                   <p className="text-[11px] font-bold tabular-nums">{a === "c" ? pts[q - 1].toFixed(2).replace(".", ",") : a === "w" ? "✕" : "–"}</p>
                 </div>

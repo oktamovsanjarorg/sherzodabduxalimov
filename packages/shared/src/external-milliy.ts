@@ -14,6 +14,21 @@ export const ONA_TILI_MILLIY_SECTIONS: ExternalSection[] = [
   { title: "Lingvistik va badiiy tahlil", fromQ: 36, toQ: 49 },
 ];
 export const ONA_TILI_MILLIY_CELLS = 49;
+/** Shu savoldan boshlab ochiq (yozma) qismlar: skaner fayli ularda «xato» va «boʻsh»ni ajratmaydi, toʻgʻri boʻlmasa hammasi boʻsh keladi */
+const OPEN_FROM = 36;
+export const isOpenQuestion = (q: number, questionCount: number) => questionCount === ONA_TILI_MILLIY_CELLS && q >= OPEN_FROM;
+
+export type AnswerMark = "c" | "w" | "b" | "n";
+/** Har katak qanday oʻqiladi: «n» — ochiq savol, toʻgʻri emas (yozgani xatomi yoki yozmaganmi, fayldan bilinmaydi). Ball oʻzgarmaydi */
+export const answerMarks = (answers: string): AnswerMark[] =>
+  [...answers].map((a, i) => (a === "c" || a === "w" ? a : isOpenQuestion(i + 1, answers.length) ? "n" : "b"));
+export const MARK_LABEL: Record<AnswerMark, string> = { c: "toʻgʻri", w: "xato", b: "boʻsh", n: "toʻgʻri emas" };
+/** «27 toʻgʻri», «12 xato», «2 boʻsh», «8 ochiq savol toʻgʻri emas»: oxirgisi faqat bor boʻlsa */
+export function markCounts(answers: string): string[] {
+  const marks = answerMarks(answers);
+  const n = (m: AnswerMark) => marks.filter((x) => x === m).length;
+  return [`${n("c")} toʻgʻri`, `${n("w")} xato`, `${n("b")} boʻsh`, ...(n("n") ? [`${n("n")} ochiq savol toʻgʻri emas`] : [])];
+}
 
 function range(a: number, b: number) {
   return Array.from({ length: b - a + 1 }, (_, i) => a + i);
