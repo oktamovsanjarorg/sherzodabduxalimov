@@ -2,6 +2,7 @@ import { Controller, Get } from "@nestjs/common";
 import { CurrentUser, Roles, type JwtUser, can } from "../auth/decorators";
 import { PrismaService } from "../prisma/prisma.service";
 import { waitingReceipts } from "../billing/chat-receipt-link";
+import { waitingReviewWhere } from "../students/inbox-archive";
 import { attendanceTodo } from "./attendance-todo";
 
 export interface AdminDashboard {
@@ -48,9 +49,7 @@ export class DashboardController {
       this.prisma.subscription.groupBy({ by: ["userId"], where: { status: "ACTIVE", endsAt: { gt: now } }, _max: { endsAt: true } }),
     ]);
     const expiringSubscriptions = subEnds.filter((g) => g._max.endsAt! <= new Date(now.getTime() + 7 * 86_400_000)).length;
-    const newStudents = await this.prisma.studentProfile.count({
-      where: { acceptedAt: null, user: { role: "STUDENT", isBlocked: false, telegramId: { not: null } } },
-    });
+    const newStudents = await this.prisma.studentProfile.count({ where: waitingReviewWhere });
     const [pendingParents, processing, failed, total, withApproved, attendance, lp, ld, tests, questions] = await Promise.all([
       this.prisma.parentLink.count({ where: { status: "PENDING" } }),
       this.prisma.video.count({ where: { status: { in: ["PROCESSING", "UPLOADING"] }, lesson: { isNot: null } } }),

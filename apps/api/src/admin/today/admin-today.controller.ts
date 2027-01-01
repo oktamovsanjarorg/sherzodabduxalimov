@@ -3,6 +3,7 @@ import { tashkentToday, type AdminToday, type GradingQueue } from "@onatili/shar
 import { CurrentUser, Perm, Roles, type JwtUser, can } from "../../auth/decorators";
 import { overdueStudents } from "../../billing/overdue";
 import { PrismaService } from "../../prisma/prisma.service";
+import { waitingReviewWhere } from "../../students/inbox-archive";
 import { attendanceTodo } from "../attendance-todo";
 import { gradingQueue, gradingWaiting } from "./grading-queue";
 import { waitingReceipts } from "../../billing/chat-receipt-link";
@@ -22,9 +23,7 @@ export class AdminTodayController {
     const [overduePayments, receipts, newStudents, parentRequests, waitingMessages, grading, lessons, todo, mine] = await Promise.all([
       pay ? this.overduePayments() : null,
       pay ? waitingReceipts(this.prisma) : null,
-      can(u, "STUDENTS")
-        ? this.prisma.studentProfile.count({ where: { acceptedAt: null, user: { role: "STUDENT", isBlocked: false, telegramId: { not: null } } } })
-        : null,
+      can(u, "STUDENTS") ? this.prisma.studentProfile.count({ where: waitingReviewWhere }) : null,
       can(u, "PARENTS") ? this.prisma.parentLink.count({ where: { status: "PENDING" } }) : null,
       can(u, "PARENTS") ? this.prisma.chatMessage.groupBy({ by: ["userId"], where: { direction: "IN", handledAt: null } }).then((r) => r.length) : null,
       can(u, "ESSAYS") ? gradingWaiting(this.prisma) : null,

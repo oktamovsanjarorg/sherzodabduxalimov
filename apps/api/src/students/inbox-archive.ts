@@ -13,6 +13,9 @@ export const unreviewedWhere: Prisma.StudentProfileWhereInput = {
   user: { role: "STUDENT", telegramId: { not: null }, isBlocked: false },
 };
 
+/** «Ko'rib chiqish»da turgani: menyu belgisi, «Bugun» va ro'yxat bir xil son ko'rsatadi */
+export const waitingReviewWhere: Prisma.StudentProfileWhereInput = { AND: [unreviewedWhere, { archivedAt: null }] };
+
 /** Oxirgi `days` kunda kirgan yoki botni/ilovani ochgan */
 function seenSince(days: number, now: Date): Prisma.StudentProfileWhereInput {
   const since = new Date(now.getTime() - days * DAY);
@@ -22,8 +25,7 @@ function seenSince(days: number, now: Date): Prisma.StudentProfileWhereInput {
 /** Tanlangan bo'lim uchun filtr: faol (30 kun) / eski (30 kundan oldin, arxivda emas) / arxiv */
 export function viewWhere(view: InboxView, now = new Date()): Prisma.StudentProfileWhereInput {
   if (view === "archive") return { AND: [unreviewedWhere, { archivedAt: { not: null } }] };
-  const live: Prisma.StudentProfileWhereInput = { AND: [unreviewedWhere, { archivedAt: null }] };
-  return view === "active" ? { AND: [live, seenSince(ACTIVE_DAYS, now)] } : { AND: [live, { NOT: seenSince(ACTIVE_DAYS, now) }] };
+  return { AND: [waitingReviewWhere, view === "active" ? seenSince(ACTIVE_DAYS, now) : { NOT: seenSince(ACTIVE_DAYS, now) }] };
 }
 
 /** Oxirgi faollik: kirgan, ilovani yoki botni oxirgi ochgan payt */

@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import type { Prisma, PrismaClient } from "@onatili/db";
-import { restorePart } from "../billing/offline-part-trash";
+import { closeRestoredReceipts, restorePart } from "../billing/offline-part-trash";
 import { PrismaService } from "../prisma/prisma.service";
 import { filesOf, trashAudit } from "./trash-purge";
 import { dropLostLinks, insertRows, q, relinkInTrash, repointTrash, type Fk, type Row, type SetNull } from "./trash-restore";
@@ -54,6 +54,7 @@ const CONFLICT: Partial<Record<string, string>> = {
   STUDENT: "Tiklab boʻlmadi: bu oʻquvchi botga qayta kirib, yangi hisob ochgan. Avval yangi hisobni oʻchiring, keyin tiklang.",
   EXTERNAL_TEST: "Tiklab boʻlmadi: shu test fayli qayta import qilingan. Avval yangi import qilinganini oʻchiring, keyin tiklang.",
   OFFLINE_PAYMENT: "Tiklab boʻlmadi: shu oy uchun toʻlov qayta belgilangan. Kerak boʻlsa, avval yangisini olib tashlang.",
+  OFFLINE_PART: "Tiklab boʻlmadi: shu chekdagi pul qayta yozilgan.",
   PARENT_LINK: "Tiklab boʻlmadi: bu ota-ona qayta ulangan (yoki soʻrov yuborgan).",
   GOLD_ESSAY: "Tiklab boʻlmadi: shu esse sinov toʻplamiga qayta qoʻshilgan.",
   ESSAY: "Tiklab boʻlmadi: shu guruh essesida bu oʻquvchiga yangi esse kiritilgan. Avval yangisini oʻchiring, keyin tiklang.",
@@ -128,15 +129,6 @@ export class TrashService {
   async restore(id: string, actorId: string | null = null) {
     const item = await this.prisma.trashItem.findUnique({ where: { id } });
     if (!item) throw new NotFoundException("Korzinkada topilmadi");
-    // Bitta pul (bo'lak): qatorni qaytarishning o'zi yetmaydi, oyning jami summasi ham tiklanadi
-    if (item.kind === "OFFLINE_PART") {
-      await this.prisma.$transaction(async (tx) => {
-        await restorePart(tx, item.payload);
-        await tx.trashItem.delete({ where: { id } });
-      });
-      await trashAudit(this.prisma, actorId, "trash.restore", item);
-      return { ok: true, kind: item.kind, entityId: item.entityId };
-    }
     const payload = item.payload as Record<string, Row[]>;
     const setNull = item.setNull as Snapshot["setNull"];
     const { fks, pks, columns } = await this.loadMeta();
@@ -144,6 +136,12 @@ export class TrashService {
     try {
       await this.prisma.$transaction(
         async (tx) => {
+          // Bitta pul (bo'lak): qatorni qaytarishning o'zi yetmaydi, oyning jami summasi ham tiklanadi
+          if (item.kind === "OFFLINE_PART") {
+            await restorePart(tx, payload);
+            await tx.trashItem.delete({ where: { id } });
+            return;
+          }
           for (const t of order) {
             const rows = payload[t];
             if (!rows?.length) continue;
@@ -159,6 +157,7 @@ export class TrashService {
             );
             if (!found) await relinkInTrash(tx, s);
           }
+          if (item.kind === "OFFLINE_PAYMENT") await closeRestoredReceipts(tx, payload);
           await tx.trashItem.delete({ where: { id } });
         },
         { timeout: 60_000 },
