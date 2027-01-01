@@ -66,6 +66,16 @@ export async function relinkInTrash(tx: Tx, s: SetNull) {
   );
 }
 
+/** AI tekshirayotganda o'chirilgan esse: navbatdagi ishi o'tkazib yuborilgan. «Tekshirilmoqda» bo'lib qotmasin, qayta yuborsa bo'ladi */
+export async function reopenChecking(tx: Tx, payload: Record<string, Row[]>) {
+  const ids = (t: string, status: string) => (payload[t] ?? []).flatMap((r) => (r.status === status ? [String(r.id)] : []));
+  const essays = ids("Essay", "AI_CHECKING");
+  if (essays.length) await tx.essay.updateMany({ where: { id: { in: essays } }, data: { status: "AI_FAILED" } });
+  const paper = ids("ExternalEssay", "CHECKING");
+  if (paper.length)
+    await tx.externalEssay.updateMany({ where: { id: { in: paper } }, data: { status: "FAILED", error: "AI tekshira olmadi. Qayta urinib koʻring." } });
+}
+
 /** Yo'q bo'lgan hisob id'si korzinkadagi hamma yozuvda qolgan hisobnikiga almashadi (id'lar takrorlanmas satr) */
 export async function repointTrash(tx: Tx, from: string, to: string) {
   await tx.$executeRaw`

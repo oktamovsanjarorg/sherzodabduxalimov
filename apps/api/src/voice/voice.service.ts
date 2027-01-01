@@ -1,9 +1,10 @@
 import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException, OnModuleDestroy } from "@nestjs/common";
 import type { Prisma } from "@onatili/db";
-import { STAFF_ROLES, type RoleName, type VoiceView } from "@onatili/shared";
+import { STAFF_ROLES, type VoiceView } from "@onatili/shared";
 import { Queue } from "bullmq";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
+import { can, type JwtUser } from "../auth/decorators";
 import { ENV, type Env } from "../config/env";
 import { redisConnection } from "../media/queue";
 import { PrismaService } from "../prisma/prisma.service";
@@ -124,8 +125,8 @@ export class VoiceService implements OnModuleDestroy {
     return { id: v.id, status: "PROCESSING", durationSec: null };
   }
 
-  /** Tinglash: esse egasi (o'quvchi) yoki xodim. Tayyor bo'lsa M4A, aks holda asl yozuv */
-  async file(user: { sub: string; role: RoleName }, id: string): Promise<{ mime: string; data: Buffer }> {
+  /** Tinglash: esse egasi (o'quvchi) yoki «Esselar» ruxsati bor xodim (varaqlar bilan bir xil). Tayyor bo'lsa M4A, aks holda asl yozuv */
+  async file(user: JwtUser, id: string): Promise<{ mime: string; data: Buffer }> {
     const v = await this.prisma.voiceNote.findUnique({
       where: { id },
       include: {
@@ -144,7 +145,7 @@ export class VoiceService implements OnModuleDestroy {
       owner && owner !== user.sub && user.role === "PARENT"
         ? await this.prisma.parentLink.count({ where: { parentId: user.sub, status: "APPROVED", student: { userId: owner } } })
         : 0;
-    if (owner !== user.sub && !parent && !STAFF_ROLES.includes(user.role)) throw new ForbiddenException("Ruxsat yoʻq");
+    if (owner !== user.sub && !parent && !(STAFF_ROLES.includes(user.role) && can(user, "ESSAYS"))) throw new ForbiddenException("Ruxsat yoʻq");
     const rel = v.m4aPath ?? v.originalPath;
     const data = await readFile(this.abs(rel)).catch(() => null);
     if (!data) throw new NotFoundException("Fayl topilmadi");

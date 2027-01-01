@@ -44,12 +44,12 @@ export class OfflineEssayController {
   }
 
   /** Tana: xom rasm baytlari */
-  @Post(":resultId/pages") addPage(@Param("resultId") resultId: string, @Body() body: unknown) {
-    return this.svc.addPage(resultId, body);
+  @Post(":resultId/pages") addPage(@CurrentUser() u: JwtUser, @Param("resultId") resultId: string, @Body() body: unknown) {
+    return this.svc.addPage(u.sub, resultId, body);
   }
 
-  @Delete(":resultId/pages/:n") removePage(@Param("resultId") resultId: string, @Param("n", ParseIntPipe) n: number) {
-    return this.svc.removePage(resultId, n);
+  @Delete(":resultId/pages/:n") removePage(@CurrentUser() u: JwtUser, @Param("resultId") resultId: string, @Param("n", ParseIntPipe) n: number) {
+    return this.svc.removePage(u.sub, resultId, n);
   }
 
   @Get(":resultId/pages/:n") async page(

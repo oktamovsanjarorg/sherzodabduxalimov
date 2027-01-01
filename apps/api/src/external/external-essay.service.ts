@@ -1,7 +1,9 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import type { Prisma } from "@onatili/db";
 import { ESSAY_MAX_SCORE, NAME_MATCH_THRESHOLD, milliyTotal, nameMatchScore, parseEssayTable } from "@onatili/shared";
 import { PrismaService } from "../prisma/prisma.service";
 import { importTable } from "./import-table";
+import { lockTest } from "./lock-test";
 
 /**
  * Offline Milliy sertifikat testining yozma ishi (esse): ustoz 24 ballik mezon bo'yicha kiritadi,
@@ -18,19 +20,7 @@ export class ExternalEssayService {
     for (const it of items)
       if (it.score != null && (it.score < 0 || it.score > ESSAY_MAX_SCORE || Math.round(it.score * 2) !== it.score * 2))
         throw new BadRequestException(`Esse bali 0 dan ${ESSAY_MAX_SCORE} gacha, 0,5 qadam bilan`);
-    const rows = await this.prisma.externalResult.findMany({
-      where: { testId, id: { in: items.map((i) => i.resultId) } },
-      select: { id: true, testScore: true, essayScore: true },
-    });
-    if (rows.length !== new Set(items.map((i) => i.resultId)).size) throw new NotFoundException("Natija topilmadi");
-    if (rows.some((r) => r.testScore == null)) throw new BadRequestException("Bu test Milliy sertifikat shkalasida emas: esse qoʻshib boʻlmaydi");
-    const test = new Map(rows.map((r) => [r.id, r.testScore!]));
-    await this.prisma.$transaction(
-      items.map((it) => {
-        const f = milliyTotal(test.get(it.resultId)!, it.score);
-        return this.prisma.externalResult.update({ where: { id: it.resultId }, data: { essayScore: it.score, scaledScore: f.scaledScore, grade: f.grade } });
-      }),
-    );
+    const rows = await this.prisma.$transaction((tx) => this.write(tx, testId, items), { timeout: 60_000 });
     // O'zgargan ballar eski qiymati bilan: ustiga yozilgan ball izsiz yo'qolmasin
     const before = new Map(rows.map((r) => [r.id, r.essayScore]));
     const changes = items
@@ -40,6 +30,23 @@ export class ExternalEssayService {
       data: { actorId, action: "external.essay", entity: "ExternalTest", entityId: testId, meta: { count: items.length, changes } },
     });
     return { updated: items.length };
+  }
+
+  /** Umumiy ball test balidan hisoblanadi: shu paytda kalit tuzatilayotgan bo'lsa navbat kutiladi (lockTest) */
+  private async write(tx: Prisma.TransactionClient, testId: string, items: { resultId: string; score: number | null }[]) {
+    await lockTest(tx, testId);
+    const rows = await tx.externalResult.findMany({
+      where: { testId, id: { in: items.map((i) => i.resultId) } },
+      select: { id: true, testScore: true, essayScore: true },
+    });
+    if (rows.length !== new Set(items.map((i) => i.resultId)).size) throw new NotFoundException("Natija topilmadi");
+    if (rows.some((r) => r.testScore == null)) throw new BadRequestException("Bu test Milliy sertifikat shkalasida emas: esse qoʻshib boʻlmaydi");
+    const test = new Map(rows.map((r) => [r.id, r.testScore!]));
+    for (const it of items) {
+      const f = milliyTotal(test.get(it.resultId)!, it.score);
+      await tx.externalResult.update({ where: { id: it.resultId }, data: { essayScore: it.score, scaledScore: f.scaledScore, grade: f.grade } });
+    }
+    return rows;
   }
 
   /**
