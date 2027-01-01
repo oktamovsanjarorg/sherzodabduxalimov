@@ -31,6 +31,8 @@ export interface ChatReceiptView {
   from: { userId: string; name: string; /** «2 oʻquvchining onasi», o'quvchining o'zi bo'lsa guruhi */ note: string | null };
   /** Rasm ostidagi yozuv */
   text: string | null;
+  /** Nechta rasm: albom qilib yuborilsa hammasi bitta chekda */
+  photos: number;
   students: ReceiptStudent[];
   /** ACCEPTED: nima yozilgan. Tarix uchun */
   payments: { name: string; month: string; amountUzs: number }[];

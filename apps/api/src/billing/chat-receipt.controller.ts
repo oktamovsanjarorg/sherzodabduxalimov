@@ -15,8 +15,8 @@ export class ChatReceiptController {
     return this.svc.list(status === "ACCEPTED" || status === "DISMISSED" ? status : "PENDING");
   }
 
-  @Get(":id/image") async image(@Param("id") id: string, @Res() res: FastifyReply) {
-    const f = await this.svc.image(id);
+  @Get(":id/image") async image(@Param("id") id: string, @Query("n") n: string | undefined, @Res() res: FastifyReply) {
+    const f = await this.svc.image(id, Number(n) || 0);
     return res.header("Content-Type", f.mime).header("Cache-Control", "private, no-store").send(f.data);
   }
 

@@ -12,8 +12,8 @@ export const receiptApi = {
   dismiss: (id: string) => act(id, "dismiss"),
   restore: (id: string) => act(id, "restore"),
   /** Avtorizatsiya sarlavhasi kerak, shuning uchun blob */
-  image: async (id: string) => {
-    const res = await fetch(`/api/admin/chat-receipts/${id}/image`, { headers: { Authorization: `Bearer ${loadSession()?.token ?? ""}` } });
+  image: async (id: string, n = 0) => {
+    const res = await fetch(`/api/admin/chat-receipts/${id}/image?n=${n}`, { headers: { Authorization: `Bearer ${loadSession()?.token ?? ""}` } });
     if (!res.ok) throw new ApiError(res.status, "Chekni yuklab boʻlmadi");
     return URL.createObjectURL(await res.blob());
   },

@@ -29,6 +29,7 @@ const receipt = (id: string, name: string, over: Partial<ChatReceiptView> = {}):
   sentAt: new Date().toISOString(),
   from: { userId: `u-${id}`, name, note: null },
   text: null,
+  photos: 1,
   students: [],
   payments: [],
   reviewedBy: null,
@@ -100,7 +101,7 @@ async function openPayments(page: Page, receipts: ChatReceiptView[]) {
     const status = new URL(r.request().url()).searchParams.get("status");
     return r.fulfill({ json: s.receipts.filter((x) => x.status === status) });
   });
-  await page.route("**/api/admin/chat-receipts/*/image", (r) => r.fulfill({ contentType: "image/svg+xml", body: PHOTO }));
+  await page.route("**/api/admin/chat-receipts/*/image?*", (r) => r.fulfill({ contentType: "image/svg+xml", body: PHOTO }));
   await page.route(/chat-receipts\/\w+\/(accept|undo|dismiss|restore)$/, (r) => {
     const [id, what] = r.request().url().split("/").slice(-2);
     if (what === "accept") s.sent.push((r.request().postDataJSON() as { lines: ReceiptLine[] }).lines);
@@ -235,3 +236,27 @@ test("Rasm kattalashadi; «Boshqa» kunni oʻzi tanlaydi; oyning qolgani birinch
   expect(s.sent[0]).toMatchObject([{ studentId: "s3", kind: "PERIOD", amountUzs: 1_000_000 }]);
   await page.context().close();
 });
+
+// 28.12 da bitta ota-ona 18 ta rasm yuborgan, 18 ta qator boʻlgan: endi albom bitta qator, rasmlari ochilganda ostma-ost
+for (const scheme of ["light", "dark"] as const)
+  test(`${scheme}: albom bitta chek, hamma rasmi ochiladi, telefonlarda sigʻadi`, async ({ browser }) => {
+    const page = await openPanel(browser, { width: 320, height: 700 });
+    await page.emulateMedia({ colorScheme: scheme });
+    await openPayments(page, [{ ...two(), photos: 3 }]);
+    const open = card(page, "Nargiza Allayarova").getByRole("button", { name: "Chekni kattalashtirish" });
+    for (const width of [320, 360, 375, 393, 412, 430]) {
+      await page.setViewportSize({ width, height: 700 });
+      await expect(open).toContainText("3 ta rasm");
+      await tidy(page);
+      await shot(page, `albom-${scheme}-${width}`);
+      await open.click();
+      const full = page.getByRole("dialog", { name: "Toʻlov cheki" });
+      await expect(full.getByRole("img")).toHaveCount(3);
+      await full.getByRole("img").last().scrollIntoViewIfNeeded();
+      await expect(full.getByRole("img").last()).toBeInViewport();
+      expect(await overflowX(page)).toBeLessThanOrEqual(0);
+      await shot(page, `albom-ochiq-${scheme}-${width}`);
+      await full.getByRole("button", { name: "Yopish" }).click();
+      await expect(full).toHaveCount(0);
+    }
+  });

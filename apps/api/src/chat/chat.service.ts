@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
-import type { ChatMessage } from "@onatili/db";
+import type { ChatMessage, Prisma } from "@onatili/db";
 import { CHAT_MEDIA_KINDS, CHAT_MEDIA_LABELS, STAFF_ROLES, type ChatMediaKind, type ChatMessageView } from "@onatili/shared";
 import { fullName } from "../advisor/facts";
 import { NotifyService } from "../notify/notify.service";
@@ -18,6 +18,8 @@ export interface ChatContent {
   copy?: { fromChatId: string; messageId: number };
   /** Rasm chek bo'lishi mumkin: To'lovlarda ham ko'rsatiladi */
   receipt?: boolean;
+  /** Telegram albomi: hamma rasmi bitta chek bo'ladi */
+  albumId?: string | null;
 }
 
 /** Bir soatda shundan ko'p xabar yozilsa saqlanadi, lekin ustozga har biri alohida yuborilmaydi */
@@ -104,19 +106,20 @@ export class ChatService {
       // «Yetkazildi» kanal bo'yicha: ilovadan yozgandan keyin botga yozsa ham botda tasdiq chiqsin
       this.prisma.chatMessage.findFirst({ where: { userId, direction: "IN", via }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }),
     ]);
-    const msg = await this.prisma.chatMessage.create({
-      data: {
-        userId,
-        direction: "IN",
-        text,
-        mediaKind: c.media?.kind ?? null,
-        mediaFileId: c.media?.fileId ?? null,
-        via,
-        ...(c.receipt ? { receipt: { create: {} } } : {}),
-      },
-    });
+    const data = { userId, direction: "IN" as const, text, mediaKind: c.media?.kind ?? null, mediaFileId: c.media?.fileId ?? null, via };
+    const msg = c.receipt ? await this.saveReceipt(data, c.albumId) : await this.prisma.chatMessage.create({ data });
     if (recent < HOURLY_LIMIT) await this.alertTeachers(msg, c);
     return { id: msg.id, ack: !last || Date.now() - last.createdAt.getTime() > ACK_GAP_MS };
+  }
+
+  /** Chek rasmi. Albomning birinchi rasmi chekni ochadi, qolganlari shu chekka qo'shiladi (ustoz 18 ta emas, bitta qator ko'radi) */
+  private saveReceipt(data: Prisma.ChatMessageUncheckedCreateInput, album?: string | null) {
+    const albumId = album ? `${data.userId}:${album}` : null;
+    return this.prisma.$transaction(async (tx) => {
+      if (albumId) await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`album:${albumId}`}))`;
+      const joins = albumId && (await tx.chatMessage.count({ where: { albumId } }));
+      return tx.chatMessage.create({ data: { ...data, albumId, ...(joins ? {} : { receipt: { create: {} } }) } });
+    });
   }
 
   /** Ustozlarga karta: kim yozdi + xabar. Media bo'lsa asl xabar nusxalanadi, ostida shu matn */

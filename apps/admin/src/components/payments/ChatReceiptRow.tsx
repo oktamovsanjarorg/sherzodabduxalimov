@@ -35,7 +35,7 @@ export function ChatReceiptRow({ r }: { r: ChatReceiptView }) {
   return (
     <li aria-label={`${r.from.name} yuborgan chek`} className="flex min-w-0 flex-col gap-3.5 border-t border-ds-line px-4 py-3.5">
       <div className="flex gap-3.5">
-        <Receipt id={r.id} bot className={RECEIPT_THUMB} />
+        <Receipt id={r.id} bot photos={r.photos} className={RECEIPT_THUMB} />
         <div className="min-w-0 flex-1">
           <p className="break-words font-[650] leading-[1.3]">{r.from.name}</p>
           {r.from.note && <p className="break-words text-ds-sm text-ds-ink2">{r.from.note}</p>}
